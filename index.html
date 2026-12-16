@@ -2346,6 +2346,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 <dialog id="torndlg">
   <form method="dialog" class="settings">
     <h2>Uitgescheurde pagina's</h2>
+    <p class="muted small">Je kunt ze hier 30 dagen terugzetten. Er staat ook een kopie (tekstbestand) in de prullenbak van je Google Drive; na 30 dagen verdwijnen ze vanzelf.</p>
     <div id="torn-list" class="torn-list"></div>
     <button class="primary">Klaar</button>
   </form>
@@ -2448,7 +2449,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.16-1';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.16-2';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -3796,6 +3797,16 @@ function notities(e, body) {
   let doc = f ? JSON.parse(f.getBlob().getDataAsString() || '{}') : { version: 1, pages: [], next: 1 };
   if (body && body.pages) {
     const merged = mergeNotes(doc, body);
+    // pas uitgescheurd: een kopie als tekstbestand in de prullenbak van je Drive (Drive wist ze zelf na 30 dagen)
+    merged.pages.forEach(p => {
+      if (!p.torn || p.prullenbak) return;
+      try {
+        const kop = String(p.ti || p.day || (p.created || '').slice(0, 10) || 'pagina').replace(/[\\/:*?"<>|]/g, '-').slice(0, 50);
+        const tekst = (p.ti ? p.ti + '\n\n' : '') + (p.lines || []).map(l => '  '.repeat(l.i || 0) + (l.tm ? l.tm + ' ' : '') + (l.k ? l.k + ' ' : '') + String(l.t || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')).join('\n');
+        data.createFile('Uitgescheurd - ' + kop + '.txt', tekst, 'text/plain').setTrashed(true);
+        p.prullenbak = true;
+      } catch (x) {}
+    });
     if (JSON.stringify(merged) !== JSON.stringify(doc)) {
       merged.updated = new Date().toISOString();
       const s = JSON.stringify(merged);
@@ -4018,9 +4029,10 @@ function agenda(dag) {
 }
 // per pagina wint de laatst gewijzigde (zelfde regels als in de app)
 function mergeNotes(a, b) {
-  const m = {};
+  const m = {}, oud = Date.now() - 30 * 864e5;   // uitgescheurd en ouder dan 30 dagen: weg (de kopie in de prullenbak verdwijnt dan ook)
   [].concat((a && a.pages) || [], (b && b.pages) || []).forEach(p => {
     if (!p || !p.id) return;
+    if (p.torn && Date.parse(p.torn) < oud) return;
     const o = m[p.id];
     if (!o || (p.updated || '') > (o.updated || '')) m[p.id] = p;
   });
@@ -12290,10 +12302,12 @@ function notesStartPage() {
 }
 
 // twee versies samenvoegen: per pagina wint de laatst gewijzigde (zelfde code staat in het Google-script)
+const TORN_KEEP = 30 * 864e5;   // uitgescheurde pagina's: 30 dagen terug te halen (en een kopie in de prullenbak van je Drive), daarna weg
 function mergeNotes(a, b) {
-  const m = new Map();
+  const m = new Map(), old = Date.now() - TORN_KEEP;
   for (const p of [...((a && a.pages) || []), ...((b && b.pages) || [])]) {
     if (!p || !p.id) continue;
+    if (p.torn && Date.parse(p.torn) < old) continue;
     const o = m.get(p.id);
     if (!o || (p.updated || '') > (o.updated || '')) m.set(p.id, p);
   }
@@ -13687,6 +13701,7 @@ function restoreNote(id) {
   if (!pg || !pg.torn) return;
   if (notePage(pg.n)) pg.n = S.notes.next++;   // het nummer is intussen weer gebruikt
   pg.torn = null;
+  delete pg.prullenbak;
   pg.updated = nowIso();
   if (pg.tags) { jd(NJ).pages[pg.n] = pg.tags; delete pg.tags; saveData(); }
   saveNotes();
