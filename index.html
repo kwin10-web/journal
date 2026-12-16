@@ -1372,7 +1372,7 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .pp-g1, .pp-g2 { display: flex; gap: 6px; align-items: center; }
 .pp-g2 { padding-left: 36px; }
 .pp-bul { width: 30px; height: 30px; flex: none; border: 0; background: none; font: 700 22px/1 var(--serif); cursor: pointer; color: var(--ink); }
-.pp-g.k2 .pp-gt { color: var(--muted); }
+.pp-g.k3 .pp-gt { color: var(--muted); }
 .pp-gt { flex: 1; min-width: 0; border: 0; background: none; padding: 5px 2px; font: 15px var(--serif) !important; }
 .pp-gx { border: 0; background: none; color: #b9ad9c; font: 18px var(--sans); cursor: pointer; }
 .pp-go { flex: 1; min-width: 0; border: 0; border-bottom: 1px dotted #d8cfc2; background: none; padding: 3px 2px; font-size: 13px !important; }
@@ -1506,13 +1506,39 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 /* cadeau-overzicht */
 .ov-btn.ghost { background: #fffdf9; color: var(--ink); border: 1px solid var(--line); }
 .gf-occ .ov-chip.add { border-style: dashed; }
-.gf-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gf-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+/* kanbanbord: vier kolommen; op een smal scherm naast elkaar om door te schuiven */
+.gf-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; margin-top: 12px; }
+@media (min-width: 761px) { .gf-board { width: min(1180px, calc(100vw - 48px)); margin-left: calc((100% - min(1180px, calc(100vw - 48px))) / 2); } }
+@media (max-width: 760px) { .gf-board { grid-template-columns: repeat(4, 80vw); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 16px; padding-bottom: 8px; margin: 12px -16px 0; padding-left: 16px; padding-right: 16px; } .gf-col { scroll-snap-align: start; } }
+.gf-col { background: rgba(0,0,0,.04); border-radius: 14px; padding: 8px; min-height: 140px; display: flex; flex-direction: column; gap: 6px; transition: background .15s, box-shadow .15s; }
+.gf-col.over { background: rgba(181,83,45,.12); box-shadow: inset 0 0 0 2px rgba(181,83,45,.45); }
+.gf-ch { display: flex; align-items: baseline; gap: 6px; padding: 2px 4px 4px; }
+.gf-ch i { font: 700 18px var(--serif); font-style: normal; width: 16px; text-align: center; }
+.gf-ch b { font: 700 14px var(--sans); flex: 1; }
+.gf-ch span { font: 600 12px var(--sans); color: var(--muted); background: #fffdf9; border-radius: 99px; padding: 1px 8px; }
+.gf-cy { flex-wrap: wrap; gap: 4px; }
+.gf-cards { display: flex; flex-direction: column; gap: 6px; }
+.gf-cempty { font: 13px var(--sans); color: var(--muted); text-align: center; padding: 18px 6px; border: 1.5px dashed rgba(0,0,0,.12); border-radius: 10px; margin: 0; }
+.gf-kc { position: relative; display: flex; align-items: flex-start; gap: 4px; background: #fffdf9; border-radius: 10px; padding: 8px 8px 8px 2px; box-shadow: 0 1px 2px rgba(0,0,0,.07); cursor: grab; user-select: none; -webkit-user-select: none; }
+.gf-kc:hover { box-shadow: 0 3px 12px -4px rgba(0,0,0,.25); }
+.gf-kc.k3 .gf-kt b { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(0,0,0,.25); }
+.gf-kh { flex: none; width: 22px; align-self: stretch; border: 0; background: none; color: rgba(0,0,0,.3); font: 700 13px/1 var(--sans); letter-spacing: -2px; cursor: grab; touch-action: none; padding: 0; }
+.gf-kt { flex: 1; min-width: 0; }
+.gf-kt b { display: block; font: 600 14px/1.3 var(--sans); overflow-wrap: anywhere; }
+.gf-km { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 3px; font: 12px var(--sans); color: var(--muted); }
+.gf-kw { color: var(--ink); font-weight: 600; }
+.gf-ko { color: #b5532d; }
+.gf-kn { flex: none; border: 0; background: rgba(0,0,0,.05); border-radius: 99px; font: 600 11px var(--sans); padding: 4px 8px; cursor: pointer; color: var(--ink); white-space: nowrap; }
+.gf-kn:hover { background: rgba(181,83,45,.15); }
+.gf-ghost { opacity: .35; }
+.gf-drag { position: fixed; z-index: 99999; pointer-events: none; box-shadow: 0 14px 30px -8px rgba(0,0,0,.45); cursor: grabbing; }
 .gf-sum div { background: #fffdf9; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
 .gf-sum b { font: 700 26px var(--serif); }
 .gf-sum span { font: 600 12px var(--sans); color: var(--muted); }
 .gf-sum i { font: 600 12px var(--sans); font-style: normal; color: var(--ink); margin-top: 2px; }
 .gf-r { display: flex; align-items: center; gap: 8px; background: #fffdf9; border-radius: 12px; padding: 6px 12px 6px 4px; }
-.gf-r.k2 .gf-t b { color: var(--muted); }
+.gf-r.k3 .gf-t b { color: var(--muted); }
 .gf-t { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .gf-t b { font: 600 15px var(--sans); width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gf-who { border: 0; background: none; padding: 0; font: 600 13px var(--sans); color: #2f4f6f; cursor: pointer; }
@@ -2449,7 +2475,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.16-3';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.16-4';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -7619,7 +7645,9 @@ function doorProjects(j, from, to) {
    Voorkant: wat in je Google-contacten staat (foto, mail, telefoon, adres, verjaardag).
    Achterkant: cadeaus. − idee, • gekocht, × gegeven, met bedrag en datum. Plus wat je van die persoon kreeg (de Kast)
    en waar je die persoon vernoemt in je journals. --- */
-const GIFT_K = ['-', '•', 'x'], GIFT_T = { '-': 'idee', '•': 'gekocht', 'x': 'gegeven' };
+const GIFT_K = ['-', '•', 'v', 'x'], GIFT_T = { '-': 'idee', '•': 'onderweg', 'v': 'aangekomen', 'x': 'gegeven' };
+const GIFT_SYM = { '-': '–', '•': '•', 'v': '✓', 'x': '×' };
+const giftNext = k => GIFT_K[(GIFT_K.indexOf(k) + 1) % GIFT_K.length];
 let CONTACTS = null;
 async function contactsLoad(force, localOnly) {
   if (!CONTACTS) { const c = await idb.get('kv', 'contacts').catch(() => null); if (c) CONTACTS = c; }
@@ -7792,7 +7820,14 @@ async function openGifts() {
     const addB = el('button', 'ov-btn', '+ Cadeau'); addB.type = 'button';
     let adding = false;
     addB.onclick = () => { adding = !adding; draw(); if (adding) setTimeout(() => { const f = body.querySelector('.gf-add input'); f && f.focus(); }, 50); };
-    ov._act.append(addB);
+    // weergave: lijst of kanbanbord (Ideeën → Onderweg → Aangekomen → Gegeven)
+    let view = ls.get('journal-gift-view') || 'lijst';
+    const viewB = el('button', 'ov-btn ghost', '');
+    viewB.type = 'button';
+    const viewT = () => { viewB.textContent = view === 'bord' ? '☰ Lijst' : '▦ Bord'; viewB.title = view === 'bord' ? 'Als lijst tonen' : 'Als kanbanbord tonen'; };
+    viewT();
+    viewB.onclick = () => { view = view === 'bord' ? 'lijst' : 'bord'; ls.set('journal-gift-view', view); viewT(); draw(); };
+    ov._act.append(viewB, addB);
     // nieuw cadeau: voor wie, wat, gelegenheid (tag), status, bedrag
     const addForm = ppl => {
       const f = el('div', 'gf-add'), who = inp('pj-name', 'Voor wie?'), wat = inp('pj-name', 'Wat?'), eur = inp('pp-ge', '€');
@@ -7801,7 +7836,7 @@ async function openGifts() {
       eur.inputMode = 'decimal';
       let k = '-', voor = occ;
       const ks = el('div', 'ov-seg');
-      const drawK = () => { ks.replaceChildren(); for (const [kk, t] of [['-', '– idee'], ['•', '• onderweg'], ['x', '× gegeven']]) { const b = chip(t, k === kk); b.onclick = () => { k = kk; drawK(); }; ks.append(b); } };
+      const drawK = () => { ks.replaceChildren(); for (const [kk, t] of [['-', '– idee'], ['•', '• onderweg'], ['v', '✓ aangekomen'], ['x', '× gegeven']]) { const b = chip(t, k === kk); b.onclick = () => { k = kk; drawK(); }; ks.append(b); } };
       drawK();
       const tg = giftTagBtn(voor, t => { voor = t; });
       const ok = el('button', 'ov-btn', 'Toevoegen'); ok.type = 'button';
@@ -7851,22 +7886,23 @@ async function openGifts() {
       const inOcc = g => !occ || giftOcc(g.voor) === giftOcc(occ);
       const sel = all.filter(({ g }) => inOcc(g));
       // samenvatting
-      const onder = sel.filter(x => x.g.k === '•'), ideas = sel.filter(x => x.g.k === '-'), given = sel.filter(x => x.g.k === 'x' && (occ || (x.g.datum || '').startsWith(yr)));
+      const onder = sel.filter(x => x.g.k === '•'), arrived = sel.filter(x => x.g.k === 'v'), ideas = sel.filter(x => x.g.k === '-'), given = sel.filter(x => x.g.k === 'x' && (occ || (x.g.datum || '').startsWith(yr)));
       const eur = l => l.reduce((a, x) => a + (+x.g.bedrag || 0), 0);
       const sm = el('div', 'gf-sum');
       const tile = (n, t, s) => { const d = el('div'); d.append(el('b', null, n), el('span', null, t)); if (s) d.append(el('i', null, s)); sm.append(d); };
-      tile(onder.length, 'onderweg');
       tile(ideas.length, 'ideeën');
+      tile(onder.length, 'onderweg');
+      tile(arrived.length, 'aangekomen');
       tile(given.length, occ ? 'gegeven' : 'gegeven in ' + yr);
       body.append(sm);
       // een rij: teken (tik = volgende status), wat, voor wie, bedrag
       const row = ({ pp, g }) => {
-        const r = el('div', 'gf-r k' + GIFT_K.indexOf(g.k)), bl = el('button', 'pp-bul', g.k === '•' ? '•' : g.k === 'x' ? '×' : '–');
-        bl.type = 'button'; bl.title = `${GIFT_T[g.k]} · tik: ${GIFT_T[GIFT_K[(GIFT_K.indexOf(g.k) + 1) % 3]]}`;
+        const r = el('div', 'gf-r k' + GIFT_K.indexOf(g.k)), bl = el('button', 'pp-bul', GIFT_SYM[g.k] || '–');
+        bl.type = 'button'; bl.title = `${GIFT_T[g.k]} · tik: ${GIFT_T[giftNext(g.k)]}`;
         bl.onclick = () => {
           const own = pplOwn(pp); own.gifts = own.gifts || []; if (!own.name && !pp.c) own.name = pp.name;
           const x = own.gifts.find(y => y.id === g.id); if (!x) return;
-          x.k = GIFT_K[(GIFT_K.indexOf(x.k) + 1) % 3]; if (x.k !== '-' && !x.datum) x.datum = dayStr(new Date());
+          x.k = giftNext(x.k); if (x.k === 'x') x.datum = dayStr(new Date()); else if (x.k !== '-' && !x.datum) x.datum = dayStr(new Date());
           logPut('people', own); buzz(x.k === 'x' ? 12 : 6); draw();
         };
         const tx = el('div', 'gf-t'); tx.append(el('b', null, g.t));
@@ -7890,11 +7926,11 @@ async function openGifts() {
         for (const id of ids) {
           const pp = ppl.find(p => p.id === id); if (!pp) continue;
           const mine = pplGifts(pp).filter(g => giftOcc(g.voor) === giftOcc(occ));
-          const st = mine.some(g => g.k === 'x') ? 'gegeven' : mine.some(g => g.k === '•') ? 'onderweg' : '';
+          const st = mine.some(g => g.k === 'x') ? 'gegeven' : mine.some(g => g.k === 'v') ? 'aangekomen' : mine.some(g => g.k === '•') ? 'onderweg' : '';
           const pi = pplGifts(pp).filter(g => g.k === '-');
           const r = el('div', 'gf-p' + (st ? ' ok' : ''));
           const nm = el('button', 'gf-who', pp.name); nm.type = 'button'; nm.onclick = e => { e.stopPropagation(); ppCard(pp, r, draw, { back: true }); };
-          r.append(el('i', null, st === 'gegeven' ? '×' : st === 'onderweg' ? '•' : '○'), nm, el('span', 'gf-m', st || (pi.length ? `${pi.length} idee${pi.length === 1 ? '' : 'ën'}: ${pi.slice(0, 2).map(g => g.t).join(', ')}` : 'nog geen idee')));
+          r.append(el('i', null, st === 'gegeven' ? '×' : st === 'aangekomen' ? '✓' : st === 'onderweg' ? '•' : '○'), nm, el('span', 'gf-m', st || (pi.length ? `${pi.length} idee${pi.length === 1 ? '' : 'ën'}: ${pi.slice(0, 2).map(g => g.t).join(', ')}` : 'nog geen idee')));
           r.onclick = e => { if (e.target.closest('.gf-x')) return; ppCard(pp, r, draw, { back: true }); };
           const x = el('button', 'gf-x', '×'); x.type = 'button'; x.title = 'Van het lijstje halen';
           x.onclick = e => { e.stopPropagation(); const L = giftLists(); L.lijsten[key] = (L.lijsten[key] || []).filter(y => y !== id); logPut('people', L); draw(); };
@@ -7914,7 +7950,9 @@ async function openGifts() {
         };
         body.append(todo, add, dl);
       }
+      if (view === 'bord') { body.append(giftBoard({ ideas, onder, arrived, given, occ, yr, all, setYr: y => { yr = y; draw(); }, redraw: draw })); return; }
       sec('Onderweg', onder.sort((a, b) => (a.g.datum || '') > (b.g.datum || '') ? 1 : -1), 'Niets onderweg.');
+      sec('Aangekomen', arrived.sort((a, b) => (a.g.datum || '') > (b.g.datum || '') ? 1 : -1), 'Nog niets aangekomen dat je nog moet geven.');
       sec('Ideeën', ideas.sort((a, b) => a.pp.name.localeCompare(b.pp.name)), 'Nog geen ideeën' + (occ ? ' voor ' + occ : '') + '. Voeg ze toe op de achterkant van een kaartje.');
       if (!occ) {
         const ys = [...new Set(all.filter(x => x.g.k === 'x' && x.g.datum).map(x => x.g.datum.slice(0, 4)))].sort().reverse();
@@ -7929,6 +7967,94 @@ async function openGifts() {
     draw();
     ovRefresh(ov, ['people'], true);
   });
+}
+// ---------- kanbanbord voor cadeaus: kaartjes slepen tussen Ideeën, Onderweg, Aangekomen en Gegeven ----------
+function giftSetK({ pp, g }, k) {
+  const own = pplOwn(pp); own.gifts = own.gifts || []; if (!own.name && !pp.c) own.name = pp.name;
+  const x = own.gifts.find(y => y.id === g.id); if (!x || x.k === k) return false;
+  x.k = k;
+  if (k === 'x') x.datum = dayStr(new Date());   // gegeven: vandaag
+  else if (k !== '-' && !x.datum) x.datum = dayStr(new Date());
+  logPut('people', own);
+  buzz(k === 'x' ? 14 : 8);
+  return true;
+}
+function giftBoard(o) {
+  const cols = [['-', 'Ideeën', o.ideas], ['•', 'Onderweg', o.onder], ['v', 'Aangekomen', o.arrived], ['x', 'Gegeven', o.given]];
+  const board = el('div', 'gf-board');
+  const sortBy = { '-': (a, b) => a.pp.name.localeCompare(b.pp.name), 'x': (a, b) => ((b.g.datum || '') > (a.g.datum || '') ? 1 : -1) };
+  for (const [k, t, list] of cols) {
+    const col = el('div', 'gf-col k' + GIFT_K.indexOf(k)); col.dataset.k = k;
+    const h = el('div', 'gf-ch'); h.append(el('i', null, GIFT_SYM[k]), el('b', null, t), el('span', null, String(list.length)));
+    col.append(h);
+    if (k === 'x' && !o.occ) {   // gegeven: per jaar
+      const ys = [...new Set(o.all.filter(x => x.g.k === 'x' && x.g.datum).map(x => x.g.datum.slice(0, 4)))].sort().reverse();
+      if (!ys.includes(o.yr)) ys.unshift(o.yr);
+      if (ys.length > 1) { const yb = el('div', 'ov-seg gf-cy'); ys.forEach(y => { const b = chip(y, y === o.yr); b.onclick = () => o.setYr(y); yb.append(b); }); col.append(yb); }
+    }
+    const cards = el('div', 'gf-cards');
+    [...list].sort(sortBy[k] || ((a, b) => ((a.g.datum || '') > (b.g.datum || '') ? 1 : -1))).forEach(it => cards.append(giftKCard(it, board, o.redraw)));
+    if (!list.length) cards.append(el('p', 'gf-cempty', k === '-' ? 'Nog geen ideeën' : 'Sleep een kaartje hierheen'));
+    col.append(cards);
+    board.append(col);
+  }
+  return board;
+}
+function giftKCard(it, board, redraw) {
+  const { pp, g } = it;
+  const c = el('div', 'gf-kc k' + GIFT_K.indexOf(g.k));
+  const hd = el('button', 'gf-kh', '⋮⋮'); hd.type = 'button'; hd.title = 'Slepen naar een andere kolom'; hd.setAttribute('aria-label', 'Verslepen');
+  const tx = el('div', 'gf-kt'); tx.append(el('b', null, g.t));
+  const meta = el('div', 'gf-km');
+  const who = el('span', 'gf-kw', pp.name);
+  meta.append(who);
+  if (g.voor) meta.append(el('span', 'gf-ko', '#' + g.voor));
+  if (g.bedrag !== '' && g.bedrag != null) meta.append(el('span', 'gf-ke', '€ ' + (+g.bedrag).toFixed(0)));
+  if (g.datum && g.k !== '-') meta.append(el('span', 'gf-kd', fmtDayL(g.datum)));
+  tx.append(meta);
+  const nx = el('button', 'gf-kn', GIFT_SYM[giftNext(g.k)] + ' →'); nx.type = 'button'; nx.title = 'Naar ' + GIFT_T[giftNext(g.k)];
+  if (g.k === 'x') nx.hidden = true;
+  nx.onclick = e => { e.stopPropagation(); if (giftSetK(it, giftNext(g.k))) redraw(); };
+  c.append(hd, tx, nx);
+  c.onclick = e => { if (c._dragged) { c._dragged = false; return; } if (e.target.closest('.gf-kn, .gf-kh')) return; ppCard(pp, c, redraw, { back: true }); };
+  // slepen: met de muis het hele kaartje, op de gsm aan het handvat (zo blijft scrollen gewoon werken)
+  const begin = (e, viaHandle) => {
+    if (e.button > 0) return;
+    const sx = e.clientX, sy = e.clientY, r0 = c.getBoundingClientRect();
+    let ghost = null, over = null, scr = 0;
+    const colAt = (x, y) => { const t = document.elementFromPoint(x, y); return t && t.closest ? t.closest('.gf-col') : null; };
+    const start = () => {
+      ghost = c.cloneNode(true); ghost.classList.add('gf-drag');
+      Object.assign(ghost.style, { width: r0.width + 'px', left: r0.left + 'px', top: r0.top + 'px' });
+      document.body.append(ghost); c.classList.add('gf-ghost'); buzz(6);
+    };
+    if (viaHandle) { e.preventDefault(); start(); }
+    const mv = ev => {
+      if (!ghost) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 7) return; start(); }
+      ev.preventDefault();
+      ghost.style.transform = `translate(${ev.clientX - sx}px, ${ev.clientY - sy}px) rotate(2deg)`;
+      const col = colAt(ev.clientX, ev.clientY);
+      if (col !== over) { if (over) over.classList.remove('over'); over = col; if (over) over.classList.add('over'); }
+      // aan de rand van het bord: meeschuiven (gsm: de kolommen staan naast elkaar)
+      const br = board.getBoundingClientRect();
+      cancelAnimationFrame(scr);
+      const edge = ev.clientX < br.left + 40 ? -1 : ev.clientX > br.right - 40 ? 1 : 0;
+      if (edge) { const step = () => { board.scrollLeft += edge * 12; scr = requestAnimationFrame(step); }; scr = requestAnimationFrame(step); }
+    };
+    const end = ev => {
+      window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', end, true); window.removeEventListener('pointercancel', end, true);
+      cancelAnimationFrame(scr);
+      if (!ghost) return;
+      ghost.remove(); c.classList.remove('gf-ghost'); if (over) over.classList.remove('over');
+      c._dragged = true; setTimeout(() => { c._dragged = false; }, 50);
+      const col = ev.type === 'pointerup' ? colAt(ev.clientX, ev.clientY) : null;
+      if (col && giftSetK(it, col.dataset.k)) redraw();
+    };
+    window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
+  };
+  hd.addEventListener('pointerdown', e => begin(e, true));
+  c.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && !e.target.closest('.gf-kh, .gf-kn')) begin(e, false); });
+  return c;
 }
 // een kaart in de stapel (zoals Google Wallet): enkel de bovenrand is te zien, de onderste helemaal
 function ppRow(pp, redraw) {
@@ -8003,10 +8129,10 @@ function ppCard(pp, fromEl, redraw, opts = {}) {
     const g = own.gifts.filter(x => !x.del).sort((a, b) => GIFT_K.indexOf(a.k) - GIFT_K.indexOf(b.k) || ((b.datum || '') > (a.datum || '') ? 1 : -1));
     let k0 = null;
     for (const x of g) {
-      if (x.k !== k0) { k0 = x.k; gl.append(el('h5', null, { '-': 'Ideeën', '•': 'Gekocht, onderweg', 'x': 'Gegeven' }[x.k])); }
-      const r = el('div', 'pp-g k' + GIFT_K.indexOf(x.k)), bl = el('button', 'pp-bul', x.k === '•' ? '•' : x.k === 'x' ? '×' : '–');
-      bl.type = 'button'; bl.title = `${GIFT_T[x.k]} · tik: ${GIFT_T[GIFT_K[(GIFT_K.indexOf(x.k) + 1) % 3]]}`;
-      bl.onclick = () => { x.k = GIFT_K[(GIFT_K.indexOf(x.k) + 1) % 3]; if (x.k !== '-' && !x.datum) x.datum = dayStr(new Date()); dirty = true; buzz(x.k === 'x' ? 12 : 6); drawGifts(); };
+      if (x.k !== k0) { k0 = x.k; gl.append(el('h5', null, { '-': 'Ideeën', '•': 'Gekocht, onderweg', 'v': 'Aangekomen', 'x': 'Gegeven' }[x.k])); }
+      const r = el('div', 'pp-g k' + GIFT_K.indexOf(x.k)), bl = el('button', 'pp-bul', GIFT_SYM[x.k] || '–');
+      bl.type = 'button'; bl.title = `${GIFT_T[x.k]} · tik: ${GIFT_T[giftNext(x.k)]}`;
+      bl.onclick = () => { x.k = giftNext(x.k); if (x.k === 'x') x.datum = dayStr(new Date()); else if (x.k !== '-' && !x.datum) x.datum = dayStr(new Date()); dirty = true; buzz(x.k === 'x' ? 12 : 6); drawGifts(); };
       const t = el('input', 'pp-gt'); t.value = x.t; t.onchange = () => { x.t = t.value; dirty = true; };
       const eur = el('input', 'pp-ge'); eur.inputMode = 'decimal'; eur.placeholder = '€'; eur.value = x.bedrag != null && x.bedrag !== '' ? x.bedrag : '';
       eur.onchange = () => { const v = parseFloat(eur.value.replace(',', '.')); x.bedrag = isNaN(v) ? '' : v; dirty = true; sum(); };
@@ -8024,7 +8150,7 @@ function ppCard(pp, fromEl, redraw, opts = {}) {
     sum();
   };
   drawGifts();
-  const legend = el('p', 'pp-leg', '– idee · • gekocht · × gegeven — tik op het teken om het te veranderen');
+  const legend = el('p', 'pp-leg', '– idee · • onderweg · ✓ aangekomen · × gegeven — tik op het teken om het te veranderen');
   const bbt = el('div', 'pp-fbt'), toFront = el('button', null, '↻ Kaartje'), close = el('button', 'primary', 'Klaar');
   toFront.type = close.type = 'button';
   bbt.append(toFront, close);
