@@ -2449,7 +2449,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.16-2';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.16-3';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -2528,7 +2528,13 @@ function parseYear(name) {
   return m ? +m[1] : null;
 }
 // naam zonder .pdf en zonder kopie-achtervoegsels: "Journal (2026) (1).pdf" -> "Journal (2026)"
+const BASE_MEMO = new Map();
 function baseName(name) {
+  let b = BASE_MEMO.get(name);
+  if (b == null) { b = baseNameX(name); BASE_MEMO.set(name, b); }
+  return b;
+}
+function baseNameX(name) {
   let b = name.replace(/\.pdf$/i, '').trim();
   for (let i = 0; i < 3; i++) b = b.replace(/\s*\(\d{1,2}\)$/, '').replace(/\s*[-–]\s*(kopie|copy)( \d+)?$/i, '').replace(/\s+(kopie|copy)$/i, '').trim();
   return b;
@@ -3156,6 +3162,7 @@ function migrateData() {
 
 let saveT = null, saving = Promise.resolve();
 function saveData() {
+  PLACE_MEMO.clear(); KNOWN_PLACES = null;
   clearTimeout(saveT);
   idb.set('kv', 'data-backup', S.data);
   saveT = setTimeout(() => {
@@ -3403,6 +3410,8 @@ async function pump() {
       let bi = 0, bp = Infinity;
       R.queue.forEach((it, i) => { const pr = prioOf(it); if (pr < bp) { bp = pr; bi = i; } });
       const it = R.queue.splice(bi, 1)[0];
+      // niet tekenen terwijl een blad omslaat: dan blijft de animatie vloeiend (hooguit 1,5 s wachten)
+      for (let w = 0; w < 25 && S.flip && S.flip.anim; w++) await sleep(60);
       try {
         const blob = await withDoc(it.j, doc => renderToBlob(doc, it.j, it.p, it.w));
         await idb.set('pages', it.key, blob);
@@ -4303,7 +4312,15 @@ function autoPlaces() {
 const DEFAULT_CATS = ['eten & drinken', 'activiteiten', 'vrienden en familie', 'winkels', 'cultuur', 'sport', 'natuur', 'zorg', 'werk', 'accommodaties'];
 const placeCats = () => (S.data.placeCats && S.data.placeCats.length ? S.data.placeCats : DEFAULT_CATS);
 const placeReg = () => (S.data.places = S.data.places || {});
-function placeName(raw) {   // naam opschonen en samengevoegde namen volgen
+const PLACE_MEMO = new Map();   // leeg bij elke wijziging (saveData)
+function placeName(raw) {
+  if (PLACE_MEMO.has(raw)) return PLACE_MEMO.get(raw);
+  const n = placeNameX(raw);
+  if (PLACE_MEMO.size > 5000) PLACE_MEMO.clear();
+  PLACE_MEMO.set(raw, n);
+  return n;
+}
+function placeNameX(raw) {   // naam opschonen en samengevoegde namen volgen
   let n = raw.replace(/[.,;:!?)"'’]+$/, '').replace(/\s+/g, ' ').trim();
   if (!n) return null;
   const reg = placeReg();
@@ -5770,31 +5787,34 @@ class Book {
     h._c.className = 'bk-c' + (!sl ? ' empty' : sl.ghost ? ' ghost' : sl.board ? ' board' : '');
   }
   // f = plaats in de waaier: 0 = plat open, 1 = eerste blad eronder, 2 = het blad daaronder, …
+  drawSoon() { if (!this._ds) this._ds = requestAnimationFrame(() => { this._ds = 0; this.draw(); }); }
   fan(e, side, f) {
-    if (f <= 0.0005) { e.style.transform = ''; return; }
+    if (f <= 0.0005) { if (e._tf !== '') { e._tf = ''; e.style.transform = ''; } return; }
     const g = { pw: this.g.pw * this.z }, d = side === 'r' ? 1 : -1;
     // eerste blad steekt duidelijk uit (vorige/volgende pagina), de rest telkens een randje
     // op de cover ligt het boek dicht: de bladen liggen netjes onder de kaft (K = 0), open = waaier (K = 1)
     const K = this.openK == null ? 1 : this.openK;
     const x = d * g.pw * ((0.13 * Math.min(f, 1) + 0.045 * Math.max(0, f - 1)) * K + 0.008 * f * (1 - K));
     const a = d * (9 * Math.min(f, 1) + 2.5 * f) * K;
-    e.style.transform = `translateX(${x.toFixed(1)}px) translateZ(${(-g.pw * (0.06 * K + 0.004) * f).toFixed(1)}px) rotateY(${a.toFixed(2)}deg)`;
+    const tf = `translateX(${x.toFixed(1)}px) translateZ(${(-g.pw * (0.06 * K + 0.004) * f).toFixed(1)}px) rotateY(${a.toFixed(2)}deg)`;
+    if (e._tf !== tf) { e._tf = tf; e.style.transform = tf; }   // enkel schrijven wat echt verandert (anders herberekent de browser alles)
   }
   // inhoud van een blad in de waaier (lichte voorbeeldversie)
   card(c, i, f) {
     const sl = this.slot(i);
-    if (!sl || sl.board || f > FAN_N + 1) { c.style.visibility = 'hidden'; c._i = null; return; }   // de kaft zelf is een apart blad
-    c.style.visibility = '';
+    if (!sl || sl.board || f > FAN_N + 1) { if (c._vis !== 'hidden') { c._vis = 'hidden'; c.style.visibility = 'hidden'; } c._i = null; return; }   // de kaft zelf is een apart blad
+    if (c._vis !== '') { c._vis = ''; c.style.visibility = ''; }
     if (c._i !== i || !c._img.getAttribute('src')) {
       c._i = i;
-      const u = this.o.thumb(sl, () => { if (c._i === i) this.draw(); });
+      const u = this.o.thumb(sl, () => { if (c._i === i) this.drawSoon(); });   // veel plaatjes tegelijk klaar: één keer tekenen
       if (u) c._img.src = u; else c._img.removeAttribute('src');
       c.classList.toggle('ghost', !!sl.ghost);
       c.classList.toggle('board', !!sl.board);
     }
     this.fan(c, c.classList.contains('l') ? 'l' : 'r', f);
-    c.style.opacity = f > FAN_N ? (FAN_N + 1 - f).toFixed(3) : '';
-    c._sh.style.opacity = (0.035 * f).toFixed(3);
+    const op = f > FAN_N ? (FAN_N + 1 - f).toFixed(3) : '', so = (0.035 * f).toFixed(3);
+    if (c._op !== op) { c._op = op; c.style.opacity = op; }
+    if (c._so !== so) { c._so = so; c._sh.style.opacity = so; }
   }
   draw() {
     if (!this.g) return;
@@ -6410,7 +6430,7 @@ function setupBand(pe) {
   if (img.complete && img.naturalWidth) run(); else img.addEventListener('load', run);
 }
 function slotNode(sl) {
-  if (sl.page != null) return S.pageEls[sl.page];
+  if (sl.page != null) { const d = S.pageEls[sl.page]; if (d && d._lazyN != null) fillNote(d, d._lazyN); return d; }
   if (sl._el) return sl._el;
   if (sl.inside) return isNotes(S.current) ? (sl._el = notesIndexEl()) : null;   // fieldnotes: index op de binnenkant van de voorflap
   if (sl.blank) return null;
@@ -6480,6 +6500,7 @@ function onFlip(idx) {
   R.focusKey = j.key;
   R.focusPage = p;
   ls.set('journal-last:' + jkey(j), String(p));
+  if (isNotes(j)) prefillNotes(idx);
   loadAround(idx);
   updateScrubber();
   updateMarkBtn();
@@ -12258,15 +12279,19 @@ function noteDayPg(p) { const t = (p && p.ti) || ''; return !/^\s*to-?do\s*$/i.t
 const noteGroup = p => (p.pin ? 0 : noteDayPg(p) ? 2 : 1);
 // volgorde van de fieldnotes: wordt heel vaak opgevraagd, dus onthouden zolang er niets aan de pagina's veranderde
 let NL = { sig: null, list: [] };
+// binnen één stuk werk (bv. alle paginanummers van de index) hoeft de lijst maar één keer berekend te worden
+let NL_FAST = null;
 const notesLive = () => {
   const ps = S.notes.pages;
+  if (NL_FAST && NL_FAST.ps === ps && NL_FAST.len === ps.length) return NL_FAST.list.slice();
+  const keep = list => { NL_FAST = { ps, len: ps.length, list }; queueMicrotask(() => { NL_FAST = null; }); return list.slice(); };
   let sig = ps.length + '';
   for (const p of ps) sig += '|' + p.n + (p.torn ? 't' : '') + (p.pin || '') + '~' + (p.ti || '') + '~' + (p.day || '') + (p.created || '');
-  if (sig === NL.sig) return NL.list.slice();
+  if (sig === NL.sig) return keep(NL.list);
   const list = ps.filter(p => !p.torn).map(p => [p, noteGroup(p), noteGroup(p) === 2 ? pageDay(p) : '']).sort((a, b) =>
     a[1] - b[1] || (a[1] === 0 ? (a[0].pin < b[0].pin ? -1 : a[0].pin > b[0].pin ? 1 : 0) : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0) || a[0].n - b[0].n).map(x => x[0]);
   NL = { sig, list };
-  return list.slice();
+  return keep(list);
 };
 const notePage = n => S.notes.pages.find(p => p.n === n && !p.torn) || null;
 // tekst naar het klembord; ook buiten https (content:// op de gsm) via een verborgen tekstvak
@@ -12338,6 +12363,7 @@ async function loadNotes() {
 }
 let notesT = 0, notesQ = Promise.resolve();
 function saveNotes() {
+  KNOWN_PLACES = null; NL_FAST = null;
   idb.set('kv', 'notes', S.notes);
   S.notesDirty = true;
   idb.set('kv', 'notes-dirty', true);
@@ -12417,13 +12443,15 @@ function noteHead(pg, n, edit) {
 const WD2 = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
 const fmtDay = iso => { const d = new Date(iso), z = n => String(n).padStart(2, '0'); return WD2[d.getDay()] + '.' + z(d.getDate()) + '.' + z(d.getMonth() + 1); };   // wo.09.12
 const keyClass = k => (k ? 'k-' + ({ '-': 'n', '•': 't' }[k] || k) : 'k-none');
+// pagina's pas opbouwen als ze in beeld komen (een boekje met honderden pagina's opent zo meteen)
 function noteEl(n) {
   const d = el('div', 'page note');
   d.dataset.p = n;
-  fillNote(d, n);
+  d._lazyN = n;
   return d;
 }
 function fillNote(d, n) {
+  d._lazyN = null;
   const pg = notePage(n);
   const head = noteHead(pg, n, false);
   d.classList.toggle('blank', !pg);   // het lege blaadje achteraan: nog geen pagina, enkel om er een te beginnen
@@ -12664,10 +12692,20 @@ function notesPump() {
       NQ.wait.delete(it.key);
       it.res(remember(it.key, b, it.kind === 'cover' ? 'cover' : 'thumb'));
     } catch { NQ.wait.delete(it.key); it.res(null); }
-    if (NQ.q.length) setTimeout(step, 0); else NQ.busy = false;   // tussen elke pagina even ademen
+    if (NQ.q.length) idleDo(step); else NQ.busy = false;   // tussen elke pagina even ademen
   };
-  step();
+  idleDo(step);
 }
+// fieldnotes: de pagina's rond de open pagina alvast opbouwen in een stil moment, zodat omslaan meteen klaar is
+function prefillNotes(idx) {
+  const els = S.pageEls;
+  for (const d of [1, 2, -1, -2, 3, 4]) {
+    const e = els[idx + d];
+    if (e && e._lazyN != null) idleDo(() => { if (S.pageEls === els && e._lazyN != null) fillNote(e, e._lazyN); });
+  }
+}
+// werk dat mag wachten: pas als de browser niets te doen heeft (niet midden in het bladeren)
+const idleDo = f => (window.requestIdleCallback ? requestIdleCallback(() => f(), { timeout: 700 }) : setTimeout(f, 16));
 
 /* --- het boekje opnieuw opbouwen (na een nieuwe of uitgescheurde pagina) --- */
 function rebuildNotes(page) {
@@ -12972,7 +13010,13 @@ function setRange(elx, a, b) {   // tekst van positie a tot b selecteren
   const s = getSelection(); s.removeAllRanges(); s.addRange(r);
 }
 // alle plaatsen die je al kent (location log + @-namen in je journals en fieldnotes), vaakst eerst
+let KNOWN_PLACES = null;   // leeg bij saveData/saveNotes
 function knownPlaces() {
+  if (KNOWN_PLACES && Date.now() - KNOWN_PLACES.t < 120000) return KNOWN_PLACES.list;
+  KNOWN_PLACES = { t: Date.now(), list: knownPlacesX() };
+  return KNOWN_PLACES.list;
+}
+function knownPlacesX() {
   const reg = placeReg(), cnt = new Map();
   const add = n => { if (n && !(reg[n] && (reg[n].hide || reg[n].alias))) cnt.set(n, (cnt.get(n) || 0) + 1); };
   for (const j of [...S.journals, NJ]) {
@@ -13182,9 +13226,10 @@ function openNoteEditor(n, at) {
     else if (b.id === 'ne-out') indent(i, -1);
     else if (b.id === 'ne-b' || b.id === 'ne-i') { document.execCommand(b.id === 'ne-b' ? 'bold' : 'italic'); sync(i); updateBar(); record('struct'); }
   };
-  document.onselectionchange = () => { if (d.open) { updateBar(); suggest(); } };
+  let selRaf = 0;   // hoogstens één keer per beeld (typen blijft vlot)
+  document.onselectionchange = () => { if (d.open && !selRaf) selRaf = requestAnimationFrame(() => { selRaf = 0; if (d.open) { updateBar(); suggest(); } }); };
   // @ typen: plaatsen uit je location log voorstellen (vaakst bezocht eerst)
-  const known = knownPlaces();
+  let known = null;   // pas berekenen als je @ typt
   const sg = $('#ne-sugg');
   let sq = null, sqProj = false, sqWas = false;
   const suggest = () => {
@@ -13210,7 +13255,7 @@ function openNoteEditor(n, at) {
       for (const p of projs) { const b = el('button', 'chip pj', p.n); b.type = 'button'; b.dataset.pick = p.n; b.dataset.proj = '1'; sg.append(b); }
       return;
     }
-    const hits = known.filter(p => !kq || p.k.startsWith(kq) || p.k.includes(' ' + kq) || (kq.length > 2 && p.k.includes(kq))).filter(p => p.k !== kq).slice(0, 8);
+    const hits = (known || (known = knownPlaces())).filter(p => !kq || p.k.startsWith(kq) || p.k.includes(' ' + kq) || (kq.length > 2 && p.k.includes(kq))).filter(p => p.k !== kq).slice(0, 8);
     if (!hits.length) { sg.hidden = true; return; }
     for (const p of hits) { const b = el('button', 'chip', p.n); b.type = 'button'; b.dataset.pick = p.n; sg.append(b); }
   };
@@ -13439,7 +13484,7 @@ function openNoteEditor(n, at) {
   draw();
   d.showModal();
   fit();
-  vfit();
+  requestAnimationFrame(vfit);
   const fo = lines[at != null && at < lines.length ? at : lines.length - 1];
   requestAnimationFrame(() => { const fi = lines.indexOf(fo), t = fi >= 0 && list.children[fi] && list.children[fi].querySelector('.nl-t'); if (t && curI() == null) setCaret(t, t.textContent.length); });   // ook als de agenda er intussen regels bijzette
 }
@@ -13786,6 +13831,7 @@ async function start(src) {
   try {
     S.journals = dedupe(await src.listJournals());
     S.data = normalizeData(await src.readData());
+    PLACE_MEMO.clear(); KNOWN_PLACES = null;
     if (migrateData()) S.needSave = true;
     await loadOcr();
     loadNotes();
