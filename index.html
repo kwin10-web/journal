@@ -1655,6 +1655,11 @@ body.pj-dragging, body.pj-dragging * { user-select: none !important; -webkit-use
 .rc-ib button:disabled { opacity: .4; cursor: default; }
 .rc-ib button.shop { background: var(--rc); border-color: var(--rc); color: #fff; }
 /* ==== RECEPTEN eind */
+.net-off { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 4px); right: 4px; z-index: 9999; width: 22px; height: 22px; padding: 3px;
+  border-radius: 50%; background: rgba(255,255,255,.92); color: #c0392b; box-shadow: 0 1px 4px rgba(0,0,0,.25); pointer-events: none; }
+.net-off[hidden] { display: none; }
+.net-off svg { width: 100%; height: 100%; display: block; }
+#script-form { margin: -4px 0 10px; }
 /* ================================================================ agenda */
 .ov.ag .ov-body.ag-body { padding: 0; gap: 0; overflow: hidden; }
 .ag-bar { display: flex; align-items: center; gap: 6px; padding: 10px max(12px, calc(50vw - 560px)) 6px; flex-wrap: wrap; }
@@ -2016,6 +2021,11 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
       <b>Google Drive</b>
       <small id="drive-hint">Rechtstreeks uit Drive, ook op je gsm.</small>
     </button>
+    <button id="btn-script" class="choice">
+      <b>Met je scriptlink</b>
+      <small>Geen Google-aanmelding: plak de link van je Google-script en dit toestel blijft altijd aangemeld.</small>
+    </button>
+    <div class="inline-form flat" id="script-form" hidden><input id="script-url" placeholder="Link van je Google-script (web-app)" autocomplete="off"><button type="button" id="script-go">Starten</button></div>
     <label class="choice" id="pick-files">
       <b>Journals openen</b>
       <small>Werkt overal. Tags blijven dan op dit toestel.</small>
@@ -2146,6 +2156,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
       <button type="button" id="set-cache">Cache wissen</button>
     </div>
     <label class="toggle"><input type="checkbox" id="set-hints"> <span>Uitleg en tips tonen</span></label>
+    <label class="toggle" id="set-trust-row" hidden><input type="checkbox" id="set-trust"> <span>Altijd aangemeld op dit toestel (via je scriptlink, zonder Google-aanmelding)</span></label>
     <label class="toggle" id="set-fs-row"><input type="checkbox" id="set-fs"> <span>Volledig scherm op je gsm (zonder adresbalk)</span></label>
     <h3 class="set-h">Zoeken in je handschrift</h3>
     <p class="muted small" id="set-ocr-info"></p>
@@ -2165,6 +2176,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
       <button type="button" id="set-tickets-off" hidden>Tickets-map loskoppelen</button>
       <input type="file" id="tickets-input" accept="image/*,application/pdf" multiple hidden>
     </div>
+    <p class="muted small" id="set-version"></p>
     <details class="keys">
       <summary>Sneltoetsen (pc)</summary>
       <dl>
@@ -2423,7 +2435,8 @@ window.JOURNAL_CONFIG = {
 
   // Optioneel: ID van die map (staat in de link van de map).
   // Een map-ID blijft hetzelfde als je de map verplaatst.
-  driveFolderId: "1j8DSavKvkQZXY91uG4zjBnkafslusHW7"
+  driveFolderId: "1j8DSavKvkQZXY91uG4zjBnkafslusHW7",
+  ticketsFolderId: "1abwkTDla92rBQ8yhsjWya9U6l8p8qz3j"
 };
 
 </script>
@@ -2434,7 +2447,8 @@ window.JOURNAL_CONFIG = {
 (() => {
 'use strict';
 
-const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '' }, window.JOURNAL_CONFIG || {});
+const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
+const APP_VERSION = '2026.12.16-1';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -2456,9 +2470,15 @@ function el(tag, cls, text) {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // localStorage kan ontbreken als de app als lokaal bestand opent (bv. op Android)
+// instellingen die op al je toestellen gelijk moeten zijn (via je script in data/log-instellingen.json)
+const SYNC_KEYS = new Set(['journal-ag-kleuren', 'journal-ag-bujo-excl', 'journal-ag-bujo-woorden', 'journal-ag-bujo', 'journal-ag-on', 'journal-ag-seen',
+  'journal-ag-thuis', 'journal-ag-reismode', 'journal-pj-nope', 'journal-hints']);
 const ls = {
   get(k) { try { return window.localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { window.localStorage.setItem(k, v); } catch {} },
+  set(k, v) {
+    try { if (window.localStorage.getItem(k) === String(v)) return; window.localStorage.setItem(k, v); } catch {}
+    if (SYNC_KEYS.has(k)) setTimeout(() => { try { settingPush(k, String(v)); } catch {} }, 0);
+  },
 };
 
 /* ---------------------------------------------------------------- vandaag */
@@ -2785,7 +2805,7 @@ class DriveSource {
     ls.set('journal-drive-folder', this.folderId);
     return this.folderId;
   }
-  async listJournals() {
+  async listFiles() {
     const root = await this.findFolder();
     const out = [];
     const walk = async (id, depth) => {
@@ -2793,19 +2813,32 @@ class DriveSource {
       for (const f of items) {
         if (f.mimeType === 'application/vnd.google-apps.folder') {
           if (depth < 3 && !SKIP_DIRS.has(f.name.toLowerCase())) await walk(f.id, depth + 1);
-        } else if (f.mimeType === 'application/pdf') {
-          const modified = Date.parse(f.modifiedTime);
-          out.push({
-            key: `d:${f.id}|${f.size}|${modified}`,
-            name: f.name, year: parseYear(f.name), size: +f.size, modified,
-            getFile: onProg => this.download(f, onProg),
-            coverHint: f.thumbnailLink ? () => this.thumb(f.thumbnailLink) : null,
-          });
-        }
+        } else if (f.mimeType === 'application/pdf') out.push(f);
       }
     };
     await walk(root, 0);
     return out;
+  }
+  // zonder internet: de lijst van de vorige keer (de PDF's zelf staan dan al in de cache)
+  async listJournals() {
+    let raw;
+    try {
+      raw = await this.listFiles();
+      idb.set('kv', 'drive-list', raw.map(({ id, name, size, modifiedTime }) => ({ id, name, size, modifiedTime })));
+    } catch (e) {
+      raw = await idb.get('kv', 'drive-list');
+      if (!raw) throw e;
+      S.offlineStart = true;
+    }
+    return raw.map(f => {
+      const modified = Date.parse(f.modifiedTime);
+      return {
+        key: `d:${f.id}|${f.size}|${modified}`,
+        name: f.name, year: parseYear(f.name), size: +f.size, modified,
+        getFile: onProg => this.download(f, onProg),
+        coverHint: f.thumbnailLink ? () => this.thumb(f.thumbnailLink) : null,
+      };
+    });
   }
   async thumb(link) {
     const r = await fetch(link.replace(/=s\d+$/, '=s' + COVER_W), { headers: { Authorization: 'Bearer ' + this.token } });
@@ -2857,7 +2890,11 @@ class DriveSource {
   }
   // Drive bewaart zelf ook eerdere versies van dit bestand (versiegeschiedenis).
   async readData() {
-    try {
+    try { const d = await this.readDataLive(); idb.set('kv', 'drive-data', d); return d; }
+    catch { return (await idb.get('kv', 'drive-data')) || null; }   // zonder internet: de vorige versie
+  }
+  async readDataLive() {
+    {
       let id = await this.findDataFile();
       if (!id) { // ouder bestand in de hoofdmap
         const root = await this.findFolder();
@@ -2867,13 +2904,14 @@ class DriveSource {
       }
       const r = await this.api(`drive/v3/files/${id}?alt=media`);
       return JSON.parse(await r.text());
-    } catch { return null; }
+    }
   }
   async writeData(obj) {
     const body = JSON.stringify(obj, null, 2);
     const id = await this.findDataFile();
     if (id) {
       await this.api(`upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });
+      idb.set('kv', 'drive-data', obj);
       return;
     }
     const df = await this.dataFolder(true);
@@ -2885,7 +2923,68 @@ class DriveSource {
     });
     this.dataFileId = (await r.json()).id;
   }
+  // tickets & reservaties: de map in je Drive (CFG.ticketsFolderId)
+  async ticketList() {
+    const id = CFG.ticketsFolderId;
+    if (!id) return null;
+    const fs = await this.list(`'${id}' in parents and trashed=false`);
+    return fs.filter(f => f.mimeType !== 'application/vnd.google-apps.folder' && TICKET_RE.test(f.name))
+      .map(f => ({ id: f.id, name: f.name, size: +f.size || 0, modified: Date.parse(f.modifiedTime), mime: f.mimeType }));
+  }
+  async ticketBlob(t) { return (await this.api(`drive/v3/files/${t.id}?alt=media`)).blob(); }
+  async ticketArchive(t) {
+    const id = CFG.ticketsFolderId;
+    const a = await this.list(`'${id}' in parents and name='archief' and mimeType='application/vnd.google-apps.folder' and trashed=false`, 'files(id)');
+    const aid = a.length ? a[0].id : (await (await this.api('drive/v3/files', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'archief', mimeType: 'application/vnd.google-apps.folder', parents: [id] }) })).json()).id;
+    await this.api(`drive/v3/files/${t.id}?addParents=${aid}&removeParents=${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  }
   persist() { return { kind: 'drive' }; }
+}
+
+/* --- 3b. Google Drive via je eigen script: geen Google-aanmelding nodig. Een toestel met je scriptlink
+   (met de geheime sleutel erin) is een vertrouwd toestel en blijft altijd aangemeld. --- */
+const b64Blob = (b64, type) => { const s = atob(b64 || ''), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], { type: type || 'application/octet-stream' }); };
+class ScriptDrive extends DriveSource {
+  constructor() { super(); this.via = 'script'; }
+  get label() { return `Google Drive via je script (map “${CFG.driveFolderName}”)`; }
+  async prepare() {}
+  login() { return Promise.resolve(); }
+  restoreToken() { return true; }
+  async api() { throw new Error('gaat via je script'); }
+  async call(params, body) {
+    const url = notesUrl();
+    if (!url) throw new Error('nog geen scriptlink op dit toestel');
+    const q = Object.entries(params).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+    const r = await fetch(url + (url.includes('?') ? '&' : '?') + q + '&t=' + Date.now(),
+      body ? { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(180000) } : { signal: AbortSignal.timeout(180000) });
+    const d = await r.json();
+    if (d && d.error) throw new Error(d.error === 'sleutel' ? 'de scriptlink klopt niet (sleutel)' : 'script: ' + d.error + (d.fout ? ' (' + d.fout + ')' : ''));
+    return d;
+  }
+  async listFiles() {
+    const d = await this.call({ bron: 'lijst' });
+    if (!Array.isArray(d.files)) throw new Error('je Google-script is nog de oude versie (implementeer de nieuwe)');
+    return d.files;
+  }
+  async download(f, onProg) {
+    const ck = 'drive:' + f.id;
+    const c = await idb.get('pdfs', ck);
+    if (c && c.modified === f.modifiedTime) return c.blob;
+    if (onProg) onProg(0.1);
+    const d = await this.call({ bron: 'bestand', id: f.id });
+    const blob = b64Blob(d.b64, 'application/pdf');
+    await idb.set('pdfs', ck, { modified: f.modifiedTime, blob });
+    if (onProg) onProg(1);
+    const stored = await idb.get('pdfs', ck);
+    return stored ? stored.blob : blob;
+  }
+  async readDataLive() { const d = await this.call({ bron: 'data' }); return d.data || null; }
+  async writeData(obj) { await this.call({ bron: 'data' }, { data: obj }); idb.set('kv', 'drive-data', obj); }
+  async ticketList() { const d = await this.call({ bron: 'tickets' }); return Array.isArray(d.files) ? d.files : null; }
+  async ticketBlob(t) { const d = await this.call({ bron: 'bestand', id: t.id }); return b64Blob(d.b64, d.mime || t.mime); }
+  async ticketArchive(t) { await this.call({ bron: 'archiveer', id: t.id }); }
+  persist() { return { kind: 'drive', via: 'script' }; }
 }
 
 /* ================================================================ STATE */
@@ -3061,7 +3160,8 @@ function saveData() {
   saveT = setTimeout(() => {
     S.data.updated = new Date().toISOString();
     S.data.app = 'journal.app';
-    saving = saving.then(() => S.source.writeData(S.data)).catch(e => toast('Opslaan mislukt: ' + e.message));
+    saving = saving.then(() => S.source.writeData(S.data)).then(() => { S.dataPending = false; })
+      .catch(e => { S.dataPending = true; toast(navigator.onLine ? 'Opslaan mislukt: ' + e.message : 'Geen internet: bewaard op dit toestel, wordt later doorgestuurd'); });
   }, 700);
 }
 
@@ -3689,6 +3789,7 @@ function notities(e, body) {
   if (e.parameter.contacten) return out(contacten());
   if (e.parameter.contact) { try { return out(contactSave((body && body.contact) || {})); } catch (x) { return out({ error: 'contact', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.agenda) return out(agendaApp(e.parameter.agenda, e.parameter, body || {}));
+  if (e.parameter.bron) { try { return out(bron(e.parameter.bron, e.parameter, body || {})); } catch (x) { return out({ error: 'bron-fout', fout: String(x.message || x).slice(0, 200) }); } }
   const data = journalMap().getFoldersByName('data').next();
   const it = data.getFilesByName('fieldnotes.json');
   const f = it.hasNext() ? it.next() : null;
@@ -3981,6 +4082,66 @@ function verwerk() {
       if (ocrFile) ocrFile.setContent(json); else data.createFile('ocr.json', json, 'application/json');
     }
   } finally { lock.releaseLock(); }
+}
+
+/* --- Bron voor de webapp zonder Google-aanmelding: een toestel met je scriptlink (met de sleutel) is vertrouwd.
+   Enkel bestanden in je journal.app-map en in je tickets-map zijn bereikbaar. --- */
+var TICKETS_MAP = '1abwkTDla92rBQ8yhsjWya9U6l8p8qz3j';   // 🎫 tickets & reservaties
+var OVERSLAAN = ['app', 'data', 'dev', 'node_modules', 'remarkable-import', 'verwijderd'];
+function binnenToegelaten(f) {
+  var ok = [journalMap().getId(), TICKETS_MAP], rij = [f], n = 0;
+  while (rij.length && n < 60) {
+    var x = rij.shift(); n++;
+    var ps = x.getParents();
+    while (ps.hasNext()) { var p = ps.next(); if (ok.indexOf(p.getId()) >= 0) return true; rij.push(p); }
+  }
+  return false;
+}
+function bron(wat, p, body) {
+  if (wat === 'lijst') {   // alle journal-PDF's (zoals de app ze in Drive zoekt)
+    var out = [];
+    var loop = function (map, diepte) {
+      var fs = map.getFilesByType('application/pdf');
+      while (fs.hasNext()) { var f = fs.next(); out.push({ id: f.getId(), name: f.getName(), size: String(f.getSize()), modifiedTime: f.getLastUpdated().toISOString() }); }
+      if (diepte >= 3) return;
+      var ms = map.getFolders();
+      while (ms.hasNext()) { var m = ms.next(); if (OVERSLAAN.indexOf(m.getName().toLowerCase()) < 0) loop(m, diepte + 1); }
+    };
+    loop(journalMap(), 0);
+    return { files: out };
+  }
+  if (wat === 'bestand') {
+    var f = DriveApp.getFileById(String(p.id || ''));
+    if (!binnenToegelaten(f)) return { error: 'buiten' };
+    var b = f.getBlob();
+    return { b64: Utilities.base64Encode(b.getBytes()), mime: b.getContentType(), modifiedTime: f.getLastUpdated().toISOString() };
+  }
+  if (wat === 'data') {   // tags, hoofdstukken, bladwijzers: data/journal-data.json
+    var data = journalMap().getFoldersByName('data').next(), it = data.getFilesByName('journal-data.json'), f = it.hasNext() ? it.next() : null;
+    if (body && body.data) {
+      var s = JSON.stringify(body.data, null, 2);
+      if (f) f.setContent(s); else data.createFile('journal-data.json', s, 'application/json');
+      return { ok: true };
+    }
+    if (!f) { var r = journalMap().getFilesByName('journal-data.json'); f = r.hasNext() ? r.next() : null; }
+    return { data: f ? JSON.parse(f.getBlob().getDataAsString() || 'null') : null };
+  }
+  if (wat === 'tickets') {
+    var fs = DriveApp.getFolderById(TICKETS_MAP).getFiles(), out = [];
+    while (fs.hasNext()) {
+      var f = fs.next();
+      if (/\.(pdf|png|jpe?g|webp|gif|avif)$/i.test(f.getName())) out.push({ id: f.getId(), name: f.getName(), size: f.getSize(), modified: f.getLastUpdated().getTime(), mime: f.getMimeType() });
+    }
+    return { files: out };
+  }
+  if (wat === 'archiveer') {
+    var f = DriveApp.getFileById(String(p.id || '')), m = DriveApp.getFolderById(TICKETS_MAP);
+    if (!binnenToegelaten(f)) return { error: 'buiten' };
+    var a = m.getFoldersByName('archief'), arch = a.hasNext() ? a.next() : m.createFolder('archief');
+    f.moveTo(arch);
+    return { ok: true };
+  }
+  return { error: 'onbekend' };
 }
 `;
 async function loadOcr() {
@@ -13604,6 +13765,8 @@ function bindNotesUI() {
 async function start(src) {
   S.source = src;
   await idb.set('kv', 'source', src.persist());
+  if (src.kind === 'drive' && !src.via) src.prepare().catch(() => {});   // klaar om de aanmelding stil te vernieuwen
+  settingsSync();
   progress.start('Journals zoeken…');
   try {
     S.journals = dedupe(await src.listJournals());
@@ -13722,6 +13885,17 @@ function bindUI() {
       if (await src.ensurePermission(true)) start(src);
     } catch (e) { if (e.name !== 'AbortError') $('#setup-msg').textContent = e.message; }
   };
+  $('#btn-script').onclick = () => {
+    if (notesUrl()) return start(new ScriptDrive());
+    $('#script-form').hidden = false; $('#script-url').focus();
+  };
+  $('#script-go').onclick = () => {
+    const v = $('#script-url').value.trim();
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { $('#setup-msg').textContent = 'Dat is geen link van een Google-script.'; return; }
+    ls.set('journal-notes-url', v);
+    start(new ScriptDrive());
+  };
+  $('#script-url').onkeydown = e => { if (e.key === 'Enter') $('#script-go').click(); };
   $('#btn-drive').onclick = async () => {
     const src = new DriveSource();
     try { await src.prepare(); await src.login('consent'); start(src); }
@@ -14011,11 +14185,38 @@ async function ticketFiles() {
     }
     return { label: h.name, files: out.sort((a, b) => b.lastModified - a.lastModified) };
   }
+  const dr = await driveTickets();
+  if (dr) return dr;
   const keys = (await idb.keys('pdfs')).filter(k => String(k).startsWith('ticket:'));
   if (!keys.length) return null;
   const files = [];
   for (const k of keys) { const f = await idb.get('pdfs', k); if (f) files.push(f); }
   return { label: `${files.length} bestand${files.length === 1 ? '' : 'en'} op dit toestel`, files: files.sort((a, b) => b.lastModified - a.lastModified) };
+}
+// de tickets-map in je Drive (webapp): lijst hooguit om de 2 minuten opnieuw ophalen, bestanden blijven op het toestel bewaard
+const hasDriveTickets = () => !!(S.source && S.source.ticketList && (S.source.via || CFG.ticketsFolderId));
+let dtMem = null;
+async function driveTickets(fresh) {
+  if (!hasDriveTickets()) return null;
+  if (!fresh && dtMem && Date.now() - dtMem.t < 120000) return dtMem.r;
+  let list;
+  try { list = await S.source.ticketList(); if (list) idb.set('kv', 'dtickets', list); }
+  catch { list = await idb.get('kv', 'dtickets'); }   // zonder internet: de lijst van de vorige keer
+  if (!list) return null;
+  const files = [];
+  for (const t of list) {
+    const ck = 'dticket:' + t.id;
+    let c = await idb.get('pdfs', ck);
+    if (!c || c.modified !== t.modified) {
+      try { c = { modified: t.modified, blob: await S.source.ticketBlob(t) }; await idb.set('pdfs', ck, c); } catch { if (!c) continue; }
+    }
+    const f = new File([c.blob], t.name, { type: c.blob.type || t.mime || '', lastModified: t.modified });
+    f._dt = t;
+    files.push(f);
+  }
+  const r = { label: 'map “🎫 tickets & reservaties” in je Drive', files: files.sort((a, b) => b.lastModified - a.lastModified) };
+  dtMem = { t: Date.now(), r };
+  return r;
 }
 const ticketThumbs = new Map();
 async function ticketThumb(f) {
@@ -14055,6 +14256,12 @@ function confirmBox(title, text, ok) {
 }
 // ticket naar de submap "archief" verplaatsen
 async function archiveTicket(f) {
+  if (f._dt && S.source && S.source.ticketArchive) {   // in je Drive naar de submap "archief"
+    await S.source.ticketArchive(f._dt);
+    idb.del('pdfs', 'dticket:' + f._dt.id);
+    dtMem = null;
+    return 'moved';
+  }
   const h = await idb.get('kv', 'tickets-handle');
   if (h && f._h) {
     if (await h.queryPermission({ mode: 'readwrite' }) !== 'granted' && await h.requestPermission({ mode: 'readwrite' }) !== 'granted') throw new Error('Geen toestemming om in de tickets-map te schrijven');
@@ -14200,14 +14407,73 @@ async function pickTickets() {
 async function updateTicketSettings() {
   const h = await idb.get('kv', 'tickets-handle');
   const files = (await idb.keys('pdfs')).filter(k => String(k).startsWith('ticket:')).length;
-  $('#set-tickets-info').textContent = h ? `Gekoppeld: map “${h.name}”` : files ? `${files} bestand${files === 1 ? '' : 'en'} op dit toestel` : 'Nog geen tickets-map gekoppeld.';
+  const dt = !h && hasDriveTickets();
+  $('#set-tickets-info').textContent = h ? `Gekoppeld: map “${h.name}”` : dt ? 'Rechtstreeks uit je Drive: map “🎫 tickets & reservaties”.' : files ? `${files} bestand${files === 1 ? '' : 'en'} op dit toestel` : 'Nog geen tickets-map gekoppeld.';
   $('#set-tickets-off').hidden = !h && !files;
+  $('#set-tickets').hidden = dt;
 }
 function applyHints() { document.body.classList.toggle('no-hints', ls.get('journal-hints') === '0'); }
 async function updateOcrSettings() {
   const x = await ocrStatus();
   $('#set-ocr-info').textContent = `${x.done} van ${x.total} pagina's herkend` + (x.pending ? ` · ${x.pending} klaargezet voor Google` : '') + (x.done && S.ocr.updated ? ` · laatst ${new Date(S.ocr.updated).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : '');
 }
+/* --- instellingen op al je toestellen gelijk: SYNC_KEYS gaan als items { id: sleutel, v: waarde } in het logboek "instellingen" --- */
+let settingsApplying = false;
+function settingPush(k, v) {
+  if (settingsApplying) return;
+  const L = logOf('instellingen');
+  L.items = L.items.filter(x => x.id !== k).concat({ id: k, v, updated: nowIso() });
+  logSave('instellingen');
+}
+async function settingsSync() {
+  await logLoad('instellingen').catch(() => {});
+  const L = logOf('instellingen'), have = new Set(L.items.map(x => x.id));
+  let changed = false, seed = false;
+  settingsApplying = true;
+  for (const it of L.items) {
+    if (it.v == null || ls.get(it.id) === it.v) continue;
+    try { localStorage.setItem(it.id, it.v); changed = true; } catch {}
+  }
+  settingsApplying = false;
+  // nog niets in Drive voor een instelling die hier wel staat: meegeven (met een oude datum, zodat echte wijzigingen elders voorgaan)
+  for (const k of SYNC_KEYS) { const v = ls.get(k); if (v != null && !have.has(k)) { L.items.push({ id: k, v, updated: '2000-01-01T00:00:00.000Z' }); seed = true; } }
+  if (seed) logSave('instellingen');
+  if (changed) applyHints();   // agenda-kleuren en filters gelden vanaf de volgende keer dat de agenda tekent
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.source) settingsSync(); });
+
+/* --- zonder internet: rood icoontje rechtsboven; wat niet bewaard kon worden, gaat mee zodra je weer online bent --- */
+function netShow() {
+  let n = $('#net-off');
+  if (!n) {
+    n = el('div', 'net-off');
+    n.id = 'net-off';
+    n.title = 'Geen internet: je werkt met wat op dit toestel bewaard is';
+    n.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/><path d="M3 3l18 18"/></svg>';
+    document.body.append(n);
+  }
+  n.hidden = navigator.onLine;
+}
+window.addEventListener('offline', netShow);
+window.addEventListener('online', () => { netShow(); if (S.dataPending && S.source) saveData(); if (S.source) settingsSync(); });
+netShow();
+
+/* --- versie: na een update één keer melden --- */
+(() => {
+  const was = ls.get('journal-version');
+  if (was && was !== APP_VERSION) setTimeout(() => toast(`Bijgewerkt naar versie ${APP_VERSION}`, 3500), 1500);
+  ls.set('journal-version', APP_VERSION);
+})();
+
+/* --- aangemeld blijven met Google (pc): vlak voor de toegang verloopt, bij een tik stil vernieuwen (een tik mag een venstertje openen) --- */
+window.addEventListener('pointerdown', () => {
+  const s = S.source;
+  if (!s || s.kind !== 'drive' || s.via || !s.client || s.busy || !navigator.onLine) return;
+  if (s.token && s.exp - Date.now() > 5 * 60000) return;
+  s.busy = true;
+  s.login('').catch(() => {}).finally(() => { s.busy = false; });
+}, true);
+
 // volledig scherm op een gsm: een webpagina mag dat pas na een tik, dus bij de eerste tik (en na terugkeren) gaat de adresbalk weg
 const fsWanted = { touch: matchMedia('(pointer: coarse)').matches };
 function fsGo() {
@@ -14240,6 +14506,15 @@ async function openSettings() {
   updateTicketSettings();
   updateNotesSettings();
   updateOcrSettings();
+  $('#set-version').textContent = `Versie ${APP_VERSION}` + (S.source ? ` · ${S.source.label}` : '');
+  const tr = $('#set-trust');
+  $('#set-trust-row').hidden = !(S.source && S.source.kind === 'drive' && (notesUrl() || S.source.via));
+  tr.checked = !!(S.source && S.source.via === 'script');
+  tr.onchange = async () => {
+    $('#settings').close();
+    if (tr.checked) { if (!notesUrl()) { toast('Plak eerst je scriptlink hieronder bij Fieldnotes'); return; } start(new ScriptDrive()); }
+    else { await idb.set('kv', 'source', { kind: 'drive' }); const s = new DriveSource(); s.prepare().catch(() => {}); showSetup('Meld je aan bij Google.', { driveLogin: s }); }
+  };
   const fs = $('#set-fs');
   $('#set-fs-row').hidden = !fsWanted.touch;
   fs.checked = ls.get('journal-fs') !== '0';
@@ -14273,9 +14548,10 @@ async function init() {
     try { if (await src.ensurePermission(false)) return start(src); } catch {}
     return showSetup('', { renew: src });
   }
+  if (saved && saved.kind === 'drive' && saved.via === 'script' && notesUrl()) return start(new ScriptDrive());
   if (saved && saved.kind === 'drive' && DriveSource.configured()) {
     const src = new DriveSource();
-    if (src.restoreToken()) return start(src);
+    if (src.restoreToken() || !navigator.onLine) return start(src);   // zonder internet: wat op dit toestel bewaard is
     return showSetup('', { driveLogin: src });
   }
   if (saved && saved.kind === 'file') {
@@ -14289,12 +14565,12 @@ async function init() {
 $('#c-agenda').onclick = () => openAgenda();
 $('#c-people').onclick = () => openPeople();
 $('#c-kast').onclick = () => openKast();
-window.journalApp = { S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openNoteEditor, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openNoteEditor, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
 
 </script>
-<script>if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
