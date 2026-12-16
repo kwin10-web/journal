@@ -950,6 +950,30 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .set-actions button, .settings > button { border: 1px solid var(--line); background: #fbf8f3; border-radius: 10px; padding: 11px; text-align: left; }
 .settings > button.primary { background: var(--ink); color: #fff; text-align: center; border-color: var(--ink); }
 
+.set-card { background: #fbf8f3; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.set-card .set-h { margin: 0; display: flex; align-items: center; gap: 6px; }
+.set-card .set-actions button { background: #fff; }
+.set-actions.row { flex-direction: row; flex-wrap: wrap; }
+.set-actions.row button { flex: 1 1 auto; text-align: center; }
+.set-more > summary { cursor: pointer; list-style: none; }
+.set-more > summary::-webkit-details-marker { display: none; }
+.set-more > summary::after { content: '▸'; margin-left: auto; transition: transform .2s; }
+.set-more[open] > summary::after { transform: rotate(90deg); }
+.set-more .keys { margin: 0; }
+.set-about { flex-direction: row; align-items: center; justify-content: space-between; }
+.set-upd { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 7px 12px; font: 600 13px var(--sans); color: var(--ink); cursor: pointer; }
+.set-i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--muted); background: none; color: var(--muted); font: italic 700 11px/1 var(--serif); padding: 0; cursor: help; flex: none; display: inline-grid; place-items: center; text-transform: none; letter-spacing: 0; vertical-align: middle; margin-left: 4px; }
+.set-i:hover, .set-i.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.set-pop { position: fixed; z-index: 100000; max-width: min(320px, calc(100vw - 24px)); background: rgba(29,27,24,.96); color: #fff; font: 13px/1.45 var(--sans); padding: 10px 12px; border-radius: 10px; box-shadow: 0 10px 26px -8px rgba(0,0,0,.5); pointer-events: none; }
+.upd-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + var(--safe-bot)); z-index: 70; display: flex; align-items: center; gap: 10px; background: rgba(29,27,24,.96); color: #fff; padding: 8px 8px 8px 16px; border-radius: 99px; font: 14px var(--sans); box-shadow: 0 10px 26px -8px rgba(0,0,0,.5); max-width: calc(100% - 24px); }
+.upd-bar button { border: 0; border-radius: 99px; padding: 7px 14px; font: 600 13px var(--sans); cursor: pointer; }
+.upd-bar .go { background: #fff; color: var(--ink); }
+.set-pop[popover] { inset: auto; margin: 0; border: 0; overflow: visible; }
+.upd-bar[popover] { inset: auto; margin: 0; border: 0; overflow: visible; left: 50%; bottom: calc(20px + var(--safe-bot)); }
+.upd-bar span { white-space: nowrap; }
+.set-more:not([open]) { gap: 0; }
+.upd-bar .later { background: none; color: rgba(255,255,255,.75); padding: 7px 8px; }
+
 /* Voortgang & melding */
 .progress {
   position: fixed; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 50;
@@ -1026,6 +1050,7 @@ body:has(#notedlg[open]) .toast { bottom: auto; top: calc(64px + env(safe-area-i
 body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .toggle { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: 15px; }
 .toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
+.set-card .toggle { margin: 0; }
 .sugg { padding-top: 0; }
 .sugg .lbl { font-size: 12px; color: var(--muted); width: 100%; margin: 2px 0 -2px; }
 .sugg .chip { opacity: .75; border-style: dashed; }
@@ -1979,6 +2004,24 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-wc span { text-transform: uppercase; letter-spacing: .05em; padding-left: 2px; }
 .ag-wc input { border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; padding: 10px 12px; font: 15px var(--sans); color: var(--ink); min-width: 0; }
 .ag-wc input[hidden] { display: none; }
+.ag-dchip { border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; padding: 10px 12px; font: 600 15px var(--sans); color: var(--ink); text-align: left; cursor: pointer; }
+.ag-dchip.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ag-rcal { background: #fffdf9; border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 10px; }
+.ag-rch { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 6px; }
+.ag-rch b { font: 600 14px var(--sans); text-transform: capitalize; }
+.ag-rch button { border: 0; background: none; font: 600 20px var(--sans); width: 34px; height: 30px; border-radius: 8px; cursor: pointer; color: var(--ink); }
+.ag-rch button:hover { background: rgba(0,0,0,.06); }
+.ag-rcg { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.ag-rcg i { font: 600 11px var(--sans); font-style: normal; color: var(--muted); text-align: center; padding: 2px 0 4px; text-transform: lowercase; }
+.ag-rcd { border: 0; background: none; height: 34px; font: 14px var(--sans); color: var(--ink); cursor: pointer; position: relative; }
+.ag-rcd.out { color: rgba(0,0,0,.3); }
+.ag-rcd.td { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ag-rcd.in { background: rgba(181,83,45,.14); }
+.ag-rcd.st, .ag-rcd.en { background: var(--ink); color: #fff; font-weight: 700; }
+.ag-rcd.st { border-radius: 10px 0 0 10px; }
+.ag-rcd.en { border-radius: 0 10px 10px 0; }
+.ag-rcd.st.en { border-radius: 10px; }
+.ag-rcd:not(.st):not(.en):hover { background: rgba(0,0,0,.07); border-radius: 10px; }
 /* kleuren */
 .ag-kb { border-style: dashed !important; }
 .ag-klr { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--line); font: 15px var(--sans); color: var(--ink); }
@@ -2171,39 +2214,51 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 <dialog id="settings">
   <form method="dialog" class="settings">
     <h2>Instellingen</h2>
-    <button type="button" id="set-journal" class="set-journal" hidden></button>
-    <p id="set-source" class="muted"></p>
-    <div class="set-actions">
-      <button type="button" id="set-change">Andere bron kiezen</button>
-      <button type="button" id="set-add-pdf" hidden>Journals of tags opnieuw kiezen</button>
-      <button type="button" id="set-reload">Journals opnieuw inlezen</button>
-      <button type="button" id="set-icon">Icoon van huidige cover downloaden</button>
-      <button type="button" id="set-export">Tags exporteren (.json)</button>
-      <button type="button" id="set-cache">Cache wissen</button>
-    </div>
-    <label class="toggle"><input type="checkbox" id="set-hints"> <span>Uitleg en tips tonen</span></label>
-    <label class="toggle" id="set-trust-row" hidden><input type="checkbox" id="set-trust"> <span>Altijd aangemeld op dit toestel (via je scriptlink, zonder Google-aanmelding)</span></label>
-    <label class="toggle" id="set-fs-row"><input type="checkbox" id="set-fs"> <span>Volledig scherm op je gsm (zonder adresbalk)</span></label>
-    <h3 class="set-h">Zoeken in je handschrift</h3>
-    <p class="muted small" id="set-ocr-info"></p>
-    <div class="set-actions">
-      <button type="button" id="set-ocr-script">Google-script kopiëren</button>
-    </div>
-    <p class="muted small hint">Google herkent je handschrift gratis via een klein script in je eigen Google-account. Je GitHub-taak zet de pagina's van je geëxporteerde journals klaar, ook als je pc uit staat. Kopieer het script, plak het in script.google.com en volg de drie stappen bovenaan. Het staat ook in data/ocr-script.gs. Op je gsm kies je data/ocr.json samen met je PDF's.</p>
-    <h3 class="set-h">Fieldnotes</h3>
-    <p class="muted small" id="set-notes-info"></p>
-    <div class="inline-form flat"><input id="set-notes-url" placeholder="Link van je Google-script (web-app)" autocomplete="off"><button type="button" id="set-notes-url-b">Koppelen</button></div>
-    <div class="set-actions"><button type="button" id="set-notes-torn">Uitgescheurde pagina's</button></div>
-    <p class="muted small hint">Zo bewaar je je fieldnotes vanop elk toestel in je Drive-map: open je Google-script, kies Implementeren → Nieuwe implementatie → Web-app (uitvoeren als: ik, toegang: iedereen). Kies daarna bovenaan de functie appLink, klik Uitvoeren en plak de link uit het logboek hier, op elk toestel.</p>
-    <h3 class="set-h">Tickets &amp; reservaties</h3>
-    <p class="muted small" id="set-tickets-info"></p>
-    <div class="set-actions">
-      <button type="button" id="set-tickets">Tickets-map kiezen…</button>
-      <button type="button" id="set-tickets-off" hidden>Tickets-map loskoppelen</button>
-      <input type="file" id="tickets-input" accept="image/*,application/pdf" multiple hidden>
-    </div>
-    <p class="muted small" id="set-version"></p>
-    <details class="keys">
+    <section class="set-card">
+      <h3 class="set-h">Bron <button type="button" class="set-i" data-info="Waar de app je journals leest: een map op je pc, Google Drive (aangemeld of via je scriptlink) of losse PDF's op dit toestel." aria-label="Uitleg">i</button></h3>
+      <button type="button" id="set-journal" class="set-journal" hidden></button>
+      <p id="set-source" class="muted small"></p>
+      <div class="set-actions row">
+        <button type="button" id="set-change">Andere bron</button>
+        <button type="button" id="set-add-pdf" hidden>Journals of tags kiezen</button>
+        <button type="button" id="set-reload">Opnieuw inlezen</button>
+      </div>
+    </section>
+    <section class="set-card">
+      <h3 class="set-h">Dit toestel</h3>
+      <label class="toggle" id="set-trust-row" hidden><input type="checkbox" id="set-trust"> <span>Altijd aangemeld <button type="button" class="set-i" data-info="Via je scriptlink, zonder Google-aanmelding: dit toestel wordt vertrouwd. Deel je scriptlink met niemand." aria-label="Uitleg">i</button></span></label>
+      <label class="toggle" id="set-fs-row"><input type="checkbox" id="set-fs"> <span>Volledig scherm <button type="button" class="set-i" data-info="Op je gsm verdwijnt de adresbalk bij je eerste tik. Als geïnstalleerde app opent ze meteen volledig scherm." aria-label="Uitleg">i</button></span></label>
+      <label class="toggle"><input type="checkbox" id="set-hints"> <span>Tips in de app <button type="button" class="set-i" data-info="Korte uitleg op plaatsen in de app zelf (niet hier in de instellingen: daar staat uitleg achter de i)." aria-label="Uitleg">i</button></span></label>
+    </section>
+    <section class="set-card">
+      <h3 class="set-h">Fieldnotes <button type="button" class="set-i" data-info="Zo bewaar je je fieldnotes vanop elk toestel in je Drive-map: open je Google-script, kies Implementeren → Nieuwe implementatie → Web-app (uitvoeren als: ik, toegang: iedereen). Kies daarna bovenaan de functie appLink, klik Uitvoeren en plak de link uit het logboek hier, op elk toestel." aria-label="Uitleg">i</button></h3>
+      <p class="muted small" id="set-notes-info"></p>
+      <div class="inline-form flat"><input id="set-notes-url" placeholder="Link van je Google-script (web-app)" autocomplete="off"><button type="button" id="set-notes-url-b">Koppelen</button></div>
+      <div class="set-actions"><button type="button" id="set-notes-torn">Uitgescheurde pagina's</button></div>
+    </section>
+    <section class="set-card">
+      <h3 class="set-h">Zoeken in je handschrift <button type="button" class="set-i" data-info="Google herkent je handschrift gratis via een klein script in je eigen Google-account. Je GitHub-taak zet de pagina's van je geëxporteerde journals klaar, ook als je pc uit staat. Kopieer het script, plak het in script.google.com en volg de drie stappen bovenaan. Het staat ook in data/ocr-script.gs. Op je gsm kies je data/ocr.json samen met je PDF's." aria-label="Uitleg">i</button></h3>
+      <p class="muted small" id="set-ocr-info"></p>
+      <div class="set-actions"><button type="button" id="set-ocr-script">Google-script kopiëren</button></div>
+    </section>
+    <section class="set-card">
+      <h3 class="set-h">Tickets &amp; reservaties <button type="button" class="set-i" data-info="Je tickets en reservaties (PDF of foto). In de webapp rechtstreeks uit je map in Drive; vegen = archiveren." aria-label="Uitleg">i</button></h3>
+      <p class="muted small" id="set-tickets-info"></p>
+      <div class="set-actions">
+        <button type="button" id="set-tickets">Tickets-map kiezen…</button>
+        <button type="button" id="set-tickets-off" hidden>Tickets-map loskoppelen</button>
+        <input type="file" id="tickets-input" accept="image/*,application/pdf" multiple hidden>
+      </div>
+    </section>
+    <details class="set-card set-more">
+      <summary class="set-h">Onderhoud</summary>
+      <div class="set-actions">
+        <button type="button" id="set-icon">Icoon van huidige cover downloaden</button>
+        <button type="button" id="set-export">Tags exporteren (.json)</button>
+        <button type="button" id="set-cache">Cache wissen</button>
+      </div>
+      <p class="muted small" id="set-cache-info"></p>
+      <details class="keys">
       <summary>Sneltoetsen (pc)</summary>
       <dl>
         <dt>← →</dt><dd>bladeren</dd>
@@ -2219,7 +2274,11 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
         <dt>Esc</dt><dd>terug</dd>
       </dl>
     </details>
-    <p class="muted small" id="set-cache-info"></p>
+    </details>
+    <section class="set-card set-about">
+      <p class="muted small" id="set-version"></p>
+      <button type="button" id="set-update" class="set-upd">Controleren op updates</button>
+    </section>
     <button class="primary">Sluiten</button>
   </form>
 </dialog>
@@ -2475,7 +2534,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.16-4';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.16-6';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -4058,7 +4117,7 @@ function agenda(dag) {
     const key = ev.getTitle() + '|' + start;
     if (seen[key]) return;
     seen[key] = true;
-    out.push({ id: ev.getId() + '@' + dag, title: ev.getTitle(), start: start });
+    out.push({ id: ev.getId() + '@' + dag, cal: c.getId(), type: ev.getTag('jtype') || '', title: ev.getTitle(), start: start });
   }));
   return out.sort((a, b) => (a.start || '') < (b.start || '') ? -1 : 1);
 }
@@ -9407,7 +9466,8 @@ function agTimeGrid(main, n, keep) {
     const ds = dayStr(d);
     const h = el('button', 'ag-dh' + (ds === today ? ' td' : '')); h.type = 'button';
     h.append(el('span', null, AG_WD[(d.getDay() + 6) % 7]), el('b', null, d.getDate()));
-    h.onclick = () => { AG.at = d; AG.view = 'dag'; ls.set('journal-ag-view', 'dag'); AG.refresh(); };
+    h.title = 'Afspraak voor de hele dag';
+    h.onclick = () => { if (AG.clip) { agPaste(new Date(ds + 'T00:00:00'), true); return; } agEdit(null, new Date(ds + 'T00:00:00'), true); };   // datum bovenaan = afspraak voor de hele dag
     head.append(h);
     const ad = el('div', 'ag-adc'); ad.dataset.day = ds;
     agDropTarget(ad, ds, () => { agEdit(null, new Date(ds + 'T00:00:00'), true); });
@@ -9732,7 +9792,8 @@ function agMonth(main) {
       const ds = dayStr(d), cell = el('div', 'ag-mc' + (d.getMonth() !== m ? ' out' : '') + (ds === today ? ' td' : ''));
       cell.dataset.day = ds;
       const nb = el('button', 'ag-mn', d.getDate()); nb.type = 'button';
-      nb.onclick = e => { e.stopPropagation(); if (AG.clip) { agPaste(new Date(ds + 'T09:00:00'), true); return; } AG.at = d; AG.view = 'dag'; ls.set('journal-ag-view', 'dag'); AG.refresh(); };
+      nb.title = 'Afspraak voor de hele dag';
+      nb.onclick = e => { e.stopPropagation(); if (AG.clip) { agPaste(new Date(ds + 'T09:00:00'), true); return; } agEdit(null, new Date(ds + 'T00:00:00'), true); };
       cell.append(nb);
       const sp = el('div', 'ag-mspace'); cell.append(sp);
       const evs = vis.filter(it => !agMulti(it) && agOverlaps(it, d, agAdd(d, 1)));
@@ -10131,6 +10192,48 @@ function agEdit(it0, startAt, allDay, endAt) {
     d1.onchange = shift; t1.onchange = shift;
     const remDur = () => { const s = startD(), e = endD(); if (!isNaN(s) && !isNaN(e) && e > s) dur = e - s; };
     d2.onchange = remDur; t2.onchange = remDur;
+    // datums kiezen op een kalendertje: eerste tik = begin, tweede tik = einde (de uren staan eronder)
+    d1.hidden = d2.hidden = true;
+    const b1 = el('button', 'ag-dchip'), b2 = el('button', 'ag-dchip'); b1.type = b2.type = 'button';
+    c1.insertBefore(b1, t1); c2.insertBefore(b2, t2);
+    const cal = el('div', 'ag-rcal');
+    let calM = new Date(it.start.getFullYear(), it.start.getMonth(), 1), pickEnd = false;
+    const fmtC = ds => { const d = new Date(ds + 'T12:00:00'); return isNaN(d) ? '—' : AG_WD[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' ' + MON3[d.getMonth()]; };
+    const drawCal = () => {
+      b1.textContent = fmtC(d1.value); b2.textContent = fmtC(d2.value);
+      b1.classList.toggle('on', !pickEnd); b2.classList.toggle('on', pickEnd);
+      cal.replaceChildren();
+      const hdr = el('div', 'ag-rch'), pv = el('button', null, '‹'), nx = el('button', null, '›'); pv.type = nx.type = 'button';
+      pv.onclick = () => { calM = new Date(calM.getFullYear(), calM.getMonth() - 1, 1); drawCal(); };
+      nx.onclick = () => { calM = new Date(calM.getFullYear(), calM.getMonth() + 1, 1); drawCal(); };
+      hdr.append(pv, el('b', null, MAAND[calM.getMonth()] + ' ' + calM.getFullYear()), nx);
+      const g = el('div', 'ag-rcg');
+      AG_WD.forEach(w => g.append(el('i', null, w)));
+      const first = agAdd(calM, -((calM.getDay() + 6) % 7)), td = dayStr(new Date());
+      for (let k = 0; k < 42; k++) {
+        const d = agAdd(first, k), ds = dayStr(d);
+        if (k === 35 && d.getMonth() !== calM.getMonth()) break;   // geen lege zesde rij
+        const b = el('button', 'ag-rcd' + (d.getMonth() !== calM.getMonth() ? ' out' : '') + (ds === td ? ' td' : '')
+          + (ds > d1.value && ds < d2.value ? ' in' : '') + (ds === d1.value ? ' st' : '') + (ds === d2.value ? ' en' : ''), String(d.getDate()));
+        b.type = 'button';
+        b.onclick = () => {
+          if (!pickEnd || ds < d1.value) {   // begin (dezelfde dag als einde, zodat je daarna enkel nog het einde tikt)
+            const e = endD(), keepT = !hdc.checked && e && !isNaN(e) ? t2.value : '';
+            d1.value = ds; d2.value = ds; if (keepT) t2.value = keepT;
+            if (!hdc.checked && endD() <= startD()) { const e2 = new Date(+startD() + 36e5); d2.value = dayStr(e2); t2.value = hm(e2); }
+            pickEnd = true;
+          } else { d2.value = ds; pickEnd = false; }
+          remDur(); buzz(5); drawCal();
+        };
+        g.append(b);
+      }
+      cal.append(hdr, g);
+    };
+    b1.onclick = () => { pickEnd = false; const d = new Date(d1.value + 'T12:00'); if (!isNaN(d)) calM = new Date(d.getFullYear(), d.getMonth(), 1); drawCal(); };
+    b2.onclick = () => { pickEnd = true; const d = new Date(d2.value + 'T12:00'); if (!isNaN(d)) calM = new Date(d.getFullYear(), d.getMonth(), 1); drawCal(); };
+    [t1, t2].forEach(x => x.addEventListener('change', () => drawCal()));
+    drawCal();
+    r2.append(cal);
     // agenda's als tags
     // soort, zoals in je bujo: o afspraak, • taak, – notitie
     const kind = el('div', 'ag-kind');
@@ -13027,6 +13130,7 @@ async function agendaFor(day) {
   if (d && d.error) { S.agendaErr = d.error === 'sleutel' ? 'de sleutel in de link klopt niet (voer appLink opnieuw uit)' : d.error; return null; }
   if (!d || !Array.isArray(d.events)) { S.agendaErr = 'het script kent de agenda nog niet: implementeer een nieuwe versie'; return null; }
   S.agendaErr = null;
+  await logLocal('agsoort').catch(() => {});   // de soort (o • – ♔) die je in de agenda koos
   agendaCache.set(day, { t: Date.now(), evs: d.events });
   return d.events;
 }
@@ -13037,6 +13141,14 @@ const planKey = p => { const m = String(p || '').match(/(\d+)u(\d*)/); return m 
 // nieuwe afspraken invoegen, in volgorde van het uur, bij de andere afspraken bovenaan.
 // Met day (de agendaknop): ook bijwerken. Andere titel of uur → aangepast (en op zijn plaats gezet);
 // afspraak weg uit je agenda → regel weg, tenzij je hem al afvinkte of migreerde.
+// de soort van een afspraak, zoals in je agenda: o afspraak, • taak, – notitie, ♔ verjaardag (als notitie met een kroontje)
+function evKind(ev) {
+  const id = String(ev.id || '').replace(/@[^@]*$/, '');
+  const x = ev.cal ? logOf('agsoort').items.find(y => y.id === ev.cal + '|' + id && !y.del) : null;
+  let t = (x && x.type) || ev.type || '';
+  if (!t && (/#contacts@/.test(ev.cal || '') || /verjaardag|jarig|birthday|🎂/i.test(ev.title || ''))) t = 'k';
+  return t === 'k' ? { k: '-', pre: '♔ ' } : { k: ['•', '-'].includes(t) ? t : 'o', pre: '' };
+}
 function mergeAgenda(lines, evs, day) {
   const st = { added: 0, updated: 0, removed: 0 };
   const place = nl => {
@@ -13051,17 +13163,19 @@ function mergeAgenda(lines, evs, day) {
       const l = lines[k];
       if (!l.ev || !l.ev.endsWith('@' + day)) continue;
       const ev = ids.get(l.ev);
-      if (!ev) { if (l.k === 'o' || l.k === '•') { lines.splice(k, 1); st.removed++; } continue; }
-      const t = ev.title || '(zonder titel)', plan = ev.start ? planOf(ev.start) : '';
+      if (!ev) { if (l.k === 'o' || l.k === '•' || l.k === '-') { lines.splice(k, 1); st.removed++; } continue; }
+      const kd = evKind(ev), t = kd.pre + (ev.title || '(zonder titel)'), plan = ev.start ? planOf(ev.start) : '';
       let ch = false;
       if (mdStrip(l.t || '') !== t && l.t !== t) { l.t = t; ch = true; }
+      if (['o', '•', '-'].includes(l.k || '') && l.k !== kd.k) { l.k = kd.k; ch = true; }   // soort aangepast in je agenda (nog niet afgevinkt)
       if ((l.plan || '') !== plan) { l.plan = plan; lines.splice(k, 1); place(l); ch = true; }
       if (ch) st.updated++;
     }
   }
   for (const ev of evs) {
     if (lines.some(l => l.ev === ev.id)) continue;
-    place({ k: 'o', t: ev.title || '(zonder titel)', i: 0, tm: '', plan: ev.start ? planOf(ev.start) : '', ev: ev.id });
+    const kd = evKind(ev);
+    place({ k: kd.k, t: kd.pre + (ev.title || '(zonder titel)'), i: 0, tm: '', plan: ev.start ? planOf(ev.start) : '', ev: ev.id });
     st.added++;
   }
   const n = st.added + st.updated + st.removed;
@@ -14645,6 +14759,74 @@ window.addEventListener('offline', netShow);
 window.addEventListener('online', () => { netShow(); if (S.dataPending && S.source) saveData(); if (S.source) settingsSync(); });
 netShow();
 
+/* --- uitleg achter een i: tonen bij hoveren, tikken of lang drukken (overal waar data-info staat) --- */
+(() => {
+  let pop = null, cur = null, hideT = 0;
+  const show = b => {
+    clearTimeout(hideT);
+    if (cur === b && pop) return;
+    hide(true);
+    cur = b; b.classList.add('on');
+    pop = el('div', 'set-pop', b.dataset.info);
+    topLayer(pop);
+    const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12)) + 'px';
+    pop.style.top = (r.bottom + 8 + h > innerHeight - 8 ? r.top - h - 8 : r.bottom + 8) + 'px';
+  };
+  function hide(now) {
+    const go = () => { if (pop) pop.remove(); pop = null; if (cur) cur.classList.remove('on'); cur = null; };
+    if (now) go(); else hideT = setTimeout(go, 120);
+  }
+  document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-info]'); if (b && e.pointerType === 'mouse') show(b); });
+  document.addEventListener('pointerout', e => { const b = e.target.closest && e.target.closest('[data-info]'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) hide(); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-info]');
+    if (b) { e.preventDefault(); e.stopPropagation(); if (cur === b && e.pointerType !== 'mouse') hide(true); else show(b); return; }   // in een label: het vinkje niet omzetten
+    if (pop) hide(true);
+  }, true);
+  document.addEventListener('scroll', () => hide(true), true);
+})();
+
+// boven alles tonen, ook boven een open venster (dialog): via popover in de bovenste laag
+function topLayer(e) {
+  document.body.append(e);
+  if (e.showPopover) { try { e.popover = 'manual'; e.showPopover(); } catch {} }
+}
+/* --- updates: kijkt of er een nieuwere versie op je webadres staat; bij het opstarten, na terugkeren (hooguit elk half uur) en met de knop --- */
+const UPD_URL = 'https://kwin10-web.github.io/journal/index.html';
+const verParts = v => String(v || '').split(/[.-]/).map(n => +n || 0);
+const verNewer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function checkUpdate(manual) {
+  if (!manual && Date.now() - (+ls.get('journal-upd-t') || 0) < 30 * 60000) return;
+  if (!navigator.onLine) { if (manual) toast('Geen internet: controleren lukt nu niet'); return; }
+  ls.set('journal-upd-t', String(Date.now()));
+  try {
+    const t = await fetch(UPD_URL + '?u=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(15000) }).then(r => r.text());
+    const v = (t.match(/const APP_VERSION = '([^']+)'/) || [])[1];
+    if (!v) throw new Error('geen versie');
+    if (verNewer(v, APP_VERSION)) updBar(v);
+    else if (manual) toast(`Je hebt de nieuwste versie (${APP_VERSION})`);
+  } catch { if (manual) toast('Controleren lukt niet'); }
+}
+function updBar(v) {
+  if ($('.upd-bar')) return;
+  const web = location.protocol === 'https:';
+  const bar = el('div', 'upd-bar');
+  const go = el('button', 'go', web ? 'Vernieuwen' : 'Herladen'), later = el('button', 'later', 'Later');
+  go.type = later.type = 'button';
+  bar.append(el('span', null, 'Nieuwe versie'), go, later);
+  bar.title = 'Versie ' + v;
+  go.onclick = async () => {
+    if (!web) toast('Lukt het niet? Wacht tot Drive je map gesynchroniseerd heeft, of gebruik je webadres.', 5000);
+    try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {}
+    location.reload();
+  };
+  later.onclick = () => bar.remove();
+  topLayer(bar);
+}
+setTimeout(() => checkUpdate(false), 6000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
+
 /* --- versie: na een update één keer melden --- */
 (() => {
   const was = ls.get('journal-version');
@@ -14693,7 +14875,8 @@ async function openSettings() {
   updateTicketSettings();
   updateNotesSettings();
   updateOcrSettings();
-  $('#set-version').textContent = `Versie ${APP_VERSION}` + (S.source ? ` · ${S.source.label}` : '');
+  $('#set-version').textContent = `Versie ${APP_VERSION}`;
+  $('#set-update').onclick = () => checkUpdate(true);
   const tr = $('#set-trust');
   $('#set-trust-row').hidden = !(S.source && S.source.kind === 'drive' && (notesUrl() || S.source.via));
   tr.checked = !!(S.source && S.source.via === 'script');
