@@ -971,6 +971,24 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .set-pop[popover] { inset: auto; margin: 0; border: 0; overflow: visible; }
 .upd-bar[popover] { inset: auto; margin: 0; border: 0; overflow: visible; left: 50%; bottom: calc(20px + var(--safe-bot)); }
 .upd-bar span { white-space: nowrap; }
+.lockscr { position: fixed; inset: 0; z-index: 2147483000; background: #1d1b18; display: grid; place-items: center; padding: 20px; color: #fff; }
+.lockscr[popover] { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; background: #1d1b18; color: #fff; display: grid; }
+.lock-box { width: min(340px, 100%); display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.lock-box h2 { margin: 0; font: 700 30px var(--serif); }
+.lock-box > p.muted { margin: -6px 0 6px; color: rgba(255,255,255,.6); }
+.lock-ic { font-size: 34px; }
+.lock-box input:not([type=checkbox]) { border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; border-radius: 12px; padding: 13px 14px; font: 16px var(--sans); text-align: center; }
+.lock-box .toggle { justify-content: center; margin: 0; color: rgba(255,255,255,.85); }
+.lock-go { border: 0; border-radius: 12px; padding: 13px; font: 600 16px var(--sans); background: #fff; color: #1d1b18; cursor: pointer; }
+.lock-msg { min-height: 1.2em; margin: 0; color: #ffb4a6; font: 14px var(--sans); }
+.lock-forgot { text-align: left; font: 14px var(--sans); color: rgba(255,255,255,.75); }
+.lock-forgot summary { cursor: pointer; text-align: center; }
+.lock-forgot[open] { display: flex; flex-direction: column; gap: 8px; }
+.lock-forgot .muted { color: rgba(255,255,255,.55); margin: 6px 0 0; }
+.lock-forgot button { border: 1px solid rgba(255,255,255,.3); background: none; color: #fff; border-radius: 10px; padding: 10px; font: 600 14px var(--sans); cursor: pointer; }
+.lock-form { display: flex; flex-direction: column; gap: 8px; }
+.lock-form input { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 15px var(--sans); background: #fff; }
+.lock-form button { align-self: flex-start; }
 .set-more:not([open]) { gap: 0; }
 .upd-bar .later { background: none; color: rgba(255,255,255,.75); padding: 7px 8px; }
 
@@ -2315,6 +2333,21 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
       <label class="toggle" id="set-fs-row"><input type="checkbox" id="set-fs"> <span>Volledig scherm <button type="button" class="set-i" data-info="Op je gsm verdwijnt de adresbalk bij je eerste tik. Als geïnstalleerde app opent ze meteen volledig scherm." aria-label="Uitleg">i</button></span></label>
       <label class="toggle"><input type="checkbox" id="set-hints"> <span>Tips in de app <button type="button" class="set-i" data-info="Korte uitleg op plaatsen in de app zelf (niet hier in de instellingen: daar staat uitleg achter de i)." aria-label="Uitleg">i</button></span></label>
     </section>
+    <section class="set-card" id="set-lock-card">
+      <h3 class="set-h">App-slot <button type="button" class="set-i" data-info="Een wachtwoord voor de app zelf. Een vertrouwd apparaat vraagt het nooit; andere apparaten (bv. op je werk) telkens je de app opnieuw opent; zolang de tab open blijft, blijft hij open. Op een niet-vertrouwd apparaat wordt je scriptlink versleuteld bewaard. Wachtwoord vergeten? Ontgrendel met je scriptlink en kies een nieuw." aria-label="Uitleg">i</button></h3>
+      <p class="muted small" id="set-lock-info"></p>
+      <div class="lock-form" id="set-lock-form" hidden>
+        <input type="password" id="set-lock-pw1" placeholder="Nieuw wachtwoord (min. 6 tekens)" autocomplete="new-password">
+        <input type="password" id="set-lock-pw2" placeholder="Nog eens" autocomplete="new-password">
+        <button type="button" id="set-lock-save">Bewaren</button>
+      </div>
+      <label class="toggle" id="set-lock-trust-row"><input type="checkbox" id="set-lock-trust"> <span>Vertrouw dit apparaat (niet meer vragen)</span></label>
+      <div class="set-actions row">
+        <button type="button" id="set-lock-set">Wachtwoord instellen</button>
+        <button type="button" id="set-lock-now">Nu vergrendelen</button>
+        <button type="button" id="set-lock-off">Slot uitzetten</button>
+      </div>
+    </section>
     <section class="set-card">
       <h3 class="set-h">Fieldnotes <button type="button" class="set-i" data-info="Zo bewaar je je fieldnotes vanop elk toestel in je Drive-map: open je Google-script, kies Implementeren → Nieuwe implementatie → Web-app (uitvoeren als: ik, toegang: iedereen). Kies daarna bovenaan de functie appLink, klik Uitvoeren en plak de link uit het logboek hier, op elk toestel." aria-label="Uitleg">i</button></h3>
       <p class="muted small" id="set-notes-info"></p>
@@ -2619,7 +2652,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.16-7';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.17-2';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -2643,7 +2676,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // localStorage kan ontbreken als de app als lokaal bestand opent (bv. op Android)
 // instellingen die op al je toestellen gelijk moeten zijn (via je script in data/log-instellingen.json)
 const SYNC_KEYS = new Set(['journal-ag-kleuren', 'journal-ag-bujo-excl', 'journal-ag-bujo-woorden', 'journal-ag-bujo', 'journal-ag-on', 'journal-ag-seen',
-  'journal-ag-thuis', 'journal-ag-reismode', 'journal-pj-nope', 'journal-hints']);
+  'journal-ag-thuis', 'journal-ag-reismode', 'journal-pj-nope', 'journal-hints', 'journal-lock']);
 const ls = {
   get(k) { try { return window.localStorage.getItem(k); } catch { return null; } },
   set(k, v) {
@@ -12957,7 +12990,7 @@ function mergeNotes(a, b) {
 }
 
 /* --- opslaan en synchroniseren --- */
-const notesUrl = () => ls.get('journal-notes-url') || '';
+const notesUrl = () => ls.get('journal-notes-url') || NOTES_MEM || '';   // NOTES_MEM: ontsleuteld na het ontgrendelen (app-slot)
 FolderSource.prototype.readNotes = async function () {
   try { const d = await this.handle.getDirectoryHandle(DATA_DIR); return JSON.parse(await (await (await d.getFileHandle('fieldnotes.json')).getFile()).text()); } catch { return null; }
 };
@@ -15119,6 +15152,7 @@ async function settingsSync() {
   // nog niets in Drive voor een instelling die hier wel staat: meegeven (met een oude datum, zodat echte wijzigingen elders voorgaan)
   for (const k of SYNC_KEYS) { const v = ls.get(k); if (v != null && !have.has(k)) { L.items.push({ id: k, v, updated: '2000-01-01T00:00:00.000Z' }); seed = true; } }
   if (seed) logSave('instellingen');
+  if (changed && lockNeeded()) lockScreen();   // net een slot binnengekregen (nieuw apparaat): nu vragen
   if (changed) applyHints();   // agenda-kleuren en filters gelden vanaf de volgende keer dat de agenda tekent
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.source) settingsSync(); });
@@ -15166,6 +15200,145 @@ netShow();
   }, true);
   document.addEventListener('scroll', () => hide(true), true);
 })();
+
+/* ================================================================ APP-SLOT
+   Wachtwoord voor de app (PBKDF2, enkel de hash staat in data/log-instellingen.json, zodat het op al je apparaten geldt).
+   Vertrouwd apparaat: nooit vragen. Ander apparaat: telkens de tab/app opnieuw geopend wordt (sessionStorage); de scriptlink staat daar
+   versleuteld (AES-GCM met een sleutel uit je wachtwoord) en is enkel na het ontgrendelen in het geheugen. --- */
+let NOTES_MEM = '', LOCK_PW = null;
+const LOCK_IT = 200000;
+const b64e = u8 => { let s = ''; u8.forEach(c => { s += String.fromCharCode(c); }); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function pwBits(pw, salt, it = LOCK_IT) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits', 'deriveKey']);
+  return { base, salt: b64d(salt), it };
+}
+async function pwHash(pw, salt, it) {
+  const k = await pwBits(pw, salt, it);
+  return b64e(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: k.salt, iterations: k.it }, k.base, 256)));
+}
+async function pwAes(pw, salt) {
+  const k = await pwBits(pw, salt);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: k.salt, iterations: k.it }, k.base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+const lockCfg = () => { try { const c = JSON.parse(ls.get('journal-lock') || 'null'); return c && c.hash ? c : null; } catch { return null; } };
+const lockId = () => { const c = lockCfg(); return c ? c.hash.slice(0, 16) : ''; };
+const lockTrusted = () => !!lockCfg() && ls.get('journal-trust-dev') === lockId();
+const lockOpen = () => { try { return sessionStorage.getItem('journal-open') === lockId(); } catch { return false; } };
+const lockNeeded = () => !!lockCfg() && !lockTrusted() && !lockOpen();
+async function lockSealLink(pw) {   // niet-vertrouwd apparaat: scriptlink versleuteld bewaren, niet leesbaar
+  const c = lockCfg(), u = ls.get('journal-notes-url') || NOTES_MEM;
+  if (!c || !u || lockTrusted()) return;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwAes(pw, c.salt2), new TextEncoder().encode(u));
+  try { localStorage.setItem('journal-notes-enc', JSON.stringify({ iv: b64e(iv), ct: b64e(new Uint8Array(ct)), id: lockId() })); localStorage.removeItem('journal-notes-url'); } catch {}
+  NOTES_MEM = u;
+}
+async function lockOpenLink(pw) {
+  let e; try { e = JSON.parse(ls.get('journal-notes-enc') || 'null'); } catch {}
+  if (!e) return;
+  try { NOTES_MEM = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(e.iv) }, await pwAes(pw, lockCfg().salt2), b64d(e.ct))); }
+  catch {}   // versleuteld met een vorig wachtwoord: wat in het geheugen staat blijft, anders vraagt de app je scriptlink opnieuw
+}
+function lockUnseal() {   // vertrouwd gemaakt: de scriptlink terug gewoon bewaren
+  if (!NOTES_MEM) return;
+  try { localStorage.setItem('journal-notes-url', NOTES_MEM); localStorage.removeItem('journal-notes-enc'); } catch {}
+}
+let lockWait = null;
+function lockScreen() {
+  if (lockWait) return lockWait;
+  document.querySelectorAll('dialog[open]').forEach(d => { try { d.close(); } catch {} });
+  lockWait = new Promise(done => {
+    const w = el('div', 'lockscr'); w.id = 'lockscr';
+    const box = el('form', 'lock-box');
+    const pw = el('input'); pw.type = 'password'; pw.placeholder = 'Wachtwoord'; pw.autocomplete = 'current-password';
+    const tl = el('label', 'toggle'), tr = el('input'); tr.type = 'checkbox'; tl.append(tr, el('span', null, 'Vertrouw dit apparaat'));
+    const go = el('button', 'lock-go', 'Ontgrendelen'), msg = el('p', 'lock-msg');
+    const fg = el('details', 'lock-forgot'); fg.append(el('summary', null, 'Wachtwoord vergeten?'));
+    const fl = el('input'); fl.placeholder = 'Plak je scriptlink'; fl.autocomplete = 'off';
+    const fb = el('button', null, 'Ontgrendelen met scriptlink'); fb.type = 'button';
+    fg.append(el('p', 'muted small', 'Met de link van je Google-script bewijs je dat het jouw app is. Daarna kies je een nieuw wachtwoord.'), fl, fb);
+    box.append(el('div', 'lock-ic', '🔒'), el('h2', null, 'Journal'), el('p', 'muted', 'Vergrendeld'), pw, tl, go, msg, fg);
+    w.append(box);
+    const finish = () => { try { sessionStorage.setItem('journal-open', lockId()); } catch {} w.remove(); lockWait = null; done(); };
+    box.onsubmit = async e => {
+      e.preventDefault();
+      const c = lockCfg(); if (!c) return finish();
+      const f = JSON.parse(ls.get('journal-lock-fail') || '{"n":0,"until":0}');
+      if (f.until > Date.now()) { msg.textContent = `Even wachten: nog ${Math.ceil((f.until - Date.now()) / 1000)} s`; return; }
+      go.disabled = true; msg.textContent = '';
+      const ok = (await pwHash(pw.value, c.salt, c.it)) === c.hash;
+      go.disabled = false;
+      if (!ok) {
+        f.n++; if (f.n >= 3) f.until = Date.now() + Math.min(300, 2 ** (f.n - 2)) * 1000;
+        try { localStorage.setItem('journal-lock-fail', JSON.stringify(f)); } catch {}
+        msg.textContent = f.n >= 3 ? `Fout wachtwoord. Wacht ${Math.ceil((f.until - Date.now()) / 1000)} s.` : 'Fout wachtwoord.';
+        pw.select(); buzz(30); return;
+      }
+      try { localStorage.removeItem('journal-lock-fail'); } catch {}
+      LOCK_PW = pw.value;
+      await lockOpenLink(pw.value);
+      if (tr.checked) { ls.set('journal-trust-dev', lockId()); lockUnseal(); }
+      else await lockSealLink(pw.value);
+      finish();
+    };
+    fb.onclick = async () => {
+      const u = fl.value.trim();
+      if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u) && !/^http:\/\/localhost/.test(u)) { msg.textContent = 'Dat is geen link van een Google-script.'; return; }
+      fb.disabled = true; msg.textContent = 'Nakijken…';
+      try {
+        const d = await fetch(u + (u.includes('?') ? '&' : '?') + 'log=instellingen&t=' + Date.now()).then(r => r.json());
+        if (!d || d.error || !Array.isArray(d.items)) throw 0;
+        NOTES_MEM = u; ls.set('journal-notes-url', u);
+        finish();
+        setTimeout(() => { openSettings(); setTimeout(() => { const f = $('#set-lock-form'); if (f) { f.hidden = false; $('#set-lock-pw1').focus(); } }, 300); toast('Kies een nieuw wachtwoord', 3500); }, 300);
+      } catch { msg.textContent = 'Die link werkt niet (of geen internet).'; }
+      fb.disabled = false;
+    };
+    topLayer(w);
+    setTimeout(() => pw.focus(), 80);
+  });
+  return lockWait;
+}
+function lockSettings() {
+  const c = lockCfg(), info = $('#set-lock-info');
+  info.textContent = !c ? 'Uit: wie dit toestel gebruikt, kan de app openen.' : lockTrusted() ? 'Aan · dit apparaat is vertrouwd en vraagt niets.' : 'Aan · dit apparaat vraagt je wachtwoord telkens je de app opnieuw opent (tab sluiten = vergrendeld).';
+  $('#set-lock-set').textContent = c ? 'Wachtwoord wijzigen' : 'Wachtwoord instellen';
+  $('#set-lock-now').hidden = $('#set-lock-off').hidden = $('#set-lock-trust-row').hidden = !c;
+  const tr = $('#set-lock-trust'); tr.checked = lockTrusted();
+  tr.onchange = async () => {
+    if (tr.checked) { ls.set('journal-trust-dev', lockId()); if (!NOTES_MEM && LOCK_PW) await lockOpenLink(LOCK_PW); lockUnseal(); }
+    else { try { localStorage.removeItem('journal-trust-dev'); } catch {} if (LOCK_PW) await lockSealLink(LOCK_PW); }
+    lockSettings();
+  };
+  const form = $('#set-lock-form');
+  $('#set-lock-set').onclick = () => { form.hidden = !form.hidden; if (!form.hidden) $('#set-lock-pw1').focus(); };
+  $('#set-lock-save').onclick = async () => {
+    const a = $('#set-lock-pw1').value, b = $('#set-lock-pw2').value;
+    if (a.length < 6) { toast('Minstens 6 tekens'); return; }
+    if (a !== b) { toast('De twee wachtwoorden verschillen'); return; }
+    const wasTrusted = lockTrusted() || !lockCfg();   // het apparaat waarop je het slot aanzet, blijft vertrouwd
+    const rnd = () => b64e(crypto.getRandomValues(new Uint8Array(16)));
+    const cfg = { v: 1, salt: rnd(), salt2: rnd(), it: LOCK_IT };
+    cfg.hash = await pwHash(a, cfg.salt, cfg.it);
+    const linkNow = notesUrl();
+    ls.set('journal-lock', JSON.stringify(cfg));   // gaat via je script naar je andere apparaten
+    try { sessionStorage.setItem('journal-open', lockId()); } catch {}
+    LOCK_PW = a; NOTES_MEM = linkNow || NOTES_MEM;
+    if (wasTrusted) { ls.set('journal-trust-dev', lockId()); lockUnseal(); } else await lockSealLink(a);
+    $('#set-lock-pw1').value = $('#set-lock-pw2').value = ''; form.hidden = true;
+    toast('Wachtwoord bewaard: andere apparaten vragen het voortaan', 3500); buzz(10);
+    lockSettings();
+  };
+  $('#set-lock-now').onclick = () => { $('#settings').close(); try { sessionStorage.removeItem('journal-open'); localStorage.removeItem('journal-trust-dev'); } catch {} lockScreen(); };
+  const off = $('#set-lock-off'); off.dataset.sure = ''; off.textContent = 'Slot uitzetten';
+  off.onclick = () => {
+    if (!off.dataset.sure) { off.dataset.sure = '1'; off.textContent = 'Zeker? Overal uit. Tik nog eens'; return; }
+    if (NOTES_MEM) lockUnseal();
+    ls.set('journal-lock', '');
+    toast('App-slot uit op al je apparaten'); lockSettings();
+  };
+}
 
 // boven alles tonen, ook boven een open venster (dialog): via popover in de bovenste laag
 function topLayer(e) {
@@ -15257,6 +15430,7 @@ async function openSettings() {
   updateOcrSettings();
   $('#set-version').textContent = `Versie ${APP_VERSION}`;
   $('#set-update').onclick = () => checkUpdate(true);
+  lockSettings();
   const tr = $('#set-trust');
   $('#set-trust-row').hidden = !(S.source && S.source.kind === 'drive' && (notesUrl() || S.source.via));
   tr.checked = !!(S.source && S.source.via === 'script');
@@ -15286,6 +15460,7 @@ async function openSettings() {
 async function init() {
   applyHints();
   bindUI();
+  if (lockNeeded()) await lockScreen();   // app-slot: eerst je wachtwoord (niet op een vertrouwd apparaat)
   try { history.replaceState({ layer: 0 }, ''); } catch { histOK = false; }
   let installEvt = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#btn-install').hidden = false; });
