@@ -2652,7 +2652,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.17-2';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.17-3';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -15346,7 +15346,7 @@ function topLayer(e) {
   if (e.showPopover) { try { e.popover = 'manual'; e.showPopover(); } catch {} }
 }
 /* --- updates: kijkt of er een nieuwere versie op je webadres staat; bij het opstarten, na terugkeren (hooguit elk half uur) en met de knop --- */
-const UPD_URL = 'https://kwin10-web.github.io/journal/index.html';
+const UPD_URL = 'https://kwintendiddens.be/journal/index.html';
 const verParts = v => String(v || '').split(/[.-]/).map(n => +n || 0);
 const verNewer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 async function checkUpdate(manual) {
