@@ -725,6 +725,14 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note.blank .nt-empty { font-style: normal; text-align: center; padding: 18cqw 0 0; white-space: pre-line; }
 .page.note .nt-empty { font: italic 3.6cqw/var(--lh) var(--sans); color: #b3aaa0; padding-left: 6.4cqw; }
 .bk-c .page.note .nl-t { user-select: none; -webkit-user-select: none; }
+/* lange fieldnotes-pagina: de regels scrollen in de pagina (de lijntjes scrollen mee), kop blijft staan */
+.bk-c .page.note { display: flex; flex-direction: column; background-size: 100% var(--lh), 160px 160px, 100% 100%; }
+.bk-c .page.note .nt-head { flex: none; }
+.bk-c .page.note .nt-lines { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--lh) - 1px), #cdd7e0 calc(var(--lh) - 1px) var(--lh)); background-attachment: local; padding-bottom: var(--lh); }
+.bk-c .page.note .nt-lines::-webkit-scrollbar { display: none; }
+.bk-c .page.note .nt-lines.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 4 * var(--lh)), rgba(0,0,0,.25)); mask-image: linear-gradient(to bottom, #000 calc(100% - 4 * var(--lh)), rgba(0,0,0,.25)); }
+.bk-c .page.note .nt-lines.more.end { -webkit-mask-image: none; mask-image: none; }
 .page.note.ripping { transition: none; }
 .bk-slot.r .page.note.ripping, .bk-face.front .page.note.ripping { transform-origin: 100% 100%; transform: rotate(calc(var(--tear, 0) * 1.8deg)) translateX(calc(var(--tear, 0) * .8%)); }
 .bk-slot.l .page.note.ripping, .bk-face.back .page.note.ripping { transform-origin: 0 100%; transform: rotate(calc(var(--tear, 0) * -1.8deg)) translateX(calc(var(--tear, 0) * -.8%)); }
@@ -2686,7 +2694,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.17-7';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.17-8';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -13135,6 +13143,11 @@ function bindReaderGestures() {
   $('#view-reader').addEventListener('wheel', e => {
     const b = B();
     if (!b || e.target.closest('.panel, .sheet')) return;   // in het zijpaneel gewoon scrollen
+    const nl = !e.ctrlKey && e.target.closest('.bk-c .page.note .nt-lines');   // lange fieldnotes-pagina: zelf scrollen (het 3D-boekje laat de browser dat niet doen)
+    if (nl && nl.scrollHeight > nl.clientHeight + 1 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      const top = nl.scrollTop; nl.scrollTop += e.deltaMode === 1 ? e.deltaY * 24 : e.deltaY;
+      if (nl.scrollTop !== top) { e.preventDefault(); return; }
+    }
     const ep = !e.ctrlKey && e.target.closest('.endpaper, .door-in');
     if (ep && ep.scrollHeight > ep.clientHeight + 1 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) return;   // register scrollen
     e.preventDefault();
@@ -13453,6 +13466,26 @@ function fillNote(d, n) {
   if (!pg) box.append(el('div', 'nt-empty', '+ Nieuwe pagina\nTik om te schrijven'));
   else if (!pg.lines.some(l => l.t)) box.append(el('div', 'nt-empty', 'Tik om te schrijven'));
   d.replaceChildren(head, box);
+  // langer dan de pagina: onderaan wat vervagen, tot je onderaan bent
+  requestAnimationFrame(() => {
+    const more = box.scrollHeight > box.clientHeight + 2;
+    box.classList.toggle('more', more);
+    if (!more) return;
+    box.onscroll = () => box.classList.toggle('end', box.scrollTop + box.clientHeight >= box.scrollHeight - 4);
+    // gsm: met je vinger op en neer (links-rechts blijft bladeren)
+    let t0 = null;
+    box.addEventListener('touchstart', e => { if (e.touches.length === 1) t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, top: box.scrollTop, v: null }; else t0 = null; }, { passive: true });
+    box.addEventListener('touchmove', e => {
+      if (!t0 || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - t0.x, dy = e.touches[0].clientY - t0.y;
+      if (t0.v == null) { if (Math.hypot(dx, dy) < 8) return; t0.v = Math.abs(dy) > Math.abs(dx); }
+      if (!t0.v) return;
+      e.preventDefault(); e.stopPropagation();
+      box.scrollTop = t0.top - dy;
+      box._scrolled = true;
+    }, { passive: false });
+    box.addEventListener('touchend', () => { if (t0 && t0.v) setTimeout(() => { box._scrolled = false; }, 60); t0 = null; });
+  });
 }
 // @plaatsen in een kleurtje; aantikken (in het boekje) = in je location log zetten / categorie kiezen
 function noteHtml(t) {
