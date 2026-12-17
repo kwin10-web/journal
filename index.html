@@ -1424,8 +1424,23 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .pj-td.fn .pm-ftx { flex: 1; font: 15px var(--sans); }
 .pj-td.fn.done .pm-ftx { color: var(--muted); text-decoration: line-through; }
 .pm-src { border: 0; background: rgba(0,0,0,.05); border-radius: 99px; font: 600 11px var(--sans); padding: 3px 8px; cursor: pointer; color: var(--muted); white-space: nowrap; }
-.pm-kb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 560px) { .pm-kb { grid-template-columns: repeat(3, 72vw); overflow-x: auto; scroll-snap-type: x mandatory; } .pm-kcol { scroll-snap-align: start; } }
+.pm-kb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .75fr); gap: 8px; }
+@media (max-width: 560px) { .pm-kb { grid-template-columns: repeat(4, 72vw); overflow-x: auto; scroll-snap-type: x mandatory; } .pm-kcol { scroll-snap-align: start; } }
+.pm-kcol.weg { background: rgba(0,0,0,.025); }
+.pm-kcol.weg .pm-kc > span { text-decoration: line-through; color: var(--muted); }
+.pm-kch { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pm-karch { border: 0; background: rgba(0,0,0,.06); border-radius: 99px; font: 600 11px var(--sans); padding: 3px 8px; cursor: pointer; color: var(--muted); }
+.pm-karch[data-sure="1"] { background: rgba(181,69,45,.14); color: #b5452d; }
+.pm-kin { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; font: 14px var(--sans); background: #fff; }
+.pm-kdel { flex: none; border: 0; background: rgba(181,69,45,.1); border-radius: 8px; padding: 4px 7px; cursor: pointer; }
+.pm-unarch { margin-top: 8px; border: 0; background: none; color: var(--muted); font: 600 12px var(--sans); cursor: pointer; padding: 4px 0; }
+.pj-td.weg input, .pj-td.weg .pm-ftx { text-decoration: line-through; color: var(--muted); }
+.gf-ked { flex: none; border: 0; background: none; color: var(--muted); font-size: 13px; padding: 3px 4px; cursor: pointer; opacity: .6; }
+.gf-ked:hover { opacity: 1; }
+.gf-kedit { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.gf-kedit input { flex: 1 1 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; font: 14px var(--sans); background: #fff; }
+.gf-kedit input + input { flex: 1 1 60px; }
+.gf-kedit button { border: 0; background: rgba(0,0,0,.06); border-radius: 8px; padding: 4px 9px; font: 600 12px var(--sans); cursor: pointer; }
 .pm-kcol { background: rgba(0,0,0,.04); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 6px; min-height: 90px; }
 .pm-kcol.over { background: rgba(181,83,45,.12); box-shadow: inset 0 0 0 2px rgba(181,83,45,.45); }
 .pm-kch { font: 600 12px var(--sans); color: var(--muted); padding: 2px 4px; }
@@ -2652,7 +2667,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.17-4';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.17-5';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -4951,13 +4966,17 @@ function migAllTap(bt) {   // eerste tik: vragen; tweede tik (binnen 4 s): doen
   migrateAll(mg);
 }
 function migrateAll(mg) {
-  const before = mg.to.lines.map(l => ({ ...l })), news = [];
+  const before = mg.to.lines.map(l => ({ ...l })), news = [], kidsDone = [], covered = new Set();
   for (const { pg, i } of mg.items) {
+    if (covered.has(pg.id + ':' + i)) continue;   // al meegenomen als deeltaak
     const l = pg.lines[i], o = { k: '•', t: l.t };
     if (l.sig) o.sig = l.sig;
-    mg.to.lines.push(o);
-    news.push(o);
+    const kids = subCopies(pg.lines, i);
+    subLines(pg.lines, i).forEach(j => covered.add(pg.id + ':' + j));
+    mg.to.lines.push(o, ...kids.map(x => x.o));
+    news.push(o, ...kids.map(x => x.o));
     l.k = '>';
+    kids.forEach(x => { if (pg.lines[x.j].k === '•') { pg.lines[x.j].k = '>'; kidsDone.push({ pg, j: x.j }); } });
     pg.updated = nowIso();
   }
   mg.to.updated = nowIso();
@@ -4968,6 +4987,7 @@ function migrateAll(mg) {
   rebuildNotes(mg.to.n);
   undoBar(`${mg.count} ${mg.count === 1 ? 'taak' : 'taken'} naar ${fmtDay(mg.day + 'T12:00:00')}`, () => {
     for (const { pg, i } of mg.items) if (pg.lines[i] && pg.lines[i].k === '>') { pg.lines[i].k = '•'; pg.updated = nowIso(); }
+    for (const { pg, j } of kidsDone) if (pg.lines[j] && pg.lines[j].k === '>') pg.lines[j].k = '•';
     mg.to.lines = before;
     mg.to.updated = nowIso();
     saveNotes();
@@ -7608,10 +7628,12 @@ function pjNoteToggle(nt) {
 // alle taken van een project: eigen to-do's + taken uit je fieldnotes
 function pjTasks(p) {
   const own = (p.todos || []).filter(x => !x.del);
-  const fncol = p.fncol || {};
-  return own.concat(pjNoteTasks(p).map(t => ({ ...t, col: t.done ? 'klaar' : fncol[t.id] || 'todo' })));
+  const fncol = p.fncol || {}, farch = p.farch || {};
+  return own.concat(pjNoteTasks(p).map(t => ({ ...t, col: t.done ? 'klaar' : fncol[t.id] || 'todo', cancel: !t.done && fncol[t.id] === 'weg', arch: !!farch[t.id] })));
 }
-const pjPct = p => { const t = pjTasks(p); return t.length ? Math.round(t.filter(x => x.done).length / t.length * 100) : null; };
+// in welke kolom: Te doen, Bezig, Klaar of Geannuleerd
+const pjKcol = x => (x.cancel ? 'weg' : x.done ? 'klaar' : x.col && x.col !== 'weg' ? x.col : 'todo');
+const pjPct = p => { const t = pjTasks(p).filter(x => !x.cancel); return t.length ? Math.round(t.filter(x => x.done).length / t.length * 100) : null; };
 const pjCol = p => p.color || serCol({ id: (pjTags(p)[0] || p.name || p.id) });
 // periode (reis, vakantie): aftellen, dag x/y, of x dagen geleden
 function pjWhen(p) {
@@ -7886,7 +7908,11 @@ function pmDrag(card, handle, board, onDrop) {
       ghost.remove(); card.classList.remove('gf-ghost'); over && over.classList.remove('over');
       card._dragged = true; setTimeout(() => { card._dragged = false; }, 50);
       const c = ev.type === 'pointerup' ? colAt(ev.clientX, ev.clientY) : null;
-      if (c) onDrop(c.dataset.col);
+      if (c) {   // waar in de kolom: voor welk kaartje (volgorde)
+        const kids = [...c.querySelectorAll('.pm-kc')].filter(k => k !== card);
+        const nb = kids.find(k => { const r = k.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+        onDrop(c.dataset.col, nb ? nb.dataset.id : null);
+      }
     };
     window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
   };
@@ -7975,21 +8001,32 @@ function pjEdit(p0, after) {
     tdHead.append(el('h5', null, 'Taken'), vB);
     const own = id => p.todos.find(x => x.id === id);
     const setDone = (t, done) => {
-      if (t.fn) { pjNoteToggle(t); return; }
+      setCancel(t, false);
+      if (t.fn) { if (!!t.done !== done) pjNoteToggle(t); return; }
       const o = own(t.id); if (!o) return; o.done = done; o.doneAt = done ? nowIso() : null; if (done) delete o.col; touch();
     };
+    const setCancel = (t, on) => {   // geannuleerd: telt niet mee in je voortgang
+      if (t.fn) { if (on) p.fncol[t.id] = 'weg'; else if (p.fncol[t.id] === 'weg') delete p.fncol[t.id]; touch(); return; }
+      const o = own(t.id); if (!o) return;
+      if (on) { o.cancel = true; o.done = false; o.doneAt = null; delete o.col; } else delete o.cancel;
+      touch();
+    };
+    p.kord = p.kord || {};
+    const ordOf = t => (p.kord[t.id] != null ? p.kord[t.id] : 1e6);
     const drawTodos = () => {
       vB.textContent = view === 'bord' ? '☰ Lijst' : '▦ Bord';
       tdBox.replaceChildren();
-      const all = pjTasks(p), pct = all.length ? Math.round(all.filter(x => x.done).length / all.length * 100) : null;
-      prog.innerHTML = `<div class="pj-bar"><i style="width:${pct || 0}%"></i></div><span>${all.length ? `${pct}% · ${all.filter(x => x.done).length}/${all.length} klaar` : 'Nog geen taken'}</span>`;
+      const every = pjTasks(p), tel = every.filter(x => !x.cancel), all = every.filter(x => !x.arch);
+      const pct = tel.length ? Math.round(tel.filter(x => x.done).length / tel.length * 100) : null;
+      const nArch = every.filter(x => x.arch).length;
+      prog.innerHTML = `<div class="pj-bar"><i style="width:${pct || 0}%"></i></div><span>${tel.length ? `${pct}% · ${tel.filter(x => x.done).length}/${tel.length} klaar` : 'Nog geen taken'}${nArch ? ` · ${nArch} gearchiveerd` : ''}</span>`;
       const src = t => (t.fn ? el('button', 'pm-src', 'fieldnotes p. ' + pno(NJ, t.pg.n)) : null);
       const openSrc = (b, t) => { b.type = 'button'; b.title = 'Openen in je fieldnotes'; b.onclick = e => { e.stopPropagation(); ov.close(); setTimeout(() => jumpTo(NJ, t.pg.n), 400); }; };
       if (view === 'lijst') {
-        all.sort((a, b) => a.done - b.done).forEach(t => {
-          const r = el('div', 'pj-td' + (t.done ? ' done' : '') + (t.fn ? ' fn' : '')), ck = el('button', 'ck', t.done ? '×' : '•');
-          ck.type = 'button'; ck.title = t.done ? 'Terug open' : 'Afvinken';
-          ck.onclick = () => { setDone(t, !t.done); buzz(t.done ? 6 : 10); drawTodos(); };
+        all.sort((a, b) => (a.done || a.cancel) - (b.done || b.cancel)).forEach(t => {
+          const r = el('div', 'pj-td' + (t.done ? ' done' : '') + (t.cancel ? ' done weg' : '') + (t.fn ? ' fn' : '')), ck = el('button', 'ck', t.cancel ? '⊘' : t.done ? '×' : '•');
+          ck.type = 'button'; ck.title = t.done || t.cancel ? 'Terug open' : 'Afvinken';
+          ck.onclick = () => { if (t.cancel) setCancel(t, false); else setDone(t, !t.done); buzz(t.done ? 6 : 10); drawTodos(); };
           r.append(ck);
           if (t.fn) { r.append(el('span', 'pm-ftx', t.t)); const s = src(t); openSrc(s, t); r.append(s); }
           else {
@@ -8001,17 +8038,57 @@ function pjEdit(p0, after) {
         });
       } else {
         const board = el('div', 'pm-kb');
-        for (const [k, t] of [['todo', 'Te doen'], ['bezig', 'Bezig'], ['klaar', 'Klaar']]) {
-          const col = el('div', 'pm-kcol'); col.dataset.col = k;
-          const items = all.filter(x => (x.done ? 'klaar' : x.col || 'todo') === k);
-          col.append(el('div', 'pm-kch', `${t} · ${items.length}`));
+        for (const [k, t] of [['todo', 'Te doen'], ['bezig', 'Bezig'], ['klaar', 'Klaar'], ['weg', 'Geannuleerd']]) {
+          const col = el('div', 'pm-kcol' + (k === 'weg' ? ' weg' : '')); col.dataset.col = k;
+          const items = all.filter(x => pjKcol(x) === k).sort((a, b) => ordOf(a) - ordOf(b));
+          const ch = el('div', 'pm-kch'); ch.append(el('span', null, `${t} · ${items.length}`));
+          if ((k === 'klaar' || k === 'weg') && items.length) {   // hele kolom opbergen (blijft meetellen, maar uit beeld)
+            const ar = el('button', 'pm-karch', 'Archiveren'); ar.type = 'button'; ar.title = 'Alle kaartjes van deze kolom opbergen';
+            ar.onclick = () => {
+              if (ar.dataset.sure !== '1') { ar.dataset.sure = '1'; ar.textContent = `Zeker? ${items.length} weg`; setTimeout(() => { if (ar.isConnected) { ar.dataset.sure = ''; ar.textContent = 'Archiveren'; } }, 3000); return; }
+              p.farch = p.farch || {};
+              items.forEach(it => { if (it.fn) p.farch[it.id] = true; else { const o = own(it.id); if (o) o.arch = true; } });
+              touch(); buzz(10); toast(`${items.length} kaartje${items.length === 1 ? '' : 's'} gearchiveerd`); drawTodos();
+            };
+            ch.append(ar);
+          }
+          col.append(ch);
           items.forEach(it => {
-            const c = el('div', 'pm-kc' + (it.done ? ' done' : '')), hd = el('button', 'pm-kh gf-kh', '⋮⋮'); hd.type = 'button';
-            c.append(hd, el('span', null, it.t));
+            const c = el('div', 'pm-kc' + (it.done || it.cancel ? ' done' : '')), hd = el('button', 'pm-kh gf-kh', '⋮⋮'); hd.type = 'button';
+            c.dataset.id = it.id;
+            const tx = el('span', null, it.t);
+            c.append(hd, tx);
             if (it.fn) { const s = src(it); openSrc(s, it); c.append(s); }
-            pmDrag(c, hd, board, to => {
+            else {   // tikken = tekst aanpassen; leeg maken of 🗑 = weg
+              c.onclick = e => {
+                if (c._dragged || e.target.closest('button, input') || c.querySelector('input')) return;
+                const ie = el('input', 'pm-kin'); ie.value = it.t;
+                const del = el('button', 'pm-kdel', '🗑'); del.type = 'button'; del.title = 'Kaartje verwijderen';
+                let gone = false;
+                const keep = () => {
+                  if (gone) return; gone = true;
+                  const o = own(it.id); if (!o) return;
+                  const v = ie.value.trim();
+                  if (!v) { o.del = true; toast('Kaartje weg'); } else if (v !== o.t) o.t = v;
+                  touch(); drawTodos();
+                };
+                del.onpointerdown = ev => ev.preventDefault();
+                del.onclick = () => { ie.value = ''; keep(); };
+                ie.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); keep(); } if (ev.key === 'Escape') { gone = true; drawTodos(); } };
+                ie.onblur = () => setTimeout(keep, 120);
+                tx.replaceWith(ie); c.append(del); ie.focus(); ie.select();
+              };
+            }
+            pmDrag(c, hd, board, (to, before) => {
               if (to === 'klaar') setDone(it, true);
-              else { if (it.done) setDone(it, false); if (it.fn) { p.fncol[it.id] = to; touch(); } else { const o = own(it.id); if (o) { o.col = to; touch(); } } }
+              else if (to === 'weg') setCancel(it, true);
+              else { if (it.done) setDone(it, false); if (it.cancel) setCancel(it, false); if (it.fn) { p.fncol[it.id] = to; touch(); } else { const o = own(it.id); if (o) { o.col = to; touch(); } } }
+              // volgorde in de doelkolom: het kaartje komt voor "before" (of onderaan)
+              const ids = all.filter(x => x.id !== it.id && pjKcol(x) === to).sort((a, b) => ordOf(a) - ordOf(b)).map(x => x.id);
+              const at = before ? ids.indexOf(before) : -1;
+              ids.splice(at < 0 ? ids.length : at, 0, it.id);
+              ids.forEach((id, n) => { p.kord[id] = n; });
+              touch();
               drawTodos();
             });
             col.append(c);
@@ -8019,6 +8096,11 @@ function pjEdit(p0, after) {
           board.append(col);
         }
         tdBox.append(board);
+        if (nArch) {
+          const un = el('button', 'pm-unarch', `${nArch} gearchiveerd · terughalen`); un.type = 'button';
+          un.onclick = () => { (p.todos || []).forEach(o => delete o.arch); p.farch = {}; touch(); drawTodos(); };
+          tdBox.append(un);
+        }
       }
       const nt = inp('pj-new', '+ Nieuwe taak (Enter)');
       nt.onkeydown = e => { if (e.key === 'Enter' && nt.value.trim()) { p.todos.push({ id: nUid(), t: nt.value.trim(), done: false }); touch(); drawTodos(); tdBox.querySelector('.pj-new').focus(); } };
@@ -8613,8 +8695,27 @@ function giftKCard(it, board, redraw) {
   const nx = el('button', 'gf-kn', GIFT_SYM[giftNext(g.k)] + ' →'); nx.type = 'button'; nx.title = 'Naar ' + GIFT_T[giftNext(g.k)];
   if (g.k === 'x') nx.hidden = true;
   nx.onclick = e => { e.stopPropagation(); if (giftSetK(it, giftNext(g.k))) redraw(); };
-  c.append(hd, tx, nx);
-  c.onclick = e => { if (c._dragged) { c._dragged = false; return; } if (e.target.closest('.gf-kn, .gf-kh')) return; ppCard(pp, c, redraw, { back: true }); };
+  const ed = el('button', 'gf-ked', '✎'); ed.type = 'button'; ed.title = 'Cadeau aanpassen';
+  ed.onclick = e => {   // tekst en bedrag hier aanpassen; leeg = weg
+    e.stopPropagation();
+    const own = pplOwn(pp), x = (own.gifts || []).find(y => y.id === g.id); if (!x) return;
+    const box = el('div', 'gf-kedit'), ti = el('input'), be = el('input'), ok = el('button', null, 'OK'), del = el('button', 'pm-kdel', '🗑');
+    ti.value = g.t; be.value = g.bedrag != null && g.bedrag !== '' ? g.bedrag : ''; be.placeholder = '€'; be.inputMode = 'decimal';
+    ok.type = del.type = 'button'; del.title = 'Cadeau verwijderen';
+    const save = wis => {
+      if (wis || !ti.value.trim()) { own.gifts = own.gifts.filter(y => y.id !== g.id); toast('Cadeau weg'); }
+      else { x.t = ti.value.trim(); const v = parseFloat(String(be.value).replace(',', '.')); if (isFinite(v)) x.bedrag = v; else delete x.bedrag; }
+      if (!own.name && !pp.c) own.name = pp.name;
+      logPut('people', own); redraw();
+    };
+    ok.onclick = ev => { ev.stopPropagation(); save(false); };
+    del.onclick = ev => { ev.stopPropagation(); save(true); };
+    ti.onkeydown = be.onkeydown = ev => { if (ev.key === 'Enter') save(false); if (ev.key === 'Escape') redraw(); };
+    box.onclick = ev => ev.stopPropagation(); box.onpointerdown = ev => ev.stopPropagation();
+    box.append(ti, be, ok, del); tx.replaceWith(box); nx.hidden = true; ed.hidden = true; ti.focus(); ti.select();
+  };
+  c.append(hd, tx, ed, nx);
+  c.onclick = e => { if (c._dragged) { c._dragged = false; return; } if (e.target.closest('.gf-kn, .gf-kh, .gf-ked, .gf-kedit')) return; ppCard(pp, c, redraw, { back: true }); };
   // slepen: met de muis het hele kaartje, op de gsm aan het handvat (zo blijft scrollen gewoon werken)
   const begin = (e, viaHandle) => {
     if (e.button > 0) return;
@@ -10137,7 +10238,9 @@ function agPinch(scroll, grid) {
 function agBlock(it) {
   const b = el('div', 'ag-ev' + (it.rec ? ' rec' : '') + (it.af ? ' af' : '') + (agIsReis(it) ? ' reis' : ''));
   b.style.setProperty('--c', agColor(it));
-  b.append(el('b', null, agIsReis(it) ? '🚗\u00a0' + it.title.replace(/^reistijd\s*[·:-]?\s*/i, '') : agSym(it) + '\u00a0' + (it.title || '(zonder titel)')), el('span', null, `${agHM(it.start)} – ${agHM(it.end)}` + (it.loc ? ' · ' + it.loc : '')));
+  // zoals in je journal: o (09u30) titel. Eindtijd en locatie staan in de tooltip en als je erop tikt.
+  b.append(el('b', null, (agIsReis(it) ? '🚗' : agSym(it)) + `\u00a0(${agHM(it.start)})\u00a0` + (agIsReis(it) ? it.title.replace(/^reistijd\s*[·:-]?\s*/i, '') || 'reistijd' : it.title || '(zonder titel)')));
+  b.title = `${it.title || '(zonder titel)'}\n${agHM(it.start)} – ${agHM(it.end)}` + (it.loc ? '\n' + it.loc : '');
   if (it.cals.length > 1) { const dots = el('div', 'ag-dots'); it.cals.forEach(c => { const i = el('i'); i.style.background = agCalCol(c); i.title = agCal(c).name; dots.append(i); }); b.append(dots); }
   if (!it.rec) b.append(el('i', 'ag-rs'));
   agDraggable(b, it, 'tijd');
@@ -10147,7 +10250,7 @@ function agBlock(it) {
 function agChip(it, withTime) {
   const b = el('div', 'ag-chip' + (it.allDay ? ' ad' : '') + (it.af ? ' af' : ''));
   b.style.setProperty('--c', agColor(it));
-  b.textContent = agSym(it) + '\u00a0' + (withTime && !it.allDay ? agHM(it.start) + ' ' : '') + (it.title || '(zonder titel)');
+  b.textContent = agSym(it) + '\u00a0' + (withTime && !it.allDay ? `(${agHM(it.start)})\u00a0` : '') + (it.title || '(zonder titel)');
   if (it.cals.length > 1) b.title = it.cals.map(c => agCal(c).name).join(', ');
   agDraggable(b, it, 'dag');
   return b;
@@ -13505,7 +13608,19 @@ function refreshNotePage(n) {
 
 /* --- tikken: teken wisselen of schrijven --- */
 // een taak kopiëren naar de dag erna (>) of naar de TODO-pagina (<); de pagina komt er zo nodig bij. Geeft terug: waarheen.
-function copyTask(me, curN, l, k, onNew) {
+// deeltaken: de regels direct onder een taak die dieper inspringen. Ze verhuizen mee (open taken en notities, niet wat al af is).
+function subLines(lines, i) {
+  const base = lines[i].i || 0, out = [];
+  for (let j = i + 1; j < lines.length && (lines[j].i || 0) > base; j++) out.push(j);
+  return out;
+}
+function subCopies(lines, i) {
+  const base = lines[i].i || 0;
+  return subLines(lines, i)
+    .filter(j => mdStrip(lines[j].t || '').trim() && !['x', '>', '<'].includes(lines[j].k || ''))
+    .map(j => { const s = lines[j], o = { k: s.k || '', t: s.t, i: Math.max(1, (s.i || 0) - base) }; if (s.sig) o.sig = s.sig; return { j, o }; });
+}
+function copyTask(me, curN, l, k, onNew, kids) {
   let to, where;
   const mk = extra => { const p = Object.assign({ id: nUid(), n: Math.max(S.notes.next, curN + 1), created: nowIso(), updated: nowIso(), lines: [] }, extra); S.notes.pages.push(p); S.notes.next = p.n + 1; if (onNew) onNew(p); return p; };
   if (k === '<') { to = todoPage() || mk({ ti: 'TODO', pin: nowIso() }); where = 'TODO'; }
@@ -13516,15 +13631,15 @@ function copyTask(me, curN, l, k, onNew) {
   }
   const o = { k: '•', t: l.t };
   if (l.sig) o.sig = l.sig;
-  to.lines.push(o);
-  inkNew([o]);
+  to.lines.push(o, ...(kids || []));
+  inkNew([o, ...(kids || [])]);
   to.updated = nowIso();
   registerProjects(to);
   saveNotes();
   return where;
 }
 // een taak naar een pagina die je zelf kiest: { todo }, { day: 'jjjj-mm-dd' } of { n: paginanummer }
-function copyTaskTo(curN, l, dest, onNew) {
+function copyTaskTo(curN, l, dest, onNew, kids) {
   const mk = extra => { const p = Object.assign({ id: nUid(), n: Math.max(S.notes.next, curN + 1), created: nowIso(), updated: nowIso(), lines: [] }, extra); S.notes.pages.push(p); S.notes.next = p.n + 1; if (onNew) onNew(p); return p; };
   let to, where;
   if (dest.todo) { to = todoPage() || mk({ ti: 'TODO', pin: nowIso() }); where = 'TODO'; }
@@ -13532,7 +13647,7 @@ function copyTaskTo(curN, l, dest, onNew) {
   else { to = notesLive().filter(p => p.n !== curN && !isTodo(p) && pageDay(p) === dest.day && (!p.ti || /^\s*[a-z]{2}\.\d{2}\.\d{2}\s*$/i.test(p.ti))).pop() || mk(Object.assign({ pin: nowIso() }, dest.day !== dayStr(new Date()) ? { day: dest.day } : {})); where = fmtDay(dest.day + 'T12:00:00'); }
   if (!to) return null;
   const o = { k: '•', t: l.t }; if (l.sig) o.sig = l.sig;
-  to.lines.push(o); inkNew([o]); to.updated = nowIso(); registerProjects(to); saveNotes();
+  to.lines.push(o, ...(kids || [])); inkNew([o, ...(kids || [])]); to.updated = nowIso(); registerProjects(to); saveNotes();
   return { where, todo: !!dest.todo };
 }
 // kiezer: naar welke pagina moet deze taak?
@@ -13690,6 +13805,7 @@ function evKind(ev) {
 }
 function mergeAgenda(lines, evs, day) {
   const st = { added: 0, updated: 0, removed: 0 };
+  evs = (evs || []).filter(e => !/^reistijd\b/i.test(e.title || ''));   // reistijden horen niet in je fieldnotes
   const place = nl => {
     const evIdx = lines.map((l, k) => (l.ev ? k : -1)).filter(k => k >= 0);
     let at = evIdx.length ? evIdx[evIdx.length - 1] + 1 : 0;
@@ -13964,11 +14080,14 @@ function openNoteEditor(n, at) {
     syncAll();
     const l = lines[i], text = l.t.replace(/^\s*(?:[<>]|&lt;|&gt;)\s*/, '').replace(/\s*(?:[<>]|&lt;|&gt;)\s*$/, '');
     if (k === '<' && isTodo(meNow())) { toast('Dit is je TODO-pagina al'); return; }
-    const where = copyTask(meNow(), ed.n, { ...l, t: text }, k, () => { ed.rebuild = true; });
+    const kids = subCopies(lines, i);
+    const where = copyTask(meNow(), ed.n, { ...l, t: text }, k, () => { ed.rebuild = true; }, kids.map(x => x.o));
     l.t = text;
     l.k = k;
-    lines.splice(i + 1, 0, { k: '•', t: '', i: l.i, tm: '' });
-    draw(i + 1, 0);
+    kids.forEach(x => { if (lines[x.j].k === '•') lines[x.j].k = k; });   // open deeltaken: hier ook gemigreerd
+    const sub = subLines(lines, i), at = (sub.length ? sub[sub.length - 1] : i) + 1;
+    lines.splice(at, 0, { k: '•', t: '', i: l.i, tm: '' });
+    draw(at, 0);
     toast(`Naar ${where}: ${mdStrip(text).slice(0, 40)}`);
   };
   // werkbalk: teken, inspringen, vet/cursief
@@ -13995,9 +14114,12 @@ function openNoteEditor(n, at) {
       const l = lines[i]; if (!l || !l.t.trim()) { toast('Zet de cursor in een taak'); return; }
       const text = l.t.replace(/^\s*(?:[<>]|&lt;|&gt;)\s*/, '').replace(/\s*(?:[<>]|&lt;|&gt;)\s*$/, '');
       pickMovePage(ed.n, d, dest => {
-        const r = copyTaskTo(ed.n, { ...l, t: text }, dest, () => { ed.rebuild = true; });
+        const kids = subCopies(lines, i);
+        const r = copyTaskTo(ed.n, { ...l, t: text }, dest, () => { ed.rebuild = true; }, kids.map(x => x.o));
         if (!r) return;
-        l.t = text; l.k = r.todo ? '<' : '>'; draw(i, 0); record('struct');
+        l.t = text; l.k = r.todo ? '<' : '>'; draw(i, 0);
+        kids.forEach(x => { if (lines[x.j].k === '•') lines[x.j].k = l.k; }); if (kids.length) draw(i, 0);
+        record('struct');
         toast(`Naar ${r.where}: ${mdStrip(text).slice(0, 40)}`); buzz(10);
       });
     }
@@ -14489,13 +14611,17 @@ function migrateTasks(pg, sel) {
     targets.set(k, { to, made, before: to.lines.map(l => ({ ...l })) });
     return to;
   };
-  const cnt = { '>': 0, '<': 0 };
-  for (const [i, k] of sel) {
+  const cnt = { '>': 0, '<': 0 }, covered = new Set(), kidsDone = [];
+  for (const [i, k] of sel.slice().sort((a, b) => a[0] - b[0])) {
+    if (covered.has(i)) continue;   // gaat al mee als deeltaak
     const l = pg.lines[i], o = { k: '•', t: l.t }, to = target(k);
     if (l.sig) o.sig = l.sig;
-    to.lines.push(o);
-    inkNew([o]);
+    const kids = subCopies(pg.lines, i);
+    subLines(pg.lines, i).forEach(j => covered.add(j));
+    to.lines.push(o, ...kids.map(x => x.o));
+    inkNew([o, ...kids.map(x => x.o)]);
     l.k = k;
+    kids.forEach(x => { if (pg.lines[x.j].k === '•') { pg.lines[x.j].k = k; kidsDone.push([x.j, k]); } });
     cnt[k]++;
   }
   for (const { to } of targets.values()) { to.updated = nowIso(); registerProjects(to); }
@@ -14504,7 +14630,7 @@ function migrateTasks(pg, sel) {
     to: (day || todo).to,
     msg: [cnt['>'] ? `${cnt['>']} naar ${fmtDay(pgIso(day.to))}` : '', cnt['<'] ? `${cnt['<']} naar TODO` : ''].filter(Boolean).join(', '),
     undo() {
-      for (const [i, k] of sel) if (pg.lines[i] && pg.lines[i].k === k) pg.lines[i].k = '•';
+      for (const [i, k] of sel.concat(kidsDone)) if (pg.lines[i] && pg.lines[i].k === k) pg.lines[i].k = '•';
       for (const t of targets.values()) {
         t.to.lines = t.before;
         t.to.updated = nowIso();
