@@ -1424,17 +1424,35 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .pj-td.fn .pm-ftx { flex: 1; font: 15px var(--sans); }
 .pj-td.fn.done .pm-ftx { color: var(--muted); text-decoration: line-through; }
 .pm-src { border: 0; background: rgba(0,0,0,.05); border-radius: 99px; font: 600 11px var(--sans); padding: 3px 8px; cursor: pointer; color: var(--muted); white-space: nowrap; }
-.pm-kb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .75fr); gap: 8px; }
-@media (max-width: 560px) { .pm-kb { grid-template-columns: repeat(4, 72vw); overflow-x: auto; scroll-snap-type: x mandatory; } .pm-kcol { scroll-snap-align: start; } }
-.pm-kcol.weg { background: rgba(0,0,0,.025); }
-.pm-kcol.weg .pm-kc > span { text-decoration: line-through; color: var(--muted); }
+.pm-kb { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(150px, 1fr)); gap: 8px; overflow-x: auto; }
+@media (max-width: 560px) { .pm-kb { grid-template-columns: repeat(var(--n, 4), 72vw); scroll-snap-type: x mandatory; } .pm-kcol { scroll-snap-align: start; } }
+.pm-kcol.dn { background: rgba(0,0,0,.025); }
+.pm-kbar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+.pm-colb { border: 1px solid var(--line); background: #fffdf9; border-radius: 99px; padding: 4px 11px; font: 600 12px var(--sans); cursor: pointer; color: var(--muted); }
+.pm-colset { background: rgba(0,0,0,.035); border-radius: 12px; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+.pm-colset h5 { margin: 0 0 2px; }
+.pm-colr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pm-colr input:not([type]) { flex: 1 1 140px; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 14px var(--sans); background: #fff; }
+.pm-colr button { border: 0; background: rgba(0,0,0,.06); border-radius: 8px; padding: 5px 9px; cursor: pointer; font: 600 12px var(--sans); }
+.pm-colr button:disabled { opacity: .35; cursor: default; }
+.pm-colr button.del { background: rgba(181,69,45,.1); }
+.pm-coldn { display: flex; align-items: center; gap: 4px; font: 12px var(--sans); color: var(--muted); white-space: nowrap; }
+.pm-colbtns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.pm-coladd { border: 1px dashed var(--line); background: #fffdf9; border-radius: 99px; padding: 5px 11px; font: 600 12px var(--sans); cursor: pointer; }
+.pm-coladd.ok { border-style: solid; background: var(--ink, #1d1b18); color: #fff; margin-left: auto; }
+.pm-mvpop { position: fixed; z-index: 2147483000; background: #fffdf9; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 200px; margin: 0; border: 0; inset: auto; }
+.pm-mvpop h6 { margin: 2px 6px 4px; font: 700 11px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.pm-mvpop button { border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 9px; font: 15px var(--sans); cursor: pointer; color: var(--ink, #1d1b18); }
+.pm-mvpop button:hover { background: rgba(0,0,0,.05); }
+.pm-mvpop button.on { font-weight: 700; background: rgba(0,0,0,.06); }
+.pm-mvpop button.arch { border-top: 1px solid var(--line); border-radius: 0 0 9px 9px; color: var(--muted); }
 .pm-kch { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.pm-karch { border: 0; background: rgba(0,0,0,.06); border-radius: 99px; font: 600 11px var(--sans); padding: 3px 8px; cursor: pointer; color: var(--muted); }
+.pm-karch { border: 0; background: none; border-radius: 99px; font: 600 11px var(--sans); padding: 2px 6px; cursor: pointer; color: var(--muted); opacity: .7; }
+.pm-karch:hover { opacity: 1; background: rgba(0,0,0,.06); }
 .pm-karch[data-sure="1"] { background: rgba(181,69,45,.14); color: #b5452d; }
 .pm-kin { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; font: 14px var(--sans); background: #fff; }
 .pm-kdel { flex: none; border: 0; background: rgba(181,69,45,.1); border-radius: 8px; padding: 4px 7px; cursor: pointer; }
 .pm-unarch { margin-top: 8px; border: 0; background: none; color: var(--muted); font: 600 12px var(--sans); cursor: pointer; padding: 4px 0; }
-.pj-td.weg input, .pj-td.weg .pm-ftx { text-decoration: line-through; color: var(--muted); }
 .gf-ked { flex: none; border: 0; background: none; color: var(--muted); font-size: 13px; padding: 3px 4px; cursor: pointer; opacity: .6; }
 .gf-ked:hover { opacity: 1; }
 .gf-kedit { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1445,7 +1463,8 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .pm-kcol.over { background: rgba(181,83,45,.12); box-shadow: inset 0 0 0 2px rgba(181,83,45,.45); }
 .pm-kch { font: 600 12px var(--sans); color: var(--muted); padding: 2px 4px; }
 .pm-kc { display: flex; align-items: flex-start; gap: 4px; background: #fffdf9; border-radius: 10px; padding: 8px 8px 8px 2px; box-shadow: 0 1px 2px rgba(0,0,0,.07); font: 14px var(--sans); cursor: grab; user-select: none; -webkit-user-select: none; flex-wrap: wrap; }
-.pm-kc > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pm-kc > span { flex: 1 1 calc(100% - 30px); min-width: 0; overflow-wrap: break-word; }
+.pm-kc .pm-src { margin-left: 20px; }
 .pm-kc.done > span { color: var(--muted); text-decoration: line-through; }
 .pm-bundle { display: flex; flex-direction: column; gap: 6px; }
 .pm-bi { display: flex; align-items: center; gap: 6px; }
@@ -2667,7 +2686,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.17-5';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.17-6';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -7628,12 +7647,26 @@ function pjNoteToggle(nt) {
 // alle taken van een project: eigen to-do's + taken uit je fieldnotes
 function pjTasks(p) {
   const own = (p.todos || []).filter(x => !x.del);
-  const fncol = p.fncol || {}, farch = p.farch || {};
-  return own.concat(pjNoteTasks(p).map(t => ({ ...t, col: t.done ? 'klaar' : fncol[t.id] || 'todo', cancel: !t.done && fncol[t.id] === 'weg', arch: !!farch[t.id] })));
+  const farch = p.farch || {};
+  return own.concat(pjNoteTasks(p).map(t => ({ ...t, arch: !!farch[t.id] })));
 }
-// in welke kolom: Te doen, Bezig, Klaar of Geannuleerd
-const pjKcol = x => (x.cancel ? 'weg' : x.done ? 'klaar' : x.col && x.col !== 'weg' ? x.col : 'todo');
-const pjPct = p => { const t = pjTasks(p).filter(x => !x.cancel); return t.length ? Math.round(t.filter(x => x.done).length / t.length * 100) : null; };
+// kanbankolommen: per project aan te passen (⚙ Kolommen). "done" = telt als klaar voor de voortgang.
+const PJ_KCOLS = [{ id: 'todo', t: 'Te doen' }, { id: 'bezig', t: 'Bezig' }, { id: 'klaar', t: 'Klaar', done: true }, { id: 'weg', t: 'Geannuleerd', done: true }];
+const pjCols = p => {
+  if (p.kcols && p.kcols.length) return p.kcols;
+  try { const s = JSON.parse(ls.get('journal-pj-kcols') || 'null'); if (Array.isArray(s) && s.length) return s; } catch {}
+  return PJ_KCOLS;
+};
+function pjKcol(p, x) {   // in welke kolom staat deze taak
+  const cs = pjCols(p), firstDone = (cs.find(c => c.done) || cs[cs.length - 1]).id;
+  let c = x.fn ? (p.fncol || {})[x.id] : x.col;
+  if (!c && x.cancel) c = 'weg';
+  const def = c && cs.find(k => k.id === c);
+  if (def) return x.fn && x.done && !def.done ? firstDone : def.id;
+  return x.done ? firstDone : cs[0].id;
+}
+const pjDoneT = (p, x) => !!(pjCols(p).find(c => c.id === pjKcol(p, x)) || {}).done;
+const pjPct = p => { const t = pjTasks(p); return t.length ? Math.round(t.filter(x => pjDoneT(p, x)).length / t.length * 100) : null; };
 const pjCol = p => p.color || serCol({ id: (pjTags(p)[0] || p.name || p.id) });
 // periode (reis, vakantie): aftellen, dag x/y, of x dagen geleden
 function pjWhen(p) {
@@ -7888,8 +7921,8 @@ function pjSugDrag(row, s, after) {
   });
 }
 // slepen tussen kolommen (subtaken-kanban): handvat of muis
-function pmDrag(card, handle, board, onDrop) {
-  const begin = (e, now) => {
+function pmDrag(card, handle, board, onDrop, onTap) {
+  const begin = (e, now, viaHandle) => {
     if (e.button > 0) return;
     const sx = e.clientX, sy = e.clientY, r0 = card.getBoundingClientRect();
     let ghost = null, over = null;
@@ -7904,7 +7937,7 @@ function pmDrag(card, handle, board, onDrop) {
     };
     const end = ev => {
       window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', end, true); window.removeEventListener('pointercancel', end, true);
-      if (!ghost) return;
+      if (!ghost) { if (viaHandle && onTap && ev.type === 'pointerup') onTap(); return; }   // handvat getikt (niet gesleept): keuzelijst
       ghost.remove(); card.classList.remove('gf-ghost'); over && over.classList.remove('over');
       card._dragged = true; setTimeout(() => { card._dragged = false; }, 50);
       const c = ev.type === 'pointerup' ? colAt(ev.clientX, ev.clientY) : null;
@@ -7916,7 +7949,7 @@ function pmDrag(card, handle, board, onDrop) {
     };
     window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
   };
-  handle.addEventListener('pointerdown', e => begin(e, true));
+  handle.addEventListener('pointerdown', e => { e.preventDefault(); begin(e, false, true); });
   card.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && !e.target.closest('button, input, .pm-kh')) begin(e, false); });
 }
 // één project: foto, naam, tags, status, periode of deadline, subtaken (bujo-lijst of kanban), bundel, werkdagen, vermeldingen
@@ -8000,33 +8033,96 @@ function pjEdit(p0, after) {
     vB.onclick = () => { view = view === 'bord' ? 'lijst' : 'bord'; p.kanban = view === 'bord'; if (!p.kanban) delete p.kanban; touch(); drawTodos(); };
     tdHead.append(el('h5', null, 'Taken'), vB);
     const own = id => p.todos.find(x => x.id === id);
-    const setDone = (t, done) => {
-      setCancel(t, false);
-      if (t.fn) { if (!!t.done !== done) pjNoteToggle(t); return; }
-      const o = own(t.id); if (!o) return; o.done = done; o.doneAt = done ? nowIso() : null; if (done) delete o.col; touch();
-    };
-    const setCancel = (t, on) => {   // geannuleerd: telt niet mee in je voortgang
-      if (t.fn) { if (on) p.fncol[t.id] = 'weg'; else if (p.fncol[t.id] === 'weg') delete p.fncol[t.id]; touch(); return; }
-      const o = own(t.id); if (!o) return;
-      if (on) { o.cancel = true; o.done = false; o.doneAt = null; delete o.col; } else delete o.cancel;
-      touch();
-    };
     p.kord = p.kord || {};
     const ordOf = t => (p.kord[t.id] != null ? p.kord[t.id] : 1e6);
+    const cols = () => pjCols(p);
+    const colOf = t => pjKcol(p, t);
+    const isDone = t => pjDoneT(p, t);
+    // een taak in een kolom zetten; een "klaar"-kolom vinkt hem af (ook in je fieldnotes), een andere zet hem terug open
+    const moveTo = (t, c) => {
+      const cd = (cols().find(x => x.id === c) || {}).done;
+      if (t.fn) { p.fncol[t.id] = c; if (!!t.done !== !!cd) pjNoteToggle(t); touch(); return; }
+      const o = own(t.id); if (!o) return;
+      o.col = c; delete o.cancel;
+      if (cd && !o.done) { o.done = true; o.doneAt = nowIso(); } else if (!cd && o.done) { o.done = false; o.doneAt = null; }
+      touch();
+    };
+    const setDone = (t, done) => { const cs = cols(); moveTo(t, done ? (cs.find(c => c.done) || cs[cs.length - 1]).id : cs[0].id); };
+    // kolommen aanpassen: hernoemen, toevoegen, verwijderen, volgorde en welke als "klaar" tellen
+    const colEdit = () => {
+      if (!p.kcols) p.kcols = pjCols(p).map(c => ({ ...c }));
+      const box = el('div', 'pm-colset');
+      const draw = () => {
+        box.replaceChildren(el('h5', null, 'Kolommen'));
+        p.kcols.forEach((c, n) => {
+          const r = el('div', 'pm-colr');
+          const nm = el('input'); nm.value = c.t; nm.oninput = () => { c.t = nm.value; touch(); };
+          nm.onchange = () => { if (!nm.value.trim()) { nm.value = c.t = 'Kolom'; } drawTodos(); };
+          const dl = el('label', 'pm-coldn'), ck = el('input'); ck.type = 'checkbox'; ck.checked = !!c.done;
+          ck.onchange = () => { if (ck.checked) c.done = true; else delete c.done; touch(); pjSyncDone(); drawTodos(); };
+          dl.append(ck, el('span', null, 'telt als klaar'));
+          const up = el('button', null, '↑'); up.type = 'button'; up.disabled = !n; up.onclick = () => { p.kcols.splice(n - 1, 0, p.kcols.splice(n, 1)[0]); touch(); draw(); drawTodos(); };
+          const dn = el('button', null, '↓'); dn.type = 'button'; dn.disabled = n === p.kcols.length - 1; dn.onclick = () => { p.kcols.splice(n + 1, 0, p.kcols.splice(n, 1)[0]); touch(); draw(); drawTodos(); };
+          const x = el('button', 'del', '🗑'); x.type = 'button'; x.title = 'Kolom verwijderen (de kaartjes gaan naar de eerste kolom)'; x.disabled = p.kcols.length < 2;
+          x.onclick = () => {
+            if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Zeker?'; setTimeout(() => { if (x.isConnected) { x.dataset.sure = ''; x.textContent = '🗑'; } }, 3000); return; }
+            const weg = p.kcols.splice(n, 1)[0], eerste = p.kcols[0].id;
+            pjTasks(p).filter(t => colOf(t) === weg.id || (t.fn ? p.fncol[t.id] : t.col) === weg.id).forEach(t => moveTo(t, eerste));
+            touch(); draw(); drawTodos();
+          };
+          r.append(nm, dl, up, dn, x); box.append(r);
+        });
+        const add = el('button', 'pm-coladd', '+ Kolom'); add.type = 'button';
+        add.onclick = () => { p.kcols.push({ id: 'k' + nUid().slice(0, 6), t: 'Nieuwe kolom' }); touch(); draw(); drawTodos(); const ins = box.querySelectorAll('.pm-colr input:not([type])'); const last = ins[ins.length - 1]; last.focus(); last.select(); };
+        const std = el('button', 'pm-coladd', 'Als standaard voor nieuwe projecten'); std.type = 'button';
+        std.onclick = () => { ls.set('journal-pj-kcols', JSON.stringify(p.kcols)); toast('Nieuwe projecten krijgen deze kolommen'); };
+        const ok = el('button', 'pm-coladd ok', 'Klaar'); ok.type = 'button'; ok.onclick = () => { box.remove(); colBox = null; drawTodos(); };
+        const rr = el('div', 'pm-colbtns'); rr.append(add, std, ok); box.append(rr);
+      };
+      draw();
+      return box;
+    };
+    // na het wijzigen van "telt als klaar": eigen taken volgen hun kolom (fieldnotes-taken ook)
+    const pjSyncDone = () => pjTasks(p).forEach(t => { const c = colOf(t); if (!!isDone(t) !== !!t.done) moveTo(t, c); });
+    let colBox = null;
+    // gsm: kaartje verplaatsen met een keuzelijst (slepen over een breed bord is lastig)
+    const movePop = (it, anchor) => {
+      document.querySelectorAll('.pm-mvpop').forEach(x => x.remove());
+      const m = el('div', 'pm-mvpop'), r = anchor.getBoundingClientRect();
+      m.append(el('h6', null, 'Verplaats naar'));
+      cols().forEach(c => {
+        const b = el('button', colOf(it) === c.id ? 'on' : '', c.t + (c.done ? ' ✓' : '')); b.type = 'button';
+        b.onclick = () => { close(); if (colOf(it) !== c.id) { moveTo(it, c.id); delete p.kord[it.id]; drawTodos(); buzz(8); } };
+        m.append(b);
+      });
+      const ab = el('button', 'arch', '📦 Archiveren'); ab.type = 'button';
+      ab.onclick = () => { close(); archive([it]); };
+      m.append(ab);
+      Object.assign(m.style, { left: Math.max(8, Math.min(r.left, innerWidth - 220)) + 'px', top: Math.min(r.bottom + 4, innerHeight - 60 - cols().length * 42) + 'px' });
+      const out = e => { if (!m.contains(e.target)) close(); };
+      const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
+      topLayer ? topLayer(m) : document.body.append(m);
+      setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+    };
+    const archive = items => {
+      p.farch = p.farch || {};
+      items.forEach(it => { if (it.fn) p.farch[it.id] = true; else { const o = own(it.id); if (o) o.arch = true; } });
+      touch(); buzz(10); toast(`${items.length} kaartje${items.length === 1 ? '' : 's'} gearchiveerd`); drawTodos();
+    };
     const drawTodos = () => {
       vB.textContent = view === 'bord' ? '☰ Lijst' : '▦ Bord';
       tdBox.replaceChildren();
-      const every = pjTasks(p), tel = every.filter(x => !x.cancel), all = every.filter(x => !x.arch);
-      const pct = tel.length ? Math.round(tel.filter(x => x.done).length / tel.length * 100) : null;
+      const every = pjTasks(p), all = every.filter(x => !x.arch);
+      const nDone = every.filter(isDone).length, pct = every.length ? Math.round(nDone / every.length * 100) : null;
       const nArch = every.filter(x => x.arch).length;
-      prog.innerHTML = `<div class="pj-bar"><i style="width:${pct || 0}%"></i></div><span>${tel.length ? `${pct}% · ${tel.filter(x => x.done).length}/${tel.length} klaar` : 'Nog geen taken'}${nArch ? ` · ${nArch} gearchiveerd` : ''}</span>`;
+      prog.innerHTML = `<div class="pj-bar"><i style="width:${pct || 0}%"></i></div><span>${every.length ? `${pct}% · ${nDone}/${every.length} klaar` : 'Nog geen taken'}${nArch ? ` · ${nArch} gearchiveerd` : ''}</span>`;
       const src = t => (t.fn ? el('button', 'pm-src', 'fieldnotes p. ' + pno(NJ, t.pg.n)) : null);
       const openSrc = (b, t) => { b.type = 'button'; b.title = 'Openen in je fieldnotes'; b.onclick = e => { e.stopPropagation(); ov.close(); setTimeout(() => jumpTo(NJ, t.pg.n), 400); }; };
       if (view === 'lijst') {
-        all.sort((a, b) => (a.done || a.cancel) - (b.done || b.cancel)).forEach(t => {
-          const r = el('div', 'pj-td' + (t.done ? ' done' : '') + (t.cancel ? ' done weg' : '') + (t.fn ? ' fn' : '')), ck = el('button', 'ck', t.cancel ? '⊘' : t.done ? '×' : '•');
-          ck.type = 'button'; ck.title = t.done || t.cancel ? 'Terug open' : 'Afvinken';
-          ck.onclick = () => { if (t.cancel) setCancel(t, false); else setDone(t, !t.done); buzz(t.done ? 6 : 10); drawTodos(); };
+        all.sort((a, b) => isDone(a) - isDone(b)).forEach(t => {
+          const dn = isDone(t), r = el('div', 'pj-td' + (dn ? ' done' : '') + (t.fn ? ' fn' : '')), ck = el('button', 'ck', dn ? '×' : '•');
+          ck.type = 'button'; ck.title = dn ? 'Terug open' : 'Afvinken';
+          ck.onclick = () => { setDone(t, !dn); buzz(dn ? 6 : 10); drawTodos(); };
           r.append(ck);
           if (t.fn) { r.append(el('span', 'pm-ftx', t.t)); const s = src(t); openSrc(s, t); r.append(s); }
           else {
@@ -8037,24 +8133,27 @@ function pjEdit(p0, after) {
           tdBox.append(r);
         });
       } else {
-        const board = el('div', 'pm-kb');
-        for (const [k, t] of [['todo', 'Te doen'], ['bezig', 'Bezig'], ['klaar', 'Klaar'], ['weg', 'Geannuleerd']]) {
-          const col = el('div', 'pm-kcol' + (k === 'weg' ? ' weg' : '')); col.dataset.col = k;
-          const items = all.filter(x => pjKcol(x) === k).sort((a, b) => ordOf(a) - ordOf(b));
-          const ch = el('div', 'pm-kch'); ch.append(el('span', null, `${t} · ${items.length}`));
-          if ((k === 'klaar' || k === 'weg') && items.length) {   // hele kolom opbergen (blijft meetellen, maar uit beeld)
-            const ar = el('button', 'pm-karch', 'Archiveren'); ar.type = 'button'; ar.title = 'Alle kaartjes van deze kolom opbergen';
+        const bar = el('div', 'pm-kbar'), cb = el('button', 'pm-colb', '⚙ Kolommen'); cb.type = 'button';
+        cb.onclick = () => { if (colBox) { colBox.remove(); colBox = null; } else { colBox = colEdit(); bar.after(colBox); } };
+        bar.append(cb); tdBox.append(bar);
+        if (colBox) tdBox.append(colBox);
+        const board = el('div', 'pm-kb'); board.style.setProperty('--n', cols().length);
+        for (const cdef of cols()) {
+          const k = cdef.id;
+          const col = el('div', 'pm-kcol' + (cdef.done ? ' dn' : '')); col.dataset.col = k;
+          const items = all.filter(x => colOf(x) === k).sort((a, b) => ordOf(a) - ordOf(b));
+          const ch = el('div', 'pm-kch'); ch.append(el('span', null, `${cdef.t} · ${items.length}`));
+          if (items.length) {   // hele kolom opbergen: niet weg, telt nog mee, maar uit beeld
+            const ar = el('button', 'pm-karch', '📦'); ar.type = 'button'; ar.title = 'Hele kolom archiveren';
             ar.onclick = () => {
-              if (ar.dataset.sure !== '1') { ar.dataset.sure = '1'; ar.textContent = `Zeker? ${items.length} weg`; setTimeout(() => { if (ar.isConnected) { ar.dataset.sure = ''; ar.textContent = 'Archiveren'; } }, 3000); return; }
-              p.farch = p.farch || {};
-              items.forEach(it => { if (it.fn) p.farch[it.id] = true; else { const o = own(it.id); if (o) o.arch = true; } });
-              touch(); buzz(10); toast(`${items.length} kaartje${items.length === 1 ? '' : 's'} gearchiveerd`); drawTodos();
+              if (ar.dataset.sure !== '1') { ar.dataset.sure = '1'; ar.textContent = `📦 ${items.length} archiveren?`; setTimeout(() => { if (ar.isConnected) { ar.dataset.sure = ''; ar.textContent = '📦'; } }, 3000); return; }
+              archive(items);
             };
             ch.append(ar);
           }
           col.append(ch);
           items.forEach(it => {
-            const c = el('div', 'pm-kc' + (it.done || it.cancel ? ' done' : '')), hd = el('button', 'pm-kh gf-kh', '⋮⋮'); hd.type = 'button';
+            const c = el('div', 'pm-kc' + (cdef.done ? ' done' : '')), hd = el('button', 'pm-kh gf-kh', '⋮⋮'); hd.type = 'button'; hd.title = 'Slepen, of tikken om te verplaatsen';
             c.dataset.id = it.id;
             const tx = el('span', null, it.t);
             c.append(hd, tx);
@@ -8080,27 +8179,25 @@ function pjEdit(p0, after) {
               };
             }
             pmDrag(c, hd, board, (to, before) => {
-              if (to === 'klaar') setDone(it, true);
-              else if (to === 'weg') setCancel(it, true);
-              else { if (it.done) setDone(it, false); if (it.cancel) setCancel(it, false); if (it.fn) { p.fncol[it.id] = to; touch(); } else { const o = own(it.id); if (o) { o.col = to; touch(); } } }
+              if (colOf(it) !== to) moveTo(it, to);
               // volgorde in de doelkolom: het kaartje komt voor "before" (of onderaan)
-              const ids = all.filter(x => x.id !== it.id && pjKcol(x) === to).sort((a, b) => ordOf(a) - ordOf(b)).map(x => x.id);
+              const ids = all.filter(x => x.id !== it.id && colOf(x) === to).sort((a, b) => ordOf(a) - ordOf(b)).map(x => x.id);
               const at = before ? ids.indexOf(before) : -1;
               ids.splice(at < 0 ? ids.length : at, 0, it.id);
               ids.forEach((id, n) => { p.kord[id] = n; });
               touch();
               drawTodos();
-            });
+            }, () => movePop(it, hd));
             col.append(c);
           });
           board.append(col);
         }
         tdBox.append(board);
-        if (nArch) {
-          const un = el('button', 'pm-unarch', `${nArch} gearchiveerd · terughalen`); un.type = 'button';
-          un.onclick = () => { (p.todos || []).forEach(o => delete o.arch); p.farch = {}; touch(); drawTodos(); };
-          tdBox.append(un);
-        }
+      }
+      if (nArch) {
+        const un = el('button', 'pm-unarch', `📦 ${nArch} gearchiveerd · terughalen`); un.type = 'button';
+        un.onclick = () => { (p.todos || []).forEach(o => delete o.arch); p.farch = {}; touch(); drawTodos(); };
+        tdBox.append(un);
       }
       const nt = inp('pj-new', '+ Nieuwe taak (Enter)');
       nt.onkeydown = e => { if (e.key === 'Enter' && nt.value.trim()) { p.todos.push({ id: nUid(), t: nt.value.trim(), done: false }); touch(); drawTodos(); tdBox.querySelector('.pj-new').focus(); } };
@@ -10214,8 +10311,7 @@ function agReisBlok(s, en) {
   const doel = naar || van;
   if (naar) { const dur = en - s; en = new Date(naar.start); s = new Date(+en - dur); }
   else if (van) { const dur = en - s; s = new Date(van.end); en = new Date(+s + dur); }
-  const pri = (AG.cals.find(c => c.primary) || AG.cals[0] || {}).id;
-  agSave({ title: doel ? 'Reistijd · ' + doel.title : 'Reistijd', type: 'o', allDay: false, loc: '', desc: doel && doel.loc ? 'naar ' + doel.loc : '', cals: doel ? doel.cals.slice() : pri ? [pri] : [], ids: {}, groep: '', start: s, end: en }, true, true);
+  agSave({ title: doel ? 'Reistijd · ' + doel.title : 'Reistijd', type: 'o', allDay: false, loc: '', desc: doel && doel.loc ? 'naar ' + doel.loc : '', cals: agEigen(), ids: {}, groep: '', start: s, end: en }, true, true);
   toast(`🚗 Reistijd ${Math.round((en - s) / 60000)} min` + (doel ? ` ${naar ? 'naar' : 'terug van'} ${doel.title}` : ''));
 }
 // inzoomen op de uren: knijpen met twee vingers, of Ctrl + scrollwiel (ook knijpen op een touchpad)
@@ -10239,7 +10335,7 @@ function agBlock(it) {
   const b = el('div', 'ag-ev' + (it.rec ? ' rec' : '') + (it.af ? ' af' : '') + (agIsReis(it) ? ' reis' : ''));
   b.style.setProperty('--c', agColor(it));
   // zoals in je journal: o (09u30) titel. Eindtijd en locatie staan in de tooltip en als je erop tikt.
-  b.append(el('b', null, (agIsReis(it) ? '🚗' : agSym(it)) + `\u00a0(${agHM(it.start)})\u00a0` + (agIsReis(it) ? it.title.replace(/^reistijd\s*[·:-]?\s*/i, '') || 'reistijd' : it.title || '(zonder titel)')));
+  b.append(el('b', null, agIsReis(it) ? `vertrek ${agHM(it.start)}` : agSym(it) + `\u00a0(${agHM(it.start)})\u00a0` + (it.title || '(zonder titel)')));
   b.title = `${it.title || '(zonder titel)'}\n${agHM(it.start)} – ${agHM(it.end)}` + (it.loc ? '\n' + it.loc : '');
   if (it.cals.length > 1) { const dots = el('div', 'ag-dots'); it.cals.forEach(c => { const i = el('i'); i.style.background = agCalCol(c); i.title = agCal(c).name; dots.append(i); }); b.append(dots); }
   if (!it.rec) b.append(el('i', 'ag-rs'));
@@ -10250,7 +10346,7 @@ function agBlock(it) {
 function agChip(it, withTime) {
   const b = el('div', 'ag-chip' + (it.allDay ? ' ad' : '') + (it.af ? ' af' : ''));
   b.style.setProperty('--c', agColor(it));
-  b.textContent = agSym(it) + '\u00a0' + (withTime && !it.allDay ? `(${agHM(it.start)})\u00a0` : '') + (it.title || '(zonder titel)');
+  b.textContent = agIsReis(it) ? `🚗 vertrek ${agHM(it.start)}` : agSym(it) + '\u00a0' + (withTime && !it.allDay ? `(${agHM(it.start)})\u00a0` : '') + (it.title || '(zonder titel)');
   if (it.cals.length > 1) b.title = it.cals.map(c => agCal(c).name).join(', ');
   agDraggable(b, it, 'dag');
   return b;
@@ -10598,9 +10694,11 @@ function agBujoWoorden(nieuw) {
 const agBujoWeg = (it, woorden = agBujoWoorden()) => agIsReis(it) || woorden.some(w => normS(it.title || '').includes(normS(w)));
 // reistijd: blokjes "Reistijd · <titel>" net voor (heen) of net na (terug) een afspraak
 const agReisVan = it => AG.items.filter(x => agIsReis(x) && x.title.replace(/^reistijd\s*[·:-]?\s*/i, '') === it.title && (+x.end === +it.start || +x.start === +it.end));
+// reistijd komt altijd in je eigen agenda (niet bij de anderen met wie je de afspraak deelt)
+const agEigen = () => { const pri = (AG.cals.find(c => c.primary) || AG.cals[0] || {}).id; return pri ? [pri] : []; };
 function agReisZet(base, min, terug) {
   const bestaand = agReisVan(base), heen = bestaand.find(x => +x.end === +base.start), back = bestaand.find(x => +x.start === +base.end);
-  const mk = (x, s, e) => x && +x.start === +s && +x.end === +e && x.title === 'Reistijd · ' + base.title ? null : x ? agSave({ ...x, title: 'Reistijd · ' + base.title, start: s, end: e }, false, true) : agSave({ title: 'Reistijd · ' + base.title, type: 'o', allDay: false, loc: '', desc: base.loc ? 'naar ' + base.loc : '', cals: base.cals.slice(), ids: {}, groep: '', start: s, end: e }, true, true);
+  const mk = (x, s, e) => x && +x.start === +s && +x.end === +e && x.title === 'Reistijd · ' + base.title ? null : x ? agSave({ ...x, title: 'Reistijd · ' + base.title, start: s, end: e }, false, true) : agSave({ title: 'Reistijd · ' + base.title, type: 'o', allDay: false, loc: '', desc: base.loc ? 'naar ' + base.loc : '', cals: agEigen(), ids: {}, groep: '', start: s, end: e }, true, true);
   if (min) mk(heen, new Date(+base.start - min * 60000), new Date(base.start)); else if (heen) agDelete(heen);
   if (min && terug) mk(back, new Date(base.end), new Date(+base.end + min * 60000)); else if (back) agDelete(back);
 }
