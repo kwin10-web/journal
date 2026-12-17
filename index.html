@@ -2652,7 +2652,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.17-3';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.17-4';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -4003,6 +4003,7 @@ function notities(e, body) {
   if (e.parameter.contact) { try { return out(contactSave((body && body.contact) || {})); } catch (x) { return out({ error: 'contact', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.agenda) return out(agendaApp(e.parameter.agenda, e.parameter, body || {}));
   if (e.parameter.bron) { try { return out(bron(e.parameter.bron, e.parameter, body || {})); } catch (x) { return out({ error: 'bron-fout', fout: String(x.message || x).slice(0, 200) }); } }
+  if (e.parameter.fin) { try { return out(fin(e.parameter.fin, e.parameter, body || {})); } catch (x) { return out({ error: 'fin-fout', fout: String(x.message || x).slice(0, 200) }); } }
   const data = journalMap().getFoldersByName('data').next();
   const it = data.getFilesByName('fieldnotes.json');
   const f = it.hasNext() ? it.next() : null;
@@ -4365,6 +4366,131 @@ function bron(wat, p, body) {
     f.moveTo(arch);
     return { ok: true };
   }
+  return { error: 'onbekend' };
+}
+
+/* --- Uitgaven: de app op kwintendiddens.be/uitgaven leest en vult je Google Sheet "uitgaven (JAAR)".
+   Elk maandtabblad (jan … dec) en elk reistabblad heeft een tabel met de kolommen
+   datum | aan / van | bedrag | status | categorie | notitie (B tot G). Nieuwe uitgaven komen onderaan die
+   tabel; de kolommen ernaast (betaalmethodes, totaal) en je formules blijven ongemoeid. --- */
+var FIN_MAAND = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+function finBestand(jaar) {
+  var props = PropertiesService.getScriptProperties(), key = 'FIN_' + jaar, id = props.getProperty(key);
+  if (id) { try { var f = DriveApp.getFileById(id); if (!f.isTrashed()) return SpreadsheetApp.open(f); } catch (x) {} }
+  var it = DriveApp.getFilesByName('uitgaven (' + jaar + ')');
+  while (it.hasNext()) {
+    var g = it.next();
+    if (g.isTrashed() || g.getMimeType() !== MimeType.GOOGLE_SHEETS) continue;
+    props.setProperty(key, g.getId());
+    return SpreadsheetApp.open(g);
+  }
+  return null;
+}
+function finKop(sh) {   // de rij met "datum" in kolom B
+  var v = sh.getRange(1, 2, Math.min(15, Math.max(1, sh.getLastRow())), 1).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim().toLowerCase() === 'datum') return i + 1;
+  return 0;
+}
+function finTabbladen(ss) {
+  return ss.getSheets().filter(function (s) { return finKop(s) > 0; }).map(function (s) {
+    var n = s.getName();
+    return { naam: n, maand: FIN_MAAND.indexOf(n.toLowerCase()), gid: s.getSheetId() };
+  });
+}
+function finLijst(s, kolom, kop) {   // keuzelijst uit de gegevensvalidatie van die kolom, anders null
+  try {
+    var dv = s.getRange(kop + 4, kolom).getDataValidation() || s.getRange(kop + 1, kolom).getDataValidation();
+    if (!dv) return null;
+    var t = dv.getCriteriaType(), a = dv.getCriteriaValues();
+    if (t === SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST) return a[0].map(String);
+    if (t === SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE)
+      return a[0].getValues().map(function (r) { return String(r[0]).trim(); }).filter(String);
+  } catch (x) {}
+  return null;
+}
+function finDatum(d, tz) { return d instanceof Date ? Utilities.formatDate(d, tz, 'yyyy-MM-dd') : String(d || ''); }
+function finRijen(sh, tz) {
+  var kop = finKop(sh), last = sh.getLastRow();
+  if (!kop || last <= kop) return { kop: kop, rijen: [], saldo: [] };
+  var v = sh.getRange(kop + 1, 2, last - kop, 6).getValues(), rijen = [];
+  for (var i = 0; i < v.length; i++) {
+    var r = v[i];
+    if (r[0] === '' && r[1] === '' && r[2] === '') continue;
+    rijen.push({ rij: kop + 1 + i, datum: finDatum(r[0], tz), wie: String(r[1]), bedrag: typeof r[2] === 'number' ? r[2] : null,
+                 status: String(r[3]), cat: String(r[4]), notitie: String(r[5]),
+                 start: /^resterend/i.test(String(r[1])) });
+  }
+  // saldo per betaalmethode: kolommen J (naam) en K (totaal) onder de kop
+  var saldo = [], s = sh.getRange(kop + 1, 10, Math.min(12, last - kop), 2).getValues();
+  for (var j = 0; j < s.length; j++) {
+    var n = String(s[j][0]).trim();
+    if (!n) { if (saldo.length) break; continue; }
+    saldo.push({ naam: n, bedrag: typeof s[j][1] === 'number' ? s[j][1] : null });
+  }
+  return { kop: kop, rijen: rijen, saldo: saldo };
+}
+function finWaarden(b) {
+  var d = String(b.datum || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  var bedrag = Number(b.bedrag);
+  if (!d || !isFinite(bedrag)) throw new Error('datum of bedrag ongeldig');
+  return [new Date(+d[1], +d[2] - 1, +d[3]), String(b.wie || '').slice(0, 200), Math.round(bedrag * 100) / 100,
+          String(b.status || '').slice(0, 60), String(b.cat || '').slice(0, 100), String(b.notitie || '').slice(0, 500)];
+}
+function fin(wat, p, body) {
+  var jaar = String(p.jaar || new Date().getFullYear()).replace(/\D/g, '').slice(0, 4);
+  var ss = finBestand(jaar);
+  if (!ss) return { error: 'geen-sheet', jaar: jaar };
+  var tz = ss.getSpreadsheetTimeZone();
+  var tab = function (n) { var s = ss.getSheetByName(String(n || '')); if (!s || !finKop(s)) throw new Error('tabblad ' + n + ' niet gevonden'); return s; };
+  if (wat === 'info') {
+    var tabs = finTabbladen(ss), maandTab = tabs.filter(function (t) { return t.maand >= 0; })[0];
+    var cats = null, status = null, wies = {}, catTel = {}, statTel = {};
+    if (maandTab) { var sh0 = ss.getSheetByName(maandTab.naam), k0 = finKop(sh0); cats = finLijst(sh0, 6, k0); status = finLijst(sh0, 5, k0); }
+    // wat je al gebruikte: voor suggesties (aan/van → laatste categorie en status) en als er geen keuzelijst is
+    tabs.forEach(function (t) {
+      finRijen(ss.getSheetByName(t.naam), tz).rijen.forEach(function (r) {
+        if (r.start) return;
+        if (r.cat) catTel[r.cat] = (catTel[r.cat] || 0) + 1;
+        if (r.status) statTel[r.status] = (statTel[r.status] || 0) + 1;
+        var w = r.wie.trim().toLowerCase();
+        if (w && (!wies[w] || wies[w].datum <= r.datum)) wies[w] = { wie: r.wie.trim(), cat: r.cat, status: r.status, datum: r.datum, n: ((wies[w] || {}).n || 0) + 1 };
+        else if (w) wies[w].n++;
+      });
+    });
+    var sorteer = function (o) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }); };
+    return { jaar: jaar, url: ss.getUrl(), tabs: tabs, cats: cats || sorteer(catTel), status: status || sorteer(statTel),
+             catTel: catTel, statTel: statTel, wies: Object.keys(wies).map(function (w) { return wies[w]; }) };
+  }
+  if (wat === 'tab') {
+    var sh = tab(p.tab), r = finRijen(sh, tz);
+    return { tab: sh.getName(), gid: sh.getSheetId(), rijen: r.rijen, saldo: r.saldo };
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (wat === 'nieuw') {
+      var sh = tab(body.tab), kop = finKop(sh), last = Math.max(sh.getLastRow(), kop);
+      var v = sh.getRange(kop + 1, 2, Math.max(1, last - kop), 3).getValues(), rij = kop + 1;
+      for (var i = v.length - 1; i >= 0; i--) if (v[i][0] !== '' || v[i][1] !== '' || v[i][2] !== '') { rij = kop + 2 + i; break; }
+      if (body.uid) {   // al eens doorgekomen (offline opnieuw verstuurd)? niet dubbel zetten
+        var gedaan = PropertiesService.getScriptProperties().getProperty('FINUID_' + body.uid);
+        if (gedaan) return { ok: true, dubbel: true, rij: +gedaan };
+      }
+      sh.getRange(rij, 2, 1, 6).setValues([finWaarden(body)]);
+      if (body.uid) PropertiesService.getScriptProperties().setProperty('FINUID_' + body.uid, String(rij));
+      return { ok: true, rij: rij };
+    }
+    if (wat === 'wijzig' || wat === 'wis') {
+      var sh = tab(body.tab), kop = finKop(sh), rij = +body.rij;
+      if (!(rij > kop)) throw new Error('rij ongeldig');
+      var nu = sh.getRange(rij, 2, 1, 3).getValues()[0];
+      // enkel als de rij nog is wat de app denkt (iemand kan intussen in de sheet gewerkt hebben)
+      if (body.was && (String(nu[1]) !== String(body.was.wie) || Math.round((+nu[2] || 0) * 100) !== Math.round((+body.was.bedrag || 0) * 100)))
+        return { error: 'veranderd' };
+      if (wat === 'wijzig') sh.getRange(rij, 2, 1, 6).setValues([finWaarden(body)]);
+      else sh.getRange(rij, 2, 1, 6).deleteCells(SpreadsheetApp.Dimension.ROWS);   // enkel B:G schuift op
+      return { ok: true };
+    }
+  } finally { lock.releaseLock(); }
   return { error: 'onbekend' };
 }
 `;
