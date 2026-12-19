@@ -2758,7 +2758,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.19-7';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.19-8';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -3287,9 +3287,27 @@ class ScriptDrive extends DriveSource {
     const ck = 'drive:' + f.id;
     const c = await idb.get('pdfs', ck);
     if (c && c.modified === f.modifiedTime) return c.blob;
-    if (onProg) onProg(0.1);
-    const d = await this.call({ bron: 'bestand', id: f.id });
-    const blob = b64Blob(d.b64, 'application/pdf');
+    if (onProg) onProg(0.05);
+    let blob;
+    const size = +f.size || 0;
+    if (size > 30e6) {   // groot bestand: in stukken van 12 MB, 3 tegelijk (het script kan maar 50 MB per keer)
+      const STUK = 12 * 1024 * 1024, n = Math.ceil(size / STUK), delen = new Array(n);
+      let klaar = 0, volgende = 0;
+      const werker = async () => {
+        while (volgende < n) {
+          const i = volgende++;
+          const d = await this.call({ bron: 'stuk', id: f.id, van: i * STUK, tot: Math.min(size, (i + 1) * STUK) - 1 });
+          if (!d.b64) throw new Error('je Google-script is nog de oude versie (implementeer de nieuwe)');
+          const s = atob(d.b64), u = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) u[k] = s.charCodeAt(k); delen[i] = u;
+          if (onProg) onProg(0.05 + 0.9 * (++klaar / n));
+        }
+      };
+      await Promise.all([werker(), werker(), werker()]);
+      blob = new Blob(delen, { type: 'application/pdf' });
+    } else {
+      const d = await this.call({ bron: 'bestand', id: f.id });
+      blob = b64Blob(d.b64, 'application/pdf');
+    }
     await idb.set('pdfs', ck, { modified: f.modifiedTime, blob });
     if (onProg) onProg(1);
     const stored = await idb.get('pdfs', ck);
@@ -4442,6 +4460,15 @@ function bron(wat, p, body) {
     };
     loop(journalMap(), 0);
     return { files: out };
+  }
+  if (wat === 'stuk') {   // een groot bestand in stukken (getBlob kan maar tot 50 MB)
+    var fs = DriveApp.getFileById(String(p.id || ''));
+    if (!binnenToegelaten(fs)) return { error: 'buiten' };
+    var van = Math.max(0, +p.van || 0), tot = Math.max(van, +p.tot || 0);
+    var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + fs.getId() + '?alt=media',
+      { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Range: 'bytes=' + van + '-' + tot }, muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) return { error: 'stuk', fout: 'Drive ' + r.getResponseCode() };
+    return { b64: Utilities.base64Encode(r.getContent()), grootte: fs.getSize(), modifiedTime: fs.getLastUpdated().toISOString() };
   }
   if (wat === 'bestand') {
     var f = DriveApp.getFileById(String(p.id || ''));
