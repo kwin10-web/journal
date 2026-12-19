@@ -2758,7 +2758,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.19-6';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.19-7';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -14284,12 +14284,25 @@ function openNoteEditor(n, at) {
     const day = pageDay(meNow()), have = new Set(lines.map(l => l.imp).filter(Boolean)), got = [];
     for (const p of notesLive().filter(isDayPage)) {
       if (p === pg || pageDay(p) >= day) continue;
+      const mee = new Set();   // deelregels die al met hun open taak meekwamen
       p.lines.forEach((l, i) => {
         const id = p.id + ':' + i;
-        if (l.k !== '•' || !mdStrip(l.t || '').trim()) return;
-        if (have.has(id)) return;
+        if (mee.has(i) || l.k !== '•' || !mdStrip(l.t || '').trim()) return;
+        if (have.has(id)) { subLines(p.lines, i).forEach(j => mee.add(j)); return; }
         ed.imp[id] = { pg: p, l };
         got.push({ k: '•', t: l.t, i: 0, tm: '', plan: '', ev: '', sig: l.sig || '', imp: id });
+        const base = l.i || 0;
+        let skip = Infinity;   // onder een afgewerkte deeltaak: die tak blijft achter
+        subLines(p.lines, i).forEach(j => {   // open deeltaken en notities eronder komen mee
+          mee.add(j);
+          const s = p.lines[j];
+          if ((s.i || 0) > skip) return; skip = Infinity;
+          if (['x', '>', '<', 'c'].includes(s.k || '')) { skip = s.i || 0; return; }
+          if (!mdStrip(s.t || '').trim()) return;
+          const o = { k: s.k || '', t: s.t, i: Math.max(1, (s.i || 0) - base), tm: '', plan: '', ev: '', sig: s.sig || '' };
+          if (s.k === '•') { const sid = p.id + ':' + j; o.imp = sid; ed.imp[sid] = { pg: p, l: s }; }
+          got.push(o);
+        });
       });
     }
     if (!got.length) { toast(have.size ? 'Alle open taken van vroeger staan er al' : `Geen open taken van vóór ${fmtDay(day + 'T12:00:00')}`); return; }
@@ -14299,7 +14312,8 @@ function openNoteEditor(n, at) {
     inkNew(got);
     draw(at + got.length - 1);
     buzz(10);
-    toast(`${got.length} open ${got.length === 1 ? 'taak' : 'taken'} binnengehaald · daar worden ze > als je bewaart`);
+    const nt = got.filter(x => !x.i).length;
+    toast(`${nt} open ${nt === 1 ? 'taak' : 'taken'} binnengehaald${got.length > nt ? ' (met deeltaken)' : ''} · daar worden ze > als je bewaart`);
   };
   $('#ne-cal').onclick = async () => {
     const day = pageDay({ ti: ed.ti, created: pg ? pg.created : nowIso(), day: pg ? pg.day : ed.day });
@@ -14381,6 +14395,29 @@ function openNoteEditor(n, at) {
     if (!sw.h && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { sw.r.style.transform = ''; sw = null; return; }   // scrollen
     if (Math.abs(dx) > 12) { sw.h = true; sw.r.style.transform = `translateX(${Math.max(-70, Math.min(70, dx))}px)`; sw.r.classList.toggle('sw-r', dx > 60); sw.r.classList.toggle('sw-l', dx < -60); }
   }, { passive: true });
+  // op de pc: met de muis een regel opzij slepen
+  let ms = null;
+  list.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.nl-b, .nl-kop, .nl-drag, .nl-tm, .nl-clk')) return;
+    const r = rowOf(e.target); ms = r ? { r, x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!ms || e.pointerId !== ms.id) return;
+    const dx = e.clientX - ms.x, dy = e.clientY - ms.y;
+    if (!ms.h) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { ms = null; return; } if (Math.abs(dx) < 14) return; ms.h = true; }
+    getSelection().removeAllRanges();
+    ms.r.style.transform = `translateX(${Math.max(-70, Math.min(70, dx))}px)`;
+    ms.r.classList.toggle('sw-r', dx > 60); ms.r.classList.toggle('sw-l', dx < -60);
+  });
+  window.addEventListener('pointerup', e => {
+    if (!ms || e.pointerId !== ms.id) return;
+    const { r, h } = ms, dx = e.clientX - ms.x; ms = null;
+    if (!h) return;
+    r.classList.remove('sw-r', 'sw-l');
+    r.style.transition = 'transform .15s'; r.style.transform = ''; setTimeout(() => { r.style.transition = ''; }, 160);
+    if (Math.abs(dx) < 60 || !d.open) return;
+    veegKlaar(r, dx);
+  });
   list.addEventListener('touchcancel', () => { if (sw) { sw.r.style.transform = ''; sw.r.classList.remove('sw-r', 'sw-l'); sw = null; } });
   list.addEventListener('touchend', e => {
     if (!sw) return;
@@ -14388,6 +14425,9 @@ function openNoteEditor(n, at) {
     r.classList.remove('sw-r', 'sw-l');
     r.style.transition = 'transform .15s'; r.style.transform = ''; setTimeout(() => { r.style.transition = ''; }, 160);
     if (Math.abs(dx) < 60) return;
+    veegKlaar(r, dx);
+  });
+  function veegKlaar(r, dx) {
     syncAll();
     const i = +r.dataset.i, l = lines[i]; if (!l) return;
     if (dx > 0) {   // naar rechts: afvinken (of terug open)
@@ -14396,7 +14436,7 @@ function openNoteEditor(n, at) {
     }
     l.hid = l.hid ? 0 : 1; draw(null); record('struct'); buzz(8);   // naar links: verbergen
     toast(l.hid ? 'Verborgen · ↻ haalt het weg' : 'Weer zichtbaar', 2200);
-  });
+  }
   const fit = () => box.style.setProperty('--lh', (box.clientWidth * NOTE_LH / 100).toFixed(2) + 'px');
   const rowOf = node => node && node.closest && node.closest('.nl');
   const curI = () => {   // regel waar de cursor staat
