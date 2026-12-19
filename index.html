@@ -693,6 +693,9 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .notedlg .ne-page .nl:hover .nl-drag { opacity: .35; }
 @media (hover: none) { .notedlg .ne-page .nl-drag { display: none; } }
 .notedlg .ne-page .nl-b { touch-action: none; }
+.notedlg .ne-page .nt-lines { touch-action: pan-y; }
+.notedlg .ne-page .nl { transition: background .2s; }
+.notedlg .ne-page .nl.sw-r { background: rgba(47,122,75,.10); } .notedlg .ne-page .nl.sw-l { background: rgba(0,0,0,.06); }
 .notedlg .weg { display: none !important; }
 .notedlg .ne-page .nl.lp { background: rgba(200,102,26,.08); }
 .notedlg .ne-page .nl-drag svg { width: 4cqw; height: 4cqw; fill: #6b625a; }
@@ -2602,7 +2605,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
         <button type="button" class="weg" id="ne-mv" title="Taak verplaatsen naar… (kies de pagina)">↦</button>
         <button type="button" class="weg" id="ne-clean" title="Afgevinkte taken nu verwijderen" hidden>🗑</button>
         <button type="button" class="weg" id="ne-hide" title="Regel verbergen / tonen (of veeg de regel opzij)">◌</button>
-        <button type="button" class="weg" id="ne-upd" title="Bijwerken: verborgen regels weg, afgewerkt en geannuleerd onderaan bundelen">↻</button>
+        <button type="button" id="ne-upd" title="Opruimen: verborgen regels weg, completed / migrated / cancelled onderaan">↻</button>
         <i class="sep weg"></i>
         <button type="button" class="weg" id="ne-b" title="Vet (Ctrl+B)"><b>B</b></button>
         <button type="button" class="weg" id="ne-i" title="Cursief (Ctrl+I)"><i>I</i></button>
@@ -2755,7 +2758,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.19-5';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.19-6';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -13712,9 +13715,8 @@ const todoSoort = l => (l.k === 'x' ? 'x' : l.k === '>' || l.k === '<' ? 'm' : l
 function todoSecties(lines) {   // index -> soort, voor elke regel die in een sectie onderaan valt; starts: index waar een kopje komt
   const in_ = new Map(), starts = new Map();
   let cur = '';
-  lines.forEach((l, i) => {
-    const s = todoSoort(l);
-    if (!(l.i > 0) && s && s !== cur && lines.slice(i).every(x => x.i > 0 || todoSoort(x) || !x.t)) { cur = s; starts.set(i, s); }
+  lines.forEach((l, i) => {   // enkel regels die je met ↻ opruimde (af), niet meteen bij het afvinken
+    if (!(l.i > 0)) { const s = l.af ? todoSoort(l) : ''; if (s !== cur) { cur = s; if (s) starts.set(i, s); } }
     if (cur) in_.set(i, cur);
   });
   return { in_, starts };
@@ -14185,7 +14187,7 @@ async function agendaToday() {
     if (!pg) continue;
     const lines = pg.lines.map(l => ({ ...l })), oldEv = new Set(pg.lines.map(l => l.ev).filter(Boolean));
     if (!mergeAgenda(lines, evs, null, new Set(pg.mute || [])) && pg.lines.length) continue;
-    pg.lines = lines.map(l => { const o = { k: l.k || '', t: l.t }; ['i', 'tm', 'plan', 'ev', 'sig', 'xd', 'hid'].forEach(f => { if (l[f]) o[f] = l[f]; }); return o; });
+    pg.lines = lines.map(l => { const o = { k: l.k || '', t: l.t }; ['i', 'tm', 'plan', 'ev', 'sig', 'xd', 'hid', 'af'].forEach(f => { if (l[f]) o[f] = l[f]; }); return o; });
     inkNew(pg.lines.filter(l => l.ev && !oldEv.has(l.ev)));
     pg.updated = nowIso();
     last = pg;
@@ -14262,7 +14264,7 @@ function knownPlacesX() {
 function openNoteEditor(n, at) {
   const d = $('#notedlg'), box = $('#ne-page');
   const pg = notePage(n);
-  const lines = pg ? pg.lines.map(l => ({ k: l.k || '', t: l.t || '', i: l.i || 0, tm: l.tm || '', plan: l.plan || '', ev: l.ev || '', sig: l.sig || '', xd: l.xd || '', hid: l.hid || 0 })) : [];
+  const lines = pg ? pg.lines.map(l => ({ k: l.k || '', t: l.t || '', i: l.i || 0, tm: l.tm || '', plan: l.plan || '', ev: l.ev || '', sig: l.sig || '', xd: l.xd || '', hid: l.hid || 0, af: l.af || 0 })) : [];
   if (!lines.length || (at == null && lines[lines.length - 1].t)) {   // meteen verder schrijven onderaan, zelfde soort regel
     const last = lines[lines.length - 1];
     lines.push({ k: last && (last.k === '•' || last.k === 'x') ? '•' : last && last.k === '-' ? '-' : '', t: '', i: last ? last.i : 0, tm: '' });
@@ -14376,14 +14378,16 @@ function openNoteEditor(n, at) {
   list.addEventListener('touchmove', e => {
     if (!sw) return;
     const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
-    if (Math.abs(dy) > 24) { sw.r.style.transform = ''; sw = null; return; }
-    if (Math.abs(dx) > 12) sw.r.style.transform = `translateX(${Math.max(-60, Math.min(60, dx))}px)`;
+    if (!sw.h && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { sw.r.style.transform = ''; sw = null; return; }   // scrollen
+    if (Math.abs(dx) > 12) { sw.h = true; sw.r.style.transform = `translateX(${Math.max(-70, Math.min(70, dx))}px)`; sw.r.classList.toggle('sw-r', dx > 60); sw.r.classList.toggle('sw-l', dx < -60); }
   }, { passive: true });
+  list.addEventListener('touchcancel', () => { if (sw) { sw.r.style.transform = ''; sw.r.classList.remove('sw-r', 'sw-l'); sw = null; } });
   list.addEventListener('touchend', e => {
     if (!sw) return;
     const dx = e.changedTouches[0].clientX - sw.x, r = sw.r; sw = null;
+    r.classList.remove('sw-r', 'sw-l');
     r.style.transition = 'transform .15s'; r.style.transform = ''; setTimeout(() => { r.style.transition = ''; }, 160);
-    if (Math.abs(dx) < 70) return;
+    if (Math.abs(dx) < 60) return;
     syncAll();
     const i = +r.dataset.i, l = lines[i]; if (!l) return;
     if (dx > 0) {   // naar rechts: afvinken (of terug open)
@@ -14391,7 +14395,7 @@ function openNoteEditor(n, at) {
       draw(null); record('struct'); buzz(8); return;
     }
     l.hid = l.hid ? 0 : 1; draw(null); record('struct'); buzz(8);   // naar links: verbergen
-    toast(l.hid ? 'Verborgen · valt weg als je op Klaar drukt' : 'Weer zichtbaar', 2200);
+    toast(l.hid ? 'Verborgen · ↻ haalt het weg' : 'Weer zichtbaar', 2200);
   });
   const fit = () => box.style.setProperty('--lh', (box.clientWidth * NOTE_LH / 100).toFixed(2) + 'px');
   const rowOf = node => node && node.closest && node.closest('.nl');
@@ -14519,8 +14523,9 @@ function openNoteEditor(n, at) {
       for (let j = lines.length - 1; j >= 0; j--) if (lines[j].hid) { if (lines[j].ev) ed.mute.add(lines[j].ev); lines.splice(j, 1); weg++; }
       const sorted = todoSorteer(lines.filter(l => l.t || l.tm));
       lines.splice(0, lines.length, ...sorted);
+      let s = '';
+      lines.forEach(l => { if (!(l.i > 0)) s = todoSoort(l); if (s) l.af = 1; else delete l.af; });   // vanaf nu onder hun kopje
       if (!lines.length) lines.push({ k: '•', t: '', i: 0, tm: '' });
-      ed.opruim = true; $('#ne-opruim').classList.add('on'); $('#ne-clean').hidden = false;
       draw(Math.min(i, lines.length - 1), 0); record('struct'); buzz(10);
       toast(weg ? `${weg} verborgen regel${weg === 1 ? '' : 's'} weg · rest gebundeld onderaan` : 'Completed, migrated en cancelled staan nu onderaan');
     }
@@ -14831,12 +14836,12 @@ function commitNote(ed) {
     if (l.ev) o.ev = l.ev;
     if (l.xd) o.xd = l.xd;
     if (l.hid) o.hid = 1;
+    if (l.af) o.af = 1;
     return o;
   });
   while (lines.length && !lines[lines.length - 1].t) lines.pop();   // lege regels onderaan weg
   let clean = lines.filter((l, i) => l.t || lines.slice(i).some(x => x.t));
-  clean = clean.filter(l => { if (!l.hid) return true; if (l.ev) ed.mute.add(l.ev); return false; });   // verborgen regels vallen weg
-  if (ed.opruim) clean = todoSorteer(clean);   // afgewerkt, gemigreerd en geannuleerd onderaan
+
   let pg = notePage(ed.n);
   const wasNew = !pg;
   const ti = (ed.ti || '').trim();
@@ -14995,6 +15000,7 @@ function todoSorteer(lines) {
   return [0, 1, 2, 3].flatMap(s => groepen.filter(g => soort(g) === s)).flat();
 }
 function todoOpruimen() {
+  return;   // niets vanzelf: opruimen doe je zelf met ↻
   let n = 0, veranderd = false;
   for (const pg of notesLive().filter(opruimOp)) {
     const voor = JSON.stringify(pg.lines), weg = new Set();
