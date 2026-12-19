@@ -1129,6 +1129,8 @@ body:has(#notedlg[open]) .toast { bottom: auto; top: calc(64px + env(safe-area-i
 /* uitleg en tips (aan/uit in de instellingen) */
 body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .toggle { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: 15px; }
+.weg-oud { display: none !important; }
+.setup .linkish { border: 0; background: none; color: inherit; opacity: .55; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; margin-top: 6px; }
 .toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
 .set-card .toggle { margin: 0; }
 .sugg { padding-top: 0; }
@@ -2277,7 +2279,8 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
   <div class="setup">
     <div class="setup-mark">J</div>
     <h1>Journal</h1>
-    <p class="lead">Waar staan je journals?</p>
+    <p class="lead">Je journals uit je Google Drive</p>
+    <button id="btn-google" class="choice primary"><b>Aanmelden met Google</b><small>Je Google-account is je slot. De app zoekt zelf je map journal.app.</small></button>
 
     <button id="btn-renew" class="choice primary" hidden>
       <b>Verder met je map</b><small id="renew-name"></small>
@@ -2286,26 +2289,27 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
       <b>Aanmelden bij Google</b><small>Je sessie is verlopen</small>
     </button>
 
-    <button id="btn-folder" class="choice">
+    <button id="btn-folder" class="choice weg-oud" hidden>
       <b>Map kiezen</b>
       <small>Op je pc: kies je <code>journal.app</code>-map in Google Drive. Tags worden daar ook opgeslagen.</small>
     </button>
-    <button id="btn-drive" class="choice">
+    <button id="btn-drive" class="choice weg-oud" hidden>
       <b>Google Drive</b>
       <small id="drive-hint">Rechtstreeks uit Drive, ook op je gsm.</small>
     </button>
-    <button id="btn-script" class="choice">
+    <button id="btn-script" class="choice weg-oud" hidden>
       <b>Met je scriptlink</b>
       <small>Geen Google-aanmelding: plak de link van je Google-script en dit toestel blijft altijd aangemeld.</small>
     </button>
     <div class="inline-form flat" id="script-form" hidden><input id="script-url" placeholder="Link van je Google-script (web-app)" autocomplete="off"><button type="button" id="script-go">Starten</button></div>
-    <label class="choice" id="pick-files">
+    <label class="choice weg-oud" id="pick-files" hidden>
       <b>Journals openen</b>
       <small>Werkt overal. Tags blijven dan op dit toestel.</small>
       <input type="file" id="file-input" accept="application/pdf,.pdf,application/json,.json" multiple hidden>
     </label>
-    <label class="toggle setup-gast"><input type="checkbox" id="setup-gast"> <span>Gedeeld toestel (bv. werk-pc): niets bewaren</span></label>
+    <label class="toggle setup-gast"><input type="checkbox" id="setup-gast"> <span>Vertrouw dit toestel (je journals hier bewaren)</span></label>
     <p id="setup-msg" class="msg"></p>
+    <button type="button" id="btn-plak" class="linkish">of plak je scriptlink</button>
   </div>
 </section>
 
@@ -2421,22 +2425,24 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
   <form method="dialog" class="settings">
     <h2>Instellingen</h2>
     <section class="set-card">
-      <h3 class="set-h">Bron <button type="button" class="set-i" data-info="Waar de app je journals leest: een map op je pc, Google Drive (aangemeld of via je scriptlink) of losse PDF's op dit toestel." aria-label="Uitleg">i</button></h3>
+      <h3 class="set-h">Bron <button type="button" class="set-i" data-info="Je journals komen uit je Google Drive (map journal.app). Je meldt je aan met Google; de app haalt daarna zelf je scriptlink uit je Drive." aria-label="Uitleg">i</button></h3>
       <button type="button" id="set-journal" class="set-journal" hidden></button>
       <p id="set-source" class="muted small"></p>
       <div class="set-actions row">
-        <button type="button" id="set-change">Andere bron</button>
+        <button type="button" id="set-change">Afmelden</button>
         <button type="button" id="set-add-pdf" hidden>Journals of tags kiezen</button>
         <button type="button" id="set-reload">Opnieuw inlezen</button>
       </div>
     </section>
     <section class="set-card">
       <h3 class="set-h">Dit toestel</h3>
+      <p class="muted small" id="set-gast-info"></p>
+      <label class="toggle"><input type="checkbox" id="set-gast"> <span>Vertrouw dit toestel</span></label>
       <label class="toggle" id="set-trust-row" hidden><input type="checkbox" id="set-trust"> <span>Altijd aangemeld <button type="button" class="set-i" data-info="Via je scriptlink, zonder Google-aanmelding: dit toestel wordt vertrouwd. Deel je scriptlink met niemand." aria-label="Uitleg">i</button></span></label>
       <label class="toggle" id="set-fs-row"><input type="checkbox" id="set-fs"> <span>Volledig scherm <button type="button" class="set-i" data-info="Op je gsm verdwijnt de adresbalk bij je eerste tik. Als geïnstalleerde app opent ze meteen volledig scherm." aria-label="Uitleg">i</button></span></label>
       <label class="toggle"><input type="checkbox" id="set-hints"> <span>Tips in de app <button type="button" class="set-i" data-info="Korte uitleg op plaatsen in de app zelf (niet hier in de instellingen: daar staat uitleg achter de i)." aria-label="Uitleg">i</button></span></label>
     </section>
-    <section class="set-card" id="set-lock-card">
+    <section class="set-card" id="set-lock-card" hidden>
       <h3 class="set-h">App-slot <button type="button" class="set-i" data-info="Een wachtwoord voor de app zelf. Een vertrouwd apparaat vraagt het nooit; andere apparaten (bv. op je werk) telkens je de app opnieuw opent; zolang de tab open blijft, blijft hij open. Op een niet-vertrouwd apparaat wordt je scriptlink versleuteld bewaard. Wachtwoord vergeten? Ontgrendel met je scriptlink en kies een nieuw." aria-label="Uitleg">i</button></h3>
       <p class="muted small" id="set-lock-info"></p>
       <div class="lock-form" id="set-lock-form" hidden>
@@ -2444,7 +2450,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
         <input type="password" id="set-lock-pw2" placeholder="Nog eens" autocomplete="new-password">
         <button type="button" id="set-lock-save">Bewaren</button>
       </div>
-      <label class="toggle" id="set-lock-trust-row"><input type="checkbox" id="set-lock-trust"> <span>Vertrouw dit apparaat (niet meer vragen)</span></label>
+      <label class="toggle" id="set-lock-trust-row"><input type="checkbox" id="set-lock-trust"> <span>Niet om je wachtwoord vragen op dit toestel</span></label>
       <div class="lock-form" id="set-pin-form" hidden>
         <input type="password" id="set-pin-pw" placeholder="Je wachtwoord" autocomplete="current-password">
         <input type="password" id="set-pin-1" placeholder="Nieuwe pincode (4 tot 8 cijfers)" inputmode="numeric" autocomplete="off" maxlength="8">
@@ -2457,11 +2463,6 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
         <button type="button" id="set-lock-now">Nu vergrendelen</button>
         <button type="button" id="set-lock-off">Slot uitzetten</button>
       </div>
-    </section>
-    <section class="set-card">
-      <h3 class="set-h">Dit toestel</h3>
-      <p class="muted small" id="set-gast-info"></p>
-      <div class="set-actions row"><button type="button" id="set-gast">Gedeeld toestel: niets bewaren</button></div>
     </section>
     <section class="set-card">
       <h3 class="set-h">Fieldnotes <button type="button" class="set-i" data-info="Zo bewaar je je fieldnotes vanop elk toestel in je Drive-map: open je Google-script, kies Implementeren → Nieuwe implementatie → Web-app (uitvoeren als: ik, toegang: iedereen). Kies daarna bovenaan de functie appLink, klik Uitvoeren en plak de link uit het logboek hier, op elk toestel." aria-label="Uitleg">i</button></h3>
@@ -2748,7 +2749,14 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 <script>
 // Gedeeld toestel (bv. je werk-pc): niets bewaren. Enkel deze ene vlag staat op het toestel; al de rest leeft in dit tabblad
 // (sessionStorage + geheugen) en is weg zodra je het tabblad sluit.
-(() => { try { if (window.localStorage.getItem('journal-gast') === '1') { window.GAST = true; const echt = window.localStorage; Object.defineProperty(window, '__echteLS', { value: echt }); const ss = window.sessionStorage; Object.defineProperty(window, 'localStorage', { configurable: true, get: () => ss }); } } catch {} })();
+(() => { try {   // enkel een vertrouwd toestel bewaart iets; anders leeft alles in dit tabblad en is het weg als je het sluit
+  const L = window.localStorage; let v = L.getItem('journal-vertrouwd');
+  if (v == null) {   // een toestel dat de app al gebruikte (van vóór deze keuze) blijft vertrouwd
+    if (L.getItem('journal-gast') !== '1' && Object.keys(L).some(k => /^(journal|fin)-/.test(k))) { L.setItem('journal-vertrouwd', '1'); v = '1'; }
+  }
+  L.removeItem('journal-gast');
+  if (v !== '1') { window.GAST = true; Object.defineProperty(window, '__echteLS', { value: L }); const ss = window.sessionStorage; Object.defineProperty(window, 'localStorage', { configurable: true, get: () => ss }); }
+} catch {} })();
 </script>
 <script>
 // Instellingen voor Journal.
@@ -2776,15 +2784,21 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.20-2';
+const APP_VERSION = '2026.12.20-4';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
-async function gastZet(aan) {
-  let L = null; try { L = window.GAST ? window.__echteLS : window.localStorage; } catch {}
-  if (aan) {
-    try { if (L) { Object.keys(L).filter(k => /^(journal|fin)-/.test(k)).forEach(k => L.removeItem(k)); L.setItem('journal-gast', '1'); } } catch {}
-    try { await new Promise(r => { const q = indexedDB.deleteDatabase('journal-app'); q.onsuccess = q.onerror = q.onblocked = r; }); } catch {}
-    try { for (const k of await caches.keys()) await caches.delete(k); } catch {}
-  } else { try { if (L) L.removeItem('journal-gast'); } catch {} try { sessionStorage.clear(); } catch {} }
+// dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
+async function vertrouw(aan) {
+  const L = window.GAST ? window.__echteLS : window.localStorage, S2 = window.sessionStorage;
+  const mijn = st => Object.keys(st).filter(k => /^(journal|fin)-/.test(k));
+  try {
+    if (aan) { mijn(S2).forEach(k => L.setItem(k, S2.getItem(k))); L.setItem('journal-vertrouwd', '1'); }
+    else {
+      mijn(L).forEach(k => { if (k !== 'journal-vertrouwd') { S2.setItem(k, L.getItem(k)); L.removeItem(k); } });
+      L.setItem('journal-vertrouwd', '0');
+      await new Promise(r => { const q = indexedDB.deleteDatabase('journal-app'); q.onsuccess = q.onerror = q.onblocked = r; });
+      for (const k of await caches.keys()) await caches.delete(k);
+    }
+  } catch {}
   location.reload();
 }   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
@@ -4520,6 +4534,14 @@ function bron(wat, p, body) {
     };
     loop(journalMap(), 0);
     return { files: out };
+  }
+  if (wat === 'koppeling') {   // je scriptlink in data/koppeling.json: na het aanmelden met Google vindt een nieuw toestel hem daar
+    var u = String((body && body.url) || '');
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return { error: 'koppeling' };
+    var dm = journalMap().getFoldersByName('data'), dir = dm.hasNext() ? dm.next() : journalMap().createFolder('data');
+    var ki = dir.getFilesByName('koppeling.json'), s = JSON.stringify({ url: u, bewaard: new Date().toISOString() });
+    if (ki.hasNext()) ki.next().setContent(s); else dir.createFile('koppeling.json', s, 'application/json');
+    return { ok: true };
   }
   if (wat === 'stuk') {   // een groot bestand in stukken (getBlob kan maar tot 50 MB)
     var fs = DriveApp.getFileById(String(p.id || ''));
@@ -13591,7 +13613,16 @@ function mergeNotes(a, b) {
 }
 
 /* --- opslaan en synchroniseren --- */
-const notesUrl = () => ls.get('journal-notes-url') || NOTES_MEM || '';   // NOTES_MEM: ontsleuteld na het ontgrendelen (app-slot)
+const notesUrl = () => ls.get('journal-notes-url') || NOTES_MEM || '';
+const koppelSig = u => { let h = 0; for (const c of String(u)) h = (h * 31 + c.charCodeAt(0)) | 0; return String(h); };
+async function koppelBewaar() {   // je scriptlink in journal.app/data/koppeling.json, zodat een ander toestel hem na het aanmelden met Google vindt
+  const u = notesUrl(); if (!u || !navigator.onLine || ls.get('journal-koppeling') === koppelSig(u)) return;
+  try {
+    const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'bron=koppeling&t=' + Date.now(), { method: 'POST', body: JSON.stringify({ url: u }), signal: AbortSignal.timeout(30000) });
+    const d = await r.json();
+    if (d && d.ok) ls.set('journal-koppeling', koppelSig(u));
+  } catch {}
+}   // NOTES_MEM: ontsleuteld na het ontgrendelen (app-slot)
 FolderSource.prototype.readNotes = async function () {
   try { const d = await this.handle.getDirectoryHandle(DATA_DIR); return JSON.parse(await (await (await d.getFileHandle('fieldnotes.json')).getFile()).text()); } catch { return null; }
 };
@@ -15472,8 +15503,8 @@ function showSetup(msg = '', extra = {}) {
   showView('setup');
   $('#setup-msg').textContent = msg;
   const folderOK = FolderSource.supported();
-  $('#btn-folder').hidden = !folderOK;
-  $('#btn-drive').hidden = !DriveSource.configured() && !folderOK;
+  $('#btn-folder').hidden = true;
+  $('#btn-drive').hidden = true;
   $('#pick-files').classList.toggle('primary', !folderOK);
   $('#pick-files small').textContent = folderOK
     ? 'Werkt overal. Tags blijven dan op dit toestel.'
@@ -15515,9 +15546,33 @@ function bindUI() {
     const v = $('#script-url').value.trim();
     if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { $('#setup-msg').textContent = 'Dat is geen link van een Google-script.'; return; }
     ls.set('journal-notes-url', v);
+    setTimeout(koppelBewaar, 5000);
     start(new ScriptDrive());
   };
   $('#script-url').onkeydown = e => { if (e.key === 'Enter') $('#script-go').click(); };
+  $('#btn-plak').onclick = () => { $('#script-form').hidden = false; $('#script-url').focus(); };
+  $('#btn-google').onclick = async () => {
+    const msg = $('#setup-msg'), b = $('#btn-google');
+    if (!DriveSource.configured()) { msg.textContent = 'Aanmelden met Google is hier niet ingesteld (geen client-ID).'; return; }
+    b.disabled = true; msg.textContent = 'Aanmelden…';
+    try {
+      const g = new DriveSource();
+      await g.prepare(); await g.login('select_account');
+      msg.textContent = 'Je map zoeken…';
+      const root = await g.findFolder();
+      const data = (await g.list(`'${root}' in parents and name='data' and mimeType='application/vnd.google-apps.folder' and trashed=false`, 'files(id)'))[0];
+      const f = data && (await g.list(`'${data.id}' in parents and name='koppeling.json' and trashed=false`, 'files(id)'))[0];
+      const k = f ? await (await g.api(`drive/v3/files/${f.id}?alt=media`)).json() : null;
+      try { localStorage.removeItem('journal-gtoken'); } catch {}   // de Google-aanmelding zelf hoeven we niet te bewaren
+      if (!k || !/^https:\/\/script\.google(usercontent)?\.com\//.test(k.url || '')) {
+        msg.textContent = 'Aangemeld, maar je scriptlink staat nog niet in je Drive. Open de app één keer op je gsm of pc waar hij al werkt (dan komt hij er vanzelf), of plak hem hieronder.';
+        $('#script-form').hidden = false; b.disabled = false; return;
+      }
+      ls.set('journal-notes-url', k.url); ls.set('journal-koppeling', koppelSig(k.url));
+      msg.textContent = '';
+      start(new ScriptDrive());
+    } catch (e) { msg.textContent = 'Aanmelden mislukt: ' + e.message; b.disabled = false; }
+  };
   $('#btn-drive').onclick = async () => {
     const src = new DriveSource();
     try { await src.prepare(); await src.login('consent'); start(src); }
@@ -15738,7 +15793,12 @@ function bindUI() {
   bindReaderGestures();
 
   // instellingen
-  $('#set-change').onclick = () => { $('#settings').close(); showSetup(); };
+  $('#set-change').onclick = async () => {   // afmelden: je scriptlink van dit toestel halen
+    if (!confirm('Afmelden op dit toestel? Je meldt je daarna opnieuw aan met Google.')) return;
+    ['journal-notes-url', 'journal-koppeling', 'journal-gtoken'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    NOTES_MEM = ''; await idb.del('kv', 'source');
+    $('#settings').close(); location.reload();
+  };
   $('#set-tickets').onclick = pickTickets;
   const ocrScript = () => OCR_SCRIPT.replace('__FOLDER_ID__', ls.get('journal-folder-id') || '1j8DSavKvkQZXY91uG4zjBnkafslusHW7');
   $('#set-ocr-script').onclick = async () => {
@@ -16060,7 +16120,6 @@ async function settingsSync() {
   // nog niets in Drive voor een instelling die hier wel staat: meegeven (met een oude datum, zodat echte wijzigingen elders voorgaan)
   for (const k of SYNC_KEYS) { const v = ls.get(k); if (v != null && !have.has(k)) { L.items.push({ id: k, v, updated: '2000-01-01T00:00:00.000Z' }); seed = true; } }
   if (seed) logSave('instellingen');
-  if (changed && lockNeeded()) lockScreen();   // net een slot binnengekregen (nieuw apparaat): nu vragen
   if (changed) applyHints();   // agenda-kleuren en filters gelden vanaf de volgende keer dat de agenda tekent
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.source) { settingsSync(); try { todoOpruimen(); } catch {} } });
@@ -16133,7 +16192,7 @@ const lockCfg = () => { try { const c = JSON.parse(ls.get('journal-lock') || 'nu
 const lockId = () => { const c = lockCfg(); return c ? c.hash.slice(0, 16) : ''; };
 const lockTrusted = () => !!lockCfg() && ls.get('journal-trust-dev') === lockId();
 const lockOpen = () => { try { return sessionStorage.getItem('journal-open') === lockId(); } catch { return false; } };
-const lockNeeded = () => !!lockCfg() && !lockTrusted() && !lockOpen();
+const lockNeeded = () => !!lockCfg() && !!ls.get('journal-notes-enc') && !NOTES_MEM && !lockOpen();   // enkel nog om een oude versleutelde link één keer open te krijgen
 async function lockSealLink(pw) {   // niet-vertrouwd apparaat: scriptlink versleuteld bewaren, niet leesbaar
   const c = lockCfg(), u = ls.get('journal-notes-url') || NOTES_MEM;
   if (!c || !u || lockTrusted()) return;
@@ -16356,8 +16415,7 @@ function updBar(v) {
   topLayer(bar);
 }
 setTimeout(() => checkUpdate(false), 6000);
-{ const g = $('#setup-gast'); if (g) { g.checked = !!window.GAST; g.onchange = () => gastZet(g.checked); } }
-if (window.GAST) setTimeout(() => toast('Gedeeld toestel: er wordt niets bewaard', 3000), 1200);
+{ const g = $('#setup-gast'); if (g) { g.checked = !window.GAST; g.onchange = () => vertrouw(g.checked); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 
 /* --- versie: na een update één keer melden --- */
@@ -16401,9 +16459,9 @@ if (fsWanted.touch) {
 }
 async function openSettings() {
   {   // gedeeld toestel
-    $('#set-gast-info').textContent = window.GAST ? 'Gedeeld toestel: er wordt niets bewaard. Sluit je het tabblad, dan is alles weg (ook je aanmelding).' : 'Je journals, fieldnotes en instellingen worden op dit toestel bewaard, zodat alles snel opent.';
-    $('#set-gast').textContent = window.GAST ? 'Dit is mijn eigen toestel: wel bewaren' : 'Gedeeld toestel: wis alles en bewaar niets';
-    $('#set-gast').onclick = () => { if (window.GAST || confirm('Alles van je journals op dit toestel wissen en voortaan niets meer bewaren?')) gastZet(!window.GAST); };
+    $('#set-gast-info').textContent = window.GAST ? 'Niet vertrouwd: er wordt niets bewaard. Sluit je het tabblad, dan is alles weg (ook je aanmelding).' : 'Vertrouwd: je journals, fieldnotes en instellingen blijven op dit toestel, zodat alles snel opent.';
+    $('#set-gast').checked = !window.GAST;
+    $('#set-gast').onchange = e => { if (e.target.checked || confirm('Alles van je journals op dit toestel wissen en voortaan niets meer bewaren?')) vertrouw(e.target.checked); else e.target.checked = true; };
   }
   {   // het journal dat op de boekenplank gekozen is: zijn eigen instellingen staan bovenaan
     const j = !$('#view-home').hidden ? selectedBook() : null, b = $('#set-journal');
@@ -16442,32 +16500,27 @@ async function openSettings() {
   if (!$('#settings').open) $('#settings').showModal();
 }
 
+// het app-slot (wachtwoord, pincode) bestaat niet meer: je Google-account is je slot
+function slotWeg() {
+  const u = notesUrl();
+  if (u && !ls.get('journal-notes-url')) ls.set('journal-notes-url', u);
+  if (!lockCfg() && !ls.get('journal-pin') && !ls.get('journal-notes-enc')) return;
+  if (ls.get('journal-notes-enc') && !u) return;   // nog niet ontgrendeld: dan later
+  ['journal-notes-enc', 'journal-pin', 'journal-pin-fail', 'journal-trust-dev', 'journal-lock-fail'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+  if (lockCfg()) ls.set('journal-lock', '');   // ook op je andere toestellen weg
+}
 async function init() {
   applyHints();
   bindUI();
-  if (lockNeeded()) await lockScreen();   // app-slot: eerst je wachtwoord (niet op een vertrouwd apparaat)
+  if (lockNeeded()) await lockScreen();   // laatste keer: je oude versleutelde scriptlink openen
+  slotWeg();
   try { history.replaceState({ layer: 0 }, ''); } catch { histOK = false; }
   let installEvt = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#btn-install').hidden = false; });
   $('#btn-install').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#btn-install').hidden = true; };
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-  const saved = await idb.get('kv', 'source');
-  if (saved && saved.kind === 'folder' && saved.handle) {
-    const src = new FolderSource(saved.handle);
-    try { if (await src.ensurePermission(false)) return start(src); } catch {}
-    return showSetup('', { renew: src });
-  }
-  if (saved && saved.kind === 'drive' && saved.via === 'script' && notesUrl()) return start(new ScriptDrive());
-  if (saved && saved.kind === 'drive' && DriveSource.configured()) {
-    const src = new DriveSource();
-    if (src.restoreToken() || !navigator.onLine) return start(src);   // zonder internet: wat op dit toestel bewaard is
-    return showSetup('', { driveLogin: src });
-  }
-  if (saved && saved.kind === 'file') {
-    const src = await FileSource.restore();
-    if (src) return start(src);
-  }
+  if (notesUrl()) { setTimeout(koppelBewaar, 5000); return start(new ScriptDrive()); }   // aangemeld: je journals via je Drive (je scriptlink)
   showSetup();
 }
 
