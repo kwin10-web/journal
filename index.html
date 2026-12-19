@@ -340,7 +340,23 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .endpaper.nidx button .n { color: rgba(47,33,20,.6); }
 .endpaper.nidx button .n:first-child { width: 6cqw; flex: none; }
 .endpaper.nidx button .nx { color: rgba(47,33,20,.62); font-weight: 400; }
-.endpaper.nidx button.pin b { color: #8a3d0c; }
+.endpaper.nidx h4 { display: flex; align-items: baseline; justify-content: space-between; }
+.endpaper.nidx h4 .nidx-ord { height: auto; border: 0; font: 600 3.2cqw var(--sans); letter-spacing: 0; text-transform: none; color: rgba(47,33,20,.7); background: rgba(255,255,255,.18); border-radius: 99px; padding: .8cqw 2.4cqw; }
+.orddlg { border: 0; padding: 0; width: min(460px, 100%); max-height: 92vh; border-radius: 20px 20px 0 0; margin: auto auto 0; background: #fbf8f1; color: #2d2a26; box-shadow: 0 -10px 40px rgba(0,0,0,.35); }
+@media (min-width: 700px) { .orddlg { border-radius: 20px; margin: auto; } }
+.orddlg::backdrop { background: rgba(20,16,12,.55); }
+.orddlg .oh { display: flex; align-items: center; gap: 10px; padding: 16px 18px 8px; }
+.orddlg .oh h3 { margin: 0; flex: 1; font: 700 20px var(--serif); }
+.orddlg .oh button { border: 0; background: #2d2a26; color: #fff; border-radius: 99px; padding: 9px 18px; font: 600 15px var(--sans); cursor: pointer; }
+.orddlg .oh p { margin: 0 18px; }
+.orddlg .ol { padding: 6px 10px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; max-height: calc(92vh - 70px); position: relative; }
+.orddlg .or { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-bottom: 1px dashed rgba(0,0,0,.12); background: #fbf8f1; user-select: none; -webkit-user-select: none; }
+.orddlg .or .nr { width: 22px; color: #9a9087; font-size: 13px; text-align: right; flex: none; }
+.orddlg .or .tt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.orddlg .or .tt b { font-weight: 700; }
+.orddlg .or .tt span { color: #9a9087; }
+.orddlg .or .gr { flex: none; width: 38px; height: 34px; display: grid; place-items: center; touch-action: none; cursor: grab; color: #9a9087; font-size: 20px; }
+.orddlg .or.sleept { position: relative; z-index: 2; box-shadow: 0 8px 22px rgba(0,0,0,.18); border-radius: 10px; }
 .endpaper.nidx .none { color: rgba(47,33,20,.65); }
 .backout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1.5cqw; padding-bottom: 14cqh; color: rgba(255,255,255,.85); text-align: center; }
 .backout b { font: 600 6.5cqw var(--serif); }
@@ -662,6 +678,8 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
   background-repeat: no-repeat, repeat, no-repeat; text-align: left; }
 .page.note .nt-head { height: calc(3 * var(--lh)); padding: 0 7cqw 0 5.4cqw; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
 .page.note .nt-meta { display: flex; justify-content: space-between; align-items: flex-end; height: calc(2 * var(--lh)); padding-bottom: 1.2cqw; box-sizing: border-box; font: 3.1cqw var(--sans); color: #9a9087; }
+.page.note .nt-no { font-size: 2.6cqw; color: #b8afa4; }
+.page.note .nt-pin { display: none !important; }
 .page.note .nt-title { height: var(--lh); font: 700 4.6cqw/var(--lh) var(--sans); color: #2d2a26; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
 .page.note .nt-title[contenteditable]:empty::before { content: attr(data-ph); color: #2d2a26; }
 .page.note .nt-title[contenteditable]:focus:empty::before { color: #b3aaa0; }
@@ -671,14 +689,19 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl-b.tap { cursor: pointer; }
 .page.note .nl-sig { flex: none; width: 3.4cqw; text-align: center; font: 700 3.55cqw/var(--lh) var(--sans); color: #2d2a26; }
 .page.note .nl-sig.imp { color: #c8372d; font-size: 3.4cqw; }
-.notedlg .ne-page .nl-drag { flex: none; width: 6cqw; height: var(--lh); margin-left: auto; display: grid; place-items: center; opacity: .3; touch-action: none; cursor: grab; }
+.notedlg .ne-page .nl-drag { flex: none; width: 6cqw; height: var(--lh); margin-left: auto; display: grid; place-items: center; opacity: 0; touch-action: none; cursor: grab; transition: opacity .15s; }
+.notedlg .ne-page .nl:hover .nl-drag { opacity: .35; }
+@media (hover: none) { .notedlg .ne-page .nl-drag { display: none; } }
+.notedlg .ne-page .nl-b { touch-action: none; }
+.notedlg .weg { display: none !important; }
+.notedlg .ne-page .nl.lp { background: rgba(200,102,26,.08); }
 .notedlg .ne-page .nl-drag svg { width: 4cqw; height: 4cqw; fill: #6b625a; }
-.notedlg .ne-page .nl:focus-within .nl-drag { opacity: .55; }
+@media (hover: hover) { .notedlg .ne-page .nl:focus-within .nl-drag { opacity: .35; } }
 .notedlg .ne-page .nl.dragging { position: relative; z-index: 3; background: rgba(251,248,241,.92); box-shadow: 0 4px 14px rgba(0,0,0,.18); border-radius: 1cqw; }
 .notedlg .ne-page .nl-dropline { position: absolute; left: 0; right: 0; height: 2px; background: #c8661a; border-radius: 1px; pointer-events: none; }
 .page.note .nl-plan { flex: none; font: 3.4cqw/var(--lh) var(--sans); color: #8a8178; margin-right: 1.2cqw; font-variant-numeric: tabular-nums; }
 .page.note .nl { position: relative; }
-.page.note .nl.ag-end::after { content: ''; position: absolute; left: -2cqw; right: -2cqw; bottom: -1px; height: 2px; border-radius: 1px; background: #b98a5e; opacity: .7; pointer-events: none; }   /* agenda bovenaan, dan een lijn, dan je notities */
+.page.note .nl.ag-end::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 0; border-bottom: 1.5px dotted #b98a5e; opacity: .75; pointer-events: none; }   /* agenda bovenaan, dan een lijn, dan je notities */
 .page.note .nl-clk { position: absolute; left: -5.6cqw; top: 0; width: 5.4cqw; height: var(--lh); display: grid; place-items: center; cursor: pointer; opacity: 0; }
 .page.note .nl-clk svg { width: 3.6cqw; height: 3.6cqw; fill: none; stroke: #6b625a; stroke-width: 1.8; stroke-linecap: round; }
 
@@ -2559,7 +2582,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 
 <dialog id="notedlg" class="notedlg" aria-label="Fieldnotes">
   <div class="ne-wrap">
-    <div class="ne-top"><div class="ne-left"><button type="button" id="ne-pin" class="ne-pinbtn" title="Belangrijk: vooraan in het boekje zetten"><svg viewBox="0 0 24 24"><path d="M15 3l6 6-3 1-4 4 .5 4.5L13 20l-4-4-5 5-1-1 5-5-4-4 1.5-1.5L10 10l4-4z"/></svg><span>Vooraan</span></button><button type="button" id="ne-tear" class="ne-pinbtn" title="Pagina uitscheuren (of veeg van boven naar onder over de pagina)"><svg viewBox="0 0 24 24"><path d="M4 4h16v7l-2.5 2-2.5-2-2.5 2-2.5-2-2.5 2L4 11z"/><path d="M4 15l3.5 2 2.5-2 2.5 2 2.5-2 2.5 2 2.5-2v5H4z"/></svg><span>Uitscheuren</span></button><button type="button" id="ne-copy" class="ne-pinbtn ne-ico" title="Hele pagina kopiëren" aria-label="Kopiëren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="fill:none"><rect x="8.5" y="8.5" width="11" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg></button><button type="button" id="ne-imp" class="ne-pinbtn ne-ico" title="Open taken van vorige dagen binnenhalen (daar worden ze >)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="M12 3.5v9.5M8 9.5l4 4 4-4"/><path d="M4.5 13.5v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></button><button type="button" id="ne-opruim" class="ne-pinbtn ne-ico" title="Afgewerkte taken onderaan samenvouwen (voor deze pagina)" aria-label="Afgewerkt samenvouwen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="M5 7.5l2 2 3.5-3.5M13 8h6M5 16.5h14" /><path d="M16 13.5l3 3-3 3"/></svg></button><button type="button" id="ne-cal" class="ne-pinbtn ne-ico" title="Afspraken van deze dag uit je Google Agenda erbij zetten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><rect x="4.5" y="6" width="15" height="13.5" rx="2"/><path d="M4.5 10.5h15M9 4v3.5M15 4v3.5"/></svg></button></div><button type="button" id="ne-done" class="primary">Klaar</button></div>
+    <div class="ne-top"><div class="ne-left"><button type="button" id="ne-pin" class="ne-pinbtn weg" title="Belangrijk: vooraan in het boekje zetten"><svg viewBox="0 0 24 24"><path d="M15 3l6 6-3 1-4 4 .5 4.5L13 20l-4-4-5 5-1-1 5-5-4-4 1.5-1.5L10 10l4-4z"/></svg><span>Vooraan</span></button><button type="button" id="ne-tear" class="ne-pinbtn weg" title="Pagina uitscheuren (of veeg van boven naar onder over de pagina)"><svg viewBox="0 0 24 24"><path d="M4 4h16v7l-2.5 2-2.5-2-2.5 2-2.5-2-2.5 2L4 11z"/><path d="M4 15l3.5 2 2.5-2 2.5 2 2.5-2 2.5 2 2.5-2v5H4z"/></svg><span>Uitscheuren</span></button><button type="button" id="ne-copy" class="ne-pinbtn ne-ico" title="Hele pagina kopiëren" aria-label="Kopiëren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="fill:none"><rect x="8.5" y="8.5" width="11" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg></button><button type="button" id="ne-imp" class="ne-pinbtn ne-ico" title="Open taken van vorige dagen binnenhalen (daar worden ze >)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="M12 3.5v9.5M8 9.5l4 4 4-4"/><path d="M4.5 13.5v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></button><button type="button" id="ne-opruim" class="ne-pinbtn ne-ico weg" title="Afgewerkte taken onderaan samenvouwen (voor deze pagina)" aria-label="Afgewerkt samenvouwen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="M5 7.5l2 2 3.5-3.5M13 8h6M5 16.5h14" /><path d="M16 13.5l3 3-3 3"/></svg></button><button type="button" id="ne-cal" class="ne-pinbtn ne-ico" title="Afspraken van deze dag uit je Google Agenda erbij zetten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><rect x="4.5" y="6" width="15" height="13.5" rx="2"/><path d="M4.5 10.5h15M9 4v3.5M15 4v3.5"/></svg></button></div><button type="button" id="ne-done" class="primary">Klaar</button></div>
     <div class="page note ne-page" id="ne-page"></div>
     <input type="time" id="ne-time" class="ne-time" tabindex="-1" aria-label="Uur">
     <div class="ne-sugg chips" id="ne-sugg" hidden></div>
@@ -2568,20 +2591,21 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
         <button type="button" id="ne-undo" title="Ongedaan maken (Ctrl+Z)">↶</button>
         <button type="button" id="ne-redo" title="Opnieuw (Ctrl+Shift+Z)">↷</button>
         <i class="sep"></i>
-        <button type="button" data-k="•" title="Taak (of typ * of • en een spatie)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg></button>
-        <button type="button" data-k="-" title="Notitie (of typ - en een spatie)"><svg viewBox="0 0 24 24" class="bul"><path d="M8.6 12h6.8"/></svg></button>
-        <button type="button" data-k="o" title="Afspraak (of typ o en een spatie)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="4.6"/></svg></button>
+        <button type="button" id="ne-cyc" title="Taak: • → × → > → < → doorstreept (of typ - / o en een spatie voor een notitie / afspraak)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg></button>
+        <button type="button" class="weg" data-k="•" title="Taak (of typ * of • en een spatie)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg></button>
+        <button type="button" class="weg" data-k="-" title="Notitie (of typ - en een spatie)"><svg viewBox="0 0 24 24" class="bul"><path d="M8.6 12h6.8"/></svg></button>
+        <button type="button" class="weg" data-k="o" title="Afspraak (of typ o en een spatie)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="4.6"/></svg></button>
         <button type="button" data-k="p" title="Project (of typ ^ en een spatie)"><svg viewBox="0 0 24 24" class="bul"><path d="M12 6.6l4.8 8.4H7.2z"/></svg></button>
         <i class="sep"></i>
         <button type="button" id="ne-out" title="Minder inspringen (Shift+Tab)">⇤</button>
         <button type="button" id="ne-in" title="Inspringen (Tab)">⇥</button>
-        <button type="button" id="ne-mv" title="Taak verplaatsen naar… (kies de pagina)">↦</button>
-        <button type="button" id="ne-clean" title="Afgevinkte taken nu verwijderen" hidden>🗑</button>
-        <button type="button" id="ne-hide" title="Regel verbergen / tonen (of veeg de regel opzij)">◌</button>
-        <button type="button" id="ne-upd" title="Bijwerken: verborgen regels weg, afgewerkt en geannuleerd onderaan bundelen">↻</button>
-        <i class="sep"></i>
-        <button type="button" id="ne-b" title="Vet (Ctrl+B)"><b>B</b></button>
-        <button type="button" id="ne-i" title="Cursief (Ctrl+I)"><i>I</i></button>
+        <button type="button" class="weg" id="ne-mv" title="Taak verplaatsen naar… (kies de pagina)">↦</button>
+        <button type="button" class="weg" id="ne-clean" title="Afgevinkte taken nu verwijderen" hidden>🗑</button>
+        <button type="button" class="weg" id="ne-hide" title="Regel verbergen / tonen (of veeg de regel opzij)">◌</button>
+        <button type="button" class="weg" id="ne-upd" title="Bijwerken: verborgen regels weg, afgewerkt en geannuleerd onderaan bundelen">↻</button>
+        <i class="sep weg"></i>
+        <button type="button" class="weg" id="ne-b" title="Vet (Ctrl+B)"><b>B</b></button>
+        <button type="button" class="weg" id="ne-i" title="Cursief (Ctrl+I)"><i>I</i></button>
       </div>
     </div>
   </div>
@@ -2731,7 +2755,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.19-4';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.19-5';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -6692,7 +6716,9 @@ function notesIndexEl() {
   return box;
 }
 function fillNotesIndex(box) {
-  box.replaceChildren(el('h4', null, 'Index'));
+  const h = el('h4', null, 'Index'), sb = el('button', 'nidx-ord', '⇅ schikken'); sb.dataset.nord = '1'; sb.title = 'Volgorde van je pagina\'s aanpassen';
+  box.replaceChildren(h);
+  if (notesLive().length > 1) h.append(sb);
   const live = notesLive();
   if (!live.length) { box.append(el('p', 'none', 'Nog geen pagina\'s.')); return; }
   for (const pg of live) {
@@ -6709,6 +6735,57 @@ function fillNotesIndex(box) {
     if (pg.pin) b.classList.add('pin');
     box.append(b);
   }
+}
+function openNoteOrder() {
+  let d = $('#orddlg');
+  if (!d) { d = el('dialog', 'orddlg'); d.id = 'orddlg'; document.body.append(d); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+  const lijst = notesLive();
+  const head = el('div', 'oh'), klaar = el('button', 'primary', 'Klaar'); klaar.type = 'button';
+  head.append(el('h3', null, 'Volgorde'), klaar);
+  const ol = el('div', 'ol');
+  const teken = () => {
+    ol.replaceChildren(...lijst.map((pg, i) => {
+      const r = el('div', 'or'), tt = el('div', 'tt'), gr = el('span', 'gr', '≡');
+      const first = (pg.lines.find(l => l.t && !l.ev) || pg.lines.find(l => l.t) || { t: '' }).t;
+      tt.append(el('b', null, pg.ti || fmtDay(pgIso(pg))), el('span', null, first ? ' · ' + mdStrip(first) : ''));
+      r.append(el('span', 'nr', String(i + 1)), tt, gr);
+      gr.onpointerdown = e => sleepRij(e, r, i);
+      return r;
+    }));
+  };
+  const sleepRij = (e, r, i) => {
+    e.preventDefault();
+    const rows = [...ol.children], y0 = e.clientY, top0 = ol.scrollTop, h = r.getBoundingClientRect().height;
+    let doel = i;
+    r.classList.add('sleept'); r.setPointerCapture(e.pointerId); buzz(8);
+    const mv = ev => {
+      const dy = ev.clientY - y0 + ol.scrollTop - top0;
+      r.style.transform = `translateY(${dy}px)`;
+      doel = Math.max(0, Math.min(rows.length - 1, i + Math.round(dy / h)));
+      rows.forEach((x, k) => { if (x === r) return; x.style.transition = 'transform .12s'; x.style.transform = k > i && k <= doel ? `translateY(${-h}px)` : k < i && k >= doel ? `translateY(${h}px)` : ''; });
+      const br = ol.getBoundingClientRect();
+      if (ev.clientY < br.top + 40) ol.scrollTop -= 8; else if (ev.clientY > br.bottom - 40) ol.scrollTop += 8;
+    };
+    const op = () => {
+      r.removeEventListener('pointermove', mv); r.removeEventListener('pointerup', op); r.removeEventListener('pointercancel', op);
+      rows.forEach(x => { x.style.transform = ''; x.style.transition = ''; }); r.classList.remove('sleept');
+      if (doel !== i) { const [p] = lijst.splice(i, 1); lijst.splice(doel, 0, p); veranderd = true; }
+      teken();
+    };
+    r.addEventListener('pointermove', mv); r.addEventListener('pointerup', op); r.addEventListener('pointercancel', op);
+  };
+  let veranderd = false;
+  klaar.onclick = () => d.close();
+  d.onclose = () => {
+    if (!veranderd) return;
+    ordZet(lijst); NL.sig = null; saveNotes();
+    if (isNotes(S.current)) rebuildNotes(lijst[0] ? lijst[0].n : 1);
+    toast('Volgorde bewaard');
+  };
+  teken();
+  d.replaceChildren(head, el('p', 'muted small', 'Sleep aan ≡ om je pagina\'s te schikken. Nieuwe datumpagina\'s komen na de vorige dag.'), ol);
+  d.querySelector('p').style.margin = '0 18px 6px';
+  d.showModal();
 }
 function endpaperEl() {
   const j = S.current;
@@ -12964,9 +13041,10 @@ function caseTap(target, b) {
   if (target && target.closest && target.closest('.fl-door')) return true;   // filmlog in de deur: gewone klikken
   const phEl = target && target.closest && target.closest('.ph');
   if (phEl) { if (!phEl.classList.contains('edit')) { const it = logOf('photos').items.find(x => x.id === phEl.dataset.ph); if (it) phShow(it); } return true; }
-  const reg = target && target.closest && target.closest('[data-door], [data-filmdoor], [data-gamedoor], [data-doorscope], [data-place], [data-placeedit], [data-addplace], [data-doorsort], [data-notedoor], [data-notetick], [data-ticket], [data-pick], [data-tickets], [data-env], [data-tag], [data-goto], [data-migall], [data-jset]');
+  const reg = target && target.closest && target.closest('[data-door], [data-filmdoor], [data-gamedoor], [data-doorscope], [data-place], [data-placeedit], [data-addplace], [data-doorsort], [data-notedoor], [data-notetick], [data-ticket], [data-pick], [data-tickets], [data-env], [data-tag], [data-goto], [data-migall], [data-jset], [data-nord]');
   if (!reg) return false;
   if (reg.dataset.migall != null) { migAllTap(reg); return true; }
+  if (reg.dataset.nord != null) { openNoteOrder(); return true; }
   if (reg.dataset.jset != null) { if (isNotes(S.current)) openSettings(); else openJournalSettings(S.current); return true; }
   if (reg.dataset.door != null) { toggleDoor('plaats'); return true; }
   if (reg.dataset.filmdoor != null) { toggleDoor('film'); return true; }
@@ -13326,14 +13404,40 @@ const notesLive = () => {
   if (NL_FAST && NL_FAST.ps === ps && NL_FAST.len === ps.length) return NL_FAST.list.slice();
   const keep = list => { NL_FAST = { ps, len: ps.length, list }; queueMicrotask(() => { NL_FAST = null; }); return list.slice(); };
   let sig = ps.length + '';
-  for (const p of ps) sig += '|' + p.n + (p.torn ? 't' : '') + (p.pin || '') + '~' + (p.ti || '') + '~' + (p.day || '') + (p.created || '');
+  for (const p of ps) sig += '|' + p.n + (p.torn ? 't' : '') + (p.pin || '') + '~' + (p.ord ?? '') + '~' + (p.ti || '') + '~' + (p.day || '') + (p.created || '');
   if (sig === NL.sig) return keep(NL.list);
-  const list = ps.filter(p => !p.torn).map(p => [p, noteGroup(p), noteGroup(p) === 2 ? pageDay(p) : '']).sort((a, b) =>
-    a[1] - b[1] || (a[1] === 0 ? (a[0].pin < b[0].pin ? -1 : a[0].pin > b[0].pin ? 1 : 0) : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0) || a[0].n - b[0].n).map(x => x[0]);
+  if (ps.some(p => p.ord == null)) ordMigreer(ps);
+  const list = ps.filter(p => !p.torn).sort((a, b) => a.ord - b.ord || a.n - b.n);
   NL = { sig, list };
   return keep(list);
 };
 const notePage = n => S.notes.pages.find(p => p.n === n && !p.torn) || null;
+// de oude volgorde (vooraan, losse notities, datumpagina's) één keer omzetten naar een eigen volgorde die je in de index schikt
+function oudeVolgorde(ps) {
+  return ps.map(p => [p, noteGroup(p), noteGroup(p) === 2 ? pageDay(p) : '']).sort((a, b) =>
+    a[1] - b[1] || (a[1] === 0 ? (a[0].pin < b[0].pin ? -1 : a[0].pin > b[0].pin ? 1 : 0) : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0) || a[0].n - b[0].n).map(x => x[0]);
+}
+function ordMigreer(ps) {
+  const oud = oudeVolgorde(ps);
+  if (oud.every(p => p.ord == null)) { oud.forEach((p, i) => { p.ord = (i + 1) * 1000; }); return; }
+  oud.forEach((p, i) => {   // pagina's van een ander toestel zonder volgorde: na hun buur in de oude volgorde
+    if (p.ord != null) return;
+    const vorige = oud.slice(0, i).reverse().find(x => x.ord != null), volg = oud.slice(i + 1).find(x => x.ord != null);
+    p.ord = vorige && volg ? (vorige.ord + volg.ord) / 2 : vorige ? vorige.ord + 1000 : volg ? volg.ord - 1000 : 1000;
+  });
+}
+// een nieuwe pagina: een datumpagina komt na de vorige dag, een pagina met een eigen titel achteraan
+function ordNieuw(pg) {
+  const live = notesLive().filter(p => p !== pg);
+  if (!live.length) return 1000;
+  let na = null;
+  if (noteDayPg(pg)) { const d = pageDay(pg); live.filter(p => noteDayPg(p) && pageDay(p) <= d).forEach(p => { if (!na || pageDay(p) >= pageDay(na)) na = p; }); }
+  if (!na) na = live[live.length - 1];
+  const i = live.indexOf(na), volg = live[i + 1];
+  return volg ? (na.ord + volg.ord) / 2 : na.ord + 1000;
+}
+// volgorde aanpassen: de pagina's in deze volgorde, opnieuw genummerd
+function ordZet(lijst) { lijst.forEach((p, i) => { if (p.ord !== (i + 1) * 1000) { p.ord = (i + 1) * 1000; p.updated = nowIso(); } }); }
 // tekst naar het klembord; ook buiten https (content:// op de gsm) via een verborgen tekstvak
 async function copyText(txt, host) {
   try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(txt); return true; } } catch {}
@@ -14164,7 +14268,7 @@ function openNoteEditor(n, at) {
     lines.push({ k: last && (last.k === '•' || last.k === 'x') ? '•' : last && last.k === '-' ? '-' : '', t: '', i: last ? last.i : 0, tm: '' });
   }
   const ed = { n, lines, ti: (pg && pg.ti) || '', pin: pg ? !!pg.pin : true, day: pg ? null : nextNoteDay() };   // nieuwe pagina: standaard vooraan
-  ed.opruim = pg ? opruimOp(pg) : isTodo(ed);
+  ed.opruim = true;   // elke pagina: bij Klaar alles opruimen
   ed.mute = new Set((pg && pg.mute) || []);
   $('#ne-clean').hidden = !ed.opruim;
   // afspraken van die dag uit je Google Agenda: enkel met de agenda-knop (niet elke pagina is een dagpagina)
@@ -14268,7 +14372,7 @@ function openNoteEditor(n, at) {
   box.replaceChildren(head, list);
   // een regel opzij vegen (gsm): verbergen / weer tonen
   let sw = null;
-  list.addEventListener('touchstart', e => { const r = rowOf(e.target); sw = r && e.touches.length === 1 ? { r, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  list.addEventListener('touchstart', e => { const r = rowOf(e.target); sw = r && e.touches.length === 1 && !e.target.closest('.nl-b, .nl-kop') ? { r, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
   list.addEventListener('touchmove', e => {
     if (!sw) return;
     const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
@@ -14281,9 +14385,13 @@ function openNoteEditor(n, at) {
     r.style.transition = 'transform .15s'; r.style.transform = ''; setTimeout(() => { r.style.transition = ''; }, 160);
     if (Math.abs(dx) < 70) return;
     syncAll();
-    const i = +r.dataset.i; if (!lines[i]) return;
-    lines[i].hid = lines[i].hid ? 0 : 1; draw(null); record('struct'); buzz(8);
-    toast(lines[i].hid ? 'Verborgen · ↻ bijwerken haalt het weg' : 'Weer zichtbaar', 2200);
+    const i = +r.dataset.i, l = lines[i]; if (!l) return;
+    if (dx > 0) {   // naar rechts: afvinken (of terug open)
+      l.k = l.k === 'x' ? '•' : 'x'; if (l.hid) l.hid = 0;
+      draw(null); record('struct'); buzz(8); return;
+    }
+    l.hid = l.hid ? 0 : 1; draw(null); record('struct'); buzz(8);   // naar links: verbergen
+    toast(l.hid ? 'Verborgen · valt weg als je op Klaar drukt' : 'Weer zichtbaar', 2200);
   });
   const fit = () => box.style.setProperty('--lh', (box.clientWidth * NOTE_LH / 100).toFixed(2) + 'px');
   const rowOf = node => node && node.closest && node.closest('.nl');
@@ -14369,6 +14477,7 @@ function openNoteEditor(n, at) {
   const updateBar = () => {
     const i = curI(), l = i != null ? lines[i] : null;
     $$('#ne-bar [data-k]').forEach(b => b.classList.toggle('on', !!l && (l.k || '') === b.dataset.k));
+    { const c = $('#ne-cyc'), k = l && NEXT_TASK[l.k] ? l.k : '•'; if (c.dataset.k2 !== k) { c.dataset.k2 = k; c.innerHTML = bulSvg(k); } c.classList.toggle('on', !!l && !!NEXT_TASK[l.k]); }
     $('#ne-out').disabled = !l || !l.i;
     $('#ne-in').disabled = !l || l.i >= NOTE_MAX_IND;
     $('#ne-b').classList.toggle('on', document.queryCommandState && document.queryCommandState('bold'));
@@ -14383,6 +14492,11 @@ function openNoteEditor(n, at) {
     if (b.id === 'ne-undo') { undo(); return; }
     if (b.id === 'ne-redo') { redo(); return; }
     const i = curI() ?? lines.length - 1;
+    if (b.id === 'ne-cyc') {   // • → × → > → < → doorstreept → •
+      const l = lines[i]; if (!l) return;
+      const pos = caretOffset(list.children[i].querySelector('.nl-t'));
+      l.k = NEXT_TASK[l.k] || '•'; redrawRow(i, pos); buzz(6); return;
+    }
     if (b.dataset.k != null) setKey(i, b.dataset.k);
     else if (b.id === 'ne-mv') {
       syncAll();
@@ -14610,10 +14724,25 @@ function openNoteEditor(n, at) {
     else { if (j >= lines.length) return; const after = blockEnd(j) - (j - i); moveTo(i, after, pos); }
   }
   list.style.position = 'relative';
+  let lpT = 0, LP_KLIK = false;
+  list.addEventListener('click', e => { if (LP_KLIK) { e.stopPropagation(); e.preventDefault(); LP_KLIK = false; } }, true);   // na slepen geen tik op het bolletje
   list.onpointerdown = e => {
+    const bul = e.target.closest('.nl-b');
+    if (bul && e.pointerType !== 'mouse') {   // lang drukken op het bolletje: de regel verslepen
+      clearTimeout(lpT);
+      const x0 = e.clientX, y0 = e.clientY, row = rowOf(bul);
+      const weg = () => { clearTimeout(lpT); bul.removeEventListener('pointermove', mv); bul.removeEventListener('pointerup', weg); bul.removeEventListener('pointercancel', weg); };
+      const mv = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) weg(); };
+      bul.addEventListener('pointermove', mv); bul.addEventListener('pointerup', weg); bul.addEventListener('pointercancel', weg);
+      lpT = setTimeout(() => { weg(); LP_KLIK = true; buzz(12); row.classList.add('lp'); setTimeout(() => row.classList.remove('lp'), 300); sleep(bul, { clientY: y0, pointerId: e.pointerId }); }, 420);
+      return;
+    }
     const g = e.target.closest('.nl-drag');
     if (!g) return;
     e.preventDefault();
+    sleep(g, e);
+  };
+  function sleep(g, e) {
     syncAll();
     const row = rowOf(g), i = +row.dataset.i, j = blockEnd(i);
     const rows = [...list.children];
@@ -14644,8 +14773,9 @@ function openNoteEditor(n, at) {
       bar.remove();
       moving.forEach(r => { r.classList.remove('dragging'); r.style.transform = ''; });
       if (ev.type === 'pointerup' && gap !== i) moveTo(i, gap);
+      setTimeout(() => { LP_KLIK = false; }, 50);
     };
-  };
+  }
   // tik in het lege stuk onder de regels: verder schrijven op de laatste regel
   box.onclick = e => { if (e.target === box || e.target === list) { const t = list.lastElementChild && list.lastElementChild.querySelector('.nl-t'); if (t) setCaret(t, t.textContent.length); } };
   window.addEventListener('resize', fit);
@@ -14705,7 +14835,8 @@ function commitNote(ed) {
   });
   while (lines.length && !lines[lines.length - 1].t) lines.pop();   // lege regels onderaan weg
   let clean = lines.filter((l, i) => l.t || lines.slice(i).some(x => x.t));
-  if (ed.opruim) clean = todoSorteer(clean);   // afgewerkte onderaan (instelling van de pagina)
+  clean = clean.filter(l => { if (!l.hid) return true; if (l.ev) ed.mute.add(l.ev); return false; });   // verborgen regels vallen weg
+  if (ed.opruim) clean = todoSorteer(clean);   // afgewerkt, gemigreerd en geannuleerd onderaan
   let pg = notePage(ed.n);
   const wasNew = !pg;
   const ti = (ed.ti || '').trim();
@@ -14713,16 +14844,15 @@ function commitNote(ed) {
     if (!clean.length && !ti) return;
     const n = S.notes.pages.some(p => p.n === ed.n) ? Math.max(ed.n, S.notes.next) : ed.n;   // nummer vrij? dan dat
     pg = { id: nUid(), n, created: nowIso(), updated: nowIso(), lines: clean };
-    if (ed.opruim && !isTodo({ ti })) pg.opruim = true;
     if (ed.day && ed.day !== dayStr(new Date())) pg.day = ed.day;
     if (ti) pg.ti = ti;
-    if (ed.pin) pg.pin = nowIso();   // een nieuwe datumpagina staat vanzelf vooraan (de knop staat dan al aan)
     S.notes.pages.push(pg);
+    pg.ord = ordNieuw(pg);
     S.notes.next = Math.max(S.notes.next, n + 1);
     ed.n = n;
   } else {
     const pinChanged = !!pg.pin !== !!ed.pin;
-    const opChanged = ed.opruim !== opruimOp(pg);
+    const opChanged = false;
     const muteNu = [...(ed.mute || [])], muteChanged = JSON.stringify(muteNu) !== JSON.stringify(pg.mute || []);
     if (muteChanged) { if (muteNu.length) pg.mute = muteNu; else delete pg.mute; }
     if (opChanged) { if (ed.opruim === isTodo({ ti })) delete pg.opruim; else pg.opruim = !!ed.opruim; }
@@ -14856,7 +14986,7 @@ function todoKlaarWeg(lines, alles, soort = 'x') {
 }
 const AF_OPEN = new Set();   // "pagina-id:x" / "pagina-id:c": secties die je openklapte
 // per pagina: afgevinkte taken onderaan, samengevouwen onder "Afgewerkt" (verwijderen met 🗑). Standaard enkel op je TODO-pagina; elders aan te zetten in de editor.
-const opruimOp = p => !!p && (p.opruim != null ? !!p.opruim : isTodo(p));
+const opruimOp = p => !!p;   // overal opruimen
 // afgevinkte taken (met wat eronder hangt) onderaan, open taken bovenaan; volgorde verder ongewijzigd
 function todoSorteer(lines) {
   const groepen = [];
@@ -16025,6 +16155,7 @@ async function checkUpdate(manual) {
 function updBar(v) {
   if ($('.upd-bar')) return;
   const web = location.protocol === 'https:';
+  if (web) { navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); return; }   // stil: de volgende keer dat je de app opent, heb je de nieuwe versie
   const bar = el('div', 'upd-bar');
   const go = el('button', 'go', web ? 'Vernieuwen' : 'Herladen'), later = el('button', 'later', 'Later');
   go.type = later.type = 'button';
@@ -16151,7 +16282,7 @@ async function init() {
 $('#c-agenda').onclick = () => openAgenda();
 $('#c-people').onclick = () => openPeople();
 $('#c-kast').onclick = () => openKast();
-window.journalApp = { ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openNoteEditor, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openNoteEditor, openNoteOrder, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
