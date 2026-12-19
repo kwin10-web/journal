@@ -733,9 +733,16 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .bk-c .page.note .nt-lines { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;
   background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--lh) - 1px), #cdd7e0 calc(var(--lh) - 1px) var(--lh)); background-attachment: local; padding-bottom: calc(var(--lh) * 4); }
 .bk-c .page.note .nt-lines::-webkit-scrollbar { display: none; }
-.page.note .nt-afsep { height: var(--lh); display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 calc(var(--lh) * .42) var(--sans, system-ui); color: #8a8278; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px dashed rgba(0,0,0,.18); }
-.page.note .nt-aftg { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
-.page.note .nt-afsep.dicht { border-bottom: 0; }
+.page.note .nt-afsep, .page.note .nl-kop { height: var(--lh); display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 calc(var(--lh) * .56) var(--sans, system-ui); color: #2d2a26; }
+.page.note .nt-aftg { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .45em; }
+.page.note .nt-aftg .chev { display: inline-block; font-size: .7em; color: #8a8278; transition: transform .15s; }
+.page.note .nt-aftg.open .chev { transform: rotate(90deg); }
+.page.note .nt-aftg .n { font-weight: 500; color: #9a9087; font-size: .85em; }
+.page.note .nl.kop-start { margin-top: var(--lh); }
+.page.note .nl-kop { position: absolute; left: 0; right: 0; top: calc(-1 * var(--lh)); user-select: none; -webkit-user-select: none; }
+.page.note .nl.af-weg { display: none; }
+.page.note .nl.kop-start.dicht { min-height: 0; height: 0; }
+.page.note .nl.kop-start.dicht > :not(.nl-kop) { display: none; }
 .page.note .nt-bin { border: 0; background: rgba(181,69,45,.1); border-radius: 6px; font-size: calc(var(--lh) * .5); line-height: 1; padding: 2px 6px; cursor: pointer; }
 .bk-c .page.note .nt-lines.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 4 * var(--lh)), rgba(0,0,0,.25)); mask-image: linear-gradient(to bottom, #000 calc(100% - 4 * var(--lh)), rgba(0,0,0,.25)); }
 .bk-c .page.note .nt-lines.more.end { -webkit-mask-image: none; mask-image: none; }
@@ -2724,7 +2731,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.19-2';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.19-3';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -13493,15 +13500,15 @@ function fillNote(d, n) {
   box.classList.toggle('has-tm', tmCol);
   const todo = opruimOp(pg);
   // gebundeld onderaan: "Afgewerkt" (x) en "Geannuleerd" (doorstreept), elk in te klappen
-  const SECT = { x: 'Afgewerkt', c: 'Geannuleerd' };
+  const SECT = TODO_SECT;
   const tel = k => (todo ? pg.lines.filter(l => l.k === k && !(l.i > 0)).length : 0);
   let cur = '';
   (pg ? pg.lines : []).forEach((l, i) => {
     if (todo && !(l.i > 0) && SECT[l.k] && l.k !== cur && pg.lines.slice(i).every(x => x.i > 0 || x.k === 'x' || x.k === 'c' || !x.t)) {
       cur = l.k;
       const key = pg.id + ':' + l.k, dicht = !AF_OPEN.has(key), nAf = tel(l.k);
-      const s = el('div', 'nt-afsep' + (dicht ? ' dicht' : '')), bin = el('button', 'nt-bin', '🗑'), tg = el('button', 'nt-aftg', `${dicht ? '▸' : '▾'} ${SECT[l.k]} · ${nAf}`);
-      tg.type = bin.type = 'button'; tg.title = dicht ? 'Tonen' : 'Verbergen'; bin.title = `${SECT[l.k]} nu verwijderen`;
+      const s = el('div', 'nt-afsep' + (dicht ? ' dicht' : '')), bin = el('button', 'nt-bin', '🗑'), tg = todoKop(SECT[l.k], nAf, !dicht);
+      bin.type = 'button'; bin.title = `${SECT[l.k]} nu verwijderen`;
       const k = l.k;
       [tg, bin].forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
       tg.onclick = e => { e.stopPropagation(); e.preventDefault(); if (AF_OPEN.has(key)) AF_OPEN.delete(key); else AF_OPEN.add(key); fillNote(d, n); };
@@ -13596,6 +13603,23 @@ function projectMentions() {
 const SIG = { '*': '✱', '!': '!' };
 // de afspraken uit je agenda staan bovenaan; onder de laatste komt een lijn
 const agEnd = lines => { let k = -1; while (k + 1 < lines.length && lines[k + 1].ev) k++; return k; };
+// afgewerkte (x) en geannuleerde (c) taken onderaan: elk onder een inklapbaar kopje
+const TODO_SECT = { x: 'Completed', c: 'Cancelled' };
+function todoSecties(lines) {   // index -> soort, voor elke regel die in een sectie onderaan valt; starts: index waar een kopje komt
+  const in_ = new Map(), starts = new Map();
+  let cur = '';
+  lines.forEach((l, i) => {
+    if (!(l.i > 0) && TODO_SECT[l.k] && l.k !== cur && lines.slice(i).every(x => x.i > 0 || x.k === 'x' || x.k === 'c' || !x.t)) { cur = l.k; starts.set(i, l.k); }
+    if (cur) in_.set(i, cur);
+  });
+  return { in_, starts };
+}
+function todoKop(lbl, n, open) {
+  const tg = el('button', 'nt-aftg' + (open ? ' open' : ''));
+  tg.type = 'button'; tg.title = open ? 'Inklappen' : 'Openklappen';
+  tg.append(el('span', 'chev', '▶'), el('span', null, lbl), el('span', 'n', String(n)));
+  return tg;
+}
 function markAgEnd(box, lines) { const k = agEnd(lines); if (k >= 0 && box.children[k]) box.children[k].classList.add('ag-end'); }
 function noteLineEl(l, i, edit, tmCol, sigCol) {
   const r = el('div', 'nl ' + keyClass(l.k) + (l.hid ? ' hid' : ''));
@@ -14273,6 +14297,20 @@ function openNoteEditor(n, at) {
     list.classList.toggle('has-tm', tmCol);
     list.replaceChildren(...lines.map((l, i) => noteLineEl(l, i, true, tmCol, sigCol)));
     markAgEnd(list, lines);
+    if (ed.opruim) {   // dezelfde inklapbare kopjes als in je boekje
+      const { in_, starts } = todoSecties(lines), pid = pg ? pg.id : 'nieuw';
+      in_.forEach((k, i) => {
+        const r = list.children[i]; if (!r) return;
+        if (starts.has(i)) {
+          const key = pid + ':' + k, open = AF_OPEN.has(key), kop = el('div', 'nl-kop');
+          kop.contentEditable = 'false';
+          const tg = todoKop(TODO_SECT[k], lines.filter((l, j) => in_.get(j) === k && l.k === k && !(l.i > 0)).length, open);
+          tg.addEventListener('mousedown', e => e.preventDefault());
+          tg.onclick = e => { e.preventDefault(); e.stopPropagation(); syncAll(); if (open) AF_OPEN.delete(key); else AF_OPEN.add(key); draw(null); };
+          kop.append(tg); r.classList.add('kop-start'); if (!open) r.classList.add('dicht'); r.append(kop);
+        } else if (!AF_OPEN.has(pid + ':' + k)) r.classList.add('af-weg');
+      });
+    }
     if (fi != null) { const t = list.children[fi] && list.children[fi].querySelector('.nl-t'); if (t) setCaret(t, pos == null ? t.textContent.length : pos); }
     updateBar();
     record('struct', fi, pos);
