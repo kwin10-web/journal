@@ -2304,6 +2304,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
       <small>Werkt overal. Tags blijven dan op dit toestel.</small>
       <input type="file" id="file-input" accept="application/pdf,.pdf,application/json,.json" multiple hidden>
     </label>
+    <label class="toggle setup-gast"><input type="checkbox" id="setup-gast"> <span>Gedeeld toestel (bv. werk-pc): niets bewaren</span></label>
     <p id="setup-msg" class="msg"></p>
   </div>
 </section>
@@ -2456,6 +2457,11 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
         <button type="button" id="set-lock-now">Nu vergrendelen</button>
         <button type="button" id="set-lock-off">Slot uitzetten</button>
       </div>
+    </section>
+    <section class="set-card">
+      <h3 class="set-h">Dit toestel</h3>
+      <p class="muted small" id="set-gast-info"></p>
+      <div class="set-actions row"><button type="button" id="set-gast">Gedeeld toestel: niets bewaren</button></div>
     </section>
     <section class="set-card">
       <h3 class="set-h">Fieldnotes <button type="button" class="set-i" data-info="Zo bewaar je je fieldnotes vanop elk toestel in je Drive-map: open je Google-script, kies Implementeren → Nieuwe implementatie → Web-app (uitvoeren als: ik, toegang: iedereen). Kies daarna bovenaan de functie appLink, klik Uitvoeren en plak de link uit het logboek hier, op elk toestel." aria-label="Uitleg">i</button></h3>
@@ -2740,6 +2746,11 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 <div id="progress" class="progress" hidden><i></i><span></span></div>
 <div id="toast" class="toast"></div>
 <script>
+// Gedeeld toestel (bv. je werk-pc): niets bewaren. Enkel deze ene vlag staat op het toestel; al de rest leeft in dit tabblad
+// (sessionStorage + geheugen) en is weg zodra je het tabblad sluit.
+(() => { try { if (window.localStorage.getItem('journal-gast') === '1') { window.GAST = true; const echt = window.localStorage; Object.defineProperty(window, '__echteLS', { value: echt }); const ss = window.sessionStorage; Object.defineProperty(window, 'localStorage', { configurable: true, get: () => ss }); } } catch {} })();
+</script>
+<script>
 // Instellingen voor Journal.
 // Voor de map-modus en "PDF openen" hoef je hier niets in te vullen.
 // Voor de Google Drive-modus (gsm): zie LEESMIJ.md, stap 2.
@@ -2765,7 +2776,17 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.20-1';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.20-2';
+// gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
+async function gastZet(aan) {
+  let L = null; try { L = window.GAST ? window.__echteLS : window.localStorage; } catch {}
+  if (aan) {
+    try { if (L) { Object.keys(L).filter(k => /^(journal|fin)-/.test(k)).forEach(k => L.removeItem(k)); L.setItem('journal-gast', '1'); } } catch {}
+    try { await new Promise(r => { const q = indexedDB.deleteDatabase('journal-app'); q.onsuccess = q.onerror = q.onblocked = r; }); } catch {}
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch {}
+  } else { try { if (L) L.removeItem('journal-gast'); } catch {} try { sessionStorage.clear(); } catch {} }
+  location.reload();
+}   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -2807,7 +2828,13 @@ function today() {
 }
 
 /* ---------------------------------------------------------------- IndexedDB */
-const idb = (() => {
+const idb = window.GAST ? (() => {   // gedeeld toestel: alleen in het geheugen
+  const M = { kv: new Map(), pages: new Map(), pdfs: new Map() }, st = s => M[s] || (M[s] = new Map());
+  return {
+    get: async (s, k) => st(s).get(k), set: async (s, k, v) => { st(s).set(k, v); }, del: async (s, k) => { st(s).delete(k); },
+    keys: async s => [...st(s).keys()], clear: async s => { st(s).clear(); },
+  };
+})() : (() => {
   let dbp = null;
   function open() {
     if (!dbp) dbp = new Promise((res, rej) => {
@@ -16329,6 +16356,8 @@ function updBar(v) {
   topLayer(bar);
 }
 setTimeout(() => checkUpdate(false), 6000);
+{ const g = $('#setup-gast'); if (g) { g.checked = !!window.GAST; g.onchange = () => gastZet(g.checked); } }
+if (window.GAST) setTimeout(() => toast('Gedeeld toestel: er wordt niets bewaard', 3000), 1200);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 
 /* --- versie: na een update één keer melden --- */
@@ -16371,6 +16400,11 @@ if (fsWanted.touch) {
   }, true);
 }
 async function openSettings() {
+  {   // gedeeld toestel
+    $('#set-gast-info').textContent = window.GAST ? 'Gedeeld toestel: er wordt niets bewaard. Sluit je het tabblad, dan is alles weg (ook je aanmelding).' : 'Je journals, fieldnotes en instellingen worden op dit toestel bewaard, zodat alles snel opent.';
+    $('#set-gast').textContent = window.GAST ? 'Dit is mijn eigen toestel: wel bewaren' : 'Gedeeld toestel: wis alles en bewaar niets';
+    $('#set-gast').onclick = () => { if (window.GAST || confirm('Alles van je journals op dit toestel wissen en voortaan niets meer bewaren?')) gastZet(!window.GAST); };
+  }
   {   // het journal dat op de boekenplank gekozen is: zijn eigen instellingen staan bovenaan
     const j = !$('#view-home').hidden ? selectedBook() : null, b = $('#set-journal');
     b.hidden = !j || isNotes(j);
