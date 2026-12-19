@@ -2731,7 +2731,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.19-3';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+const APP_VERSION = '2026.12.19-4';   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -13500,16 +13500,15 @@ function fillNote(d, n) {
   box.classList.toggle('has-tm', tmCol);
   const todo = opruimOp(pg);
   // gebundeld onderaan: "Afgewerkt" (x) en "Geannuleerd" (doorstreept), elk in te klappen
-  const SECT = TODO_SECT;
-  const tel = k => (todo ? pg.lines.filter(l => l.k === k && !(l.i > 0)).length : 0);
+  const SECT = TODO_SECT, sec = todo && pg ? todoSecties(pg.lines) : { in_: new Map(), starts: new Map() };
+  const tel = k => pg.lines.filter((l, j) => sec.in_.get(j) === k && !(l.i > 0)).length;
   let cur = '';
   (pg ? pg.lines : []).forEach((l, i) => {
-    if (todo && !(l.i > 0) && SECT[l.k] && l.k !== cur && pg.lines.slice(i).every(x => x.i > 0 || x.k === 'x' || x.k === 'c' || !x.t)) {
-      cur = l.k;
-      const key = pg.id + ':' + l.k, dicht = !AF_OPEN.has(key), nAf = tel(l.k);
-      const s = el('div', 'nt-afsep' + (dicht ? ' dicht' : '')), bin = el('button', 'nt-bin', '🗑'), tg = todoKop(SECT[l.k], nAf, !dicht);
-      bin.type = 'button'; bin.title = `${SECT[l.k]} nu verwijderen`;
-      const k = l.k;
+    if (sec.starts.has(i)) {
+      const k = sec.starts.get(i); cur = k;
+      const key = pg.id + ':' + k, dicht = !AF_OPEN.has(key), nAf = tel(k);
+      const s = el('div', 'nt-afsep' + (dicht ? ' dicht' : '')), bin = el('button', 'nt-bin', '🗑'), tg = todoKop(SECT[k], nAf, !dicht);
+      bin.type = 'button'; bin.title = `${SECT[k]} nu verwijderen`;
       [tg, bin].forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
       tg.onclick = e => { e.stopPropagation(); e.preventDefault(); if (AF_OPEN.has(key)) AF_OPEN.delete(key); else AF_OPEN.add(key); fillNote(d, n); };
       bin.onclick = e => {
@@ -13604,12 +13603,14 @@ const SIG = { '*': '✱', '!': '!' };
 // de afspraken uit je agenda staan bovenaan; onder de laatste komt een lijn
 const agEnd = lines => { let k = -1; while (k + 1 < lines.length && lines[k + 1].ev) k++; return k; };
 // afgewerkte (x) en geannuleerde (c) taken onderaan: elk onder een inklapbaar kopje
-const TODO_SECT = { x: 'Completed', c: 'Cancelled' };
+const TODO_SECT = { x: 'Completed', m: 'Migrated', c: 'Cancelled' };
+const todoSoort = l => (l.k === 'x' ? 'x' : l.k === '>' || l.k === '<' ? 'm' : l.k === 'c' ? 'c' : '');   // m = gemigreerd (> of <)
 function todoSecties(lines) {   // index -> soort, voor elke regel die in een sectie onderaan valt; starts: index waar een kopje komt
   const in_ = new Map(), starts = new Map();
   let cur = '';
   lines.forEach((l, i) => {
-    if (!(l.i > 0) && TODO_SECT[l.k] && l.k !== cur && lines.slice(i).every(x => x.i > 0 || x.k === 'x' || x.k === 'c' || !x.t)) { cur = l.k; starts.set(i, l.k); }
+    const s = todoSoort(l);
+    if (!(l.i > 0) && s && s !== cur && lines.slice(i).every(x => x.i > 0 || todoSoort(x) || !x.t)) { cur = s; starts.set(i, s); }
     if (cur) in_.set(i, cur);
   });
   return { in_, starts };
@@ -14304,7 +14305,7 @@ function openNoteEditor(n, at) {
         if (starts.has(i)) {
           const key = pid + ':' + k, open = AF_OPEN.has(key), kop = el('div', 'nl-kop');
           kop.contentEditable = 'false';
-          const tg = todoKop(TODO_SECT[k], lines.filter((l, j) => in_.get(j) === k && l.k === k && !(l.i > 0)).length, open);
+          const tg = todoKop(TODO_SECT[k], lines.filter((l, j) => in_.get(j) === k && !(l.i > 0)).length, open);
           tg.addEventListener('mousedown', e => e.preventDefault());
           tg.onclick = e => { e.preventDefault(); e.stopPropagation(); syncAll(); if (open) AF_OPEN.delete(key); else AF_OPEN.add(key); draw(null); };
           kop.append(tg); r.classList.add('kop-start'); if (!open) r.classList.add('dicht'); r.append(kop);
@@ -14407,7 +14408,7 @@ function openNoteEditor(n, at) {
       if (!lines.length) lines.push({ k: '•', t: '', i: 0, tm: '' });
       ed.opruim = true; $('#ne-opruim').classList.add('on'); $('#ne-clean').hidden = false;
       draw(Math.min(i, lines.length - 1), 0); record('struct'); buzz(10);
-      toast(weg ? `${weg} verborgen regel${weg === 1 ? '' : 's'} weg · afgewerkt en geannuleerd onderaan` : 'Afgewerkt en geannuleerd staan nu onderaan');
+      toast(weg ? `${weg} verborgen regel${weg === 1 ? '' : 's'} weg · rest gebundeld onderaan` : 'Completed, migrated en cancelled staan nu onderaan');
     }
     else if (b.id === 'ne-clean') {
       syncAll();
@@ -14845,7 +14846,7 @@ function todoKlaarWeg(lines, alles, soort = 'x') {
   lines.forEach(l => { if (l.k === 'x' && !l.xd) l.xd = vandaag; else if (l.k !== 'x' && l.xd) delete l.xd; });
   const weg = new Set();
   lines.forEach((l, i) => {
-    if (l.k !== soort || (!alles && l.xd >= vandaag)) return;
+    if (todoSoort(l) !== soort || (!alles && l.xd >= vandaag)) return;
     weg.add(i);
     // deeltaken eronder die ook af zijn (of notities) gaan mee; open deeltaken blijven staan
     const base = l.i || 0;
@@ -14860,8 +14861,8 @@ const opruimOp = p => !!p && (p.opruim != null ? !!p.opruim : isTodo(p));
 function todoSorteer(lines) {
   const groepen = [];
   lines.forEach(l => { if (!(l.i > 0) || !groepen.length) groepen.push([l]); else groepen[groepen.length - 1].push(l); });
-  const soort = g => (g[0].k === 'x' ? 1 : g[0].k === 'c' ? 2 : 0);
-  return groepen.filter(g => soort(g) === 0).concat(groepen.filter(g => soort(g) === 1), groepen.filter(g => soort(g) === 2)).flat();
+  const soort = g => ({ x: 1, m: 2, c: 3 }[todoSoort(g[0])] || 0);   // open, completed, migrated, cancelled
+  return [0, 1, 2, 3].flatMap(s => groepen.filter(g => soort(g) === s)).flat();
 }
 function todoOpruimen() {
   let n = 0, veranderd = false;
