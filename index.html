@@ -1224,6 +1224,8 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .c-head { text-align: center; padding: 2vh 20px 0; min-height: 96px; }
 .c-head h1 { font: 600 clamp(28px, 6vw, 40px)/1.1 var(--serif); margin: 0; letter-spacing: .01em; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .c-head p { margin: 6px 0 0; color: #f2b544; font-size: 15px; min-height: 1.2em; }
+.c-book.wolk { filter: grayscale(.85) brightness(.92); opacity: .8; transition: filter .3s, opacity .3s; }
+.c-book.wolk::after { content: '☁'; position: absolute; right: 8px; bottom: 6px; font-size: 15px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; }
 .c-labels { display: flex; gap: 6px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
 .c-odd { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px auto 0; max-width: 560px; padding: 0 14px; }
 .c-odd button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; max-width: 260px; min-width: 0; border: 0; border-radius: 14px; padding: 7px 12px; background: rgba(255,255,255,.07); color: inherit; text-align: left; cursor: pointer; font: inherit; }
@@ -2784,7 +2786,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.20-5';
+const APP_VERSION = '2026.12.20-6';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -3329,7 +3331,12 @@ class ScriptDrive extends DriveSource {
   async listFiles() {
     const d = await this.call({ bron: 'lijst' });
     if (!Array.isArray(d.files)) throw new Error('je Google-script is nog de oude versie (implementeer de nieuwe)');
-    return d.files;
+    return d.files.map(f => ({ ...f, thumbnailLink: 'duim:' + f.id }));   // cover via het script, zonder de hele PDF
+  }
+  async thumb(link) {
+    const d = await this.call({ bron: 'duim', id: link.slice(5), w: COVER_W });
+    if (!d.b64) throw new Error('duim');
+    return b64Blob(d.b64, d.mime || 'image/jpeg');
   }
   async download(f, onProg) {
     const ck = 'drive:' + f.id;
@@ -3936,6 +3943,7 @@ function bookEl(cv, j) {
     if (img.complete && img.naturalWidth) pick(); else img.addEventListener('load', pick, { once: true });
   }
   w.append(cv);
+  if (j.key && j.key.startsWith('d:')) idb.get('pdfs', 'drive:' + j.key.slice(2).split('|')[0]).then(c => { if (!c) w.classList.add('wolk'); }).catch(() => {});
   return w;
 }
 // op de boekenplank: het journal van dit jaar al stilletjes openen (pdf + eerste pagina's), zodat het meteen klaar is
@@ -4557,6 +4565,16 @@ function bron(wat, p, body) {
     var ki = dir.getFilesByName('koppeling.json'), s = JSON.stringify({ url: u, bewaard: new Date().toISOString() });
     if (ki.hasNext()) ki.next().setContent(s); else dir.createFile('koppeling.json', s, 'application/json');
     return { ok: true };
+  }
+  if (wat === 'duim') {   // een kleine cover (Drive-miniatuur), zodat de app niet het hele journal hoeft op te halen om de cover te tonen
+    var fd = DriveApp.getFileById(String(p.id || ''));
+    if (!binnenToegelaten(fd)) return { error: 'buiten' };
+    var tok = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+    var meta = JSON.parse(UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + fd.getId() + '?fields=thumbnailLink', tok).getContentText() || '{}');
+    if (!meta.thumbnailLink) return { error: 'geen-duim' };
+    var im = UrlFetchApp.fetch(meta.thumbnailLink.replace(/=s\d+$/, '=s' + (Math.min(1200, +p.w || 640))), tok);
+    if (im.getResponseCode() >= 300) return { error: 'geen-duim' };
+    return { b64: Utilities.base64Encode(im.getContent()), mime: im.getHeaders()['Content-Type'] || 'image/jpeg' };
   }
   if (wat === 'stuk') {   // een groot bestand in stukken (getBlob kan maar tot 50 MB)
     var fs = DriveApp.getFileById(String(p.id || ''));
@@ -15434,7 +15452,6 @@ function journalsVooraf() {
   if (j) j.getFile().catch(() => {});
 }
 async function start(src) {
-  setTimeout(() => { try { journalsVooraf(); } catch {} }, 8000);
   S.source = src;
   await idb.set('kv', 'source', src.persist());
   if (src.kind === 'drive' && !src.via) src.prepare().catch(() => {});   // klaar om de aanmelding stil te vernieuwen
