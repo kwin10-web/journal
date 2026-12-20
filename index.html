@@ -2252,6 +2252,13 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ov.ag-ed textarea { min-height: 84px; }
 
 .mv-pick { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 20; width: min(340px, calc(100vw - 20px)); max-height: 70vh; overflow-y: auto; background: #fffdf9; border-radius: 16px; box-shadow: 0 16px 40px -10px rgba(0,0,0,.45); padding: 10px; display: flex; flex-direction: column; gap: 4px; font-family: var(--sans); }
+.notedlg .ne-mig { font: 700 19px var(--sans); }
+.mv-pick .mv-new { display: flex; gap: 6px; align-items: center; padding: 4px 6px; }
+.mv-pick .mv-new input { flex: 1; min-width: 0; border: 1px solid var(--line, #e2d9cc); border-radius: 9px; padding: 8px 10px; font: 15px var(--sans); }
+.mv-pick .mv-new button { border: 0; border-radius: 9px; padding: 8px 12px; background: var(--ink, #2d2a26); color: #fff; font: 600 14px var(--sans); cursor: pointer; }
+.mv-pick .mv-ag { display: flex; gap: 6px; padding: 4px 6px; align-items: center; flex-wrap: wrap; }
+.mv-pick .mv-ag input { border: 1px solid var(--line, #e2d9cc); border-radius: 9px; padding: 7px 8px; font: 14px var(--sans); }
+.mv-pick .mv-ag button { border: 0; border-radius: 9px; padding: 8px 12px; background: #2E9E8F; color: #fff; font: 600 14px var(--sans); cursor: pointer; }
 .mv-pick h5 { margin: 4px 6px 2px; font: 700 11px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .mv-pick > button, .mv-pages button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border: 0; background: none; border-radius: 10px; padding: 9px 10px; cursor: pointer; text-align: left; color: var(--ink); font: 15px var(--sans); }
 .mv-pick > button:hover, .mv-pages button:hover { background: #f1ebe0; }
@@ -2619,6 +2626,8 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
         <button type="button" id="ne-redo" title="Opnieuw (Ctrl+Shift+Z)">↷</button>
         <i class="sep"></i>
         <button type="button" id="ne-cyc" title="Taak: • → × → > → < → doorstreept (of typ - / o en een spatie voor een notitie / afspraak)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg></button>
+        <button type="button" id="ne-mvf" class="ne-mig" title="Migreren (>): naar een andere dag of pagina">&gt;</button>
+        <button type="button" id="ne-mvc" class="ne-mig" title="Plannen (<): naar een collectie, je agenda of elders">&lt;</button>
         <button type="button" class="weg" data-k="•" title="Taak (of typ * of • en een spatie)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg></button>
         <button type="button" class="weg" data-k="-" title="Notitie (of typ - en een spatie)"><svg viewBox="0 0 24 24" class="bul"><path d="M8.6 12h6.8"/></svg></button>
         <button type="button" class="weg" data-k="o" title="Afspraak (of typ o en een spatie)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="4.6"/></svg></button>
@@ -2794,7 +2803,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.20-7';
+const APP_VERSION = '2026.12.20-8';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -14217,7 +14226,7 @@ function copyTaskTo(curN, l, dest, onNew, kids) {
   return { where, todo: !!dest.todo };
 }
 // kiezer: naar welke pagina moet deze taak?
-function pickMovePage(curN, host, onPick) {
+function pickMovePage(curN, host, onPick, zonderTodo) {
   const m = el('div', 'mv-pick'), td = dayStr(new Date()), tm = dayStr(new Date(Date.now() + 864e5));
   const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
   const out = e => { if (!m.contains(e.target)) close(); };
@@ -14225,7 +14234,7 @@ function pickMovePage(curN, host, onPick) {
   m.append(el('h5', null, 'Verplaatsen naar'));
   opt('Vandaag', fmtDay(td + 'T12:00:00'), { day: td });
   opt('Morgen', fmtDay(tm + 'T12:00:00'), { day: tm });
-  if (!isTodo(notePage(curN))) opt('TODO-pagina', 'voor later', { todo: true });
+  if (!zonderTodo && !isTodo(notePage(curN))) opt('TODO-pagina', 'voor later', { todo: true });
   const dr = el('label', 'mv-date'), di = el('input'); di.type = 'date'; di.value = tm;
   const go = el('button', null, '→'); go.type = 'button'; go.onclick = () => { if (di.value) { close(); onPick({ day: di.value }); } };
   dr.append(el('span', null, 'Andere dag'), di, go); m.append(dr);
@@ -14239,9 +14248,50 @@ function pickMovePage(curN, host, onPick) {
   host.append(m);
   setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
 }
+// < plannen: naar een collectie (bestaande of nieuwe pagina), je agenda, of elders (enkel markeren)
+function pickPlan(curN, host, onPick) {
+  const m = el('div', 'mv-pick'), tm = dayStr(new Date(Date.now() + 864e5));
+  const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
+  const out = e => { if (!m.contains(e.target)) close(); };
+  const knop = (t, s, dest, box = m) => { const b = el('button'); b.type = 'button'; b.append(el('b', null, t)); if (s) b.append(el('span', null, s)); b.onclick = () => { close(); onPick(dest); }; box.append(b); };
+  m.append(el('h5', null, 'Bestaande collectie'));
+  const cols = notesLive().filter(p => p.n !== curN && p.ti && !/^\s*[a-z]{2}\.\d{2}\.\d{2}\s*$/i.test(p.ti));
+  const pl = el('div', 'mv-pages');
+  if (!isTodo(notePage(curN)) && !cols.some(isTodo)) knop('TODO', 'voor later', { todo: true }, pl);
+  cols.forEach(p => knop(p.ti, 'p. ' + p.n, { n: p.n }, pl));
+  m.append(pl);
+  m.append(el('h5', null, 'In je agenda'));
+  const ag = el('div', 'mv-ag'), di = el('input'), ti = el('input'), go = el('button', null, 'Plannen');
+  di.type = 'date'; di.value = tm; ti.type = 'time'; ti.title = 'Leeg = hele dag'; go.type = 'button';
+  go.onclick = () => { if (!di.value) return; close(); onPick({ agenda: { dag: di.value, tijd: ti.value } }); };
+  ag.append(di, ti, go); m.append(ag);
+  m.append(el('h5', null, 'Nieuwe collectie'));
+  const nw = el('div', 'mv-new'), ni = el('input'), nb = el('button', null, '+');
+  ni.placeholder = 'Naam, bv. Boeken om te lezen'; nb.type = 'button';
+  const maak = () => { const t = ni.value.trim(); if (!t) { ni.focus(); return; } close(); onPick({ nieuw: t }); };
+  nb.onclick = maak; ni.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); maak(); } };
+  nw.append(ni, nb); m.append(nw);
+  m.append(el('h5', null, 'Elders'));
+  knop('Extern', 'enkel als < markeren (staat al ergens anders)', { extern: true });
+  host.append(m);
+  setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+}
+// een taak als afspraak (soort •) in je hoofdagenda
+async function taakNaarAgenda(tekst, a) {
+  let cals = agEigen();
+  if (!cals.length) { try { const d = await agCall('lijst'); const pri = (d.cals || []).find(c => c.primary) || (d.cals || [])[0]; if (pri) cals = [pri.id]; } catch {} }
+  if (!cals.length) throw new Error('geen agenda gevonden');
+  let st, en;
+  if (a.tijd) { st = new Date(`${a.dag}T${a.tijd}:00`); en = new Date(+st + 3600000); }
+  else { st = new Date(a.dag + 'T00:00:00'); en = new Date(+st + 864e5); }
+  const d = await agCall('save', {}, { ev: { groep: '', type: '•', title: tekst, start: st.toISOString(), end: en.toISOString(), allDay: !a.tijd, loc: '', desc: '', cals, ids: {} } });
+  if (!Object.keys(d.ids || {}).length) throw new Error('Google bewaarde niets');
+  try { if (typeof AG !== 'undefined' && AG.refresh) AG.refresh(true); } catch {}
+}
 // tikken op > of <: de taak verhuist pas als je even stopt met tikken (zo kan je er gewoon voorbij tikken)
 const PEND = new WeakMap(), MOVED = new WeakMap();
 function pendMigrate(l, me, curN, onDone, onNew) {
+  return;   // tikken markeert enkel nog; verhuizen doe je met de knoppen > en < (met een keuze waarheen)
   clearTimeout(PEND.get(l));
   if (l.k !== '>' && l.k !== '<') { PEND.delete(l); return; }
   if (l.k === '<' && isTodo(me)) return;
@@ -14790,6 +14840,36 @@ function openNoteEditor(n, at) {
       l.k = NEXT_TASK[l.k] || '•'; redrawRow(i, pos); buzz(6); return;
     }
     if (b.dataset.k != null) setKey(i, b.dataset.k);
+    else if (b.id === 'ne-mvf' || b.id === 'ne-mvc') {
+      syncAll();
+      const l = lines[i]; if (!l || !mdStrip(l.t || '').trim()) { toast('Zet de cursor in een taak'); return; }
+      const text = l.t.replace(/^\s*(?:[<>]|&lt;|&gt;)\s*/, '').replace(/\s*(?:[<>]|&lt;|&gt;)\s*$/, '');
+      const markeer = k => { l.t = text; l.k = k; subLines(lines, i).forEach(j => { if (lines[j].k === '•') lines[j].k = k; }); draw(i, 0); record('struct'); buzz(10); };
+      const kopie = (dest, k) => {
+        const kids = subCopies(lines, i);
+        const r = copyTaskTo(ed.n, { ...l, t: text }, dest, () => { ed.rebuild = true; }, kids.map(x => x.o));
+        if (!r) return;
+        markeer(k); toast(`Naar ${r.where}: ${mdStrip(text).slice(0, 40)}`);
+      };
+      if (b.id === 'ne-mvf') {   // > migreren: een andere dag of pagina
+        pickMovePage(ed.n, d, dest => kopie(dest, '>'), true);
+      } else {                   // < plannen
+        pickPlan(ed.n, d, async dest => {
+          if (dest.extern) { markeer('<'); toast('Gemarkeerd als <'); return; }
+          if (dest.agenda) {
+            try { await taakNaarAgenda(mdStrip(text), dest.agenda); markeer('<'); toast('In je agenda: ' + fmtDay(dest.agenda.dag + 'T12:00:00') + (dest.agenda.tijd ? ' ' + dest.agenda.tijd.replace(':', 'u') : '')); }
+            catch (e) { toast('Niet in je agenda gezet: ' + e.message, 5000); }
+            return;
+          }
+          if (dest.nieuw) {
+            const p = { id: nUid(), n: Math.max(S.notes.next, ed.n + 1), ti: dest.nieuw, created: nowIso(), updated: nowIso(), lines: [] };
+            S.notes.pages.push(p); S.notes.next = p.n + 1; p.ord = ordNieuw(p); ed.rebuild = true;
+            kopie({ n: p.n }, '<'); return;
+          }
+          kopie(dest, '<');
+        });
+      }
+    }
     else if (b.id === 'ne-mv') {
       syncAll();
       const l = lines[i]; if (!l || !l.t.trim()) { toast('Zet de cursor in een taak'); return; }
