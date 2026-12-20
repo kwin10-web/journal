@@ -2784,7 +2784,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.20-4';
+const APP_VERSION = '2026.12.20-5';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -3335,6 +3335,21 @@ class ScriptDrive extends DriveSource {
     const ck = 'drive:' + f.id;
     const c = await idb.get('pdfs', ck);
     if (c && c.modified === f.modifiedTime) return c.blob;
+    if (c && c.blob) {   // er staat al een versie op dit toestel: die meteen tonen, de nieuwe op de achtergrond ophalen
+      this._bezig = this._bezig || new Set();
+      if (!this._bezig.has(ck)) {
+        this._bezig.add(ck);
+        this.haal(f, ck).then(async () => {   // plaatjes die uit de oude versie getekend werden: weg
+          const pre = `d:${f.id}|${f.size}|${Date.parse(f.modifiedTime)}`;
+          for (const k of await idb.keys('pages')) if (String(k).startsWith(pre + '|') || String(k).startsWith(pre + '#')) idb.del('pages', k);
+        }).then(() => toast(`${f.name.replace(/\.pdf$/i, '')} is bijgewerkt · de nieuwe pagina's zie je de volgende keer dat je het opent`, 4000))
+          .catch(() => {}).finally(() => this._bezig.delete(ck));
+      }
+      return c.blob;
+    }
+    return this.haal(f, ck, onProg);
+  }
+  async haal(f, ck, onProg) {
     if (onProg) onProg(0.05);
     let blob;
     const size = +f.size || 0;
@@ -15413,7 +15428,13 @@ function bindNotesUI() {
 }
 
 /* ================================================================ OPSTARTEN */
+function journalsVooraf() {
+  if (window.GAST || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
+  const j = (S.journals || []).filter(x => x.getFile && x.year).sort((a, b) => b.year - a.year || b.modified - a.modified)[0];
+  if (j) j.getFile().catch(() => {});
+}
 async function start(src) {
+  setTimeout(() => { try { journalsVooraf(); } catch {} }, 8000);
   S.source = src;
   await idb.set('kv', 'source', src.persist());
   if (src.kind === 'drive' && !src.via) src.prepare().catch(() => {});   // klaar om de aanmelding stil te vernieuwen
@@ -16528,7 +16549,7 @@ async function init() {
 $('#c-agenda').onclick = () => openAgenda();
 $('#c-people').onclick = () => openPeople();
 $('#c-kast').onclick = () => openKast();
-window.journalApp = { ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openNoteEditor, openNoteOrder, opDezeDag, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
