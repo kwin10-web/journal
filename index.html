@@ -2353,6 +2353,11 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-tk button.on { background: #e8f2ef; border-color: #2E9E8F; }
 .ag-tk button.tip { border-color: #2E9E8F; }
 .ag-tk button.x { padding: 6px 10px; }
+
+.ag-fnl.ag-end { box-shadow: 0 1.5px 0 -0px transparent; border-bottom: 1.5px dotted #b98a5e; margin-bottom: 2px; }
+body.ag-dragging .ag-fn { right: -14px; transform: rotate(-3deg); transition: right .2s, transform .2s, box-shadow .2s; }
+body.ag-fnhover .ag-fn { right: 0; transform: rotate(0) scale(1.08); box-shadow: 0 0 0 3px #2E9E8F, -6px 10px 20px -6px rgba(0,0,0,.45); }
+body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14px rgba(0,0,0,.45); }
 </style>
 </head>
 <body>
@@ -2889,7 +2894,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-2';
+const APP_VERSION = '2026.12.21-3';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -10904,7 +10909,9 @@ function agWhere(ev, drag) {
   return null;
 }
 function agDragMove(drag, it, mode, ev, node) {
-  const w = agWhere(ev, drag);
+  const fn = document.elementsFromPoint(ev.clientX, ev.clientY).find(x => x.classList && (x.classList.contains('ag-fnp') || x.classList.contains('ag-fn')));
+  document.body.classList.toggle('ag-fnhover', !!fn);
+  const w = fn ? null : agWhere(ev, drag);
   if (drag.g) { drag.g.style.left = (ev.clientX - drag.dx) + 'px'; drag.g.style.top = (ev.clientY - drag.dy) + 'px'; drag.g.classList.toggle('copy', ev.ctrlKey || ev.altKey || ev.metaKey); }
   $$('.ag-drop').forEach(x => x.classList.remove('ag-drop'));
   if (!w) return;
@@ -10923,6 +10930,7 @@ function agDragMove(drag, it, mode, ev, node) {
 }
 function agDrop(drag, it, mode, ev) {
   $$('.ag-drop').forEach(x => x.classList.remove('ag-drop'));
+  if (document.elementsFromPoint(ev.clientX, ev.clientY).some(x => x.classList && (x.classList.contains('ag-fnp') || x.classList.contains('ag-fn')))) { agNaarFieldnotes(it); return; }
   const w = agWhere(ev, drag);
   if (!w) { AG.draw(); return; }
   const copy = ev.ctrlKey || ev.altKey || ev.metaKey;
@@ -10940,6 +10948,26 @@ function agDrop(drag, it, mode, ev) {
   if (+s === +it.start && +e === +it.end) { AG.draw(); return; }
   if (copy) agSave({ ...it, key: null, groep: '', ids: {}, start: s, end: e }, true);
   else agSave({ ...it, start: s, end: e });
+}
+// een afspraak (of een taak die je naar de agenda sleepte) terug naar je fieldnotes: uit de agenda, terug als • taak.
+// Kwam ze uit je fieldnotes (daar staat ze als <), dan wordt die regel gewoon weer •
+function agNaarFieldnotes(it) {
+  document.body.classList.remove('ag-fnhover');
+  if (it.rec) { toast('Een herhalende afspraak blijft in je agenda'); AG.draw(); return; }
+  const titel = (it.title || '').trim(), live = notesLive(), td = dayStr(new Date());
+  let pg = null, l = null;
+  for (const p of live.slice().reverse()) { const x = p.lines.find(y => y.k === '<' && normS(mdStrip(y.t || '')) === normS(titel)); if (x) { pg = p; l = x; break; } }
+  if (l) l.k = '•';
+  else {
+    const n = (AG.fnCur && AG.fnCur()) || (live.find(p => pageDay(p) === td) || live[live.length - 1] || {}).n;
+    pg = n != null && notePage(n);
+    if (!pg) { toast('Geen fieldnotes-pagina gevonden'); AG.draw(); return; }
+    pg.lines.push({ k: '•', t: titel });
+  }
+  pg.updated = nowIso(); saveNotes(); try { refreshNotePage(pg.n); } catch {}
+  agDelete(it);
+  if (AG.fnRedraw) AG.fnRedraw();
+  toast('Terug in je fieldnotes: • ' + titel.slice(0, 40));
 }
 // lang drukken en loslaten: menuutje
 function agMenu(it, ev) {
@@ -11355,10 +11383,11 @@ function agNotes(split) {
     const hd = el('div', 'ag-fnph');
     hd.append(el('b', null, pg ? (pg.ti || fmtDayL(pageDay(pg))) : 'Fieldnotes'), el('span', null, pg ? 'p. ' + pg.n : ''));
     const body = el('div', 'ag-fnb');
+    const ae = pg ? agEnd(pg.lines) : -1;
     if (!pg) body.append(el('p', 'empty', 'Nog geen fieldnotes.'));
-    else for (const l of pg.lines) {
-      if (!l.t && !l.tm) continue;
-      const r = el('div', 'ag-fnl' + (l.k === 'x' ? ' done' : ''));
+    else for (const [li, l] of pg.lines.entries()) {
+      if (!l.t && !l.tm) { if (li === ae && body.lastChild) body.lastChild.classList.add('ag-end'); continue; }
+      const r = el('div', 'ag-fnl' + (l.k === 'x' ? ' done' : '') + (li === ae ? ' ag-end' : ''));
       r.style.paddingLeft = (l.i || 0) * 16 + 'px';
       if (l.tm) r.append(el('span', 'tm', tmFmt(l.tm)));
       if (B[l.k]) r.append(el('i', null, B[l.k]));
@@ -11397,6 +11426,7 @@ function agNotes(split) {
   nw.onclick = () => { const n = S.notes.next; after(); openNoteEditor(n); cur = n; };
   x.onclick = () => { book.classList.remove('open'); setTimeout(() => split.classList.remove('fn-open'), 380); };
   peek.onclick = () => { split.classList.add('fn-open'); cur = pick(); draw(); book.classList.remove('open'); setTimeout(() => book.classList.add('open'), 320); };
+  AG.fnCur = () => (split.classList.contains('fn-open') ? cur : null); AG.fnRedraw = () => { if (panel.isConnected) draw(); };
   AG.notesFollow = () => { if (split.classList.contains('fn-open')) { const n = pick(); if (n !== cur) { cur = n; draw(); } } };
 }
 // tijdblokken: een taak (•) uit je fieldnotes naar een uur in de agenda slepen. Er komt een blok van een uur (soort •)
@@ -15881,6 +15911,11 @@ async function start(src) {
   if (cur) setTimeout(() => { if (!S.current) prefetchThumbs(cur); }, 2500);
   setTimeout(() => { if (!S.current) checkNewPages(); }, 1200);
   setTimeout(() => { agVoorladen(); }, 2000);   // agenda alvast klaarzetten: openen gaat dan meteen
+  // snelkoppelingen: lang drukken op het app-icoon (Agenda, Fieldnotes), of kwintendiddens.be/cal
+  { const q = new URLSearchParams(location.search).get('open');
+    if (q) { try { history.replaceState(history.state, '', location.pathname); } catch {}
+      if (q === 'agenda') setTimeout(() => openAgenda(), 50);
+      else if (q === 'fieldnotes') setTimeout(() => { const L = notesLive(), td = dayStr(new Date()); const pg = L.find(p => pageDay(p) === td) || L[L.length - 1]; jumpTo(NJ, pg ? pg.n : 1); }, 50); } }
   clearInterval(S.ocrTimer);
   S.ocrTimer = setInterval(() => loadOcr().then(() => { if (autoPlaces()) { saveData(); if (S.flip && S.flip.doorOpen()) renderDoor(); } }), 5 * 60 * 1000);
 }

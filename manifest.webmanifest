@@ -24,5 +24,29 @@
    "type": "image/png",
    "purpose": "any maskable"
   }
+ ],
+ "shortcuts": [
+  {
+   "name": "Agenda",
+   "short_name": "Agenda",
+   "url": "./?open=agenda",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Fieldnotes",
+   "short_name": "Fieldnotes",
+   "url": "./?open=fieldnotes",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
  ]
 }
