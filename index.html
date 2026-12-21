@@ -538,6 +538,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .ser-chart .pz { fill: none; stroke: #a99e8f; stroke-width: 1.3; stroke-dasharray: 2.5 3; }
 .ser-chart .dt { stroke: #fffdf9; stroke-width: .8; }
 .ser-chart .td { stroke: #c9bfb0; stroke-width: .6; }
+.ser-chart .op { fill: none; stroke: #b3a692; stroke-width: .8; stroke-dasharray: 3 2.5; }
 .ser-chart .bd { fill: #efe6d6; opacity: .55; }
 .fh { grid-column: 1 / -1; background: #fffdf9; border: 1px solid #ece4d7; border-radius: 12px; padding: 8px 8px 6px; }
 .fh-g { display: grid; grid-template-columns: auto repeat(12, 1fr) auto; gap: 3px; align-items: center; margin-top: 4px; }
@@ -589,6 +590,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .fb-plus.on { background: #2f6b3a; }
 .fc-st { position: absolute; top: 6px; left: 6px; font: 600 clamp(8px, 8cqw, 12px) var(--sans); color: #fff; background: rgba(0,0,0,.5); padding: 1px 6px; border-radius: 8px; }
 .fc-st.klaar { background: rgba(32,110,60,.8); }
+.fc-st.bij { background: rgba(37,96,170,.82); }
 .fc-plus { position: absolute; top: 5%; right: 5%; z-index: 2; width: clamp(24px, 26cqw, 40px); aspect-ratio: 1; border-radius: 50%; border: 0; background: rgba(255,253,249,.92); color: #2b2622; font: 700 clamp(9px, 9cqw, 14px) var(--sans); box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: pointer; padding: 0; }
 .fc-plus:active { transform: scale(.9); }
 .fc.ser .fc-plus { transition: transform .12s; }
@@ -2917,7 +2919,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-12';
+const APP_VERSION = '2026.12.21-13';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -12007,7 +12009,17 @@ function coverRij(draft, extra) {
 const SER_PAUZE = 21;   // dagen zonder kijken = pauze (stippellijn)
 const SER_COL = ['#257de0', '#f47230', '#00a888', '#e0a000', '#e2588f', '#0a9a23', '#6a4ce2', '#e04646'];
 const serCol = it => { let h = 0; for (const c of it.id || '') h = (h * 31 + c.charCodeAt(0)) >>> 0; return SER_COL[h % SER_COL.length]; };
-const serTotal = it => (it.seasons || []).reduce((a, b) => a + (+b || 0), 0);
+// openS = het laatste seizoen loopt nog: "?" (0 bekend) of "4+" (minstens 4). Wat je al zag, telt mee als bekend.
+const serSum = it => (it.seasons || []).reduce((a, b) => a + (+b || 0), 0);
+const serOpen = it => !!it.openS && (it.seasons || []).length > 0;
+const serTotal = it => serOpen(it) ? Math.max(serSum(it), serPos(it)) : serSum(it);
+function serSeas(it) {   // seizoenen zoals nu bekend
+  const s = [...(it.seasons || [])];
+  if (serOpen(it)) s[s.length - 1] += serTotal(it) - serSum(it);
+  return s;
+}
+const serSeasTxt = it => serSeas(it).map((x, i, a) => serOpen(it) && i === a.length - 1 ? (it.seasons[i] ? x + '+' : '?') : x).join(', ');
+const serInOpen = (it, n) => serOpen(it) && n > serSum({ seasons: it.seasons.slice(0, -1) });   // zit je in het lopende seizoen?
 const serPos = it => { const v = it.views || []; return v.length ? v[v.length - 1].n : (it.base || 0); };
 const serLastDay = it => { const v = it.views || []; return v.length ? v[v.length - 1].d : (it.baseDate || (it.created || '').slice(0, 10)); };
 const dayMs = d => new Date(d + 'T12:00:00').getTime();
@@ -12018,13 +12030,15 @@ function serSE(it, n) {   // absoluut afleveringnummer → S2·E5
   if (!s.length) return 'aflevering ' + n;
   let k = n;
   for (let i = 0; i < s.length; i++) { if (k <= s[i]) return `S${i + 1}·E${k}`; k -= s[i]; }
+  if (serOpen(it)) return `S${s.length}·E${k + s[s.length - 1]}`;   // verder dan wat bekend is
   return `S${s.length}·E${s[s.length - 1]}`;
 }
 function serAbs(it, se, ep) { const s = it.seasons || []; let n = 0; for (let i = 0; i < Math.min(se - 1, s.length); i++) n += +s[i] || 0; return n + ep; }
 function serStatus(it) {
   const tot = serTotal(it), n = serPos(it);
-  if (tot && n >= tot) return 'klaar';
+  if (!serOpen(it) && tot && n >= tot) return 'klaar';
   if (!n) return 'nieuw';
+  if (serOpen(it) && n >= tot) return 'bij';   // alles gezien wat er is: wachten op nieuwe afleveringen
   return daysAgo(serLastDay(it)) > SER_PAUZE ? 'pauze' : 'bezig';
 }
 // rating van een serie: gemiddelde van de seizoenen die je beoordeelde (anders de oude, algemene beoordeling)
@@ -12033,11 +12047,23 @@ function serRating(it) {
   return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : filmRating(it);
 }
 const serPct = (it, n) => { const tot = serTotal(it) || Math.max(1, serPos(it), it.base || 0); return Math.min(100, n / tot * 100); };
-function parseSeasons(txt) {   // "10, 10, 9" of "12x10" of "8"
+function parseSeasons(txt) {   // "10, 10, 9" of "12x10" of "8" · laatste seizoen nog niet volledig bekend: "10, 10, ?" of "10, 10, 4+"
   const t = String(txt || '').trim();
-  const m = t.match(/^(\d+)\s*[x×*]\s*(\d+)$/i);
-  if (m) return Array(+m[1]).fill(+m[2]);
-  return t.split(/[^\d]+/).filter(Boolean).map(Number).filter(x => x > 0);
+  const m = t.match(/^(\d+)\s*[x×*]\s*(\d+)(\+?)$/i);
+  if (m) return { seasons: Array(+m[1]).fill(+m[2]), open: !!m[3] && +m[1] > 0, cut: false };
+  const tk = t.match(/\d+\s*\+(?=\s*(?:[,;.]|$))|\d+|\?/g) || [], seasons = [];
+  for (let i = 0; i < tk.length; i++) {
+    const n = parseInt(tk[i], 10) || 0;
+    if (/[?+]/.test(tk[i])) return { seasons: [...seasons, n], open: true, cut: i < tk.length - 1 };
+    if (n > 0) seasons.push(n);
+  }
+  return { seasons, open: false, cut: false };
+}
+function serSetSeas(it, txt) {
+  const p = parseSeasons(txt);
+  it.seasons = p.seasons;
+  if (p.open) it.openS = true; else delete it.openS;
+  return p;
 }
 // punten per kijkdag (laatste aflevering van die dag); het begin = waar je zat toen je de serie toevoegde
 function serPoints(it) {
@@ -12060,6 +12086,7 @@ function serChart(list, o) {
   const X = t => L + (Math.min(Math.max(t, x0), x1) - x0) / (x1 - x0) * (W - L - R), Y = p => T + (100 - fy(p)) / 100 * (H - T - B);
   (o.yt || [0, 50, 100].map(p => ({ p, t: p + '%' }))).forEach(k => { mk('line', { x1: L, x2: W - R, y1: Y(k.p), y2: Y(k.p), class: 'g' }); mk('text', { x: L - 4, y: Y(k.p) + 3, class: 'ya' }, k.t); });
   if (o.band) mk('rect', { x: L, y: Y(o.band[1]), width: W - L - R, height: Y(o.band[0]) - Y(o.band[1]), class: 'bd' });
+  if (o.op) mk('rect', { x: L, y: Y(o.op[1]), width: W - L - R, height: Y(o.op[0]) - Y(o.op[1]), class: 'op' });
   let lastY = -1e9;
   (o.marks || []).forEach(m => {
     mk('line', { x1: L, x2: W - R, y1: Y(m.p), y2: Y(m.p), class: 'sm' });
@@ -12105,42 +12132,43 @@ function serYearChart(list, year) {
 // series met heel veel afleveringen: inzoomen op het seizoen waarin je zit (onder = begin, boven = einde)
 const serBig = it => serTotal(it) >= 100 && (it.seasons || []).length > 3;
 function serZoom(it) {
-  const s = it.seasons || [], tot = serTotal(it), n = serPos(it);
+  const s = serSeas(it), tot = serTotal(it), n = serPos(it);
   let a = 0, i = 0;
-  while (i < s.length - 1 && n >= a + s[i]) { a += s[i]; i++; }
+  while (i < s.length - 1 && s[i + 1] && n >= a + s[i]) { a += s[i]; i++; }
   const b = a + s[i], pa = a / tot * 100, pb = b / tot * 100, LO = 12, HI = 88;
   const map = p => p <= pa ? (pa ? p / pa * LO : 0) : p >= pb ? (pb >= 100 ? HI : HI + (p - pb) / (100 - pb) * (100 - HI)) : LO + (p - pa) / (pb - pa) * (HI - LO);
-  return { map, se: i + 1, pa, pb, yt: [...(pa > 0.5 ? [{ p: 0, t: '0%' }] : []), { p: pa, t: `S${i + 1}` }, { p: pb, t: i + 1 < s.length ? `S${i + 2}` : 'einde' }, ...(pb < 100 ? [{ p: 100, t: '100%' }] : [])] };
+  return { map, se: i + 1, pa, pb, yt: [...(pa > 0.5 ? [{ p: 0, t: '0%' }] : []), { p: pa, t: `S${i + 1}` }, { p: pb, t: i + 1 < s.length ? `S${i + 2}` : serOpen(it) ? 'nu' : 'einde' }, ...(pb < 100 ? [{ p: 100, t: '100%' }] : [])] };
 }
 function serOwnChart(it, zoom) {
   const pts = serPoints(it), today = dayMs(dayStr(new Date()));
   const x0 = Math.min(dayMs(pts[0] ? pts[0].d : dayStr(new Date())), today - 7 * 864e5), x1 = today + 864e5;
   const span = (x1 - x0) / 864e5, ticks = [];
   for (let k = 0; k <= 4; k++) { const t = x0 + (x1 - x0) * k / 4, dd = new Date(t); ticks.push({ t, t0: span > 400 ? `${dd.getMonth() + 1}/${String(dd.getFullYear()).slice(2)}` : `${dd.getDate()}/${dd.getMonth() + 1}` }); }
-  const s = it.seasons || [], tot = serTotal(it), marks = [];
+  const s = serSeas(it), tot = serTotal(it), marks = [];
   if (tot && s.length > 1 && s.length <= 30) { let n = 0; s.forEach((e, i) => { if (i) marks.push({ p: n / tot * 100, t: 'S' + (i + 1) }); n += e; }); }
   if (zoom && serBig(it)) {
     const z = serZoom(it);
     return serChart([it], { x0, x1, ticks, marks: [], big: true, w: 320, h: 170, map: z.map, yt: z.yt, band: [z.pa, z.pb] });
   }
-  return serChart([it], { x0, x1, ticks, marks, big: true, w: 320, h: 170 });
+  const op = serOpen(it) && s[s.length - 1] && tot ? [(tot - s[s.length - 1]) / tot * 100, 100] : null;   // lopend seizoen: stippelrand
+  return serChart([it], { x0, x1, ticks, marks, big: true, w: 320, h: 170, op });
 }
 function serFront(it, face) {
   filmFront({ ...it, date: '', scores: {} }, face);
   face.querySelector('.fc-meta')?.remove();
   const ph = face.querySelector('.fc-ph'); if (ph) ph.classList.add('tv');
   const n = serPos(it), st = serStatus(it), m = el('div', 'fc-meta');
-  const r = serRating(it), pct = serTotal(it) ? Math.round(serPct(it, n)) + '%' : '';
-  const se = n ? serSE(it, n).replace('aflevering ', 'E') : 'nieuw';
+  const r = serRating(it), pct = serTotal(it) && st !== 'bij' ? Math.round(serPct(it, n)) + '%' : '';
+  const se = n ? serSE(it, n).replace('aflevering ', 'E') + (serInOpen(it, n) ? ' van ' + (it.seasons[it.seasons.length - 1] ? serSeas(it).pop() + '+' : '?') : '') : 'nieuw';
   m.append(el('span', null, r != null && pct ? `${se} · ${pct}` : se), r != null ? el('span', 'rate', `⭐ ${r.toFixed(1)}`) : pct ? el('span', 'rate', pct) : el('span'));
   face.append(m);
-  if (st === 'pauze' || st === 'klaar') face.append(el('span', 'fc-st ' + st, st === 'pauze' ? '⏸ ' + Math.round(daysAgo(serLastDay(it)) / 7) + ' w' : '✓ klaar'));
+  if (st === 'pauze' || st === 'klaar' || st === 'bij') face.append(el('span', 'fc-st ' + st, st === 'pauze' ? '⏸ ' + Math.round(daysAgo(serLastDay(it)) / 7) + ' w' : st === 'bij' ? 'helemaal bij' : '✓ klaar'));
 }
 function serPlus(it, k = 1) {   // +1 aflevering vandaag (k = -1: laatste weer weg)
   it.views = it.views || [];
   if (k < 0) { if (it.views.length) it.views.pop(); return; }
   const tot = serTotal(it), n = serPos(it);
-  if (tot && n >= tot) return false;
+  if (!serOpen(it) && tot && n >= tot) return false;
   it.views.push({ d: dayStr(new Date()), n: n + 1 });
   return true;
 }
@@ -12148,7 +12176,7 @@ function serPlus(it, k = 1) {   // +1 aflevering vandaag (k = -1: laatste weer w
 function serAddOn(it, d) {
   it.views = it.views || [];
   const tot = serTotal(it);
-  if (tot && serPos(it) >= tot) return false;
+  if (!serOpen(it) && tot && serPos(it) >= tot) return false;
   let i = it.views.length;
   while (i > 0 && it.views[i - 1].d > d) i--;
   const prev = i ? it.views[i - 1].n : (it.base || 0);
@@ -12280,7 +12308,7 @@ function seriesCard(it, fromEl) {
   const front = big.querySelector('.fc-front'), back = big.querySelector('.fc-back'), inner = big.querySelector('.fc-in');
   if (isNew) { front.style.background = 'transparent'; front.style.border = '2px dashed #cbbfae'; front.style.boxShadow = 'none'; } else serFront(it, front);
   const ti = el('input', 'fb-title'); ti.placeholder = 'Naam van de serie'; ti.value = draft.title || '';
-  const sns = el('input', 'fb-seas'); sns.placeholder = 'bv. 10, 10, 9  of  9x22'; sns.value = (draft.seasons || []).join(', ');
+  const sns = el('input', 'fb-seas'); sns.placeholder = 'bv. 10, 10, 9  of  10, 10, ?'; sns.title = '? = nog niet bekend · 4+ = minstens 4, loopt nog'; sns.value = serSeasTxt(draft);
   const cov = coverRij(draft);
   const z = zoekRij('serie', ti, async x => {
     draft.title = x.title; if (x.cover) cov.set(x.cover);
@@ -12290,8 +12318,9 @@ function seriesCard(it, fromEl) {
     sns.value = '…'; sns.disabled = true;
     const d = await zoekOnline('serie', '', x.id);
     sns.disabled = false;
-    if (d && d.seasons && d.seasons.length) { sns.value = d.seasons.join(', '); setSeasons(); }
-    else sns.value = (draft.seasons || []).join(', ');
+    if (d && d.seasons && d.seasons.length) {   // liep het laatste seizoen nog, dan blijft het open
+      sns.value = d.seasons.join(', ') + (!serOpen(draft) ? '' : d.seasons.length < draft.seasons.length ? ', ?' : '+'); setSeasons(); }
+    else sns.value = serSeasTxt(draft);
   });
   // waar zit je
   const seS = el('input', 'fb-num'), epS = el('input', 'fb-num'); seS.type = epS.type = 'number'; seS.min = epS.min = '1';
@@ -12299,22 +12328,25 @@ function seriesCard(it, fromEl) {
   const plus = el('button', 'fb-plus', '+1 aflevering'), minus = el('button', 'fb-min', '−1'); plus.type = minus.type = 'button';
   minus.title = 'Laatste aflevering weer weghalen';
   const fillPos = () => {
-    const n = serPos(draft), s = draft.seasons || [];
+    const n = serPos(draft), s = serSeas(draft);
     if (s.length && n) { let k = n, i = 0; while (i < s.length - 1 && k > s[i]) { k -= s[i]; i++; } seS.value = i + 1; epS.value = Math.min(k, s[i]); }
     else { seS.value = s.length ? 1 : ''; epS.value = n || ''; }
     seS.disabled = !s.length;
   };
   const refresh = () => {
     const n = serPos(draft), tot = serTotal(draft), st = serStatus(draft);
-    stat.replaceChildren(el('b', null, serSE(draft, n)), el('span', null, tot ? ` · ${Math.round(serPct(draft, n))}% van ${tot} afleveringen${draft.seasons.length > 1 ? ` in ${draft.seasons.length} seizoenen` : ''}` : (n ? '' : ' · vul het aantal afleveringen in voor een %')),
-      st === 'pauze' ? el('em', null, ` · ⏸ ${daysAgo(serLastDay(draft))} dagen niet gekeken`) : st === 'klaar' ? el('em', null, ' · ✓ uitgekeken') : '');
+    stat.replaceChildren(el('b', null, serSE(draft, n)), el('span', null, st === 'bij' ? ' · helemaal bij' : tot ? ` · ${Math.round(serPct(draft, n))}% van ${tot} ${serOpen(draft) ? 'bekende ' : ''}afleveringen${draft.seasons.length > 1 ? ` in ${draft.seasons.length} seizoenen` : ''}` : (n ? '' : ' · vul het aantal afleveringen in voor een %')),
+      st === 'pauze' ? el('em', null, ` · ⏸ ${daysAgo(serLastDay(draft))} dagen niet gekeken`) : st === 'klaar' ? el('em', null, ' · ✓ uitgekeken') : st === 'bij' ? el('em', null, ' · wachten op nieuwe afleveringen') : '');
+    if (serOpen(draft) && document.activeElement !== sns && !sns.disabled) sns.value = serSeasTxt(draft);   // 4+ groeit mee: 5+
     const big = serBig(draft);
     chartBox.replaceChildren(serOwnChart(draft, big && zoomOn));
     if (big) chartBox.append(el('div', 'fb-zoomhint', zoomOn ? `Ingezoomd op seizoen ${serZoom(draft).se} · tik voor de hele serie` : 'Hele serie · tik om in te zoomen op je seizoen'));
     plus.disabled = st === 'klaar';
     minus.disabled = !(draft.views || []).length;
   };
-  function setSeasons() { draft.seasons = parseSeasons(sns.value); fillPos(); refresh(); if (typeof drawChips === 'function') { rs = 0; drawChips(); drawStars(); } }
+  function setSeasons() {
+    if (serSetSeas(draft, sns.value).cut) { toast('Een ? of + kan alleen bij het laatste seizoen', 4000); sns.value = serSeasTxt(draft); }
+    fillPos(); refresh(); if (typeof drawChips === 'function') { rs = 0; drawChips(); drawStars(); } }
   let zoomOn = true;
   chartBox.onclick = () => { if (!serBig(draft)) return; zoomOn = !zoomOn; refresh(); buzz(5); };
   sns.onchange = setSeasons;
@@ -12322,7 +12354,7 @@ function seriesCard(it, fromEl) {
     if (epS.value === '') return;   // eerst het seizoen, dan de aflevering
     const s = draft.seasons || [];
     let n = s.length ? serAbs(draft, Math.max(1, Math.min(+seS.value || 1, s.length)), Math.max(0, +epS.value || 0)) : Math.max(0, +epS.value || 0);
-    const tot = serTotal(draft); if (tot) n = Math.min(n, tot);
+    const tot = serTotal(draft); if (tot && !serOpen(draft)) n = Math.min(n, tot);
     if (isNew || !(draft.views || []).length && n !== draft.base && daysAgo(draft.baseDate || dayStr(new Date())) === 0) { draft.base = n; draft.baseDate = dayStr(new Date()); draft.views = []; }
     else if (n !== serPos(draft)) {
       draft.views = (draft.views || []).filter(v => v.n < n);
@@ -12410,7 +12442,7 @@ function seriesCard(it, fromEl) {
     const L = logOf('series');
     if (how === 'save') {
       draft.title = ti.value.trim();
-      if (sns.value !== '…') draft.seasons = parseSeasons(sns.value);
+      if (sns.value !== '…') serSetSeas(draft, sns.value);
       for (const k in draft.sr) if (filmRating({ scores: draft.sr[k] }) == null) delete draft.sr[k];   // lege seizoenen niet bewaren
       if (!draft.title && isNew) how = 'cancel';
       else { draft.updated = nowIso(); L.items = L.items.filter(x => x.id !== draft.id).concat(draft); logSave('series'); serFront(draft, front); front.style.border = front.style.boxShadow = front.style.background = ''; }
