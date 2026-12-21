@@ -2370,6 +2370,17 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
 
 .pm-knew { border: 1px dashed rgba(0,0,0,.14); background: rgba(255,255,255,.55); border-radius: 9px; padding: 7px 9px; font: 13px var(--sans); outline: none; min-width: 0; }
 .pm-knew:focus { background: #fff; border-style: solid; border-color: var(--accent); }
+
+.ag-ml { align-items: flex-start; }
+.ag-mlz { flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ag-mlk { display: flex; gap: 6px; }
+.ag-mlk input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font: 14px var(--sans); background: #fff; }
+.ag-mlr { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow: auto; }
+.ag-tk button.ag-mli { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; border-radius: 10px; padding: 7px 10px; white-space: normal; font-weight: 400; width: 100%; }
+.ag-mli b { font: 600 13px var(--sans); }
+.ag-mli span { font: 12px var(--sans); color: var(--muted); }
+.ag-mli em { font: italic 12px var(--sans); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.ag-tk button.ag-mli.on { background: #e8f2ef; border-color: #2E9E8F; }
 </style>
 </head>
 <body>
@@ -2906,7 +2917,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-9';
+const APP_VERSION = '2026.12.21-10';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -10459,8 +10470,24 @@ function agTicketSet(it, naam) {
   }
   logSave('agsoort'); it.ticket = naam || null;
 }
+// mails (uit Gmail) aan een afspraak hangen; zelfde opslag als de tickets, bij herhalende enkel aan die ene keer
+const agMlKey = (cal, id, it) => 'ml|' + cal + '|' + id + (it.rec ? '|' + dayStr(it.start) : '');
+function agMailsGet(it) {
+  const L = logOf('agsoort').items;
+  for (const [cal, id] of Object.entries(it.ids || {})) { const x = L.find(y => y.id === agMlKey(cal, id, it) && !y.del); if (x && x.mails && x.mails.length) return x.mails; }
+  return null;
+}
+function agMailsSet(it, mails) {
+  const L = logOf('agsoort'), now = new Date().toISOString(), m = mails && mails.length ? mails : null;
+  for (const [cal, id] of Object.entries(it.ids || {})) {
+    const k = agMlKey(cal, id, it), x = L.items.find(y => y.id === k);
+    if (x) Object.assign(x, { mails: m || [], updated: now, del: !m }); else if (m) L.items.push({ id: k, mails: m, updated: now });
+  }
+  logSave('agsoort'); it.mails = m;
+}
+const agMailUrl = m => 'https://mail.google.com/mail/' + (m.wie ? '?authuser=' + encodeURIComponent(m.wie) : 'u/0/') + '#all/' + m.id;
 // na een wijziging: soort en status opnieuw op alle getoonde items zetten (zodat het symbool overal meteen klopt)
-function agSoortApply() { for (const x of AG.items) { const s = agSoortGet(x); if (s) x.type = s; x.af = agAfGet(x); x.ticket = agTicketGet(x); } }
+function agSoortApply() { for (const x of AG.items) { const s = agSoortGet(x); if (s) x.type = s; x.af = agAfGet(x); x.ticket = agTicketGet(x); x.mails = agMailsGet(x); } }
 function agSoortSet(it, type) {
   const L = logOf('agsoort'), now = new Date().toISOString();
   for (const [cal, id] of Object.entries(it.ids || {})) {
@@ -10500,7 +10527,7 @@ async function agCall(wat, params = {}, body) {
   const q = Object.entries({ agenda: wat, ...params }).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
   const r = await fetch(url + (url.includes('?') ? '&' : '?') + q + '&t=' + Date.now(), body ? { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(45000) } : { signal: AbortSignal.timeout(45000) });
   const d = await r.json();
-  if (!d || d.error) throw new Error(d && d.error === 'agenda' ? 'je Google-script kent de agenda nog niet' : d && d.error === 'sleutel' ? 'sleutel klopt niet' : 'onbekende fout');
+  if (!d || d.error) throw new Error(d && d.error === 'agenda' ? (wat === 'mails' ? 'je Google-script kent het zoeken in Gmail nog niet' : 'je Google-script kent de agenda nog niet') : d && d.error === 'gmail' ? 'je Google-script mag Gmail nog niet lezen' : d && d.error === 'sleutel' ? 'sleutel klopt niet' : 'onbekende fout');
   return d;
 }
 const agCal = id => AG.cals.find(c => c.id === id) || { id, name: id, color: '#8a8178' };
@@ -10581,7 +10608,7 @@ function agGroup(evs) {
     if (e.rec) it.rec = true;
   }
   const order = id => { const i = AG.cals.findIndex(c => c.id === id); return i < 0 ? 99 : i; };
-  for (const it of all) { it.cals.sort((a, b) => order(a) - order(b)); const s = agSoortGet(it); if (s) it.type = s; it.af = agAfGet(it); it.ticket = agTicketGet(it); }
+  for (const it of all) { it.cals.sort((a, b) => order(a) - order(b)); const s = agSoortGet(it); if (s) it.type = s; it.af = agAfGet(it); it.ticket = agTicketGet(it); it.mails = agMailsGet(it); }
   return all.sort((a, b) => a.start - b.start || b.end - a.end);
 }
 async function agLoad(force, opCache) {
@@ -10964,7 +10991,7 @@ function agBlock(it) {
   b.style.setProperty('--c', agColor(it));
   // eerst de titel (de plaats in het rooster zegt al hoe laat), daaronder klein het uur; bij korte blokjes alles op één regel
   if (agIsReis(it)) b.append(el('b', null, `🚗 vertrek ${agHM(it.start)}`));
-  else { const t = el('b'); t.append(el('em', 'ag-sym', agSym(it)), document.createTextNode((it.ticket ? '🎫 ' : '') + (it.title || '(zonder titel)'))); b.append(t, el('span', 'ag-tm', agHM(it.start) + ' – ' + agHM(it.end) + (it.loc ? ' · ' + it.loc.split(',')[0] : ''))); }
+  else { const t = el('b'); t.append(el('em', 'ag-sym', agSym(it)), document.createTextNode((it.ticket ? '🎫 ' : '') + (it.mails ? '✉ ' : '') + (it.title || '(zonder titel)'))); b.append(t, el('span', 'ag-tm', agHM(it.start) + ' – ' + agHM(it.end) + (it.loc ? ' · ' + it.loc.split(',')[0] : ''))); }
   b.title = `${it.title || '(zonder titel)'}\n${agHM(it.start)} – ${agHM(it.end)}` + (it.loc ? '\n' + it.loc : '');
   if (it.cals.length > 1) { const dots = el('div', 'ag-dots'); it.cals.forEach(c => { const i = el('i'); i.style.background = agCalCol(c); i.title = agCal(c).name; dots.append(i); }); b.append(dots); }
   if (!it.rec) b.append(el('i', 'ag-rs'));
@@ -11810,6 +11837,76 @@ function agEdit(it0, startAt, allDay, endAt) {
         tk.append(k);
       };
       drawTk(); body.append(tk);
+    }
+    if (!isNew && !agIsReis(it)) {   // ✉ mails uit Gmail koppelen
+      const ml = el('div', 'ag-tk ag-ml');
+      const eigen = () => !ro && it0.cals.every(c => (AG.cals.find(k => k.id === c) || {}).own);
+      const inDesc = (m, weg) => {   // de link ook in de beschrijving in Google zetten (zodat je ze in de Google Agenda-app ziet)
+        const lijn = '✉ ' + (m.onderwerp || 'mail') + ': ' + agMailUrl(m);
+        let v = desc.value;
+        if (weg) v = v.split('\n').filter(x => !x.includes('#all/' + m.id)).join('\n').replace(/\n+$/, '');
+        else if (!v.includes('#all/' + m.id)) v = (v.trim() ? v.replace(/\s+$/, '') + '\n' : '') + lijn;
+        else return;
+        desc.value = v;
+        if (eigen()) { it0.desc = v; agSave({ ...it0, desc: v }, false, true).catch(() => {}); }
+      };
+      let zoekQ = null;
+      const drawMl = () => {
+        ml.replaceChildren(el('span', 'ag-reisl', '✉ Mail'));
+        const lijst = it.mails || [];
+        lijst.forEach(m => {
+          const o = el('button', 'on', m.onderwerp || '(geen onderwerp)'); o.type = 'button'; o.title = (m.van ? m.van + ' · ' : '') + 'Openen in Gmail';
+          o.onclick = () => window.open(agMailUrl(m), '_blank', 'noopener');
+          const x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Loskoppelen';
+          x.onclick = () => { agMailsSet(it0, lijst.filter(y => y.id !== m.id)); it.mails = it0.mails; inDesc(m, true); agSoortApply(); AG.draw(); drawMl(); };
+          ml.append(o, x);
+        });
+        const k = el('button', null, lijst.length ? '+ nog een' : '+ koppelen'); k.type = 'button';
+        k.onclick = () => zoek(null);
+        ml.append(k);
+      };
+      const zoek = async eigenQ => {
+        const box = el('div', 'ag-mlz'), zi = el('input'); zi.type = 'search'; zi.placeholder = 'Zoeken in Gmail (bv. scanbie, from:jan, factuur)'; zi.value = eigenQ || '';
+        const res = el('div', 'ag-mlr'); res.append(el('p', 'pj-calf', 'Mails zoeken…'));
+        zi.onkeydown = e => { if (e.key === 'Enter' && zi.value.trim()) { e.preventDefault(); zoek(zi.value.trim()); } if (e.key === 'Escape') drawMl(); };
+        const terug = el('button', 'x', '×'); terug.type = 'button'; terug.title = 'Sluiten'; terug.onclick = () => drawMl();
+        const kop = el('div', 'ag-mlk'); kop.append(zi, terug);
+        box.append(kop, res);
+        ml.replaceChildren(el('span', 'ag-reisl', '✉ Kies'), box);
+        const stop = new Set(['met', 'van', 'voor', 'bij', 'naar', 'een', 'het', 'de', 'en', 'op', 'in', 'afspraak', 'meeting', 'call']);
+        const woorden = normS(mdStrip(it.title || '')).split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !stop.has(w)).slice(0, 5);
+        const d = new Date(it.start), f = x => x.getFullYear() + '/' + String(x.getMonth() + 1).padStart(2, '0') + '/' + String(x.getDate()).padStart(2, '0');
+        const raam = `after:${f(agAdd(d, -45))} before:${f(agAdd(d, 3))}`;
+        const qs = eigenQ ? [eigenQ] : woorden.length ? [`(${woorden.join(' OR ')}) ${raam}`, `(${woorden.join(' OR ')}) newer_than:1y`, raam] : [raam];
+        zoekQ = qs[0];
+        const gezien = new Set(), al = new Set((it.mails || []).map(m => m.id)), uit = [];
+        let wie = '';
+        try {
+          for (const q of qs) {
+            if (uit.length >= 12) break;
+            const r = await agCall('mails', { q, n: 15 });
+            wie = r.wie || wie;
+            for (const m of r.mails || []) if (!gezien.has(m.id)) { gezien.add(m.id); uit.push(m); }
+            if (zoekQ !== qs[0]) return;   // intussen opnieuw gezocht
+          }
+        } catch (e) { res.replaceChildren(el('p', 'pj-calf', 'Zoeken in Gmail lukt niet: ' + e.message)); return; }
+        if (!box.isConnected) return;
+        res.replaceChildren();
+        if (!uit.length) { res.append(el('p', 'pj-calf', 'Geen mails gevonden. Probeer een ander zoekwoord.')); return; }
+        uit.slice(0, 15).forEach(m => {
+          const b = el('button', 'ag-mli' + (al.has(m.id) ? ' on' : '')); b.type = 'button';
+          const dt = m.datum ? new Date(m.datum) : null;
+          b.append(el('b', null, m.onderwerp || '(geen onderwerp)'), el('span', null, [(m.van || '').replace(/<.*>/, '').replace(/"/g, '').trim(), dt ? fmtDay(dayStr(dt) + 'T12:00:00') : ''].filter(Boolean).join(' · ')), el('em', null, m.stuk || ''));
+          b.onclick = () => {
+            if (al.has(m.id)) { drawMl(); return; }
+            const nm = { id: m.id, onderwerp: m.onderwerp || '', van: (m.van || '').replace(/<.*>/, '').replace(/"/g, '').trim(), datum: m.datum || '', wie };
+            agMailsSet(it0, (it.mails || []).concat(nm)); it.mails = it0.mails;
+            inDesc(nm); agSoortApply(); AG.draw(); drawMl(); buzz(8); toast('Mail gekoppeld');
+          };
+          res.append(b);
+        });
+      };
+      drawMl(); body.append(ml);
     }
     if (!isNew && ro) {
       const row = el('div', 'ag-edb');
