@@ -47,6 +47,17 @@
      "sizes": "192x192"
     }
    ]
+  },
+  {
+   "name": "Projecten",
+   "short_name": "Projecten",
+   "url": "./?open=projecten",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
   }
  ]
 }

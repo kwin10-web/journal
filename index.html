@@ -2894,7 +2894,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-3';
+const APP_VERSION = '2026.12.21-4';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -15911,10 +15911,11 @@ async function start(src) {
   if (cur) setTimeout(() => { if (!S.current) prefetchThumbs(cur); }, 2500);
   setTimeout(() => { if (!S.current) checkNewPages(); }, 1200);
   setTimeout(() => { agVoorladen(); }, 2000);   // agenda alvast klaarzetten: openen gaat dan meteen
-  // snelkoppelingen: lang drukken op het app-icoon (Agenda, Fieldnotes), of kwintendiddens.be/cal
+  // snelkoppelingen: lang drukken op het app-icoon (Agenda, Fieldnotes, Projecten), of kwintendiddens.be/cal en /projects
   { const q = new URLSearchParams(location.search).get('open');
     if (q) { try { history.replaceState(history.state, '', location.pathname); } catch {}
       if (q === 'agenda') setTimeout(() => openAgenda(), 50);
+      else if (q === 'projecten' || q === 'projects') setTimeout(() => openProjects(), 50);
       else if (q === 'fieldnotes') setTimeout(() => { const L = notesLive(), td = dayStr(new Date()); const pg = L.find(p => pageDay(p) === td) || L[L.length - 1]; jumpTo(NJ, pg ? pg.n : 1); }, 50); } }
   clearInterval(S.ocrTimer);
   S.ocrTimer = setInterval(() => loadOcr().then(() => { if (autoPlaces()) { saveData(); if (S.flip && S.flip.doorOpen()) renderDoor(); } }), 5 * 60 * 1000);
