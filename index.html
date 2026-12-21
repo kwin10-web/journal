@@ -2906,7 +2906,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-8';
+const APP_VERSION = '2026.12.21-9';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -11607,14 +11607,21 @@ function agTijdblok(row, pg, l, sluit) {
       document.body.classList.remove('ag-dragging');
       if (gh) gh.remove(); if (slot) slot.remove();
       if (!gh || !doel) return;
+      // de taak meteen op < zetten (niet pas als Google klaar is: intussen kunnen je fieldnotes al herladen zijn)
+      const zet = k => {
+        const P = notePage(pg.n) || pg, L = P.lines.includes(l) ? l : P.lines.find(y => y.k === (k === '<' ? '•' : '<') && normS(mdStrip(y.t || '')) === normS(titel));
+        if (!L) return;
+        L.k = k; P.updated = nowIso(); saveNotes(); try { refreshNotePage(P.n); } catch {}
+        if (AG.fnRedraw) AG.fnRedraw();
+      };
+      const st = doel.s, en = doel.heleDag ? agAdd(st, 1) : new Date(+st + 36e5);
+      zet('<');
+      row.querySelector('i') && (row.querySelector('i').textContent = '<');
+      row.classList.remove('sleep');
       try {
-        const st = doel.s, en = doel.heleDag ? agAdd(st, 1) : new Date(+st + 36e5);
         await agSave({ title: titel, type: '•', allDay: !!doel.heleDag, loc: '', desc: '', cals: agEigen(), ids: {}, groep: '', start: st, end: en }, true, true);
-        l.k = '<'; pg.updated = nowIso(); saveNotes(); try { refreshNotePage(pg.n); } catch {}
-        row.querySelector('i') && (row.querySelector('i').textContent = '<');
-        row.classList.remove('sleep');
         toast(`< ${titel.slice(0, 40)} · ${doel.heleDag ? fmtDay(dayStr(st) + 'T12:00:00') : agHM(st)}`);
-      } catch (err) { toast('In je agenda zetten lukt niet: ' + err.message, 5000); }
+      } catch (err) { zet('•'); toast('In je agenda zetten lukt niet: ' + err.message, 5000); }
     };
     window.addEventListener('pointermove', mv, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', annul);
   });
