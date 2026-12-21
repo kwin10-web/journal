@@ -2358,6 +2358,8 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 body.ag-dragging .ag-fn { right: -14px; transform: rotate(-3deg); transition: right .2s, transform .2s, box-shadow .2s; }
 body.ag-fnhover .ag-fn { right: 0; transform: rotate(0) scale(1.08); box-shadow: 0 0 0 3px #2E9E8F, -6px 10px 20px -6px rgba(0,0,0,.45); }
 body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14px rgba(0,0,0,.45); }
+.pm-thlink { width: 100%; border: 0; border-bottom: 1px dashed var(--line); background: none; font: 12px var(--sans); color: var(--muted); padding: 3px 0; outline: none; }
+.pm-thlink:focus { color: var(--ink, #222); border-bottom-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -2894,7 +2896,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-4';
+const APP_VERSION = '2026.12.21-5';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -8173,7 +8175,21 @@ function pjThumbEl(p, cls = 'pm-th') {
   const t = el('div', cls); t.style.setProperty('--c', pjCol(p));
   t.append(el('span', null, (p.name || '?').slice(0, 1).toUpperCase()));
   if (p.thumb) imgGet(p.thumb).then(d => { if (d) { t.style.backgroundImage = `url(${d})`; t.classList.add('img'); } });
+  else if (p.thumbUrl) pjThumbLink(t, p.thumbUrl);
   return t;
+}
+// thumbnail via een link (zoals de covers van films): de afbeelding zelf wordt niet bewaard, enkel de link
+function pjLinkFix(u) {
+  u = String(u || '').trim(); if (!u) return '';
+  const d = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
+  if (d) return 'https://lh3.googleusercontent.com/d/' + d[1] + '=w600';   // een gedeelde Drive-foto
+  return /^https?:\/\//i.test(u) ? u : 'https://' + u;
+}
+function pjThumbLink(t, u) {
+  const im = new Image();
+  im.onload = () => { t.style.backgroundImage = `url("${u.replace(/"/g, '')}")`; t.classList.add('img'); };
+  im.onerror = () => { t.style.backgroundImage = ''; t.classList.remove('img'); };
+  im.src = u;
 }
 async function pjThumbFromFile(file) {
   const bm = await smallBitmap(file, 700);
@@ -8409,9 +8425,17 @@ function pjEdit(p0, after) {
     th.onclick = () => fi.click();
     fi.onchange = async () => {
       const f = fi.files[0]; fi.value = ''; if (!f) return;
-      try { const d = await pjThumbFromFile(f), id = 'pj' + nUid(); await imgPut(id, d); p.thumb = id; touch(); th.style.backgroundImage = `url(${d})`; th.classList.add('img'); }
+      try { const d = await pjThumbFromFile(f), id = 'pj' + nUid(); await imgPut(id, d); p.thumb = id; delete p.thumbUrl; lk.value = ''; touch(); th.style.backgroundImage = `url(${d})`; th.classList.add('img'); }
       catch { toast('Die foto lukt niet'); }
     };
+    const lk = el('input', 'pm-thlink'); lk.type = 'url'; lk.placeholder = 'of plak een link naar een afbeelding'; lk.value = p.thumbUrl || '';
+    lk.onchange = () => {
+      const u = pjLinkFix(lk.value); lk.value = u;
+      if (u) { p.thumbUrl = u; delete p.thumb; const im = new Image(); im.onerror = () => toast('Die link toont geen afbeelding (een link naar de foto zelf werkt het best)', 4200); im.src = u; pjThumbLink(th, u); }
+      else { delete p.thumbUrl; if (!p.thumb) { th.style.backgroundImage = ''; th.classList.remove('img'); } }
+      touch();
+    };
+    lk.addEventListener('paste', () => setTimeout(() => lk.onchange(), 0));
     const hr = el('div', 'pm-hr');
     const name = inp('pj-name', 'Naam van het project (zoals je het noteert: OhGreen)', p.name);
     name.oninput = () => { p.name = name.value; ov._h.textContent = p.name || 'Nieuw project'; touch(); };
@@ -8422,7 +8446,7 @@ function pjEdit(p0, after) {
       const a = chip('+ tag', false, 'add'); a.onclick = () => pjTagPick(a, p.tags, t => { if (!p.tags.includes(t)) p.tags.push(t); touch(); drawTags(); }); tagRow.append(a);
     };
     drawTags();
-    hr.append(name, tagRow);
+    hr.append(name, tagRow, lk);
     head.append(th, hr, fi);
     // status
     const seg = el('div', 'ov-seg pm-stseg');
