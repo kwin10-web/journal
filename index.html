@@ -2917,7 +2917,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-11';
+const APP_VERSION = '2026.12.21-12';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -8134,11 +8134,11 @@ function pjWhen(p) {
   }
   if (p.start && !p.end && !p.deadline) {   // optellen sinds een startdatum (bv. een teller uit de klok)
     if (td < p.start) { const n = Math.round((dayMs(p.start) - dayMs(td)) / 864e5); return { t: n === 1 ? 'morgen!' : `nog ${n} d`, cls: n <= 7 ? 'soon' : '' }; }
-    const n = Math.round((dayMs(td) - dayMs(p.start)) / 864e5); return { t: n === 0 ? 'vandaag' : `${n} d bezig`, cls: '' };
+    const n = Math.round((dayMs(td) - dayMs(p.start)) / 864e5); return { t: n === 0 ? (p.tijd ? `sinds ${p.tijd}` : 'vandaag') : `${n} d bezig`, cls: '' };
   }
   if (p.deadline) {
     const left = -daysAgo(p.deadline), done = pjSt(p) === 'klaar';
-    return { t: done ? fmtDMY(p.deadline) : left < 0 ? `${-left} d te laat` : left === 0 ? 'vandaag' : `nog ${left} d`, cls: done ? '' : left < 0 ? 'late' : left <= 7 ? 'soon' : '' };
+    return { t: done ? fmtDMY(p.deadline) : left < 0 ? `${-left} d te laat` : left === 0 ? (p.tijd ? `vandaag ${p.tijd}` : 'vandaag') : left === 1 && p.tijd ? `morgen ${p.tijd}` : `nog ${left} d`, cls: done ? '' : left < 0 ? 'late' : left <= 7 ? 'soon' : '' };
   }
   return null;
 }
@@ -8490,8 +8490,10 @@ function pjEdit(p0, after) {
       mode.append(m1, m2);
       plan.append(mode);
       const row = (lab, key) => { const r = el('label', 'pj-row'), i = el('input'); i.type = 'date'; i.value = p[key] || ''; i.onchange = () => { if (i.value) p[key] = i.value; else delete p[key]; if (key === 'start' && p.end && p.end < p.start) p.end = p.start; touch(); drawPlan(); }; r.append(el('span', null, lab), i); return r; };
-      if (per) plan.append(row('Vertrek / begin', 'start'), row('Terug / einde', 'end'));
-      else plan.append(row('Deadline', 'deadline'));
+      // een uur erbij (mag leeg): dan telt de klok de laatste twee dagen af in uren en minuten
+      const uur = () => { const r = el('label', 'pj-row'), i = el('input'); i.type = 'time'; i.value = p.tijd || ''; i.onchange = () => { if (i.value) p.tijd = i.value; else delete p.tijd; touch(); drawPlan(); }; r.append(el('span', null, 'Uur (mag leeg)'), i); return r; };
+      if (per) plan.append(row('Vertrek / begin', 'start'), row('Terug / einde', 'end'), ...(p.end ? [] : [uur()]));
+      else plan.append(row('Deadline', 'deadline'), uur());
       drawBanner();
     };
     const drawBanner = () => {
