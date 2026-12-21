@@ -2343,6 +2343,16 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-fnl.sleep:hover { background: rgba(46,158,143,.08); }
 .ag-tbghost { position: fixed; z-index: 80; pointer-events: none; padding: 4px 9px; border-radius: 7px; border-left: 3px solid #2E9E8F; background: #d8eee9; font: 600 12.5px var(--sans); color: #1f3b36; box-shadow: 0 10px 24px -8px rgba(0,0,0,.4); transform: rotate(-1.5deg); }
 .ag-tbslot { position: absolute; left: 2px; right: 2px; border-radius: 6px; border: 2px dashed #2E9E8F; background: rgba(46,158,143,.1); pointer-events: none; z-index: 5; font: 600 11px var(--sans); color: #2a6f66; padding: 2px 6px; }
+
+.ag-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: #f3ece0; }
+.ag-scope button { border: 1px solid var(--line); background: #fffdf9; border-radius: 16px; padding: 6px 12px; font: 600 13px var(--sans); color: var(--ink); cursor: pointer; }
+.ag-scope button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.ag-scn { flex-basis: 100%; font: 12px var(--sans); color: var(--muted); }
+.ag-tk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ag-tk button { border: 1px solid var(--line); background: #fffdf9; border-radius: 16px; padding: 6px 12px; font: 600 13px var(--sans); color: var(--ink); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-tk button.on { background: #e8f2ef; border-color: #2E9E8F; }
+.ag-tk button.tip { border-color: #2E9E8F; }
+.ag-tk button.x { padding: 6px 10px; }
 </style>
 </head>
 <body>
@@ -2879,7 +2889,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-1';
+const APP_VERSION = '2026.12.21-2';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -10303,8 +10313,23 @@ function agAfSet(it, af) {
   }
   logSave('agsoort');
 }
+// een ticket (uit je map 🎫 tickets & reservaties) aan een afspraak hangen; bij herhalende: enkel aan die ene keer
+const agTkKey = (cal, id, it) => 'tk|' + cal + '|' + id + (it.rec ? '|' + dayStr(it.start) : '');
+function agTicketGet(it) {
+  const L = logOf('agsoort').items;
+  for (const [cal, id] of Object.entries(it.ids || {})) { const x = L.find(y => y.id === agTkKey(cal, id, it) && !y.del); if (x && x.ticket) return x.ticket; }
+  return null;
+}
+function agTicketSet(it, naam) {
+  const L = logOf('agsoort'), now = new Date().toISOString();
+  for (const [cal, id] of Object.entries(it.ids || {})) {
+    const k = agTkKey(cal, id, it), x = L.items.find(y => y.id === k);
+    if (x) Object.assign(x, { ticket: naam || '', updated: now, del: !naam }); else if (naam) L.items.push({ id: k, ticket: naam, updated: now });
+  }
+  logSave('agsoort'); it.ticket = naam || null;
+}
 // na een wijziging: soort en status opnieuw op alle getoonde items zetten (zodat het symbool overal meteen klopt)
-function agSoortApply() { for (const x of AG.items) { const s = agSoortGet(x); if (s) x.type = s; x.af = agAfGet(x); } }
+function agSoortApply() { for (const x of AG.items) { const s = agSoortGet(x); if (s) x.type = s; x.af = agAfGet(x); x.ticket = agTicketGet(x); } }
 function agSoortSet(it, type) {
   const L = logOf('agsoort'), now = new Date().toISOString();
   for (const [cal, id] of Object.entries(it.ids || {})) {
@@ -10425,7 +10450,7 @@ function agGroup(evs) {
     if (e.rec) it.rec = true;
   }
   const order = id => { const i = AG.cals.findIndex(c => c.id === id); return i < 0 ? 99 : i; };
-  for (const it of all) { it.cals.sort((a, b) => order(a) - order(b)); const s = agSoortGet(it); if (s) it.type = s; it.af = agAfGet(it); }
+  for (const it of all) { it.cals.sort((a, b) => order(a) - order(b)); const s = agSoortGet(it); if (s) it.type = s; it.af = agAfGet(it); it.ticket = agTicketGet(it); }
   return all.sort((a, b) => a.start - b.start || b.end - a.end);
 }
 async function agLoad(force, opCache) {
@@ -10808,7 +10833,7 @@ function agBlock(it) {
   b.style.setProperty('--c', agColor(it));
   // eerst de titel (de plaats in het rooster zegt al hoe laat), daaronder klein het uur; bij korte blokjes alles op één regel
   if (agIsReis(it)) b.append(el('b', null, `🚗 vertrek ${agHM(it.start)}`));
-  else { const t = el('b'); t.append(el('em', 'ag-sym', agSym(it)), document.createTextNode(it.title || '(zonder titel)')); b.append(t, el('span', 'ag-tm', agHM(it.start) + ' – ' + agHM(it.end) + (it.loc ? ' · ' + it.loc.split(',')[0] : ''))); }
+  else { const t = el('b'); t.append(el('em', 'ag-sym', agSym(it)), document.createTextNode((it.ticket ? '🎫 ' : '') + (it.title || '(zonder titel)'))); b.append(t, el('span', 'ag-tm', agHM(it.start) + ' – ' + agHM(it.end) + (it.loc ? ' · ' + it.loc.split(',')[0] : ''))); }
   b.title = `${it.title || '(zonder titel)'}\n${agHM(it.start)} – ${agHM(it.end)}` + (it.loc ? '\n' + it.loc : '');
   if (it.cals.length > 1) { const dots = el('div', 'ag-dots'); it.cals.forEach(c => { const i = el('i'); i.style.background = agCalCol(c); i.title = agCal(c).name; dots.append(i); }); b.append(dots); }
   if (!it.rec) b.append(el('i', 'ag-rs'));
@@ -10954,7 +10979,7 @@ async function agSave(it, isCopy, quiet) {
       agSave({ ...x, title: 'Reistijd · ' + it.title, start: ns, end: new Date(+ns + dur) }, false, true);
     }
   }
-  const payload = { groep: it.groep || '', type: it.type && it.type !== 'o' ? it.type : '', title: it.title, start: it.start.toISOString(), end: it.end.toISOString(), allDay: !!it.allDay, loc: it.loc || '', desc: it.desc || '', cals: it.cals.slice(), ids: it.ids || {} };
+  const payload = { groep: it.groep || '', type: it.type && it.type !== 'o' ? it.type : '', title: it.title, start: it.start.toISOString(), end: it.end.toISOString(), allDay: !!it.allDay, loc: it.loc || '', desc: it.desc || '', cals: it.cals.slice(), ids: it.ids || {}, ...(it.rec ? { rec: true, scope: it.scope || 'deze', orig: (it.orig || it.start).toISOString() } : {}) };
   // meteen tonen
   const tmp = { ...it, key: it.key || 'tmp:' + nUid(), pending: true };
   AG.items = AG.items.filter(x => x.key !== it.key).concat(tmp).sort((a, b) => a.start - b.start);
@@ -10976,9 +11001,9 @@ async function agSave(it, isCopy, quiet) {
   } catch (e) { toast('Bewaren lukt niet: ' + e.message, 5000); AG.refresh(true); return; }
   if (AG.ov && AG.ov.isConnected) AG.draw();
 }
-async function agDelete(it) {
+async function agDelete(it, scope) {
   AG.items = AG.items.filter(x => x.key !== it.key); AG.draw();
-  try { await agCall('del', {}, { ev: { ids: it.ids } }); agMemPatch(); toast('Verwijderd'); }
+  try { await agCall('del', {}, { ev: { ids: it.ids, ...(it.rec ? { rec: true, scope: scope || 'deze', orig: it.start.toISOString() } : {}) } }); agMemPatch(); toast(it.rec && scope === 'reeks' ? 'Hele reeks verwijderd' : 'Verwijderd'); if (it.rec) AG.refresh(true); }
   catch (e) { toast('Verwijderen lukt niet: ' + e.message, 5000); AG.refresh(true); }
 }
 // de bewaarde kopie van deze weergave bijwerken, zodat ze bij opnieuw openen klopt
@@ -11577,7 +11602,8 @@ function agEdit(it0, startAt, allDay, endAt) {
     drawReis();
     if (agIsReis(it)) reis.hidden = true;
     body.append(t, kind, hd, r1, r2, tags, hint, agLocBox(loc), reis, desc);
-    if (ro) { [t, hdc, d1, t1, d2, t2, loc, desc].forEach(x => (x.disabled = true)); body.prepend(el('p', 'ag-ro', 'Herhalende afspraak: uren en titel pas je aan in Google Agenda zelf. De soort (o • – ♔) kies je wel hier, voor de hele reeks.')); save.hidden = true; }
+    if (ro) { tags.hidden = true; hint.hidden = true; }   // herhalend: de agenda's van de reeks blijven zoals ze zijn
+    if (ro) { const sc = el('div', 'ag-scope'); const dr = () => { sc.replaceChildren(el('span', 'pq-l', 'Herhalend ↻')); for (const [k, l] of [['deze', 'Alleen deze keer'], ['reeks', 'Alle keren']]) { const b = el('button', (it.scope || 'deze') === k ? 'on' : '', l); b.type = 'button'; b.onclick = () => { it.scope = k; dr(); }; sc.append(b); } sc.append(el('span', 'ag-scn', (it.scope || 'deze') === 'reeks' ? 'titel, plaats en notitie voor de hele reeks; uren enkel voor deze keer' : 'enkel ' + fmtDay(dayStr(it0.start) + 'T12:00:00'))); }; dr(); body.prepend(sc); } if (false) { save.hidden = true; }
     if (!isNew && it0.title) {   // ook bij herhalende afspraken: uit je bujo laten
       const weg = agBujoWeg(it0), bw = el('button', 'ov-wide ag-bujoweg', weg ? '↺ Toch tonen in de bujo' : '⊘ Niet tonen in de bujo'); bw.type = 'button';
       bw.title = 'Geldt voor alle afspraken met "' + it0.title + '" in de titel';
@@ -11587,6 +11613,37 @@ function agEdit(it0, startAt, allDay, endAt) {
         toast(weg ? 'Staat weer in je bujo' : '"' + it0.title.trim() + '" staat niet meer in je bujo'); ov.close(); setTimeout(() => AG.draw(), 250);
       };
       body.append(bw);
+    }
+    if (!isNew && !agIsReis(it)) {   // 🎫 een ticket of reservatie uit je map koppelen
+      const tk = el('div', 'ag-tk');
+      const drawTk = async () => {
+        tk.replaceChildren(el('span', 'ag-reisl', '🎫 Ticket'));
+        if (it.ticket) {
+          const o = el('button', 'on', it.ticket.replace(TICKET_RE, '')); o.type = 'button'; o.title = 'Openen';
+          o.onclick = async () => { try { const r = await ticketFiles(); const f = r && r.files.find(x => x.name === it.ticket); if (f) viewTicket(f); else toast('Dat ticket staat niet meer in je map (gearchiveerd?)'); } catch (e) { toast(e.message); } };
+          const x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Loskoppelen'; x.onclick = () => { agTicketSet(it0, null); it.ticket = null; agSoortApply(); AG.draw(); drawTk(); };
+          tk.append(o, x); return;
+        }
+        const k = el('button', null, '+ koppelen'); k.type = 'button';
+        k.onclick = async () => {
+          k.textContent = '…';
+          let r = null; try { r = await ticketFiles(); } catch {}
+          if (!r || !r.files.length) { k.textContent = 'geen open tickets'; return; }
+          // eerst de tickets die op de titel of de datum lijken
+          const w = normS(it.title || '').split(/\s+/).filter(x => x.length > 2), d = dayStr(it.start), d2 = d.slice(8, 10) + '-' + d.slice(5, 7), d3 = d.replace(/-/g, '');
+          const sc = f => { const n = normS(f.name); return w.filter(x => n.includes(x)).length * 2 + (n.includes(d) || n.includes(d3) || n.includes(d2) ? 3 : 0); };
+          tk.replaceChildren(el('span', 'ag-reisl', '🎫 Kies'));
+          r.files.slice().sort((a, b) => sc(b) - sc(a)).slice(0, 12).forEach(f => { const b = el('button', sc(f) ? 'tip' : '', f.name.replace(TICKET_RE, '')); b.type = 'button'; b.onclick = () => { agTicketSet(it0, f.name); it.ticket = f.name; agSoortApply(); AG.draw(); drawTk(); toast('Ticket gekoppeld'); }; tk.append(b); });
+        };
+        tk.append(k);
+      };
+      drawTk(); body.append(tk);
+    }
+    if (!isNew && ro) {
+      const row = el('div', 'ag-edb');
+      const del = el('button', 'ov-del', 'Verwijderen'); del.type = 'button';
+      del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = (it.scope || 'deze') === 'reeks' ? 'De hele reeks verwijderen? Tik nog eens' : 'Enkel deze keer verwijderen? Tik nog eens'; return; } ov.close(); agDelete(it0, it.scope || 'deze'); };
+      row.append(del); body.append(row);
     }
     if (!isNew && !ro) {
       const row = el('div', 'ag-edb');
@@ -11601,8 +11658,9 @@ function agEdit(it0, startAt, allDay, endAt) {
       if (!t.value.trim()) { t.focus(); toast('Geef de afspraak een titel'); return; }
       if (isNaN(s) || isNaN(e) || e <= s) { toast('Het einde moet na het begin liggen'); return; }
       ov.close();
-      const nieuw = { ...it, title: t.value.trim(), start: s, end: e, allDay: hdc.checked, loc: loc.value.trim(), desc: desc.value };
+      const nieuw = { ...it, title: t.value.trim(), start: s, end: e, allDay: hdc.checked, loc: loc.value.trim(), desc: desc.value, orig: it0 ? it0.start : null };
       agSave(nieuw);
+      if (ro) setTimeout(() => AG.refresh(true), 1500);   // herhalend: Google maakt er een uitzondering van, opnieuw ophalen
       if (!hdc.checked && !agIsReis(nieuw) && (rMin || bestaand.length)) setTimeout(() => agReisZet(nieuw, rMin, rTerug), 50);
     };
     t.addEventListener('keydown', e => { if (e.key === 'Enter') save.click(); });
