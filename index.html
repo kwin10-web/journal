@@ -2367,6 +2367,9 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
 .gf-colhint { margin: 0 0 4px; font: 12px var(--sans); color: var(--muted); }
 .gf-colk { border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; font: 13px var(--sans); background: #fff; }
 .gf-colk:disabled { opacity: .55; }
+
+.pm-knew { border: 1px dashed rgba(0,0,0,.14); background: rgba(255,255,255,.55); border-radius: 9px; padding: 7px 9px; font: 13px var(--sans); outline: none; min-width: 0; }
+.pm-knew:focus { background: #fff; border-style: solid; border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -2903,7 +2906,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-6';
+const APP_VERSION = '2026.12.21-7';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -8582,6 +8585,9 @@ function pjEdit(p0, after) {
       const src = t => (t.fn ? el('button', 'pm-src', 'fieldnotes p. ' + pno(NJ, t.pg.n)) : null);
       const openSrc = (b, t) => { b.type = 'button'; b.title = 'Openen in je fieldnotes'; b.onclick = e => { e.stopPropagation(); ov.close(); setTimeout(() => jumpTo(NJ, t.pg.n), 400); }; };
       if (view === 'lijst') {
+        const nt = inp('pj-new', '+ Nieuwe taak (Enter)');
+        nt.onkeydown = e => { if (e.key === 'Enter' && nt.value.trim()) { p.todos.unshift({ id: nUid(), t: nt.value.trim(), done: false }); touch(); drawTodos(); const f = tdBox.querySelector('.pj-new'); f && f.focus(); } };
+        tdBox.append(nt);
         all.sort((a, b) => isDone(a) - isDone(b)).forEach(t => {
           const dn = isDone(t), r = el('div', 'pj-td' + (dn ? ' done' : '') + (t.fn ? ' fn' : '')), ck = el('button', 'ck', dn ? '×' : '•');
           ck.type = 'button'; ck.title = dn ? 'Terug open' : 'Afvinken';
@@ -8615,6 +8621,19 @@ function pjEdit(p0, after) {
             ch.append(ar);
           }
           col.append(ch);
+          const ni = el('input', 'pm-knew'); ni.placeholder = '+ Taak'; ni.dataset.col = k;
+          ni.onkeydown = e => {
+            if (e.key === 'Escape') { ni.value = ''; ni.blur(); return; }
+            if (e.key !== 'Enter' || !ni.value.trim()) return;
+            const id = nUid(), o = { id, t: ni.value.trim(), done: !!cdef.done, col: k };
+            if (cdef.done) o.doneAt = nowIso();
+            p.todos.push(o);
+            const lo = items.reduce((m, x) => Math.min(m, ordOf(x)), 1e6);
+            p.kord[id] = (lo >= 1e6 ? 0 : lo) - 1;   // bovenaan in de kolom
+            touch(); drawTodos(); buzz(6);
+            const f = tdBox.querySelector(`.pm-knew[data-col="${CSS.escape(k)}"]`); f && f.focus();
+          };
+          col.append(ni);
           items.forEach(it => {
             const c = el('div', 'pm-kc' + (cdef.done ? ' done' : '')), hd = el('button', 'pm-kh gf-kh', '⋮⋮'); hd.type = 'button'; hd.title = 'Slepen, of tikken om te verplaatsen';
             c.dataset.id = it.id;
@@ -8662,9 +8681,7 @@ function pjEdit(p0, after) {
         un.onclick = () => { (p.todos || []).forEach(o => delete o.arch); p.farch = {}; touch(); drawTodos(); };
         tdBox.append(un);
       }
-      const nt = inp('pj-new', '+ Nieuwe taak (Enter)');
-      nt.onkeydown = e => { if (e.key === 'Enter' && nt.value.trim()) { p.todos.push({ id: nUid(), t: nt.value.trim(), done: false }); touch(); drawTodos(); tdBox.querySelector('.pj-new').focus(); } };
-      tdBox.append(nt, el('p', 'pj-calf', 'Tip: "• ' + (p.name || 'Project') + ': …" in je fieldnotes komt hier vanzelf bij.'));
+      tdBox.append(el('p', 'pj-calf', 'Tip: "• ' + (p.name || 'Project') + ': …" in je fieldnotes komt hier vanzelf bij.'));
     };
     drawTodos();
     // bundel: notities, fieldnotes, journalpagina's en Drive-documenten bij elkaar
