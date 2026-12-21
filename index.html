@@ -2917,7 +2917,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-10';
+const APP_VERSION = '2026.12.21-11';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -8131,6 +8131,10 @@ function pjWhen(p) {
     if (td < p.start) { const n = Math.round((dayMs(p.start) - dayMs(td)) / 864e5); return { t: n === 1 ? 'morgen!' : `nog ${n} d`, cls: n <= 7 ? 'soon' : '', phase: 'voor' }; }
     if (td <= p.end) { const k = Math.round((dayMs(td) - dayMs(p.start)) / 864e5) + 1; return { t: `dag ${k}/${tot}`, cls: 'now', pct: Math.round(k / tot * 100), phase: 'tijdens' }; }
     const n = daysAgo(p.end); return { t: `${n} d geleden`, cls: 'past', phase: 'na' };
+  }
+  if (p.start && !p.end && !p.deadline) {   // optellen sinds een startdatum (bv. een teller uit de klok)
+    if (td < p.start) { const n = Math.round((dayMs(p.start) - dayMs(td)) / 864e5); return { t: n === 1 ? 'morgen!' : `nog ${n} d`, cls: n <= 7 ? 'soon' : '' }; }
+    const n = Math.round((dayMs(td) - dayMs(p.start)) / 864e5); return { t: n === 0 ? 'vandaag' : `${n} d bezig`, cls: '' };
   }
   if (p.deadline) {
     const left = -daysAgo(p.deadline), done = pjSt(p) === 'klaar';
