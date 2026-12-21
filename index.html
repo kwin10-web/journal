@@ -1749,9 +1749,9 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .gf-occ .ov-chip.add { border-style: dashed; }
 .gf-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 /* kanbanbord: vier kolommen; op een smal scherm naast elkaar om door te schuiven */
-.gf-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; margin-top: 12px; }
+.gf-board { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(170px, 1fr)); overflow-x: auto; gap: 10px; align-items: start; margin-top: 12px; }
 @media (min-width: 761px) { .gf-board { width: min(1180px, calc(100vw - 48px)); margin-left: calc((100% - min(1180px, calc(100vw - 48px))) / 2); } }
-@media (max-width: 760px) { .gf-board { grid-template-columns: repeat(4, 80vw); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 16px; padding-bottom: 8px; margin: 12px -16px 0; padding-left: 16px; padding-right: 16px; } .gf-col { scroll-snap-align: start; } }
+@media (max-width: 760px) { .gf-board { grid-template-columns: repeat(var(--n, 4), 80vw); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 16px; padding-bottom: 8px; margin: 12px -16px 0; padding-left: 16px; padding-right: 16px; } .gf-col { scroll-snap-align: start; } }
 .gf-col { background: rgba(0,0,0,.04); border-radius: 14px; padding: 8px; min-height: 140px; display: flex; flex-direction: column; gap: 6px; transition: background .15s, box-shadow .15s; }
 .gf-col.over { background: rgba(181,83,45,.12); box-shadow: inset 0 0 0 2px rgba(181,83,45,.45); }
 .gf-ch { display: flex; align-items: baseline; gap: 6px; padding: 2px 4px 4px; }
@@ -2360,6 +2360,13 @@ body.ag-fnhover .ag-fn { right: 0; transform: rotate(0) scale(1.08); box-shadow:
 body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14px rgba(0,0,0,.45); }
 .pm-thlink { width: 100%; border: 0; border-bottom: 1px dashed var(--line); background: none; font: 12px var(--sans); color: var(--muted); padding: 3px 0; outline: none; }
 .pm-thlink:focus { color: var(--ink, #222); border-bottom-color: var(--accent); }
+
+.gf-btools { display: flex; justify-content: flex-end; margin-top: 10px; }
+@media (min-width: 761px) { .gf-btools, .gf-colset { width: min(1180px, calc(100vw - 48px)); margin-left: calc((100% - min(1180px, calc(100vw - 48px))) / 2); box-sizing: border-box; } }
+.gf-colset { margin-top: 8px; }
+.gf-colhint { margin: 0 0 4px; font: 12px var(--sans); color: var(--muted); }
+.gf-colk { border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; font: 13px var(--sans); background: #fff; }
+.gf-colk:disabled { opacity: .55; }
 </style>
 </head>
 <body>
@@ -2896,7 +2903,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-5';
+const APP_VERSION = '2026.12.21-6';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -9212,28 +9219,105 @@ function giftSetK({ pp, g }, k) {
   buzz(k === 'x' ? 14 : 8);
   return true;
 }
+// kolommen van het bord: hernoemen, toevoegen, verwijderen, volgorde. Elke kolom hoort bij een bujo-status
+// (– idee, • onderweg, ✓ aangekomen, × gegeven), zodat je lijsten en kaartjes gewoon blijven kloppen. Bewaard bij je lijstjes, dus op al je toestellen.
+const GIFT_KCOLS = [{ id: '-', t: 'Ideeën', k: '-' }, { id: '•', t: 'Onderweg', k: '•' }, { id: 'v', t: 'Aangekomen', k: 'v' }, { id: 'x', t: 'Gegeven', k: 'x' }];
+const giftCols = () => { const c = giftLists().kcols; return Array.isArray(c) && c.length ? c : GIFT_KCOLS; };
+function giftColOf(g, cs = giftCols()) {
+  return (g.kol && cs.find(c => c.id === g.kol && c.k === g.k)) || cs.find(c => c.k === g.k) || cs[0];
+}
+function giftSetCol(it, col) {
+  const { pp, g } = it;
+  const own = pplOwn(pp); own.gifts = own.gifts || []; if (!own.name && !pp.c) own.name = pp.name;
+  const x = own.gifts.find(y => y.id === g.id); if (!x) return false;
+  if (x.k === col.k && giftColOf(x).id === col.id) return false;
+  if (x.k !== col.k) {
+    x.k = col.k;
+    if (col.k === 'x') x.datum = dayStr(new Date());
+    else if (col.k !== '-' && !x.datum) x.datum = dayStr(new Date());
+  }
+  x.kol = col.id;
+  logPut('people', own); buzz(col.k === 'x' ? 14 : 8);
+  return true;
+}
+let giftColEdit = false;
+function giftColEditor(redraw) {
+  const L = giftLists(); if (!Array.isArray(L.kcols) || !L.kcols.length) L.kcols = GIFT_KCOLS.map(c => ({ ...c }));
+  const cs = L.kcols, bewaar = () => logPut('people', L);
+  const box = el('div', 'pm-colset gf-colset');
+  box.append(el('h5', null, 'Kolommen'), el('p', 'gf-colhint', 'Elke kolom telt als idee, onderweg, aangekomen of gegeven. Zo blijven je lijstjes en de kaartjes van je mensen kloppen.'));
+  const enige = c => cs.filter(x => x.k === c.k).length < 2;
+  cs.forEach((c, n) => {
+    const r = el('div', 'pm-colr');
+    const nm = el('input'); nm.value = c.t;
+    nm.onchange = () => { c.t = nm.value.trim() || GIFT_T[c.k]; bewaar(); redraw(); };
+    const st = el('select', 'gf-colk'); st.title = 'Telt als';
+    GIFT_K.forEach(k => { const o = el('option', null, GIFT_SYM[k] + ' ' + GIFT_T[k]); o.value = k; o.selected = c.k === k; st.append(o); });
+    st.disabled = enige(c); if (st.disabled) st.title = 'De enige kolom voor ' + GIFT_T[c.k] + ': voeg eerst een andere toe';
+    st.onchange = () => {
+      const oud = c.k; c.k = st.value;
+      for (const pp of logItems('people')) {   // de kaartjes in deze kolom gaan mee
+        let ch = false;
+        for (const g of pp.gifts || []) if (g.kol === c.id && g.k === oud) { g.k = c.k; if (c.k !== '-' && !g.datum) g.datum = dayStr(new Date()); ch = true; }
+        if (ch) logPut('people', pp);
+      }
+      bewaar(); redraw();
+    };
+    const up = el('button', null, '↑'); up.type = 'button'; up.disabled = !n; up.onclick = () => { cs.splice(n - 1, 0, cs.splice(n, 1)[0]); bewaar(); redraw(); };
+    const dn = el('button', null, '↓'); dn.type = 'button'; dn.disabled = n === cs.length - 1; dn.onclick = () => { cs.splice(n + 1, 0, cs.splice(n, 1)[0]); bewaar(); redraw(); };
+    const x = el('button', 'del', '🗑'); x.type = 'button'; x.disabled = enige(c);
+    x.title = x.disabled ? 'De enige kolom voor ' + GIFT_T[c.k] + ': die kan niet weg' : 'Kolom verwijderen (de kaartjes gaan naar een andere kolom voor ' + GIFT_T[c.k] + ')';
+    x.onclick = () => {
+      if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Zeker?'; setTimeout(() => { if (x.isConnected) { x.dataset.sure = ''; x.textContent = '🗑'; } }, 3000); return; }
+      cs.splice(n, 1);
+      for (const pp of logItems('people')) { let ch = false; for (const g of pp.gifts || []) if (g.kol === c.id) { delete g.kol; ch = true; } if (ch) logPut('people', pp); }
+      bewaar(); redraw();
+    };
+    r.append(nm, st, up, dn, x); box.append(r);
+  });
+  const add = el('button', 'pm-coladd', '+ Kolom'); add.type = 'button';
+  add.onclick = () => { cs.push({ id: 'k' + nUid().slice(0, 6), t: 'Nieuwe kolom', k: '•' }); bewaar(); redraw(); setTimeout(() => { const ins = document.querySelectorAll('.gf-colset .pm-colr input'); const l = ins[ins.length - 1]; if (l) { l.focus(); l.select(); } }, 30); };
+  const std = el('button', 'pm-coladd', 'Standaard terugzetten'); std.type = 'button';
+  std.onclick = () => {
+    if (std.dataset.sure !== '1') { std.dataset.sure = '1'; std.textContent = 'Zeker?'; setTimeout(() => { if (std.isConnected) { std.dataset.sure = ''; std.textContent = 'Standaard terugzetten'; } }, 3000); return; }
+    delete L.kcols; bewaar(); redraw();
+  };
+  const ok = el('button', 'pm-coladd ok', 'Klaar'); ok.type = 'button'; ok.onclick = () => { giftColEdit = false; redraw(); };
+  const rr = el('div', 'pm-colbtns'); rr.append(add, std, ok); box.append(rr);
+  return box;
+}
 function giftBoard(o) {
-  const cols = [['-', 'Ideeën', o.ideas], ['•', 'Onderweg', o.onder], ['v', 'Aangekomen', o.arrived], ['x', 'Gegeven', o.given]];
-  const board = el('div', 'gf-board');
+  const cs = giftCols(), items = [...o.ideas, ...o.onder, ...o.arrived, ...o.given];
+  const wrap = el('div', 'gf-bwrap');
+  const tools = el('div', 'gf-btools');
+  const cb = el('button', 'pm-coladd', '⚙ Kolommen'); cb.type = 'button'; cb.onclick = () => { giftColEdit = !giftColEdit; o.redraw(); };
+  tools.append(cb); wrap.append(tools);
+  if (giftColEdit) wrap.append(giftColEditor(o.redraw));
+  const board = el('div', 'gf-board'); board.style.setProperty('--n', cs.length);
   const sortBy = { '-': (a, b) => a.pp.name.localeCompare(b.pp.name), 'x': (a, b) => ((b.g.datum || '') > (a.g.datum || '') ? 1 : -1) };
-  for (const [k, t, list] of cols) {
-    const col = el('div', 'gf-col k' + GIFT_K.indexOf(k)); col.dataset.k = k;
-    const h = el('div', 'gf-ch'); h.append(el('i', null, GIFT_SYM[k]), el('b', null, t), el('span', null, String(list.length)));
+  let jaar = false;
+  cs.forEach((cd, n) => {
+    const list = items.filter(it => giftColOf(it.g, cs).id === cd.id);
+    const col = el('div', 'gf-col k' + GIFT_K.indexOf(cd.k)); col.dataset.col = cd.id;
+    const h = el('div', 'gf-ch'); h.append(el('i', null, GIFT_SYM[cd.k]), el('b', null, cd.t), el('span', null, String(list.length)));
     col.append(h);
-    if (k === 'x' && !o.occ) {   // gegeven: per jaar
+    if (cd.k === 'x' && !o.occ && !jaar) {   // gegeven: per jaar
+      jaar = true;
       const ys = [...new Set(o.all.filter(x => x.g.k === 'x' && x.g.datum).map(x => x.g.datum.slice(0, 4)))].sort().reverse();
       if (!ys.includes(o.yr)) ys.unshift(o.yr);
       if (ys.length > 1) { const yb = el('div', 'ov-seg gf-cy'); ys.forEach(y => { const b = chip(y, y === o.yr); b.onclick = () => o.setYr(y); yb.append(b); }); col.append(yb); }
     }
     const cards = el('div', 'gf-cards');
-    [...list].sort(sortBy[k] || ((a, b) => ((a.g.datum || '') > (b.g.datum || '') ? 1 : -1))).forEach(it => cards.append(giftKCard(it, board, o.redraw)));
-    if (!list.length) cards.append(el('p', 'gf-cempty', k === '-' ? 'Nog geen ideeën' : 'Sleep een kaartje hierheen'));
+    const volgende = cs[n + 1] || null;
+    [...list].sort(sortBy[cd.k] || ((a, b) => ((a.g.datum || '') > (b.g.datum || '') ? 1 : -1))).forEach(it => cards.append(giftKCard(it, board, o.redraw, volgende)));
+    if (!list.length) cards.append(el('p', 'gf-cempty', n === 0 ? 'Nog niets' : 'Sleep een kaartje hierheen'));
     col.append(cards);
     board.append(col);
-  }
-  return board;
+  });
+  wrap.append(board);
+  return wrap;
 }
-function giftKCard(it, board, redraw) {
+function giftKCard(it, board, redraw, volgende) {
   const { pp, g } = it;
   const c = el('div', 'gf-kc k' + GIFT_K.indexOf(g.k));
   const hd = el('button', 'gf-kh', '⋮⋮'); hd.type = 'button'; hd.title = 'Slepen naar een andere kolom'; hd.setAttribute('aria-label', 'Verslepen');
@@ -9245,9 +9329,9 @@ function giftKCard(it, board, redraw) {
   if (g.bedrag !== '' && g.bedrag != null) meta.append(el('span', 'gf-ke', '€ ' + (+g.bedrag).toFixed(0)));
   if (g.datum && g.k !== '-') meta.append(el('span', 'gf-kd', fmtDayL(g.datum)));
   tx.append(meta);
-  const nx = el('button', 'gf-kn', GIFT_SYM[giftNext(g.k)] + ' →'); nx.type = 'button'; nx.title = 'Naar ' + GIFT_T[giftNext(g.k)];
-  if (g.k === 'x') nx.hidden = true;
-  nx.onclick = e => { e.stopPropagation(); if (giftSetK(it, giftNext(g.k))) redraw(); };
+  const nx = el('button', 'gf-kn', volgende ? GIFT_SYM[volgende.k] + ' →' : ''); nx.type = 'button'; nx.title = volgende ? 'Naar ' + volgende.t : '';
+  if (!volgende) nx.hidden = true;
+  nx.onclick = e => { e.stopPropagation(); if (volgende && giftSetCol(it, volgende)) redraw(); };
   const ed = el('button', 'gf-ked', '✎'); ed.type = 'button'; ed.title = 'Cadeau aanpassen';
   ed.onclick = e => {   // tekst en bedrag hier aanpassen; leeg = weg
     e.stopPropagation();
@@ -9300,7 +9384,8 @@ function giftKCard(it, board, redraw) {
       ghost.remove(); c.classList.remove('gf-ghost'); if (over) over.classList.remove('over');
       c._dragged = true; setTimeout(() => { c._dragged = false; }, 50);
       const col = ev.type === 'pointerup' ? colAt(ev.clientX, ev.clientY) : null;
-      if (col && giftSetK(it, col.dataset.k)) redraw();
+      const cd = col && giftCols().find(c => c.id === col.dataset.col);
+      if (cd && giftSetCol(it, cd)) redraw();
     };
     window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
   };
