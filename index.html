@@ -2050,6 +2050,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 /* minikalender */
 .ag-split { flex: 1; min-height: 0; display: flex; position: relative; border-top: 1px solid var(--line); }
 .ag-split .ag-main { border-top: 0; }
+.ag-scrim { pointer-events: none; }
 .ag-mini { width: 256px; flex: none; padding: 12px 14px; border-right: 1px solid var(--line); overflow-y: auto; background: #f6f1e8; }
 .ag-mh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .ag-mh b { font: 700 14px var(--serif); text-transform: capitalize; }
@@ -2068,8 +2069,12 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-mleg span { display: flex; align-items: center; gap: 7px; }
 .ag-mleg i { width: 9px; height: 9px; border-radius: 3px; }
 @media (max-width: 900px) {
-  .ag-mini { display: none; position: absolute; z-index: 8; left: 0; top: 0; width: min(320px, 100%); border-right: 0; border-radius: 0 0 14px 0; box-shadow: 0 16px 30px -10px rgba(0,0,0,.35); }
-  .ag-split.mini-open .ag-mini { display: block; }
+  /* zijpaneel: schuift van links over de agenda */
+  .ag-mini { position: fixed; z-index: 60; left: 0; top: 0; bottom: 0; width: min(330px, 86vw); padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); border-right: 0; border-radius: 0 18px 18px 0; overscroll-behavior: contain;
+             transform: translateX(-104%); visibility: hidden; transition: transform .26s cubic-bezier(.3,.8,.3,1), visibility 0s .26s; }
+  .ag-split.mini-open .ag-mini { transform: none; visibility: visible; box-shadow: 0 0 44px rgba(0,0,0,.35); transition: transform .26s cubic-bezier(.3,.8,.3,1), box-shadow .26s; }
+  .ag-scrim { position: fixed; inset: 0; z-index: 59; background: rgba(35,30,25,.38); opacity: 0; pointer-events: none; transition: opacity .26s; }
+  .ag-split.mini-open .ag-scrim { opacity: 1; pointer-events: auto; }
   .ag-title::after { content: ' ▾'; font-size: 12px; color: var(--muted); }
 }
 /* doorlopende balkjes */
@@ -2326,7 +2331,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-chip.ad { background: color-mix(in srgb, var(--c) 85%, #000); }
 @media (max-width: 600px) {
   .ag-bar { padding: 6px 8px 2px; }
-  .ag-title { font-size: 17px; margin: 0 2px; flex: 1; text-align: left; }
+  .ag-title { font-size: 17px; margin: 0 2px; flex: 0 1 auto; text-align: left; }   /* enkel de titel zelf opent het zijpaneel, niet de lege ruimte ernaast */
   .ag-views { order: 9; width: 100%; }
   .ag-views button { padding: 7px 9px; font-size: 13px; }
   .ag-ev { padding: 3px 4px; border-left-width: 2px; }
@@ -2919,7 +2924,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.21-13';
+const APP_VERSION = '2026.12.22-1';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -10711,11 +10716,21 @@ async function openAgenda() {
     const bar = el('div', 'ag-bar'), cals = el('div', 'ag-cals'), main = el('div', 'ag-main'), clipBar = el('div', 'ag-clip');
     const split = el('div', 'ag-split'), mini = el('aside', 'ag-mini');
     clipBar.hidden = true;
-    split.append(mini, main);
+    const waas = el('div', 'ag-scrim');
+    split.append(mini, main, waas);
+    // op je gsm is de minikalender een zijpaneel: open via de titel, weg met een tik ernaast, een veeg naar links of de terugknop
+    const smal = () => innerWidth <= 900;
+    const miniDicht = () => { if (!split.classList.contains('mini-open')) return; split.classList.remove('mini-open'); if (hasLayer('agmini')) closeLayer('agmini'); };
+    const miniOpen = () => { split.classList.add('mini-open'); mini.scrollTop = 0; pushLayer('agmini', () => split.classList.remove('mini-open')); };
+    waas.onclick = miniDicht;
+    let vx = null;
+    const veegA = e => { const t = e.touches[0]; vx = e.target.closest('.ag-mg') ? null : { x: t.clientX, y: t.clientY }; };   // op de dagen zelf betekent slepen: een reeks kiezen
+    const veegB = e => { if (!vx) return; const t = e.changedTouches[0], dx = t.clientX - vx.x, dy = t.clientY - vx.y; vx = null; if (smal() && dx < -45 && Math.abs(dx) > Math.abs(dy) * 1.4) miniDicht(); };
+    for (const x of [mini, waas]) { x.addEventListener('touchstart', veegA, { passive: true }); x.addEventListener('touchend', veegB, { passive: true }); }
     agNotes(split);
     body.append(bar, cals, clipBar, split);
     AG.miniAt = null;
-    // minikalender: links op een groot scherm, open te klappen via de titel op je gsm
+    // minikalender: links op een groot scherm, een zijpaneel op je gsm
     const drawMini = () => {
       const base = AG.miniAt || AG.at, y = base.getFullYear(), m = base.getMonth();
       mini.replaceChildren();
@@ -10732,10 +10747,10 @@ async function openAgenda() {
       for (let i = 0; i < 42; i++) {
         const d = agAdd(s, i), ds = dayStr(d);
         if (i === 35 && d.getMonth() !== m) break;
-        if (i % 7 === 0) { const wn = el('button', 'ag-mwn', agWeekNr(d)); wn.type = 'button'; wn.title = 'Week ' + agWeekNr(d); wn.onclick = () => { AG.at = d; AG.miniAt = null; AG.view = 'week'; ls.set('journal-ag-view', 'week'); split.classList.remove('mini-open'); refresh(); }; g.append(wn); }
+        if (i % 7 === 0) { const wn = el('button', 'ag-mwn', agWeekNr(d)); wn.type = 'button'; wn.title = 'Week ' + agWeekNr(d); wn.onclick = () => { AG.at = d; AG.miniAt = null; AG.view = 'week'; ls.set('journal-ag-view', 'week'); miniDicht(); refresh(); }; g.append(wn); }
         const b = el('button', 'ag-md' + (d.getMonth() !== m ? ' out' : '') + (ds === today ? ' td' : '') + (d >= rv && d < rt && AG.view !== 'jaar' && AG.view !== 'gantt' ? ' in' : '') + (ds === dayStr(AG.at) ? ' sel' : '') + (busy.has(ds) ? ' busy' : ''), d.getDate());
         b.type = 'button'; b.dataset.d = ds;
-        b.onclick = () => { if (AG.rangeDone) { AG.rangeDone = false; return; } AG.at = d; AG.miniAt = null; if (!['dag', 'rol', 'week', 'maand', 'bujo', 'reeks'].includes(AG.view)) { AG.view = 'dag'; ls.set('journal-ag-view', 'dag'); } split.classList.remove('mini-open'); refresh(); };
+        b.onclick = () => { if (AG.rangeDone) { AG.rangeDone = false; return; } AG.at = d; AG.miniAt = null; if (!['dag', 'rol', 'week', 'maand', 'bujo', 'reeks'].includes(AG.view)) { AG.view = 'dag'; ls.set('journal-ag-view', 'dag'); } miniDicht(); refresh(); };
         g.append(b);
       }
       // een reeks dagen kiezen: van de ene dag naar de andere slepen (zoals in Google Agenda)
@@ -10753,7 +10768,7 @@ async function openAgenda() {
           if (n === 7 && new Date(a + 'T12:00').getDay() === 1) AG.view = 'week';
           else if (n > 14) { AG.view = 'maand'; }
           else { AG.view = 'reeks'; AG.n = n; ls.set('journal-ag-n', n); }
-          ls.set('journal-ag-view', AG.view); split.classList.remove('mini-open'); refresh();
+          ls.set('journal-ag-view', AG.view); miniDicht(); refresh();
         };
         window.addEventListener('pointermove', mv, { passive: false }); window.addEventListener('pointerup', up);
       };
@@ -10784,7 +10799,7 @@ async function openAgenda() {
         : AG.view === 'week' ? `Week ${agWeekNr(van)} · ${van.getMonth() === agAdd(tot, -1).getMonth() ? MAAND[van.getMonth()] : MAAND[van.getMonth()].slice(0, 3) + ' – ' + MAAND[agAdd(tot, -1).getMonth()].slice(0, 3)} ${agAdd(tot, -1).getFullYear()}`
         : AG.view === 'bujo' ? `${MAAND[a.getMonth()]} ${a.getFullYear()}` : AG.view === 'jaar' ? String(a.getFullYear()) : AG.view === 'lijst' ? 'Komende weken' : AG.view === 'gantt' ? (agGz() === 0 ? `${van.getDate()} ${MAAND[van.getMonth()].slice(0, 3)} – ${agAdd(tot, -1).getDate()} ${MAAND[agAdd(tot, -1).getMonth()].slice(0, 3)} ${agAdd(tot, -1).getFullYear()}` : agGz() === 1 ? `${MAAND[van.getMonth()]} ${van.getFullYear()}` : agGz() === 4 ? String(van.getFullYear()) : `${MAAND[van.getMonth()].slice(0, 3)} – ${MAAND[agAdd(tot, -1).getMonth()].slice(0, 3)} ${agAdd(tot, -1).getFullYear()}`) : `${MAAND[a.getMonth()]} ${a.getFullYear()}`;
       const ttl = el('button', 'ag-title', t); ttl.type = 'button'; ttl.title = 'Minikalender';
-      ttl.onclick = () => { split.classList.toggle('mini-open'); AG.miniAt = null; drawMini(); };
+      ttl.onclick = () => { AG.miniAt = null; drawMini(); if (smal()) miniOpen(); };
       const vs = el('div', 'ag-views');
       for (const [k, l] of AG_VIEWS.concat(AG.view === 'reeks' ? [['reeks', AG.n + ' dagen']] : [])) { const b = el('button', k === AG.view ? 'on' : '', l); b.type = 'button'; b.onclick = () => { AG.view = k; ls.set('journal-ag-view', k); refresh(); }; vs.append(b); }
       bar.append(prev, today, next, ttl, vs);
