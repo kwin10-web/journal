@@ -2924,7 +2924,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.23-2';
+const APP_VERSION = '2026.12.23-3';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -15386,11 +15386,13 @@ function openNoteEditor(n, at) {
     updateUndo();
   }
   const updateUndo = () => { $('#ne-undo').disabled = si <= 0; $('#ne-redo').disabled = si >= states.length - 1; };
+  const laatStaan = new Set();   // met ongedaan maken teruggezet: die ! blijft achteraan
   const applyState = k => {
     if (k < 0 || k >= states.length) return;
     si = k;
     const o = JSON.parse(states[k].st), at = states[k].at || {};
     lines.splice(0, lines.length, ...o.lines);
+    for (const l of lines) if (!l.sig && /[*!]\s*$/.test(l.t)) laatStaan.add(l.t.trim());
     ed.ti = o.ti || '';
     tEl.textContent = ed.ti;
     showTi();
@@ -15568,6 +15570,8 @@ function openNoteEditor(n, at) {
     const m = txt.match(/^(.*\S)(\s*)([*!])\s*$/s);
     return m && !/[*!]$/.test(m[1]) && (m[2] || (spat.l === l && spat.t === m[1])) ? m[3] : null;
   };
+  // ook een regel die er al stond met " !" achteraan (bv. uit een vorige versie, of van een ander toestel)
+  const sigOud = l => !l.sig && !['x', 'c', 's', '>', '<'].includes(l.k) && !laatStaan.has(l.t.trim()) && /[^\s*!]\s+!\s*$/.test(mdStrip(l.t));
   const zetSig = (l, sig) => { l.sig = sig; if (!l.k) l.k = '•'; l.t = l.t.replace(/\s*[*!]\s*$/, ' '); wacht.delete(l); };   // een regel zonder teken wordt een taak: dan kan je ze ook afvinken
   list.oninput = e => {
     const r = rowOf(e.target);
@@ -15666,7 +15670,7 @@ function openNoteEditor(n, at) {
         redrawRow(i, 0);
         return;
       }
-      if (wacht.has(l) && !t.textContent.slice(pos).trim()) {   // "garage bellen !" + Enter
+      if (!t.textContent.slice(pos).trim() && (wacht.has(l) || (sync(i), sigOud(l)))) {   // "garage bellen !" + Enter
         const s0 = getSelection(), van = s0.rangeCount ? s0.getRangeAt(0).getBoundingClientRect() : null;
         syncAll();
         zetSig(l, t.textContent.trim().slice(-1));
@@ -15822,6 +15826,7 @@ function openNoteEditor(n, at) {
     d.style.removeProperty('--vvh'); d.style.removeProperty('--vvt');
     document.onselectionchange = null; syncAll();
     for (const l of [...wacht]) if (lines.includes(l) && !l.sig) { const m = mdStrip(l.t).match(/[*!](?=\s*$)/); if (m) zetSig(l, m[0]); }   // "garage bellen !" en dan meteen klaar
+    for (const l of lines) if (sigOud(l)) zetSig(l, '!');
     commitNote(ed);
     if (ed.rebuild) rebuildNotes(ed.n);   // er kwam een pagina bij (gemigreerde taak)
   };
