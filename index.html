@@ -2924,7 +2924,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.22-1';
+const APP_VERSION = '2026.12.23-1';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -15071,6 +15071,11 @@ async function agendaToday() {
 }
 const PREFIX = /^([•*·]|[-–—]|[oO○]|[xX×]|[△▲▵Δ∆◇◆♢♦□■▢口^]|<>|\[\])\s/;
 const TIME_ONLY = /^(\d{1,2}(?:[:.hu]\d{2}|u|h))\s/;   // "12u30 " vooraan: het uur springt naar voor
+// hetzelfde achteraan, voor wie eerst de tekst typt: "garage bellen ! " of "garage bellen 12u30 ". Alleen met een spatie ervoor, zodat "Super! " gewoon tekst blijft.
+const SIG_END = /\S(\s+([*!])\s)$/;
+const TIME_END = /(\S+)(\s+(\d{1,2}(?:[:hu]\d{2}|u|h))\s)$/;
+const TIME_BLIJFT = /^(van|vanaf|tot|en|of|tegen|rond|voor|na|[-–—]|\d{1,2}[:hu]\d{0,2})$/i;   // "van 12u tot 14u", "voor 17u": het uur hoort bij de zin
+const uurOk = t => { const m = t.match(/^(\d{1,2})[:hu](\d{2})?$/); return !!m && +m[1] < 24 && +(m[2] || 0) < 60; };
 const TIME_PREFIX = /^(\d{1,2}(?:[:.hu]\d{2}|u|h))\s+([•*·]|[-–—]|[oO○]|[xX×]|[△▲▵Δ∆◇◆♢♦□■▢口^]|<>|\[\])\s/;   // bv. 12u30 o lunch
 const prefixKey = c => (c === '<>' || c === '[]' || '△▲▵Δ∆◇◆♢♦□■▢口^'.includes(c) ? 'p' : '•*·'.includes(c) ? '•' : '-–—'.includes(c) ? '-' : 'xX×'.includes(c) ? 'x' : 'o');
 function parseNoteLine(s) {   // geplakte regel: inspringen (tab of 2 spaties) en teken vooraan
@@ -15091,6 +15096,13 @@ function caretOffset(elx) {
   r.selectNodeContents(elx);
   r.setEnd(s.anchorNode, s.anchorOffset);
   return r.toString().length;
+}
+function vliegNaarVoor(doel, van) {   // van waar je het typte naar zijn plaats vooraan
+  if (!doel || !van || !(van.x || van.y) || !doel.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const b = doel.getBoundingClientRect(), x = van.left - b.right, y = van.top - b.top;
+  doel.style.position = 'relative'; doel.style.zIndex = 3;
+  doel.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: `translate(${x * .45}px, ${y * .45 - 14}px) scale(1.25)`, offset: .5 }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,.1,.2,1)' })
+    .finished.then(() => { doel.style.position = doel.style.zIndex = ''; }, () => {});
 }
 function setCaret(elx, pos) {
   elx.focus({ preventScroll: true });
@@ -15570,6 +15582,21 @@ function openNoteEditor(n, at) {
       lines[i].tm = to[1];
       lines[i].t = lines[i].t.replace(/^\s*\S+\s/, '');
       draw(i, Math.max(0, pos - to[0].length));
+      return;
+    }
+    // achteraan getypt, met de cursor op het einde: het vliegt naar voor
+    const einde = caretOffset(t) === t.textContent.length;
+    const se = einde && !lines[i].sig && t.textContent.match(SIG_END);
+    const te = einde && !se && !lines[i].tm && t.textContent.match(TIME_END);
+    if (se || (te && uurOk(te[3]) && !TIME_BLIJFT.test(te[1]))) {
+      const s0 = getSelection(), van = s0.rangeCount ? s0.getRangeAt(0).getBoundingClientRect() : null;
+      sync(i);
+      if (se) { lines[i].sig = se[2]; if (!lines[i].k) lines[i].k = '•'; }   // een regel zonder teken wordt een taak: dan kan je ze ook afvinken
+      else lines[i].tm = te[3];
+      lines[i].t = se ? lines[i].t.replace(/\s+[*!]\s+$/, ' ') : lines[i].t.replace(/(\s+om)?\s+\d{1,2}[:hu]\d{0,2}\s+$/i, ' ');
+      draw(i);
+      vliegNaarVoor(list.children[i].querySelector(se ? '.nl-sig' : '.nl-tm'), van);
+      buzz(6);
       return;
     }
     const mt = !lines[i].k && !lines[i].tm && t.textContent.match(TIME_PREFIX);
