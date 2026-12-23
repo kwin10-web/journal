@@ -2924,7 +2924,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.23-3';
+const APP_VERSION = '2026.12.23-4';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -14324,7 +14324,49 @@ function syncNotes(send) {
     } catch (e) { S.notesErr = netErr(e); }
     if ($('#settings').open) updateNotesSettings();
   });
+  vinkjes(send ? 20000 : 4000);   // bij elke bewaring niet telkens opnieuw kijken
   return notesQ;
+}
+/* Vinkjes uit de widget op je startscherm. De widget kan fieldnotes.json niet aanpassen: elk vinkje is een klein bestandje data/log-w….json.
+   De naam komt van de pagina, de letters van de regel en het hoeveelste vinkje; l.wv = hoeveel er al verwerkt zijn. Zelfde berekening als in de widget. */
+const vinkAbc = (x, n) => { let r = ''; for (; n--; x = Math.floor(x / 26)) r += String.fromCharCode(97 + x % 26); return r; };
+function vinkNaam(id, t, n) {
+  let a = 2166136261, b = 5381;
+  for (const c of id + '|' + String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '')) { const v = c.charCodeAt(0); a = Math.imul(a ^ v, 16777619) >>> 0; b = (Math.imul(b, 33) ^ v) >>> 0; }
+  return 'w' + vinkAbc(a, 7) + vinkAbc(b, 7) + vinkAbc(n, 3);
+}
+let vinkBezig = false, vinkT = 0;
+async function vinkjes(om) {
+  await notesQ;
+  const url = notesUrl();
+  if (!url || S.notesErr || vinkBezig || Date.now() - vinkT < om || $('#notedlg').open) return;   // tijdens het schrijven niets veranderen
+  vinkBezig = true; vinkT = Date.now();
+  try {
+    const dag = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); }, van = dag(-1), tot = dag(7), taken = [];
+    for (const pg of notesLive()) {
+      const d = pageDay(pg);
+      if (d >= van && d <= tot) for (const l of pg.lines) if ((l.sig === '!' || (!l.sig && /\S\s+!\s*$/.test(l.t))) && !['c', 's', '>', '<'].includes(l.k) && (l.k !== 'x' || l.wv)) taken.push({ id: pg.id, t: l.t, n: l.wv || 0 });
+    }
+    const klaar = (await Promise.all(taken.slice(0, 20).map(async x => {
+      let k = null, n = x.n;
+      for (let i = 0; i < 12; i++) {
+        const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'log=' + vinkNaam(x.id, x.t, n + 1) + '&t=' + Date.now(), { signal: AbortSignal.timeout(30000) });
+        const doc = await r.json(), it = doc && Array.isArray(doc.items) && doc.items.find(y => y.id === 'w');
+        if (!it || !it.k) break;
+        k = String(it.k); n++;
+      }
+      return k ? { ...x, k, nu: n } : null;
+    }).map(p => p.catch(() => null)))).filter(Boolean);
+    if (!klaar.length || $('#notedlg').open) { if (klaar.length) vinkT = 0; return; }
+    let raak = 0;
+    for (const x of klaar) {
+      const pg = S.notes.pages.find(p => p.id === x.id && !p.torn), l = pg && pg.lines.find(q => q.t === x.t && (q.wv || 0) === x.n);
+      if (!l) continue;
+      if (x.k === 'x') l.k = 'x'; else if (l.k === 'x') { l.k = ['•', 'o', '-', 'p'].includes(x.k) ? x.k : '•'; delete l.xd; }
+      l.wv = x.nu; pg.updated = nowIso(); raak++;
+    }
+    if (raak) { saveNotes(); notesChanged(); }
+  } finally { vinkBezig = false; }
 }
 // iets veranderde van buitenaf (ander toestel): boek en plank bijwerken, tenzij je net aan het schrijven bent
 function notesChanged() {
@@ -15060,7 +15102,7 @@ async function agendaToday() {
     if (!pg) continue;
     const lines = pg.lines.map(l => ({ ...l })), oldEv = new Set(pg.lines.map(l => l.ev).filter(Boolean));
     if (!mergeAgenda(lines, evs, null, new Set(pg.mute || [])) && pg.lines.length) continue;
-    pg.lines = lines.map(l => { const o = { k: l.k || '', t: l.t }; ['i', 'tm', 'plan', 'ev', 'sig', 'xd', 'hid', 'af'].forEach(f => { if (l[f]) o[f] = l[f]; }); return o; });
+    pg.lines = lines.map(l => { const o = { k: l.k || '', t: l.t }; ['i', 'tm', 'plan', 'ev', 'sig', 'xd', 'hid', 'af', 'wv'].forEach(f => { if (l[f]) o[f] = l[f]; }); return o; });
     inkNew(pg.lines.filter(l => l.ev && !oldEv.has(l.ev)));
     pg.updated = nowIso();
     last = pg;
@@ -15148,7 +15190,7 @@ function knownPlacesX() {
 function openNoteEditor(n, at) {
   const d = $('#notedlg'), box = $('#ne-page');
   const pg = notePage(n);
-  const lines = pg ? pg.lines.map(l => ({ k: l.k || '', t: l.t || '', i: l.i || 0, tm: l.tm || '', plan: l.plan || '', ev: l.ev || '', sig: l.sig || '', xd: l.xd || '', hid: l.hid || 0, af: l.af || 0 })) : [];
+  const lines = pg ? pg.lines.map(l => ({ k: l.k || '', t: l.t || '', i: l.i || 0, tm: l.tm || '', plan: l.plan || '', ev: l.ev || '', sig: l.sig || '', xd: l.xd || '', hid: l.hid || 0, af: l.af || 0, wv: l.wv || 0 })) : [];
   if (!lines.length || (at == null && lines[lines.length - 1].t)) {   // meteen verder schrijven onderaan, zelfde soort regel
     const last = lines[lines.length - 1];
     lines.push({ k: last && (last.k === '•' || last.k === 'x') ? '•' : last && last.k === '-' ? '-' : '', t: '', i: last ? last.i : 0, tm: '' });
@@ -15852,6 +15894,7 @@ function commitNote(ed) {
     if (l.sig) o.sig = l.sig;
     if (l.ev) o.ev = l.ev;
     if (l.xd) o.xd = l.xd;
+    if (l.wv) o.wv = l.wv;
     if (l.hid) o.hid = 1;
     if (l.af) o.af = 1;
     return o;
