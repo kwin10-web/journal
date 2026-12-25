@@ -2989,7 +2989,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.25-7';
+const APP_VERSION = '2026.12.25-8';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4295,30 +4295,10 @@ function scrollToBook(key, smooth) {
 
 // 3D-plank: het boek in het midden staat recht, de andere draaien open zodat je rug én cover ziet
 const PLANK_HOEK = 40;
-// knijpen: 1 = covers, 0.5 = waaier (links en rechts van het midden vallen de boeken open), 0 = enkel de ruggen. Het boek in het midden blijft op zijn plaats.
-const WAAIER = 0.36;   // plaats per boek in de waaier, in breedtes van een gewoon boek
+// knijpen: 1 = covers, 0.5 = waaier (een groot wiel, met de ruggen op de rand), 0 = enkel de ruggen. Het boek in het midden blijft op zijn plaats.
+const WAAIER = 0.42;   // plaats per boek in de waaier, in breedtes van een gewoon boek
 const plankMix = (rug, waaier, cover, k) => (k < 0.5 ? lerp(rug, waaier, k * 2) : lerp(waaier, cover, k * 2 - 1));
-const PLANK = { k: 1, anker: null, raf: 0, golf: [0], lus: 0 };
-// vegen geeft de boeken een zwaai mee: ze hellen over met de snelheid en veren terug als je stopt
-function plankLeef() {
-  if (PLANK.lus) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { requestAnimationFrame(updateCarousel); return; }
-  const c = $('#carousel');
-  let t0 = performance.now(), s0 = PLANK.sl ?? c.scrollLeft, L = PLANK.golf[0], V = 0, stil = 0;
-  const stap = t => {
-    const dt = clampN(t - t0, 4, 40), s1 = c.scrollLeft; t0 = t;
-    let v = (s1 - s0) / dt; s0 = PLANK.sl = s1;
-    if (PLANK.anker || Math.abs(v) > 12) v = 0;   // knijpen of een sprong is geen veeg
-    const doel = clampN(v * 11, -20, 20), h = dt / 1000;
-    V += ((doel - L) * 190 - V * 15) * h; L = clampN(L + V * h, -26, 26);
-    PLANK.golf.unshift(L); if (PLANK.golf.length > 16) PLANK.golf.pop();
-    stil = Math.abs(v) < 0.01 && PLANK.golf.every(g => Math.abs(g) < 0.08) ? stil + 1 : 0;
-    if (stil > 2 || $('#view-home').hidden) { PLANK.golf = [0]; PLANK.lus = 0; updateCarousel(); return; }
-    updateCarousel();
-    PLANK.lus = requestAnimationFrame(stap);
-  };
-  PLANK.lus = requestAnimationFrame(stap);
-}
+const PLANK = { k: 1, anker: null, raf: 0 };
 function plankZet(k) {
   const c = $('#carousel'), track = $('#c-track'), its = $$('.c-item', c);
   PLANK.k = k;
@@ -4398,26 +4378,24 @@ function updateCarousel() {
   let best = null, bestD = Infinity;
   const m = $$('.c-item', c).map(it => ({ it, w: it.offsetWidth, x: it.offsetLeft + it.offsetWidth / 2 - mid }));   // eerst alles meten, dan pas tekenen
   const k = PLANK.k, boeken = m.map(o => { const bk = o.it.querySelector('.c-book'); return bk ? { bk, bw: bk.offsetWidth, bh: bk.offsetHeight, sch: bk._sch } : null; });
-  const H = Math.max(1, ...boeken.map(b => (b ? b.bh : 0))), breed = Math.max(1, ...boeken.map(b => (b ? b.bw : 0)));
+  const H = Math.max(1, ...boeken.map(b => (b ? b.bh : 0)));
   m.forEach(({ it, w, x }, i) => {
     if (Math.abs(x) < bestD) { bestD = Math.abs(x); best = it; }
     const d = Math.max(-1, Math.min(1, x / w)), f = Math.abs(d), b = boeken[i];
     it.classList.toggle('center', f < 0.35);
     if (!b) return;
     const { bk, bw, bh } = b;
-    if (Math.abs(x) > W / 2 + bw * 1.6) return;
+    const buiten = Math.abs(x) > W / 2 + bw * 1.6;
+    bk.style.visibility = buiten ? 'hidden' : '';
+    if (buiten) return;
     // covers: elk boek apart, recht in het midden en 40 graden opzij
     const hc = PLANK_HOEK * f, pc = d * w * 0.05 - bw * Math.cos(hc * Math.PI / 180) / 2;
-    // waaier: een camera voor de hele rij. De boeken staan bijna op hun kant, op een boog die naar de zijkanten wegloopt;
-    // links van het midden zie je de voorkant, rechts de achterkant
-    const n = Math.min(9, Math.abs(x) / w), kant = Math.sign(x), diep = 1.55 * H;
-    const zwaai = PLANK.golf[Math.min(PLANK.golf.length - 1, Math.round(n * 1.5))] || 0;   // de beweging loopt als een golf naar buiten
-    const smal = Math.min(2.2, Math.pow(breed / bw, 1.6));
-    const open = (n < 1 ? 12 * n * kant - 8 * (1 - n) : 12 * Math.exp(-(n - 1) / 3) * kant) * smal;
-    const X0 = x + kant * Math.min(1, n) * H * 0.05;
-    const A = plankMix(bw / 2, bw / 2 - x, bw / 2 + pc, k), X = plankMix(0, X0, 0, k), Z = plankMix(0, H * (0.07 * Math.max(0, 1 - n) - 0.012 * n * n), 0, k);
-    const hoek = plankMix(90, 90 + open, hc, k) + zwaai * plankMix(0.8, 1, 0.45, k);
-    if (b.sch) b.sch.forEach(e => { e.style.opacity = plankMix(0, Math.min(0.42, 0.02 + 0.055 * n), 0.1 * f, k).toFixed(3); });
+    // waaier: de boeken zitten vast op een groot wiel, rug op de rand en cover naar de as. Vegen draait enkel het wiel;
+    // de camera staat stil voor het midden. Daardoor zie je links de voorkant en rechts de achterkant
+    const R = 3.6 * H, diep = 1.55 * H, draai = clampN(x / R, -1.5, 1.5);
+    const A = plankMix(bw / 2, bw / 2 - x, bw / 2 + pc, k), X = plankMix(0, R * Math.sin(draai), 0, k), Z = plankMix(0, R * (Math.cos(draai) - 1), 0, k);
+    const hoek = plankMix(90, 90 + draai * 180 / Math.PI, hc, k);
+    if (b.sch) b.sch.forEach(e => { e.style.opacity = plankMix(0, Math.min(0.45, 0.02 + Math.abs(draai) * 0.5), 0.1 * f, k).toFixed(3); });
     bk.style.transformOrigin = `0 ${(bh - H / 2).toFixed(1)}px`;   // zelfde ooghoogte voor elk formaat
     bk.style.transform = `translateX(${A.toFixed(1)}px) perspective(${Math.round(plankMix(3200, diep, 3200, k))}px) translate3d(${X.toFixed(1)}px, 0, ${Z.toFixed(1)}px) rotateY(${hoek.toFixed(1)}deg)`;
   });
@@ -16834,7 +16812,7 @@ function bindUI() {
   $('#c-filter').onclick = openFilterSheet;
   $('#c-note').onclick = () => { ls.set('journal-filter', ''); renderHome(); };
   const car = $('#carousel');
-  car.addEventListener('scroll', plankLeef, { passive: true });
+  car.addEventListener('scroll', () => requestAnimationFrame(updateCarousel), { passive: true });
   // muiswiel (pc): verticaal scrollen schuift de boeken opzij
   car.addEventListener('wheel', e => {
     if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); car.scrollLeft += e.deltaY; }
