@@ -1652,8 +1652,30 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .kast.open .kast-door.r { transform: rotateY(108deg); }
 .kast.open .kast-door { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .kast-door { transition-duration: .01s; } }
-.kast-big { width: min(100%, 360px); aspect-ratio: 1; align-self: center; border: 2px dashed #cbbfae; border-radius: 12px; background: #fffdf9 center / cover no-repeat; font: 600 14px var(--sans); color: var(--muted); cursor: pointer; }
-.kast-note { width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; padding: 10px 12px; resize: vertical; }
+input.kast-zoek { width: 100%; flex: none; border: 1px solid var(--line); border-radius: 20px; background: #fffdf9; padding: 9px 15px; }
+.wie-sug { display: flex; flex-direction: column; flex: none; border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; overflow: hidden; }
+.wie-sug[hidden] { display: none; }
+.wie-r { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; color: var(--ink); cursor: pointer; }
+.wie-r:first-child { border-top: 0; }
+.wie-r:hover, .wie-r:focus-visible { background: var(--paper-2); }
+.wie-r > span { display: flex; flex-direction: column; min-width: 0; }
+.wie-r b { font: 600 14px var(--sans); } .wie-r i { font: 12px var(--sans); color: var(--muted); }
+.wie-t { margin: 0; padding: 9px 12px; font: 13px var(--sans); color: var(--muted); }
+.pp-foto.wie-f { width: 32px; height: 32px; min-width: 32px; font-size: 12px; flex: none; }
+.kast-stage { width: min(100%, 360px); aspect-ratio: 1; align-self: center; flex: none; perspective: 1300px; }
+.kast-card { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.35,.1,.2,1); touch-action: pan-y; user-select: none; -webkit-tap-highlight-color: transparent; }
+.kast-card.leeg { border: 2px dashed #cbbfae; border-radius: 12px; background: #fffdf9; }
+.kast-face { position: absolute; inset: 0; background: center / contain no-repeat; backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: drop-shadow(0 6px 9px rgba(60,40,20,.28)); }
+.kast-face.back { transform: rotateY(180deg); }
+.kast-card.leeg .kast-face, .kast-leeg[hidden] { display: none; }
+.kast-leeg { position: absolute; inset: 0; display: grid; place-items: center; font: 600 14px var(--sans); color: var(--muted); }
+.kast-strip, .kast-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; flex: none; }
+.kast-strip[hidden], .kast-acts[hidden] { display: none; }
+.kast-th { width: 52px; height: 52px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fffdf9 center / cover no-repeat; cursor: pointer; }
+.kast-th.on { outline: 2px solid var(--ink); outline-offset: 1px; }
+.kast-th.plus { border: 1px dashed #b9ad9c; font: 400 24px var(--sans); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .kast-card { transition-duration: .01s; } }
+.kast-note { flex: none; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; padding: 10px 12px; resize: vertical; }
 /* het A6-boekje */
 .ov.a6 { background: #3a3530; }
 .ov.a6 .ov-top { background: #3a3530; color: #f3eee5; border-color: #4a443d; }
@@ -1735,6 +1757,8 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 @keyframes zetIn { from { opacity: 0; transform: translateY(8px); } }
 .zet-ph { position: absolute; inset: 11% 11% 20%; background: #5a4330 center / cover no-repeat; border-radius: 3px; transform: rotate(var(--r));
   box-shadow: 0 8px 10px -5px rgba(0,0,0,.75), 0 2px 3px rgba(0,0,0,.4); transition: transform .2s; }
+/* meer dan één foto: een tweede kaart piept erachter uit */
+.zet-cell.meer::before { content: ''; position: absolute; inset: 11% 11% 20%; background: #efe6d2; border-radius: 3px; transform: rotate(calc(var(--r) + 5deg)) translate(3px, -2px); box-shadow: 0 3px 6px -2px rgba(0,0,0,.6); }
 .zet-cell.obj:hover .zet-ph, .zet-cell.obj:focus-visible .zet-ph { transform: rotate(0) scale(1.04) translateY(-3px); }
 .zet-tag { position: absolute; left: 7%; bottom: 6px; max-width: 86%; background: #efe6d2; padding: 1px 7px 2px; border-radius: 1px; transform: rotate(var(--t));
   box-shadow: 0 1px 2px rgba(0,0,0,.45); display: flex; flex-direction: column; line-height: 1.1; text-align: left; }
@@ -2924,7 +2948,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.23-4';
+const APP_VERSION = '2026.12.25-3';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -7430,20 +7454,29 @@ function logOldScript(force) {
 // covers die nog niet in Drive staan (bv. gemaakt toen het script nog oud was) alsnog doorsturen
 async function imgSendPending(L) {
   for (const it of L.items) {
-    if (it.del || !it.cover) continue;
+    if (it.del) continue;
+    // foto's uit de kast: enkel wat dit toestel zelf nog moest doorsturen (bv. genomen zonder internet)
+    for (const id of new Set([it.img, ...(it.imgs || [])])) {
+      if (!id || imgBusy.has(id) || !await idb.get('kv', 'imgwait:' + id).catch(() => null)) continue;
+      const data = await idb.get('kv', 'img:' + id).catch(() => null);
+      if (data) await imgSend(id, data);
+    }
+    if (!it.cover) continue;
     if (await idb.get('kv', 'imgsent:' + it.cover).catch(() => null)) continue;
     const data = await idb.get('kv', 'img:' + it.cover).catch(() => null);
     if (data) await imgSend(it.cover, data);
   }
 }
+const imgBusy = new Set();
 async function imgSend(id, data) {
   const url = notesUrl();
   if (!url) return false;
+  imgBusy.add(id);
   try {
     const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'img=' + id, { method: 'POST', body: JSON.stringify({ img: { id, data } }), signal: AbortSignal.timeout(30000) });
     const o = await r.json();
-    if (o && o.ok) { idb.set('kv', 'imgsent:' + id, 1); return true; }
-  } catch {}
+    if (o && o.ok) { idb.set('kv', 'imgsent:' + id, 1); idb.set('kv', 'imgwait:' + id, 0); return true; }
+  } catch {} finally { imgBusy.delete(id); }
   return false;
 }
 const logPushT = {};
@@ -7476,6 +7509,7 @@ async function imgGet(id) {
 async function imgPut(id, data) {
   imgCache.set(id, data);
   await idb.set('kv', 'img:' + id, data);
+  await idb.set('kv', 'imgwait:' + id, 1);
   const url = notesUrl();
   if (url) imgSend(id, data);
 }
@@ -9727,20 +9761,58 @@ function ppJournal(pp, own) {
 
 /* ================================================================ DE KAST: een rariteitenkabinet met wat je kreeg
    Elk object: foto, naam, van wie, wanneer, notitie. Deurtjes zwaaien open, filteren op persoon. --- */
-const objsFrom = pp => logItems('objects').filter(o => (o.from || []).includes(pp.id) || (!o.from && o.fromName && normS(o.fromName) === normS(pp.name)));
-async function squareFromFile(file) {
-  const bm = await smallBitmap(file, 900);
-  const W = 600, c = document.createElement('canvas'); c.width = c.height = W;
-  const s = Math.max(W / bm.width, W / bm.height), w = bm.width * s, h = bm.height * s;
-  c.getContext('2d').drawImage(bm, (W - w) / 2, (W - h) / 2, w, h);
-  bm.close && bm.close();
-  return canvasData(c, 0.84);
+const objsFrom = pp => logItems('objects').filter(o => kastWie(o).includes(pp.id));
+// alle namen waaronder je iemand kent: volledige naam, bijnamen uit je contacten en je eigen zoekwoorden ("opa" en "Karel Diddens" zijn dan dezelfde)
+const ppAlias = pp => [...new Set([pp.name, pp.c && pp.c.name, ...((pp.c && pp.c.nick) || []), ...((pp.own && pp.own.keys) || [])].map(x => String(x || '').trim()).filter(Boolean))];
+const ppZicht = () => peopleAll().filter(pp => !(pp.own && pp.own.hidden));
+let WIE = {};
+function wieIdx() {   // naam of bijnaam -> personen; opnieuw opgebouwd zodra je contacten of kaartjes veranderen
+  const it = logOf('people').items;
+  if (WIE.c !== CONTACTS || WIE.it !== it || WIE.n !== it.length) {
+    const m = new Map();
+    for (const pp of ppZicht()) for (const a of ppAlias(pp)) { const k = normS(a); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(pp.id); }
+    WIE = { c: CONTACTS, it, n: it.length, m };
+  }
+  return WIE.m;
 }
+// van wie is dit object? Een losse naam telt mee zodra die maar bij één persoon past
+function kastWie(o) {
+  if (o.from && o.from.length) return o.from;
+  if (!o.fromName) return [];
+  const one = s => { const x = wieIdx().get(normS(s.trim())); return x && x.size === 1 ? [...x] : []; };
+  const heel = one(o.fromName);
+  return heel.length ? heel : [...new Set(o.fromName.split(/\s*(?:,|&|\+|\ben\b)\s*/i).filter(Boolean).flatMap(one))];
+}
+// zoeken op naam, voornaam of bijnaam; exact eerst, dan het begin van een woord, dan ergens in de naam
+function wieZoek(q) {
+  const n = normS(q.trim()); if (!n) return [];
+  const out = [];
+  for (const pp of ppZicht()) {
+    let best = 9, via = '';
+    for (const a of ppAlias(pp)) {
+      const k = normS(a), s = k === n ? 0 : k.startsWith(n) ? 1 : k.split(/[\s-]+/).some(w => w.startsWith(n)) ? 2 : n.length > 2 && k.includes(n) ? 3 : 9;
+      if (s < best) { best = s; via = a; }
+    }
+    if (best < 9) out.push({ pp, best, via });
+  }
+  return out.sort((a, b) => a.best - b.best || a.pp.name.localeCompare(b.pp.name));
+}
+// de hele foto bewaren (niet bijgesneden), zodat je een kaartje volledig ziet; in het vakje snijdt de kast zelf bij
+async function kastFoto(file) {
+  const bm = await smallBitmap(file, 1000);
+  const s = Math.min(1, 1000 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+  c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s);
+  c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+  bm.close && bm.close();
+  return canvasData(c, 0.82);
+}
+// een object heeft één of meer foto's: o.img is de voorste (die in het vakje), o.imgs de hele reeks als er meer zijn
+const kastImgs = o => (o.imgs && o.imgs.length ? o.imgs.slice() : o.img ? [o.img] : []);
 // de kast als houten zetkast: vakjes in verschillende maten, donkere achterwand, papieren etiketjes
 const ZET_SPANS = [[2, 2], [1, 1], [1, 2], [1, 1], [2, 1], [1, 1], [1, 1], [2, 2], [1, 2], [1, 1], [1, 1], [2, 1]];
 async function openKast(personId) {
   await Promise.all([logLocal('objects'), logLocal('people'), contactsLoad(false, true)]);
-  let who = personId || '';
+  let who = personId || '', zoek = '';
   ovOpen('kast-ov', 'De kast', ov => {
     const add = el('button', 'ov-btn', '+ Object'); add.type = 'button';
     add.onclick = () => kastEdit(null, who, draw);
@@ -9749,19 +9821,23 @@ async function openKast(personId) {
     const fl = el('div', 'kast-fl');
     const frame = el('div', 'zet'), grid = el('div', 'zet-grid');
     frame.append(grid);
-    body.append(fl, frame);
+    const zi = inp('kast-zoek', 'Zoek op naam, bijnaam of voorwerp'); zi.type = 'search';
+    zi.oninput = () => { zoek = zi.value; draw(); };
+    body.append(zi, fl, frame);
     const draw = () => {
       const objs = logItems('objects');
       const people = new Map();
-      for (const o of objs) for (const id of o.from || []) people.set(id, (people.get(id) || 0) + 1);
+      for (const o of objs) for (const id of kastWie(o)) people.set(id, (people.get(id) || 0) + 1);
       const ppl = peopleAll();
       fl.replaceChildren();
       const a = chip('Alles · ' + objs.length, !who); a.onclick = () => { who = ''; draw(); }; fl.append(a);
       for (const [id, n] of [...people].sort((x, y) => y[1] - x[1])) {
-        const pp = ppl.find(x => x.id === id), nm = pp ? pp.name : (objs.find(o => (o.from || []).includes(id)) || {}).fromName || '?';
+        const pp = ppl.find(x => x.id === id), nm = pp ? pp.name : '?';
         const b = chip(`${nm.split(' ')[0]} · ${n}`, who === id); b.onclick = () => { who = who === id ? '' : id; draw(); }; fl.append(b);
       }
-      const sel = objs.filter(o => !who || (o.from || []).includes(who)).sort((x, y) => ((y.date || '') > (x.date || '') ? 1 : -1));
+      const nq = normS(zoek.trim());
+      const past = o => !nq || normS([o.t, o.voor, o.note, o.fromName, ...kastWie(o).flatMap(id => { const pp = ppl.find(p => p.id === id); return pp ? ppAlias(pp) : []; })].filter(Boolean).join(' | ')).includes(nq);
+      const sel = objs.filter(o => (!who || kastWie(o).includes(who)) && past(o)).sort((x, y) => ((y.date || '') > (x.date || '') ? 1 : -1));
       const cols = innerWidth < 600 ? 4 : 6;
       grid.style.setProperty('--cols', cols);
       grid.replaceChildren();
@@ -9782,7 +9858,7 @@ async function openKast(personId) {
         if (big) c.style.gridColumn = 'span 2';
         grid.append(c); empty -= big ? 2 : 1; k++;
       }
-      if (!sel.length) { const p = el('p', 'zet-empty', who ? 'Nog niets van deze persoon.' : 'Nog leeg. Tik op + Object en neem een foto van een kaartje of cadeau dat je kreeg.'); grid.prepend(p); }
+      if (!sel.length) { const p = el('p', 'zet-empty', nq ? 'Niets gevonden.' : who ? 'Nog niets van deze persoon.' : 'Nog leeg. Tik op + Object en neem een foto van een kaartje of cadeau dat je kreeg.'); grid.prepend(p); }
       const sizeRows = () => { const w = grid.clientWidth; if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 7) / cols).toFixed(1) + 'px'); };
       sizeRows(); requestAnimationFrame(sizeRows);
     };
@@ -9801,13 +9877,15 @@ function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
   b.style.animationDelay = Math.min(i, 12) * 45 + 'ms';
   const ph = el('div', 'zet-ph');
   if (o.img) imgGet(o.img).then(d => { if (d) ph.style.backgroundImage = `url(${d})`; });
-  const names = (o.from || []).map(id => (ppl.find(p => p.id === id) || {}).name).filter(Boolean);
+  const nImg = kastImgs(o).length;
+  if (nImg > 1) b.classList.add('meer');
+  const names = o.fromName && !(o.from || []).length && !wieIdx().has(normS(o.fromName)) ? [] : kastWie(o).map(id => (ppl.find(p => p.id === id) || {}).name).filter(Boolean);   // "Lisa en Tom" blijft zo staan
   const tag = el('div', 'zet-tag');
   tag.style.setProperty('--t', ((o.id.charCodeAt(1) % 5) - 2) + 'deg');
   tag.append(el('b', null, o.t || 'zonder naam'));
   const sub = [names.length ? names.map(n => n.split(' ')[0]).join(', ') : o.fromName, o.date ? o.date.slice(0, 4) : ''].filter(Boolean).join(' · ');
   if (sub) tag.append(el('span', null, sub));
-  b.title = [o.t, names.join(', ') || o.fromName, o.date].filter(Boolean).join(' · ');
+  b.title = [o.t, names.join(', ') || o.fromName, o.date, nImg > 1 ? nImg + ' foto\'s' : ''].filter(Boolean).join(' · ');
   b.append(ph, tag);
   b.onclick = () => kastEdit(o, null, redraw);
   return b;
@@ -9816,43 +9894,128 @@ function kastEdit(o0, who, after) {
   const isNew = !o0;
   const o = o0 ? JSON.parse(JSON.stringify(o0)) : { id: 'o' + nUid(), t: '', from: who ? [who] : [], date: dayStr(new Date()), created: nowIso() };
   o.from = o.from || [];
-  let dirty = isNew;
+  let dirty = isNew, closed = false, gone = false;
+  const imgs = kastImgs(o);
   ovOpen('kast-ed', isNew ? 'Nieuw in de kast' : (o.t || 'Object'), ov => {
-    ov._onClose = () => { if (dirty && (o.t || o.img)) { logPut('objects', o); } if (after) setTimeout(after, 60); };
+    ov._onClose = () => { closed = true; wieRest(); if (dirty && (o.t || o.img)) { logPut('objects', o); } if (after) setTimeout(after, 60); };
     const body = ov._body;
-    const ph = el('button', 'kast-big'); ph.type = 'button';
-    const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
-    const show = async () => { ph.style.backgroundImage = o.img ? `url(${await imgGet(o.img) || ''})` : ''; ph.textContent = o.img ? '' : '📷 Foto kiezen of nemen'; };
+    // foto's: tik of veeg om het object om te draaien (voorkant, achterkant, andere aanzichten)
+    const stage = el('div', 'kast-stage'), card = el('button', 'kast-card'); card.type = 'button';
+    const faces = [el('span', 'kast-face'), el('span', 'kast-face back')], leeg = el('span', 'kast-leeg', '📷 Foto\'s kiezen of nemen');
+    card.append(...faces, leeg); stage.append(card);
+    const strip = el('div', 'kast-strip'), acts = el('div', 'kast-acts');
+    const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.multiple = true; file.hidden = true;
+    let cur = 0, turn = 0, swap = -1, seq = 0;
+    const sync = () => { if (imgs.length) o.img = imgs[0]; else delete o.img; if (imgs.length > 1) o.imgs = imgs.slice(); else delete o.imgs; dirty = true; };
+    const paint = async (f, id) => { f.dataset.id = id || ''; const d = id ? await imgGet(id) : null; if (f.dataset.id === (id || '')) f.style.backgroundImage = d ? `url(${d})` : ''; };
+    const zij = () => faces[Math.abs(turn) % 2];
+    const drawStrip = () => {
+      strip.replaceChildren(); acts.replaceChildren();
+      leeg.hidden = !!imgs.length; card.classList.toggle('leeg', !imgs.length);
+      card.setAttribute('aria-label', imgs.length > 1 ? `Foto ${cur + 1} van ${imgs.length}, tik om te draaien` : imgs.length ? 'Foto' : 'Foto\'s kiezen of nemen');
+      strip.hidden = acts.hidden = !imgs.length;
+      if (!imgs.length) return;
+      imgs.forEach((id, i) => {
+        const b = el('button', 'kast-th' + (i === cur ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', 'Foto ' + (i + 1));
+        paint(b, id); b.onclick = () => go(i, i < cur ? -1 : 1); strip.append(b);
+      });
+      const plus = el('button', 'kast-th plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Foto\'s toevoegen'); plus.onclick = () => pick(-1); strip.append(plus);
+      const act = (txt, fn) => { const b = el('button', 'ov-chip', txt); b.type = 'button'; b.onclick = () => fn(b); acts.append(b); };
+      act('+ Foto\'s', () => pick(-1));
+      if (cur > 0) act('Vooraan zetten', () => { imgs.unshift(imgs.splice(cur, 1)[0]); cur = 0; sync(); drawStrip(); });
+      act('Vervangen', () => pick(cur));
+      act('Foto weg', b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Zeker?'; return; } imgs.splice(cur, 1); cur = Math.min(cur, Math.max(0, imgs.length - 1)); sync(); show(); });
+    };
+    const show = () => { paint(zij(), imgs[cur]); drawStrip(); };
+    const go = async (i, dir) => {
+      if (i === cur || !imgs[i]) return;
+      cur = i; drawStrip();
+      const n = ++seq; await imgGet(imgs[i]);   // eerst de foto, dan pas draaien
+      if (n !== seq || imgs[cur] == null) return;
+      turn += dir; paint(zij(), imgs[cur]);
+      card.style.transform = `rotateY(${turn * 180}deg)`;
+    };
+    const step = d => { if (imgs.length > 1) go((cur + d + imgs.length) % imgs.length, d); };
+    const pick = i => { swap = i; file.multiple = i < 0; file.value = ''; file.click(); };
+    let sx = null, sy = 0, veeg = false;
+    card.onpointerdown = e => { sx = e.clientX; sy = e.clientY; veeg = false; };
+    card.onpointerup = e => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) { veeg = true; step(dx < 0 ? 1 : -1); } };
+    card.onpointercancel = () => { sx = null; };
+    card.onclick = () => { if (veeg) { veeg = false; return; } if (!imgs.length) pick(-1); else step(1); };
+    ov.addEventListener('keydown', e => { if (e.target.closest('input, textarea')) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); });
+    file.onchange = async () => {
+      const at = swap; let first = -1, fout = 0;
+      const old = at >= 0 ? imgs[at] : null;
+      for (const f of [...file.files]) {
+        try {
+          const d = await kastFoto(f), id = 'o' + nUid(); await imgPut(id, d);
+          const k = old ? imgs.indexOf(old) : -1;
+          if (k >= 0) { imgs[k] = id; first = k; } else { imgs.push(id); if (first < 0) first = imgs.length - 1; }
+        } catch { fout++; }
+      }
+      if (fout) toast(fout === 1 ? 'Eén foto kon niet gelezen worden.' : fout + ' foto\'s konden niet gelezen worden.', 4000);
+      if (first < 0 || gone) return;
+      sync(); seq++; cur = first;
+      if (closed) { logPut('objects', o); if (after) after(); return; }   // al teruggekeerd terwijl de foto's nog verwerkt werden
+      show();
+    };
     show();
-    ph.onclick = () => file.click();
-    file.onchange = async () => { const f = file.files[0]; if (!f) return; const d = await squareFromFile(f); const id = o.img || ('o' + nUid()); await imgPut(id, d); o.img = id; dirty = true; show(); };
     const t = inp('pj-name', 'Wat is het? (bv. kaartje, mok, jaartje)', o.t); t.oninput = () => { o.t = t.value; dirty = true; };
-    // van wie: uit je mensen (één of meer)
-    const ppl = peopleAll();
+    // van wie: uit je contacten en eigen kaartjes, ook op bijnaam (één of meer)
     const whoBox = el('div', 'pq-row');
-    const wi = inp('pq-in', 'Van wie? Typ een naam');
-    const dlist = el('datalist'); dlist.id = 'kast-ppl-' + o.id; ppl.forEach(p => { const x = el('option'); x.value = p.name; dlist.append(x); });
-    wi.setAttribute('list', dlist.id);
+    const wi = inp('pq-in', 'Van wie? Naam of bijnaam'), sug = el('div', 'wie-sug');
+    wi.autocomplete = 'off'; sug.hidden = true;
+    let bij = '';   // de bijnaam die je net aan iemand aan het koppelen bent
     const drawWho = () => {
+      const ppl = peopleAll();
       whoBox.replaceChildren(el('span', 'pq-l', 'Van'));
       o.from.forEach(id => { const pp = ppl.find(p => p.id === id); const b = chip((pp ? pp.name : id) + ' ×', true); b.onclick = () => { o.from = o.from.filter(x => x !== id); dirty = true; drawWho(); }; whoBox.append(b); });
-      if (o.fromName && !o.from.length) whoBox.append(chip(o.fromName, true));
+      if (o.fromName && !o.from.length) { const b = chip(o.fromName + ' · koppelen', false); b.onclick = () => { bij = ''; wi.value = o.fromName; wi.focus(); drawSug(); }; whoBox.append(b); }
     };
-    wi.onchange = () => {
-      const v = wi.value.trim(); if (!v) return;
-      const pp = ppl.find(p => normS(p.name) === normS(v));
-      if (pp) { if (!o.from.includes(pp.id)) o.from.push(pp.id); }
-      else { const n = { id: 'm' + nUid(), name: v, gifts: [], created: nowIso() }; logPut('people', n); o.from.push(n.id); ppl.push({ ...n, own: n, c: null }); }
-      delete o.fromName; wi.value = ''; dirty = true; drawWho();
+    const neem = pp => {
+      if (bij) {
+        const own = pplOwn(pp); own.keys = [...new Set([...(own.keys || []), bij])]; logPut('people', own);
+        toast(`"${bij}" is vanaf nu ${pp.name}`, 3000); bij = '';
+      }
+      if (!o.from.includes(pp.id)) o.from.push(pp.id);
+      delete o.fromName; wi.value = ''; wi.placeholder = 'Van wie? Naam of bijnaam'; dirty = true; drawWho(); drawSug();
+    };
+    const nieuw = v => { const n = { id: 'm' + nUid(), name: v, gifts: [], created: nowIso() }; logPut('people', n); neem({ ...n, own: n, c: null }); };
+    const drawSug = () => {
+      const v = wi.value.trim(); sug.replaceChildren(); sug.hidden = !v && !bij;
+      if (sug.hidden) return;
+      const rij = (txt, sub, fn, foto) => { const b = el('button', 'wie-r'); b.type = 'button'; if (foto) b.append(foto); const s = el('span'); s.append(el('b', null, txt)); if (sub) s.append(el('i', null, sub)); b.append(s); b.onclick = fn; sug.append(b); };
+      if (bij) sug.append(el('p', 'wie-t', `Wie is "${bij}"? Typ de naam en kies.`));
+      const hits = v ? wieZoek(v) : [];
+      for (const h of hits.slice(0, 6)) {
+        const extra = ppAlias(h.pp).filter(a => normS(a) !== normS(h.pp.name));
+        rij(h.pp.name, extra.slice(0, 3).join(', '), () => neem(h.pp), fotoEl(h.pp, 'pp-foto wie-f'));
+      }
+      if (bij) rij('Annuleren', '', () => { wi.value = bij; bij = ''; wi.placeholder = 'Van wie? Naam of bijnaam'; drawSug(); });
+      else if (!hits.some(h => h.best === 0)) {
+        rij(`"${v}" is een bijnaam van…`, 'koppelen aan iemand uit je contacten', () => { bij = v; wi.value = ''; wi.placeholder = `Wie is ${v}?`; drawSug(); wi.focus(); });
+        rij(`"${v}" als nieuwe persoon`, '', () => nieuw(v));
+      }
+    };
+    wi.oninput = drawSug; wi.onfocus = drawSug;
+    wi.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const h = wieZoek(wi.value); if (h.length && (h[0].best > 0 || h.length === 1 || h[1].best > 0)) neem(h[0].pp); };
+    // getypt maar niet gekozen: een naam die maar bij één persoon past koppelen, anders als losse naam bewaren
+    const wieRest = () => {
+      const v = bij || wi.value.trim(); if (!v || gone) return;
+      const h = wieZoek(v).filter(x => x.best === 0);
+      if (h.length === 1) { if (!o.from.includes(h[0].pp.id)) o.from.push(h[0].pp.id); delete o.fromName; dirty = true; }
+      else if (!o.from.length) { o.fromName = v; dirty = true; }
+      else toast(`"${v}" is niet toegevoegd: kies een persoon uit de lijst.`, 4000);
     };
     drawWho();
+    contactsLoad().then(() => { if (!closed) { drawWho(); if (document.activeElement === wi) drawSug(); } }).catch(() => {});
     const dRow = el('label', 'pj-row'), dIn = el('input'); dIn.type = 'date'; dIn.value = o.date || ''; dIn.onchange = () => { o.date = dIn.value; dirty = true; };
     dRow.append(el('span', null, 'Gekregen op'), dIn);
     const occ = inp('pj-client', 'Gelegenheid (verjaardag, Kerst…)', o.voor || ''); occ.oninput = () => { o.voor = occ.value; dirty = true; };
     const note = el('textarea', 'kast-note'); note.placeholder = 'Notitie'; note.value = o.note || ''; note.rows = 3; note.oninput = () => { o.note = note.value; dirty = true; };
     const del = el('button', 'ov-del', 'Uit de kast halen'); del.type = 'button'; del.hidden = isNew;
-    del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Zeker? Tik nog eens'; return; } logDel('objects', o.id); dirty = false; ov.close(); };
-    body.append(file, dlist, ph, t, whoBox, wi, dRow, occ, note, del);
+    del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Zeker? Tik nog eens'; return; } logDel('objects', o.id); dirty = false; gone = true; ov.close(); };
+    body.append(file, stage, strip, acts, t, whoBox, wi, sug, dRow, occ, note, del);
     if (isNew) setTimeout(() => t.focus(), 250);
   });
 }
