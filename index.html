@@ -461,27 +461,27 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .bk.door-edge .bk-tab.film { top: calc(30% + max(56px, 11%) + 6px); }
 .bk.door-full .bk-door { left: 50%; width: 50%; }   /* filmlog en games: een hele pagina */
 .bk.door-full.door-page .bk-door { left: 0; width: 100%; }
-.door-in.fl-door { padding: 5cqw 4.5cqw; }
+.door-in.fl-door { padding: calc(5 * var(--dq, 1cqw)) calc(4.5 * var(--dq, 1cqw)); }
 .bk.door-edge .door-in.fl-door { padding-right: calc(max(30px, 4.2%) + 3cqw); }   /* lipjes liggen op de pagina */
 .fl-door .fc-meta { font-size: clamp(7px, 9cqw, 12px); padding: 14% 5% 4%; }
 .fl-door .fc-meta .rate { padding: 0 3px; }
 .fl-door .fc-ph { font-size: clamp(9px, 12cqw, 18px); padding: 12% 9% 32%; overflow-wrap: normal; word-break: normal; hyphens: auto; }
-.fl-door .fl-dh { display: flex; align-items: baseline; gap: 2cqw; margin-bottom: 2.5cqw; }
+.fl-door .fl-dh { display: flex; align-items: baseline; gap: calc(2 * var(--dq, 1cqw)); margin-bottom: calc(2.5 * var(--dq, 1cqw)); }
 .fl-door .fl-dh h4 { margin: 0; }
-.fl-door .fl-dh .cnt { font: 3.4cqw var(--sans); color: #8a8178; }
-.fl-door .fl-zoom { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 1cqw; min-height: 0; border: 1px solid #ddd3c5; background: #fff; border-radius: 99px; padding: 1cqw 2.4cqw 1cqw 1.8cqw; color: #3b3630; font: 600 3cqw var(--sans); cursor: pointer; }
-.fl-door .fl-zoom svg { width: max(14px, 4.4cqw); height: max(14px, 4.4cqw); }
+.fl-door .fl-dh .cnt { font: calc(3.4 * var(--dq, 1cqw)) var(--sans); color: #8a8178; }
+.fl-door .fl-zoom { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: calc(1 * var(--dq, 1cqw)); min-height: 0; border: 1px solid #ddd3c5; background: #fff; border-radius: 99px; padding: calc(1 * var(--dq, 1cqw)) calc(2.4 * var(--dq, 1cqw)) calc(1 * var(--dq, 1cqw)) calc(1.8 * var(--dq, 1cqw)); color: #3b3630; font: 600 calc(3 * var(--dq, 1cqw)) var(--sans); cursor: pointer; }
+.fl-door .fl-zoom svg { width: max(14px, calc(4.4 * var(--dq, 1cqw))); height: max(14px, calc(4.4 * var(--dq, 1cqw))); }
 .fl-door { touch-action: pan-y; }
-.fl-door .fl-bar { padding: 0 0 3.5cqw; gap: 1.6cqw; }
-.fl-door .fl-bar select { font: 3.4cqw var(--sans); padding: 1.2cqw 1.6cqw; border-radius: 2cqw; min-height: 0; max-width: 100%; }
-.fl-door .fl-bar .fl-seg { border-radius: 2cqw; }
-.fl-door .fl-bar .fl-seg button { padding: 1.2cqw 2.4cqw; font-size: 3.2cqw; min-height: 0; }
-.fl-door .fl-grid { overflow: visible; padding: 0 0 3cqw; gap: 3.2cqw; grid-template-columns: repeat(auto-fill, minmax(calc(max(58px, 26cqw) * var(--fls, 1)), 1fr)); }
+.fl-door .fl-bar { padding: 0 0 calc(3.5 * var(--dq, 1cqw)); gap: calc(1.6 * var(--dq, 1cqw)); }
+.fl-door .fl-bar select { font: calc(3.4 * var(--dq, 1cqw)) var(--sans); padding: calc(1.2 * var(--dq, 1cqw)) calc(1.6 * var(--dq, 1cqw)); border-radius: calc(2 * var(--dq, 1cqw)); min-height: 0; max-width: 100%; }
+.fl-door .fl-bar .fl-seg { border-radius: calc(2 * var(--dq, 1cqw)); }
+.fl-door .fl-bar .fl-seg button { padding: calc(1.2 * var(--dq, 1cqw)) calc(2.4 * var(--dq, 1cqw)); font-size: calc(3.2 * var(--dq, 1cqw)); min-height: 0; }
+.fl-door .fl-grid { overflow: visible; padding: 0 0 calc(3 * var(--dq, 1cqw)); gap: calc(3.2 * var(--dq, 1cqw)); grid-template-columns: repeat(auto-fill, minmax(calc(max(58px, calc(26 * var(--dq, 1cqw))) * var(--fls, 1)), 1fr)); }
 .fl-door .fc.add .fc-front { font-size: 34cqw; }
 .fl-door .fc.add .fc-front span { font-size: clamp(8px, 10cqw, 12px); }
 .fl-door .fc-ph::before { font-size: 14px; }
-.fl-door .fl-empty { font-size: 3.4cqw; }
-.fl-door .fl-kinds { display: flex; gap: 3cqw; }
+.fl-door .fl-empty { font-size: calc(3.4 * var(--dq, 1cqw)); }
+.fl-door .fl-kinds { display: flex; gap: calc(3 * var(--dq, 1cqw)); }
 .fl-kinds button { border: 0; background: none; padding: 0; font: inherit; color: #b3a898; cursor: pointer; }
 .fl-kinds button.on { color: inherit; }
 .fb-trow { display: flex; align-items: flex-end; gap: 8px; }
@@ -571,14 +571,14 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .fb-zoomhint { font: 11px var(--sans); color: #9b9083; text-align: center; padding: 0 0 4px; }
 .ser-year { grid-column: 1 / -1; background: #fffdf9; border: 1px solid #ece4d7; border-radius: 12px; padding: 8px 8px 6px; }
 .ser-yh { font: 700 15px var(--serif); margin: 0 4px 2px; }
-.fl-door .ser-yh { font-size: max(12px, 4.2cqw); }
+.fl-door .ser-yh { font-size: max(12px, calc(4.2 * var(--dq, 1cqw))); }
 .ser-leg { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 4px 4px 0; }
 .ser-leg button { border: 0; background: none; padding: 2px 0; font: 12px var(--sans); color: #5d554d; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 .ser-leg i { width: 9px; height: 9px; border-radius: 2px; }
 .fc-ph.tv::before { content: '📺'; }
 .fc-ph.game::before { content: '🎮'; }
 .fc-ph.book::before { content: '📖'; }
-.fl-door .fl-kinds { flex-wrap: wrap; gap: 0 3cqw; }
+.fl-door .fl-kinds { flex-wrap: wrap; gap: 0 calc(3 * var(--dq, 1cqw)); }
 .fc-plus.on { background: #2f6b3a; color: #fff; }
 .gh-svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
 .gh-svg .gh-e { fill: #ece5d9; }
@@ -608,7 +608,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .bk.door-edge .bk-tab { left: auto; right: 0; margin: 0; border-radius: 9px 0 0 9px; width: max(30px, 4.2%); height: max(56px, 11%); }   /* pagina tot aan de schermrand: lipje erop */   /* klein scherm: de hele rechterpagina */
 .door-in { position: absolute; inset: 0; overflow-y: auto; padding: 6cqw 6cqw 5.25cqw; scrollbar-width: none; touch-action: pan-y; }
 .door-in::-webkit-scrollbar { display: none; }
-.door-in h4 { margin: 0 0 0.75cqw; font: 600 6cqw/1.15 var(--serif); }
+.door-in h4 { margin: 0 0 calc(0.75 * var(--dq, 1cqw)); font: 600 calc(6 * var(--dq, 1cqw))/1.15 var(--serif); }
 .door-in .sub { font: 3.45cqw var(--sans); color: #8a8178; margin: 0 0 3cqw; }
 .door-in h5 { margin: 3.75cqw 0 1.12cqw; font: 600 3.75cqw var(--sans); text-decoration: underline; text-underline-offset: 0.9cqw; }
 .door-in h5::first-letter { text-transform: uppercase; }
@@ -844,7 +844,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .settings .js-del { display: block; margin: 14px auto 0; border: 0; background: none; color: #b3261e; font: 500 14px var(--sans); cursor: pointer; }
 .mig-act button.ghost { border: 0; background: transparent; color: var(--muted); font-weight: 500; padding: 6px; }
 .undo-bar button { border: 0; background: #e9b44c; color: #2d2a26; border-radius: 16px; padding: 7px 14px; font: 600 14px var(--sans); cursor: pointer; }
-.c-item.pocket .c-book { width: 52%; }
+.c-item.pocket { --cw: min(34vw, 176px); }
 .c-item.pocket .cover { aspect-ratio: 110 / 210; border-radius: 3px 7px 7px 3px; }
 .bk-hl { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 5; box-shadow: inset 0 0 0 4px #f2c230, 0 0 0 3px rgba(242,194,48,.55), 0 0 26px 6px rgba(242,194,48,.45); animation: bk-hl 2.6s ease-out forwards; }
 .bk-slot.l .bk-hl { border-radius: var(--r) 3px 3px var(--r); }
@@ -1233,9 +1233,10 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .c-laad .arc { stroke: #fff; stroke-linecap: round; transition: stroke-dasharray .25s; }
 .c-laad b { grid-area: 1 / 1; color: #fff; font: 700 13px var(--sans); text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 .c-laad.klaar .arc { stroke: #9fd8a8; }
-.c-book.wolk:has(.c-laad) { filter: none; opacity: 1; }
-.c-book.wolk { filter: grayscale(.85) brightness(.92); opacity: .8; transition: filter .3s, opacity .3s; }
-.c-book.wolk::after { content: '☁'; position: absolute; right: 8px; bottom: 6px; font-size: 15px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; }
+.c-laad { transform: translateZ(calc(var(--t, 10px) / 2 + 2px)); }
+.c-book.wolk > .cover, .c-book.wolk > .c-spine { filter: grayscale(.85) brightness(.8); transition: filter .3s; }
+.c-book.wolk:has(.c-laad) > * { filter: none; }
+.c-book.wolk::after { content: '☁'; position: absolute; right: 8px; bottom: 6px; font-size: 15px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; transform: translateZ(calc(var(--t, 10px) / 2 + 2px)); }
 .c-labels { display: flex; gap: 6px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
 .c-odd { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px auto 0; max-width: 560px; padding: 0 14px; }
 .c-odd button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; max-width: 260px; min-width: 0; border: 0; border-radius: 14px; padding: 7px 12px; background: rgba(255,255,255,.07); color: inherit; text-align: left; cursor: pointer; font: inherit; }
@@ -1245,7 +1246,7 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .c-labels span { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; }
 .carousel {
   flex: 1; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x mandatory; scrollbar-width: none; perspective: 1100px; padding: 12px 0 18px;
+  scroll-snap-type: x mandatory; scrollbar-width: none; padding: 12px 0 18px;
   -webkit-overflow-scrolling: touch;
 }
 .carousel::-webkit-scrollbar { display: none; }
@@ -1253,21 +1254,35 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .carousel img { -webkit-user-drag: none; }
 @media (pointer: fine) { .carousel { cursor: grab; } }
 .carousel.dragging { scroll-snap-type: none; cursor: grabbing; }
-.c-track { display: flex; align-items: center; gap: 14px; padding: 0 calc(50vw - var(--cw) / 2); }
+.c-track { display: flex; align-items: flex-end; gap: 6px; padding: 0 calc(50vw - var(--cw) / 2); }
 .c-item {
   flex: none; width: var(--cw); scroll-snap-align: center; border: 0; background: none; padding: 0;
-  display: flex; flex-direction: column; align-items: center; gap: 12px; transform-origin: 50% 60%;
-  will-change: transform, opacity; color: inherit;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; color: inherit; pointer-events: none;
 }
-.c-item .cover { width: 100%; box-shadow: 0 2px 3px rgba(0,0,0,.25), 0 26px 46px -16px rgba(0,0,0,.6); }
-.c-book { position: relative; width: 100%; }
+.c-item > * { pointer-events: auto; }
+/* elk boekje is een doosje in 3D: cover, rug en een blok papier; updateCarousel zet de hoek */
+.c-book { position: relative; width: 100%; transform-style: preserve-3d; transform-origin: 0 50%; will-change: transform; cursor: pointer; }
+.c-item .cover { width: 100%; box-shadow: none; border-radius: 1px 6px 6px 1px; transform-origin: 0 50%; transform: translateZ(calc(var(--t) / 2)); }
+.book.c-item:hover .cover { transform: translateZ(calc(var(--t) / 2)); }
+.c-item .cover::before { z-index: 0; }
+.c-spine { position: absolute; top: 0; bottom: 0; left: calc(var(--t) / -2); width: var(--t); transform: rotateY(-90deg); display: flex; align-items: center; justify-content: flex-start; writing-mode: vertical-rl;
+  padding: 12% 0 0; overflow: hidden; white-space: nowrap; font: 600 11px/1 var(--sans); letter-spacing: .03em; color: #fff; background: var(--rug, #5b554e); }
+.c-spine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(255,255,255,.12) 40%, rgba(0,0,0,.12)); }
+.c-blad { position: absolute; inset: 1px 2px 1px 0; border-radius: 0 5px 5px 0; background: #f6f1e7 linear-gradient(90deg, rgba(0,0,0,.16), transparent 9%); transform: translateZ(calc(var(--t) / 2 - 2px)); }
+.c-vloer { position: absolute; left: -4%; width: 108%; top: 100%; height: 30px; background: radial-gradient(closest-side, rgba(0,0,0,.5), transparent); transform: translateY(-14px) rotateX(82deg); pointer-events: none; }
+/* boekjes voor de rest van de app: agenda, films, games, mensen, de kast */
+.fx { color: var(--fi, #fff); background: var(--fb, #444); }
+.fx svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx b { position: absolute; left: 12%; right: 8%; top: 10%; font: 600 clamp(17px, calc(var(--cw) * .13), 34px)/1.05 var(--serif); text-align: left; letter-spacing: .01em; }
+.fx em { position: absolute; left: 12%; top: 26%; font: 600 clamp(12px, calc(var(--cw) * .065), 17px) var(--sans); font-style: normal; opacity: .8; }
 .c-item .cover .ph { color: rgba(255,255,255,.7); }
 .c-year { font-size: 13px; color: rgba(255,255,255,.75); letter-spacing: .06em; }
 .c-item { position: relative; }
 .c-new { position: absolute; top: -8px; right: -8px; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 13px;
   background: #e9b44c; color: #fff; font: 700 13px/26px var(--sans); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
 .c-newbtn { border: 0; background: none; padding: 0; color: #f2b544; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.c-actions { display: flex; justify-content: center; gap: 22px; padding: 6px 0 calc(26px + var(--safe-bot)); }
+#view-home .home-top .icon.on { color: #f2b544; }
+#view-home .carousel { padding-bottom: calc(30px + var(--safe-bot)); }
 .round {
   width: 52px; height: 52px; border-radius: 50%; border: 0; background: #fbfaf7; color: #44403b;
   display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.28); transition: transform .12s;
@@ -1277,16 +1292,37 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .round.on { background: var(--accent); color: #fff; }
 .c-note { text-align: center; color: rgba(255,255,255,.85); font-size: 14px; margin: 0 0 8px; }
 .c-filter-pill {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--safe-bot));
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--safe-bot));
   border: 0; border-radius: 999px; background: rgba(0,0,0,.35); color: #fff; padding: 6px 14px; font-size: 13px;
 }
 .chips.flat, .inline-form.flat { padding-left: 0; padding-right: 0; }
 #hs-body { display: flex; flex-direction: column; gap: 12px; }
 @media (pointer: fine) and (min-width: 900px) {
   #view-home { --cw: min(22vw, 300px); max-width: none; padding: 0; }
-  .c-track { gap: 34px; }
   .c-head { padding-top: 3vh; }
+  .c-item.pocket { --cw: min(13vw, 180px); }
 }
+.fl-host .fl-door .fl-dh h4 { font-size: clamp(18px, 5cqw, 26px); white-space: nowrap; }
+.fl-host .fl-door .fl-kinds { flex-wrap: nowrap; gap: 0 clamp(9px, 2.6cqw, 18px); }
+.fl-host .fl-door .fl-dh .cnt { white-space: nowrap; }
+.fl-host .fl-door .fc.add { margin: 0; padding: 0; border: 0; }
+@container (max-width: 520px) { .fl-host .fl-door:not(.gm-door) .fl-dh .cnt { display: none; } }
+/* gsm liggend: titel tussen de knoppen, de boekjes krijgen de hoogte */
+@media (orientation: landscape) and (max-height: 560px) {
+  #view-home { --cw: min(27vw, calc((100dvh - 112px) * .7)); }
+  .c-item.pocket { --cw: calc((100dvh - 112px) * .42); }
+  #view-home .home-top { position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none; }
+  #view-home .home-top > * { pointer-events: auto; }
+  .c-head { min-height: 0; padding: calc(8px + var(--safe-top)) 200px 0; }
+  .c-head h1 { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-head p { margin-top: 1px; font-size: 13px; }
+  .c-odd, .c-labels, .c-item .c-year { display: none !important; }
+  #view-home .carousel { padding: 4px 0 calc(18px + var(--safe-bot)); }
+}
+/* een pagina uit het logboek (films, games) in het groot */
+.ov.log-ov .ov-body { padding: 0; overflow: hidden; }
+.fl-host { position: relative; flex: 1; min-height: 0; container-type: size; background: #fbf8f2; color: #3b3630; --dq: min(1cqw, 4.6px); }
+.fl-host .door-in.fl-door.fl-door { padding: 14px max(14px, calc(50cqw - 560px)) calc(40px + var(--safe-bot)); }
 /* --- filmlog: een flapje aan de pagina, met een raster van kaartjes (cover voor, beoordeling achter) --- */
 .log-flap { position: absolute; z-index: 4; width: 20px; height: 44px; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center;
   background: linear-gradient(90deg, #2f4f6f, #3d6488); color: #fff; font-size: 11px; box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: left .3s, top .3s, transform .2s; }
@@ -2479,6 +2515,8 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
 <section id="view-home" class="view" hidden>
   <header class="home-top">
     <button class="icon" id="btn-index" aria-label="Index over alle journals"><svg><use href="#i-list"/></svg></button>
+    <button class="icon" id="c-filter" aria-label="Filter op label" title="Filter op label"><svg><use href="#i-filter"/></svg></button>
+    <button class="icon" id="c-label" aria-label="Labels van dit journal" title="Labels van dit journal"><svg><use href="#i-tag"/></svg></button>
     <button class="btn ghost" id="btn-install" hidden>Installeren</button>
     <button class="icon" id="btn-search" aria-label="Zoeken" title="Zoeken (/)"><svg><use href="#i-search"/></svg></button>
     <button class="icon" id="btn-settings" aria-label="Instellingen"><svg><use href="#i-gear"/></svg></button>
@@ -2491,13 +2529,6 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
   </div>
   <div id="carousel" class="carousel"><div id="c-track" class="c-track"></div></div>
   <p id="c-empty" class="c-note" hidden>Geen journals met dit label.</p>
-  <div class="c-actions">
-    <button class="round" id="c-agenda" aria-label="Agenda" title="Agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect x="7" y="13" width="3" height="3" rx=".5" fill="currentColor" stroke="none"/></svg></button>
-    <button class="round" id="c-people" aria-label="Mensen en cadeaus" title="Mensen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="9" cy="12" r="2.2"/><path d="M5.8 16.5c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 11h4M14.5 14h3M8 6V4.5M16 6V4.5"/></svg></button>
-    <button class="round" id="c-kast" aria-label="De kast: wat je kreeg" title="De kast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h16v16H4zM12 3.5v16M3 21h2M19 21h2"/><circle cx="10.3" cy="12" r=".9" fill="currentColor"/><circle cx="13.7" cy="12" r=".9" fill="currentColor"/></svg></button>
-    <button class="round" id="c-filter" aria-label="Filter op label"><svg><use href="#i-filter"/></svg></button>
-    <button class="round" id="c-label" aria-label="Labels van dit journal"><svg><use href="#i-tag"/></svg></button>
-  </div>
   <button id="c-note" class="c-filter-pill" hidden></button>
 </section>
 
@@ -2948,7 +2979,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.25-3';
+const APP_VERSION = '2026.12.25-4';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4116,27 +4147,40 @@ async function laadRing(b, j) {
   } catch (e) { toast('Kon ' + titleOf(j) + ' niet ophalen: ' + e.message, 4500); return false; }
   finally { w.remove(); }
 }
-function bookEl(cv, j) {
+function bookEl(cv, j, rug) {
   const w = el('div', 'c-book');
   const n = pageCountCached(j) || (isNotes(j) ? 20 : 200);
-  const t = Math.round(isNotes(j) ? Math.max(3, Math.min(7, 3 + n * 0.08)) : Math.max(5, Math.min(14, n * 0.04)));
-  const paint = back => {
-    const sh = [];
-    for (let i = 1; i <= t; i++) sh.push(`${i}px ${(i * 0.45).toFixed(1)}px 0 -1px ${i % 2 ? '#f2ede3' : '#d9d0c0'}`);
-    sh.push(`${t + 1}px ${((t + 1) * 0.45).toFixed(1)}px 0 -1px ${back}`, `${t + 2}px ${((t + 2) * 0.45).toFixed(1)}px 0 -1px rgba(0,0,0,.35)`);
-    sh.push('0 2px 3px rgba(0,0,0,.25)', '0 26px 46px -16px rgba(0,0,0,.6)');
-    cv.style.boxShadow = sh.join(', ');
-  };
-  paint(isNotes(j) ? '#9c7448' : '#3b3733');
-  // achterflap in de kleur van de cover (geproefd zodra de afbeelding er is)
+  w.style.setProperty('--t', Math.round(isNotes(j) ? Math.max(8, Math.min(12, 6 + n * 0.08)) : Math.max(12, Math.min(22, n * 0.08))) + 'px');
+  const sp = el('span', 'c-spine', rug || (isNotes(j) ? 'Fieldnotes' : titleOf(j)));
+  if (isNotes(j)) sp.style.background = '#9c7448';
+  // de rug in de kleur van de cover (geproefd zodra de afbeelding er is), met leesbare letters
   const img = cv.querySelector('img');
   if (img && !isNotes(j)) {
-    const pick = () => { try { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.drawImage(img, img.naturalWidth * 0.9, img.naturalHeight * 0.05, img.naturalWidth * 0.1, img.naturalHeight * 0.25, 0, 0, 4, 4); const d = x.getImageData(0, 0, 4, 4).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } paint(`rgb(${r / 16 * 0.8 | 0},${g / 16 * 0.8 | 0},${b / 16 * 0.8 | 0})`); } catch {} };
+    const pick = () => { try {
+      const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d');
+      x.drawImage(img, img.naturalWidth * 0.02, img.naturalHeight * 0.05, img.naturalWidth * 0.08, img.naturalHeight * 0.9, 0, 0, 4, 4);
+      const d = x.getImageData(0, 0, 4, 4).data; let r = 0, g = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      r = r / 16 | 0; g = g / 16 | 0; b = b / 16 | 0;
+      sp.style.background = `rgb(${r},${g},${b})`; sp.style.color = r * .3 + g * .59 + b * .11 > 150 ? '#2b2622' : '#fff';
+    } catch {} };
     if (img.complete && img.naturalWidth) pick(); else img.addEventListener('load', pick, { once: true });
   }
-  w.append(cv);
+  w.append(el('i', 'c-vloer'), el('i', 'c-blad'), sp, cv);
   if (j.key && j.key.startsWith('d:')) idb.get('pdfs', 'drive:' + j.key.slice(2).split('|')[0]).then(c => { if (!c) w.classList.add('wolk'); }).catch(() => {});
   return w;
+}
+// een boekje van de app zelf (agenda, films…): de kaft klapt open en de pagina komt in het groot
+function openBoekje(b, fn) {
+  if (b._bezig) return;
+  b._bezig = true; setTimeout(() => { b._bezig = false; }, 700);
+  const cv = b.querySelector('.cover');
+  scrollToBook(b.dataset.key, true);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { fn(); return; }
+  const z = 'translateZ(calc(var(--t) / 2))';
+  cv.animate([{ transform: z + ' rotateY(0deg)' }, { transform: z + ' rotateY(-125deg)', offset: .6 }, { transform: z + ' rotateY(-125deg)' }], { duration: 620, easing: 'cubic-bezier(.4,.1,.3,1)' });
+  buzz(6);
+  setTimeout(fn, 230);
 }
 // op de boekenplank: het journal van dit jaar al stilletjes openen (pdf + eerste pagina's), zodat het meteen klaar is
 function warmCurrent(cur) {
@@ -4183,25 +4227,27 @@ function renderHome() {
   const track = $('#c-track');
   track.innerHTML = '';
   if (!logLoaded.projects) logLoad('projects').then(homeExtrasLabels);
-  {   // fieldnotes: een pocket-boekje vooraan
+  homeExtras(track);   // de kast, mensen, recepten, games, films en projecten
+  {   // fieldnotes: een pocket-boekje tussen je projecten en je agenda
     const b = el('button', 'book c-item pocket');
     b.dataset.key = NJ.key;
     b.title = 'Fieldnotes';
     const ncv = coverEl(NJ);
     b.append(bookEl(ncv, NJ), el('span', 'c-year', notesCount()));
-    b.onclick = () => { openReader(NJ, notesStartPage(), [], ncv); syncNotes(false).then(agendaToday); };
+    b.onclick = () => { if (!b.classList.contains('center')) { scrollToBook(NJ.key, true); return; } openReader(NJ, notesStartPage(), [], ncv); syncNotes(false).then(agendaToday); };
     track.append(b);
   }
-  homeExtras(track);   // projecten, als notebook naast je fieldnotes
+  homeAgenda(track);   // vlak naast het journal van dit jaar
   for (const j of books) {
     const b = el('button', 'book c-item');
     b.dataset.key = j.key;
     b.title = titleOf(j);
     const cv = coverEl(j);
     b.append(bookEl(cv, j), el('span', 'c-year', j.year ? String(j.year) : ''));
-    b.onclick = async () => {   // de voorflap slaat meteen open, op de pagina waar je was
+    b.onclick = async () => {   // ligt het boek opzij: eerst naar het midden. Anders: de voorflap slaat meteen open, op de pagina waar je was
       const open = () => openReader(j, Math.max(2, lastPage(j)), [], cv);
       if (b.querySelector('.c-laad')) return;
+      if (!b.classList.contains('center')) { scrollToBook(j.key, true); return; }
       if (await opToestel(j)) return open();
       S.laadDoel = j.key;   // eerst ophalen, met een ringetje op de cover; daarna pas openen
       if (await laadRing(b, j) && S.laadDoel === j.key && !$('#view-home').hidden) open();
@@ -4214,6 +4260,7 @@ function renderHome() {
   note.hidden = !f;
   note.textContent = f ? `Enkel “${f}” · tik om alles te tonen` : '';
   $('#c-empty').hidden = books.length > 0;
+  requestAnimationFrame(updateCarousel);
   // standaard het journal van dit jaar in het midden
   const keep = books.find(j => j.key === S.homeKey) || (books.includes(cur) ? cur : books[books.length - 1]);
   S.homeKey = keep ? keep.key : null;
@@ -4230,24 +4277,22 @@ function scrollToBook(key, smooth) {
   updateCarousel();
 }
 
-// schalen en vervagen volgens de afstand tot het midden
+// 3D-plank: het boek in het midden staat recht, de andere draaien open zodat je rug én cover ziet
+const PLANK_HOEK = 40;
 function updateCarousel() {
   const c = $('#carousel');
   if (!c) return;
-  const mid = c.scrollLeft + c.clientWidth / 2;
+  const W = c.clientWidth, mid = c.scrollLeft + W / 2;
   let best = null, bestD = Infinity;
-  $$('.c-item', c).forEach(it => {
-    const center = it.offsetLeft + it.offsetWidth / 2;
-    const d = (center - mid) / it.offsetWidth;          // in boekbreedtes
-    const ad = Math.min(Math.abs(d), 3);
-    const scale = 1 - Math.min(ad, 1.5) * 0.22;
-    const rot = Math.max(-18, Math.min(18, -d * 12));
-    it.style.transform = `perspective(1000px) scale(${scale.toFixed(3)}) rotateY(${rot.toFixed(1)}deg)`;
-    it.style.opacity = Math.max(0.15, 1 - ad * 0.32).toFixed(3);
-    it.style.zIndex = String(100 - Math.round(ad * 10));
-    it.classList.toggle('center', ad < 0.35);
-    if (Math.abs(center - mid) < bestD) { bestD = Math.abs(center - mid); best = it; }
-  });
+  const m = $$('.c-item', c).map(it => ({ it, w: it.offsetWidth, x: it.offsetLeft + it.offsetWidth / 2 - mid }));   // eerst alles meten, dan pas tekenen
+  for (const { it, w, x } of m) {
+    if (Math.abs(x) < bestD) { bestD = Math.abs(x); best = it; }
+    const d = Math.max(-1, Math.min(1, x / w)), f = Math.abs(d), bk = it.querySelector('.c-book');
+    it.classList.toggle('center', f < 0.35);
+    if (!bk || Math.abs(x) > W / 2 + w * 1.5) continue;
+    const h = PLANK_HOEK * f, bw = bk.offsetWidth;
+    bk.style.transform = `perspective(3200px) translateX(${(bw * (1 - Math.cos(h * Math.PI / 180)) / 2 + d * w * 0.05).toFixed(1)}px) rotateY(${h.toFixed(1)}deg)`;
+  }
   if (best && best.dataset.key !== S.homeKey) { S.homeKey = best.dataset.key; updateHomeTitle(); }
 }
 
@@ -5249,7 +5294,8 @@ function flPinch(box) {
   }, { passive: false });
 }
 function renderFilmDoor() {
-  const b = S.flip;
+  const b = logHost || S.flip;
+  if (!b) return;
   const box = el('div', 'door-in fl-door');
   const head = el('div', 'fl-dh'), cnt = el('span', 'cnt');
   const zb = el('button', 'fl-zoom');
@@ -7752,7 +7798,7 @@ async function watchDone(it) {
   logSave(kind);
   FL.kind = kind; ls.set('journal-fl-kind', kind); FL.year = FL.month = ''; FL.sort = 'date';
   renderFilmDoor();
-  const c = S.flip && S.flip.door.querySelector(`.fc[data-id="${nw.id}"]`);
+  const dh = logHost || S.flip, c = dh && dh.door.querySelector(`.fc[data-id="${nw.id}"]`);
   if (c) setTimeout(() => (kind === 'series' ? seriesCard(nw, c) : filmCard(nw, c)), 250);
 }
 function watchCard(it, fromEl) {
@@ -10085,41 +10131,77 @@ const HOME_EXTRA = {};
 const homeSub = {
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
   proj: () => { const n = pjItems().filter(p => (p.status || 'lopend') === 'lopend').length; return n ? `${n} lopend` : 'notebook'; },
+  films: () => { const n = logItems('films').length; return n ? `${n} film${n === 1 ? '' : 's'}` : 'filmlog'; },
+  games: () => { const n = logItems('games').length; return n ? `${n} game${n === 1 ? '' : 's'}` : 'speellog'; },
+  mens: () => { const n = logItems('people').length; return n ? 'mensen en cadeaus' : 'kaartenbak'; },
   rec: () => { const n = logItems('recipes').length; return n ? `${n} recept${n === 1 ? '' : 'en'}` : 'kookboek'; },
 };
 // de logboeken zijn binnen: enkel de onderschriften bijwerken (niet de hele boekenplank opnieuw)
 function homeExtrasLabels() {
-  for (const [k, f] of [['x-kast', homeSub.kast], ['x-proj', homeSub.proj], ['x-rec', homeSub.rec]]) { const s = $(`.c-item[data-key="${k}"] .c-year`); if (s) s.textContent = f(); }
+  for (const [k, f] of [['x-kast', homeSub.kast], ['x-films', homeSub.films], ['x-games', homeSub.games], ['x-proj', homeSub.proj], ['x-rec', homeSub.rec]]) { const s = $(`.c-item[data-key="${k}"] .c-year`); if (s) s.textContent = f(); }
   if (HOME_EXTRA[S.homeKey] && !$('#view-home').hidden) updateHomeTitle();
 }
 function homeExtras(track, books) {
-  const mk = (key, cls, title, sub, svg, onclick) => {
-    const b = el('button', 'c-item extra ' + cls); b.dataset.key = key; b.title = title;
-    const o = el('div', 'x-obj'); o.innerHTML = svg;
-    b.append(o, el('span', 'c-year', sub));
-    b.onclick = onclick;
-    HOME_EXTRA[key] = { title, sub: () => b.querySelector('.c-year').textContent };
-    return b;
-  };
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
-  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); logLoad('objects').catch(() => {}); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
+  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); for (const n of ['people', 'objects', 'films', 'games']) logLoad(n).then(homeExtrasLabels).catch(() => {}); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
+  fxBoek(track, 'x-kast', 'De kast', homeSub.kast(), '#5e3a26', '#f3e3c4', '<path d="M12 62h76v66H12z" fill="#8a5a3a"/><path d="M17 67h31v26H17zM52 67h31v26H52zM17 97h31v26H17zM52 97h31v26H52z" fill="#3b2417"/><path d="M26 93V80h9v13zM60 93l8-15 8 15z" fill="#e9b45a"/><circle cx="33" cy="115" r="7" fill="#c4574c"/><path d="M61 123v-17h12v17z" fill="#a9c0c4"/>', () => openKast());
+  fxBoek(track, 'x-mens', 'Mensen', homeSub.mens(), '#d9cbb4', '#2b2622', '<circle cx="36" cy="92" r="13" fill="#b9553a"/><path d="M12 142a24 27 0 0 1 48 0z" fill="#b9553a"/><circle cx="68" cy="84" r="14" fill="#2f4f6f"/><path d="M42 142a26 32 0 0 1 52 0z" fill="#2f4f6f"/>', () => openPeople());
   // projecten: een A5-notebook zoals je journals
   const cv = el('div', 'cover pj-cover');
   cv.innerHTML = '<i class="pj-band"></i><div class="pj-cvl"><span>△</span><b>Projecten</b></div>';
   const b = el('button', 'book c-item pj-book'); b.dataset.key = 'x-proj'; b.title = 'Projecten';
-  b.append(bookEl(cv, { key: 'x-proj', name: 'Projecten' }), el('span', 'c-year', homeSub.proj()));
-  b.onclick = () => openProjects();
+  b.style.setProperty('--rug', '#34414f'); b.append(bookEl(cv, { key: 'x-proj', name: 'Projecten' }, 'Projecten'), el('span', 'c-year', homeSub.proj()));
+  b.onclick = () => openBoekje(b, openProjects);
   HOME_EXTRA['x-proj'] = { title: 'Projecten', sub: () => b.querySelector('.c-year').textContent };
-  track.append(b);
+  const projB = b;   // komt na films en games
   // het receptenboek: een linnen kookboek naast je notebook
   const rv = el('div', 'cover rc-cover');
   rv.innerHTML = '<div class="rc-cvl"><span>❦</span><b>Recepten</b></div>';
   const rb = el('button', 'book c-item rc-book'); rb.dataset.key = 'x-rec'; rb.title = 'Recepten';
-  rb.append(bookEl(rv, { key: 'x-rec', name: 'Recepten' }), el('span', 'c-year', homeSub.rec()));
-  rb.onclick = () => openRecipes();
+  rb.style.setProperty('--rug', '#8c3a20'); rb.append(bookEl(rv, { key: 'x-rec', name: 'Recepten' }, 'Recepten'), el('span', 'c-year', homeSub.rec()));
+  rb.onclick = () => openBoekje(rb, openRecipes);
   HOME_EXTRA['x-rec'] = { title: 'Recepten', sub: () => rb.querySelector('.c-year').textContent };
   track.append(rb);
+  fxBoek(track, 'x-games', 'Games', homeSub.games(), '#3e6a43', '#f1efdc', '<path d="M22 82h14v13h13v14H36v13H22v-13H9V95h13z" fill="#f1efdc"/><circle cx="67" cy="110" r="8.5" fill="#e9b45a"/><circle cx="83" cy="94" r="8.5" fill="#e9b45a"/>', () => openLogPagina('game'));
+  fxBoek(track, 'x-films', 'Films', homeSub.films(), '#223a52', '#f3ebdc', '<path d="M12 74h76v43H12z" fill="#f3ebdc"/><path d="M50 142L12 117h76z" fill="#3d6488"/>', () => openLogPagina('film'));
+  track.append(projB);
+  for (const n of ['films', 'games', 'objects', 'people']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(() => { homeExtrasLabels(); logLoad('recipes').then(homeExtrasLabels).catch(() => {}); });
+}
+// een boekje met een getekende kaft
+function fxBoek(track, key, title, sub, bg, fg, svg, open) {
+  const cv = el('div', 'cover fx'); cv.style.setProperty('--fb', bg); cv.style.setProperty('--fi', fg);
+  cv.innerHTML = `<svg viewBox="0 0 100 142" preserveAspectRatio="xMidYMax slice">${svg}</svg>`;
+  cv.append(el('b', null, title));
+  const b = el('button', 'book c-item'); b.dataset.key = key; b.title = title;
+  b.style.setProperty('--rug', bg);
+  const bk = bookEl(cv, { key, name: title }, title); bk.querySelector('.c-spine').style.color = fg;
+  b.append(bk, el('span', 'c-year', sub));
+  b.onclick = () => openBoekje(b, open);
+  HOME_EXTRA[key] = { title, sub: () => b.querySelector('.c-year').textContent };
+  track.append(b);
+  return b;
+}
+function homeAgenda(track) {
+  const d = new Date(), y = d.getFullYear(), m = d.getMonth(), off = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+  let g = '';
+  for (let i = 1; i <= n; i++) { const k = i + off - 1, x = 13 + (k % 7) * 10.9, yy = 68 + Math.floor(k / 7) * 11.5; g += `<rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="8.6" height="8.6" rx="1.5" fill="${i === d.getDate() ? '#fff7ea' : i < d.getDate() ? '#d9570f' : '#ffa468'}"/>`; }
+  const b = fxBoek(track, 'x-agenda', 'Agenda', fmtDayL(dayStr(d)), '#f26a1b', '#2b1408', g, () => openAgenda());
+  b.querySelector('.cover').append(el('em', null, `${d.getDate()} ${MAAND[m]}`));
+}
+// films of games in het groot, zoals de agenda: dezelfde pagina als achter het lipje in je journal
+let logHost = null;
+function openLogPagina(kind) {
+  const n = kind === 'game' ? 'games' : 'films';
+  ovOpen('log-ov', kind === 'game' ? 'Speellog' : 'Filmlog', ov => {
+    const door = el('div', 'fl-host'), host = { door, doorOpen: () => logHost === host && ov.isConnected };
+    ov._body.append(door);
+    logHost = host; S.doorKind = kind;
+    const teken = kind === 'game' ? renderGameDoor : renderFilmDoor;
+    ov._onClose = () => { if (logHost === host) { logHost = null; S.doorKind = 'plaats'; } homeExtrasLabels(); };
+    logLocal(n).then(() => { if (host.doorOpen()) teken(); });
+    for (const x of kind === 'game' ? ['games'] : ['films', 'series', 'watch', 'books']) logLoad(x).then(() => { if (host.doorOpen() && !document.querySelector('body > .fc.big')) teken(); }).catch(() => {});   // nieuwste uit Drive
+  });
 }
 function homeExtrasOld() {
   const frag = [];
@@ -12706,7 +12788,8 @@ function gameHeat(list, year) {
 }
 let gameRerender = () => {};
 function renderGameDoor() {
-  const b = S.flip;
+  const b = logHost || S.flip;
+  if (!b) return;
   const box = el('div', 'door-in fl-door gm-door');
   const head = el('div', 'fl-dh'), cnt = el('span', 'cnt');
   const zb = el('button', 'fl-zoom');
@@ -17549,10 +17632,7 @@ async function init() {
 }
 
 // voor testen in de console
-$('#c-agenda').onclick = () => openAgenda();
-$('#c-people').onclick = () => openPeople();
-$('#c-kast').onclick = () => openKast();
-window.journalApp = { agZin, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { agZin, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
