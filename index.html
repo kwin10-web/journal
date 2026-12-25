@@ -1005,12 +1005,36 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .set-card .set-actions button { background: #fff; }
 .set-actions.row { flex-direction: row; flex-wrap: wrap; }
 .set-actions.row button { flex: 1 1 auto; text-align: center; }
+.set-tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; padding: 4px; margin: -8px -8px 0; border-radius: 14px; background: #e6dfd3; }
+.set-tabs button { flex: 1; min-width: 0; min-height: 42px; border: 0; border-radius: 11px; background: none; color: #5f574e; font: 600 15px var(--sans); cursor: pointer; }
+.set-tabs button[aria-selected=true] { background: #fffdf9; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.set-pane { display: flex; flex-direction: column; gap: 12px; }
+.set-pane[hidden] { display: none; }
+.js-kies { width: 100%; min-height: 44px; border: 0; background: none; padding: 0 2px; font: 600 22px var(--serif); color: var(--ink); cursor: pointer; }
+/* schakelaars: tekst links, knopje rechts */
+#settings .toggle { justify-content: space-between; flex-direction: row-reverse; min-height: 34px; cursor: pointer; }
+#settings .toggle > span { flex: 1; min-width: 0; }
+#settings .toggle input { appearance: none; -webkit-appearance: none; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: #cfc6b8; position: relative; cursor: pointer; transition: background .18s; }
+#settings .toggle input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .18s; }
+#settings .toggle input:checked { background: var(--accent); }
+#settings .toggle input:checked::after { transform: translateX(18px); }
+#settings .toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#settings .toggle[hidden] { display: none; }
+#settings .js-seg { margin: 0; }
+#settings .js-seg .hint { font-weight: 400; }
+#settings { margin-top: max(16px, 4dvh); max-height: calc(100dvh - 2 * max(16px, 4dvh)); }
+#settings details > * + * { margin-top: 10px; }
+#settings details > .set-h + .small, #settings details > .small + .small { margin-top: 4px; }
+#settings details > h3.set-h { margin-top: 20px; }
+#settings .js-nieuw { flex: 1 1 110px; min-width: 0; border: 1px dashed #b9ad9c; border-radius: 999px; background: none; padding: 7px 13px; font: 16px var(--sans); color: var(--ink); }
+#settings .set-pane > .set-actions button { background: #fbf8f3; }
+@media (pointer: coarse) and (hover: none) { .set-pc { display: none; } }
 .set-more > summary { cursor: pointer; list-style: none; }
 .set-more > summary::-webkit-details-marker { display: none; }
 .set-more > summary::after { content: '▸'; margin-left: auto; transition: transform .2s; }
 .set-more[open] > summary::after { transform: rotate(90deg); }
 .set-more .keys { margin: 0; }
-.set-about { flex-direction: row; align-items: center; justify-content: space-between; }
+.set-about { display: flex; flex-direction: row; align-items: center; gap: 10px; justify-content: space-between; }
 .set-upd { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 7px 12px; font: 600 13px var(--sans); color: var(--ink); cursor: pointer; }
 .set-i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--muted); background: none; color: var(--muted); font: italic 700 11px/1 var(--serif); padding: 0; cursor: help; flex: none; display: inline-grid; place-items: center; text-transform: none; letter-spacing: 0; vertical-align: middle; margin-left: 4px; }
 .set-i:hover, .set-i.on { background: var(--ink); border-color: var(--ink); color: #fff; }
@@ -2526,7 +2550,6 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
   <header class="home-top">
     <button class="icon" id="btn-index" aria-label="Index over alle journals"><svg><use href="#i-list"/></svg></button>
     <button class="icon" id="c-filter" aria-label="Filter op label" title="Filter op label"><svg><use href="#i-filter"/></svg></button>
-    <button class="icon" id="c-label" aria-label="Labels van dit journal" title="Labels van dit journal"><svg><use href="#i-tag"/></svg></button>
     <button class="btn ghost" id="btn-install" hidden>Installeren</button>
     <button class="icon" id="btn-search" aria-label="Zoeken" title="Zoeken (/)"><svg><use href="#i-search"/></svg></button>
     <button class="icon" id="btn-settings" aria-label="Instellingen"><svg><use href="#i-gear"/></svg></button>
@@ -2626,25 +2649,54 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
 
 <dialog id="settings">
   <form method="dialog" class="settings">
-    <h2>Instellingen</h2>
-    <section class="set-card">
-      <h3 class="set-h">Bron <button type="button" class="set-i" data-info="Je journals komen uit je Google Drive (map journal.app). Je meldt je aan met Google; de app haalt daarna zelf je scriptlink uit je Drive." aria-label="Uitleg">i</button></h3>
-      <button type="button" id="set-journal" class="set-journal" hidden></button>
-      <p id="set-source" class="muted small"></p>
-      <div class="set-actions row">
-        <button type="button" id="set-change">Afmelden</button>
-        <button type="button" id="set-add-pdf" hidden>Journals of tags kiezen</button>
-        <button type="button" id="set-reload">Opnieuw inlezen</button>
-      </div>
-    </section>
-    <section class="set-card">
-      <h3 class="set-h">Dit toestel</h3>
-      <p class="muted small" id="set-gast-info"></p>
+    <div class="set-tabs" role="tablist">
+      <button type="button" role="tab" id="set-tab-j" aria-controls="set-pane-j">Journal</button>
+      <button type="button" role="tab" id="set-tab-a" aria-controls="set-pane-a">Algemeen</button>
+    </div>
+
+    <div id="set-pane-j" class="set-pane" role="tabpanel" aria-labelledby="set-tab-j">
+      <select id="js-kies" class="js-kies" aria-label="Kies een journal"></select>
+      <section class="set-card">
+        <div class="cover-row">
+          <img id="js-cover" alt="">
+          <div class="cover-btns">
+            <button type="button" id="js-cover-pick">Andere cover</button>
+            <button type="button" id="js-cover-reset" class="ghost">Cover uit de PDF</button>
+            <input type="file" id="js-cover-file" accept="image/*" hidden>
+          </div>
+        </div>
+        <label class="field"><span>Titel</span><input id="js-title" maxlength="60" autocomplete="off"></label>
+        <div class="field"><span>Labels</span><div id="js-labels" class="js-seg"></div></div>
+      </section>
+      <section class="set-card">
+        <label class="toggle"><input type="checkbox" id="js-tickets"> <span>Tickets in de achterflap</span></label>
+        <label class="toggle"><input type="checkbox" id="js-cal"> <span>Kalender in de achterflap</span></label>
+        <label class="toggle"><input type="checkbox" id="js-nopno"> <span>Paginanummers verbergen</span></label>
+        <div class="field"><span>Lipje met plaatsen</span><div class="js-seg" id="js-places"></div></div>
+      </section>
+      <details class="set-card set-more">
+        <summary class="set-h">Meer</summary>
+        <label class="field"><span>Aangemaakt op</span><input id="js-created" type="date"></label>
+        <p class="muted small hint">Bepaalt de plaats op de plank. Leeg = 1 januari van het jaar.</p>
+        <div class="field"><span>Opmaak van de PDF</span></div>
+        <div class="layouts" id="js-layouts"></div>
+        <p class="muted small hint" id="js-note"></p>
+        <button type="button" id="js-del" class="js-del">Journal verwijderen…</button>
+      </details>
+    </div>
+
+    <div id="set-pane-a" class="set-pane" role="tabpanel" aria-labelledby="set-tab-a" hidden>
+      <section class="set-card">
       <label class="toggle"><input type="checkbox" id="set-gast"> <span>Vertrouw dit toestel</span></label>
+      <p class="muted small" id="set-gast-info"></p>
       <label class="toggle" id="set-trust-row" hidden><input type="checkbox" id="set-trust"> <span>Altijd aangemeld <button type="button" class="set-i" data-info="Via je scriptlink, zonder Google-aanmelding: dit toestel wordt vertrouwd. Deel je scriptlink met niemand." aria-label="Uitleg">i</button></span></label>
       <label class="toggle" id="set-fs-row"><input type="checkbox" id="set-fs"> <span>Volledig scherm <button type="button" class="set-i" data-info="Op je gsm verdwijnt de adresbalk bij je eerste tik. Als geïnstalleerde app opent ze meteen volledig scherm." aria-label="Uitleg">i</button></span></label>
       <label class="toggle"><input type="checkbox" id="set-hints"> <span>Tips in de app <button type="button" class="set-i" data-info="Korte uitleg op plaatsen in de app zelf (niet hier in de instellingen: daar staat uitleg achter de i)." aria-label="Uitleg">i</button></span></label>
-    </section>
+      </section>
+      <div class="set-actions row">
+        <button type="button" id="set-reload">Opnieuw inlezen</button>
+        <button type="button" id="set-notes-torn">Uitgescheurde pagina's</button>
+      </div>
     <section class="set-card" id="set-lock-card" hidden>
       <h3 class="set-h">App-slot <button type="button" class="set-i" data-info="Een wachtwoord voor de app zelf. Een vertrouwd apparaat vraagt het nooit; andere apparaten (bv. op je werk) telkens je de app opnieuw opent; zolang de tab open blijft, blijft hij open. Op een niet-vertrouwd apparaat wordt je scriptlink versleuteld bewaard. Wachtwoord vergeten? Ontgrendel met je scriptlink en kies een nieuw." aria-label="Uitleg">i</button></h3>
       <p class="muted small" id="set-lock-info"></p>
@@ -2667,18 +2719,19 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
         <button type="button" id="set-lock-off">Slot uitzetten</button>
       </div>
     </section>
-    <section class="set-card">
+      <details class="set-card set-more">
+        <summary class="set-h">Koppelingen</summary>
+        <p id="set-source" class="muted small"></p>
+        <div class="set-actions row">
+          <button type="button" id="set-change">Afmelden</button>
+          <button type="button" id="set-add-pdf" hidden>Journals of tags kiezen</button>
+        </div>
       <h3 class="set-h">Fieldnotes <button type="button" class="set-i" data-info="Zo bewaar je je fieldnotes vanop elk toestel in je Drive-map: open je Google-script, kies Implementeren → Nieuwe implementatie → Web-app (uitvoeren als: ik, toegang: iedereen). Kies daarna bovenaan de functie appLink, klik Uitvoeren en plak de link uit het logboek hier, op elk toestel." aria-label="Uitleg">i</button></h3>
       <p class="muted small" id="set-notes-info"></p>
       <div class="inline-form flat"><input id="set-notes-url" placeholder="Link van je Google-script (web-app)" autocomplete="off"><button type="button" id="set-notes-url-b">Koppelen</button></div>
-      <div class="set-actions"><button type="button" id="set-notes-torn">Uitgescheurde pagina's</button></div>
-    </section>
-    <section class="set-card">
       <h3 class="set-h">Zoeken in je handschrift <button type="button" class="set-i" data-info="Google herkent je handschrift gratis via een klein script in je eigen Google-account. Je GitHub-taak zet de pagina's van je geëxporteerde journals klaar, ook als je pc uit staat. Kopieer het script, plak het in script.google.com en volg de drie stappen bovenaan. Het staat ook in data/ocr-script.gs. Op je gsm kies je data/ocr.json samen met je PDF's." aria-label="Uitleg">i</button></h3>
       <p class="muted small" id="set-ocr-info"></p>
       <div class="set-actions"><button type="button" id="set-ocr-script">Google-script kopiëren</button></div>
-    </section>
-    <section class="set-card">
       <h3 class="set-h">Tickets &amp; reservaties <button type="button" class="set-i" data-info="Je tickets en reservaties (PDF of foto). In de webapp rechtstreeks uit je map in Drive; vegen = archiveren." aria-label="Uitleg">i</button></h3>
       <p class="muted small" id="set-tickets-info"></p>
       <div class="set-actions">
@@ -2686,17 +2739,19 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
         <button type="button" id="set-tickets-off" hidden>Tickets-map loskoppelen</button>
         <input type="file" id="tickets-input" accept="image/*,application/pdf" multiple hidden>
       </div>
-    </section>
-    <details class="set-card set-more">
-      <summary class="set-h">Onderhoud</summary>
-      <div class="set-actions">
-        <button type="button" id="set-icon">Icoon van huidige cover downloaden</button>
-        <button type="button" id="set-export">Tags exporteren (.json)</button>
-        <button type="button" id="set-cache">Cache wissen</button>
-      </div>
-      <p class="muted small" id="set-cache-info"></p>
-      <details class="keys">
-      <summary>Sneltoetsen (pc)</summary>
+      </details>
+      <details class="set-card set-more">
+        <summary class="set-h">Onderhoud</summary>
+        <div class="set-actions">
+          <button type="button" id="set-icon">Icoon van huidige cover downloaden</button>
+          <button type="button" id="set-export">Tags exporteren (.json)</button>
+          <button type="button" id="set-cache">Cache wissen</button>
+        </div>
+        <p class="muted small" id="set-cache-info"></p>
+      </details>
+      <details class="set-card set-more set-pc">
+        <summary class="set-h">Sneltoetsen</summary>
+        <div class="keys">
       <dl>
         <dt>← →</dt><dd>bladeren</dd>
         <dt>Spatie</dt><dd>pagina lezen / terug naar het open boek</dd>
@@ -2710,13 +2765,14 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
         <dt>+ − 0</dt><dd>zoomen</dd>
         <dt>Esc</dt><dd>terug</dd>
       </dl>
-    </details>
-    </details>
-    <section class="set-card set-about">
-      <p class="muted small" id="set-version"></p>
-      <button type="button" id="set-update" class="set-upd">Controleren op updates</button>
-    </section>
-    <button class="primary">Sluiten</button>
+        </div>
+      </details>
+      <div class="set-about">
+        <p class="muted small" id="set-version"></p>
+        <button type="button" id="set-update" class="set-upd">Controleren op updates</button>
+      </div>
+    </div>
+    <button class="primary">Klaar</button>
   </form>
 </dialog>
 
@@ -2920,34 +2976,6 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
   </form>
 </dialog>
 
-<dialog id="jsettings">
-  <form method="dialog" class="settings">
-    <h2 id="js-head">Journal</h2>
-    <label class="field"><span>Titel</span><input id="js-title" maxlength="60" autocomplete="off"></label>
-    <label class="field"><span>Aangemaakt op</span><input id="js-created" type="date"></label>
-    <p class="muted small hint">Bepaalt de volgorde op de tijdlijn (nieuwste links). Leeg = 1 januari van het jaar in de bestandsnaam.</p>
-    <h3 class="set-h">Cover</h3>
-    <div class="cover-row">
-      <img id="js-cover" alt="">
-      <div class="cover-btns">
-        <button type="button" id="js-cover-pick">Foto kiezen…</button>
-        <button type="button" id="js-cover-reset" class="ghost">Cover uit de PDF</button>
-        <input type="file" id="js-cover-file" accept="image/*" hidden>
-      </div>
-    </div>
-    <label class="toggle"><input type="checkbox" id="js-nopno"> <span>Paginanummers verbergen (staan al op je pagina's)</span></label>
-    <h3 class="set-h">Achterflap en lipjes</h3>
-    <p class="muted small hint">Location log (het rode lipje met je plaatsen)</p>
-    <div class="js-seg" id="js-places"></div>
-    <label class="toggle"><input type="checkbox" id="js-tickets"> <span>Tickets &amp; reservaties (envelop in de achterflap)</span></label>
-    <label class="toggle"><input type="checkbox" id="js-cal"> <span>Kalender met je pagina's (binnenkant van de achterflap)</span></label>
-    <h3 class="set-h">Opmaak van de PDF</h3>
-    <div class="layouts" id="js-layouts"></div>
-    <p class="muted small hint" id="js-note"></p>
-    <button class="primary">Klaar</button>
-    <button type="button" id="js-del" class="js-del">Journal verwijderen…</button>
-  </form>
-</dialog>
 
 <div id="progress" class="progress" hidden><i></i><span></span></div>
 <div id="toast" class="toast"></div>
@@ -2989,7 +3017,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.25-8';
+const APP_VERSION = '2026.12.25-9';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4279,10 +4307,11 @@ function renderHome() {
   requestAnimationFrame(updateCarousel);
   // standaard het journal van dit jaar in het midden
   const keep = books.find(j => j.key === S.homeKey) || (books.includes(cur) ? cur : books[books.length - 1]);
-  S.homeKey = keep ? keep.key : null;
+  const blijf = S.homeKey && (S.homeKey === NJ.key || HOME_EXTRA[S.homeKey]) ? S.homeKey : keep ? keep.key : null;
+  S.homeKey = blijf;
   updateHomeTitle();
   updateNewBadges();
-  requestAnimationFrame(() => { if (keep) scrollToBook(keep.key, false); else updateCarousel(); });
+  requestAnimationFrame(() => { if (blijf) scrollToBook(blijf, false); else updateCarousel(); });
 }
 
 function scrollToBook(key, smooth) {
@@ -5946,7 +5975,6 @@ async function checkNewPages() {
 }
 function updateHomeTitle() {
   const x = HOME_EXTRA[S.homeKey];
-  $$('#c-label').forEach(b => (b.style.visibility = x ? 'hidden' : ''));
   if (x) { $('#c-title').textContent = x.title; $('#c-sub').textContent = x.sub(); $('#c-labels').innerHTML = ''; return; }
   const j = selectedBook();
   $('#c-title').textContent = j ? titleOf(j) : '';
@@ -5986,27 +6014,6 @@ function toggleLabel(j, l) {
   if (a.length) d.settings.labels = a; else delete d.settings.labels;
   saveData();
 }
-function openLabelSheet(j) {
-  if (!j) return;
-  homeSheet(`Labels van ${titleOf(j)}`, (body, redraw) => {
-    const chips = el('div', 'chips flat');
-    const mine = labelsOf(j);
-    const all = [...new Set([...allLabels(), 'journal', 'werk'])];
-    for (const l of all) chips.append(tagChip(l, null, () => { toggleLabel(j, l); redraw(); }, mine.includes(l)));
-    const form = el('form', 'inline-form flat');
-    const inp = el('input');
-    inp.placeholder = 'Nieuw label, bv. werk';
-    inp.maxLength = 30;
-    form.append(inp, el('button', null, 'Toevoegen'));
-    form.onsubmit = e => {
-      e.preventDefault();
-      const v = inp.value.trim();
-      if (v && !labelsOf(j).some(x => x.toLowerCase() === v.toLowerCase())) toggleLabel(j, v);
-      redraw();
-    };
-    body.append(chips, form, el('p', 'muted small hint', 'Met labels groepeer je je notebooks, bv. werk en journals. Met de filterknop toon je enkel één groep.'));
-  });
-}
 function openFilterSheet() {
   homeSheet('Toon enkel', body => {
     const chips = el('div', 'chips flat');
@@ -6015,7 +6022,7 @@ function openFilterSheet() {
     chips.append(tagChip('Alles', null, () => set(''), !f));
     for (const l of allLabels()) chips.append(tagChip(l, S.journals.filter(j => labelsOf(j).includes(l)).length, () => set(l), f === l));
     body.append(chips);
-    if (!allLabels().length) body.append(el('p', 'muted small hint', 'Nog geen labels. Geef een journal een label met het label-knopje onder de boeken.'));
+    if (!allLabels().length) body.append(el('p', 'muted small hint', 'Nog geen labels. Geef een journal een label via het tandwiel, tab Journal.'));
   });
 }
 function openIndexSheet() {
@@ -6082,7 +6089,7 @@ function askDeleteJournal(j) {
     try { await S.source.removeJournal(j); }
     catch (e) { toast('Verwijderen lukte niet: ' + (e.message || e), 5000); go.disabled = false; return; }
     d.close();
-    $('#jsettings').close();
+    $('#settings')._voor = null; $('#settings').close();
     S.journals = S.journals.filter(x => x.key !== j.key);
     S.homeKey = null;
     goHome();
@@ -6090,11 +6097,50 @@ function askDeleteJournal(j) {
   };
   d.showModal();
 }
+// één venster, twee tabs: eerst het journal, dan de algemene instellingen
+function setTab(t) {
+  for (const k of ['j', 'a']) { const on = k === t; $('#set-tab-' + k).setAttribute('aria-selected', on); $('#set-pane-' + k).hidden = !on; }
+  const d = $('#settings');
+  if (!d.open) {
+    d._voor = JSON.stringify(S.journals.map(j => settingsOf(j)));
+    d._flapDirty = false;
+    $$('details', d).forEach(x => { x.open = false; });
+    d.showModal();
+  }
+  d.scrollTop = 0;
+}
+// over welk journal gaat het: het open of gekozen journal, anders dat van dit jaar
+function setJournal() {
+  const j = !$('#view-reader').hidden ? S.current : selectedBook();
+  return j && !isNotes(j) && S.journals.includes(j) ? j : pickCurrent(S.journals) || S.journals[0] || null;
+}
 function openJournalSettings(j) {
-  const dlg = $('#jsettings');
+  j = j || setJournal();
+  if (!j) { openSettings(); return; }
+  const dlg = $('#settings');
+  dlg._j = j;
+  const kies = $('#js-kies');
+  kies.replaceChildren(...S.journals.slice().sort(byDate).reverse().map(x => new Option(titleOf(x), x.key)));
+  kies.value = j.key;
+  kies.onchange = () => { const n = S.journals.find(x => x.key === kies.value); if (n) openJournalSettings(n); };
+  const lab = $('#js-labels');
+  const drawLab = () => {
+    const mine = labelsOf(j);
+    lab.replaceChildren(...[...new Set([...allLabels(), 'journal', 'werk'])].map(l => {
+      const b = el('button', 'js-opt' + (mine.includes(l) ? ' on' : ''), l); b.type = 'button';
+      b.setAttribute('aria-pressed', mine.includes(l));
+      b.onclick = () => { toggleLabel(j, l); drawLab(); };
+      return b;
+    }));
+    const n = el('input', 'js-nieuw'); n.placeholder = 'Nieuw label'; n.maxLength = 30; n.setAttribute('aria-label', 'Nieuw label');
+    const voeg = () => { const v = n.value.trim(); if (!v) return; n.value = ''; if (!labelsOf(j).some(x => x.toLowerCase() === v.toLowerCase())) toggleLabel(j, v); drawLab(); };
+    n.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); voeg(); } };
+    n.onchange = voeg;
+    lab.append(n);
+  };
+  drawLab();
   $('#js-del').hidden = isNotes(j);
   $('#js-del').onclick = () => askDeleteJournal(j);
-  $('#js-head').textContent = titleOf(j);
   const title = $('#js-title');
   title.value = settingsOf(j).title || '';
   title.placeholder = defaultTitle(j);
@@ -6112,7 +6158,7 @@ function openJournalSettings(j) {
   const drawPl = () => {
     pl.innerHTML = '';
     const cur = placeMode(j);
-    for (const [k, t] of [['paginas', 'Op gekozen pagina\'s'], ['overal', 'Overal'], ['uit', 'Uit']]) {
+    for (const [k, t] of [['paginas', 'Gekozen pagina\'s'], ['overal', 'Overal'], ['uit', 'Uit']]) {
       const b = el('button', 'js-opt' + (cur === k ? ' on' : ''), t); b.type = 'button';
       b.onclick = () => { setS('places', k === 'paginas' ? undefined : k); drawPl(); };
       pl.append(b);
@@ -6139,7 +6185,7 @@ function openJournalSettings(j) {
     d.settings = { ...(d.settings || {}) };
     const v = title.value.trim();
     if (v) d.settings.title = v; else delete d.settings.title;
-    $('#js-head').textContent = titleOf(j);
+    kies.selectedOptions[0].textContent = titleOf(j);
     saveData();
   };
   // cover: eigen foto (bijgesneden tot de verhouding van een pagina, bewaard in journal-data.json)
@@ -6201,13 +6247,12 @@ function openJournalSettings(j) {
   draw();
   // de opmaak automatisch herkennen kan pas als de afmetingen van de PDF gekend zijn
   if (!pdfMeta.has(j.key)) getMeta(j).then(m => { pdfMeta.set(j.key, m); if (dlg.open) draw(); }).catch(() => {});
-  dlg.onclose = () => { if ($('#view-reader').hidden) renderHome(); else if (S.current === j && dlg._flapDirty) { dlg._flapDirty = false; buildBook(visiblePages()[0] || 1); } };
-  if (!dlg.open) dlg.showModal();
+  setTab('j');
 }
 
 // location log: 'paginas' (enkel waar je het lipje zet), 'overal' of 'uit'
 const placeMode = j => (isNotes(j) ? 'overal' : settingsOf(j).places || 'paginas');
-function flapChanged(j) { const dlg = $('#jsettings'); dlg._flapDirty = true; if (S.current === j) updateLogFlaps(); }
+function flapChanged(j) { const dlg = $('#settings'); dlg._flapDirty = true; if (S.current === j) updateLogFlaps(); }
 // foto -> JPEG in de verhouding van een pagina (midden bijgesneden), max. 900 px breed, als data-URL
 async function coverFromPhoto(file, ratio) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -16805,10 +16850,19 @@ function bindUI() {
   };
 
   // home
-  $('#btn-settings').onclick = openSettings;
+  $('#btn-settings').onclick = () => openJournalSettings();
+  $('#set-tab-j').onclick = () => openJournalSettings($('#settings')._j && S.journals.includes($('#settings')._j) ? $('#settings')._j : null);
+  $('#set-tab-a').onclick = () => openSettings();
+  $('#settings').addEventListener('close', () => {
+    const d = $('#settings'), nu = JSON.stringify(S.journals.map(j => settingsOf(j))), anders = d._voor != null && d._voor !== nu;
+    d._j = null;
+    if (!anders) return;
+    if (!$('#view-home').hidden) renderHome();
+    else if (!$('#view-reader').hidden && S.current && !isNotes(S.current)) { $('#r-title').textContent = titleOf(S.current); if (d._flapDirty) buildBook(visiblePages()[0] || 1); }
+    d._flapDirty = false;
+  });
   $('#btn-index').onclick = openIndexSheet;
   
-  $('#c-label').onclick = () => openLabelSheet(selectedBook());
   $('#c-filter').onclick = openFilterSheet;
   $('#c-note').onclick = () => { ls.set('journal-filter', ''); renderHome(); };
   const car = $('#carousel');
@@ -17676,15 +17730,11 @@ if (fsWanted.touch) {
   }, true);
 }
 async function openSettings() {
+  setTab('a');
   {   // gedeeld toestel
     $('#set-gast-info').textContent = window.GAST ? 'Niet vertrouwd: er wordt niets bewaard. Sluit je het tabblad, dan is alles weg (ook je aanmelding).' : 'Vertrouwd: je journals, fieldnotes en instellingen blijven op dit toestel, zodat alles snel opent.';
     $('#set-gast').checked = !window.GAST;
     $('#set-gast').onchange = e => { if (e.target.checked || confirm('Alles van je journals op dit toestel wissen en voortaan niets meer bewaren?')) vertrouw(e.target.checked); else e.target.checked = true; };
-  }
-  {   // het journal dat op de boekenplank gekozen is: zijn eigen instellingen staan bovenaan
-    const j = !$('#view-home').hidden ? selectedBook() : null, b = $('#set-journal');
-    b.hidden = !j || isNotes(j);
-    if (j && !isNotes(j)) { b.textContent = `⚙ ${titleOf(j)}: cover, achterflap en lipjes →`; b.onclick = () => { $('#settings').close(); setTimeout(() => openJournalSettings(j), 60); }; }
   }
   updateTicketSettings();
   updateNotesSettings();
@@ -17715,7 +17765,6 @@ async function openSettings() {
     info = `Cache op dit toestel: ${(est.usage / 1048576).toFixed(0)} MB`;
   } catch {}
   $('#set-cache-info').textContent = info;
-  if (!$('#settings').open) $('#settings').showModal();
 }
 
 // het app-slot (wachtwoord, pincode) bestaat niet meer: je Google-account is je slot
