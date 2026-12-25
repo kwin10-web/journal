@@ -1254,6 +1254,10 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .carousel img { -webkit-user-drag: none; }
 @media (pointer: fine) { .carousel { cursor: grab; } }
 .carousel.dragging { scroll-snap-type: none; cursor: grabbing; }
+.carousel { touch-action: pan-x; }
+.carousel.knijp { scroll-snap-type: none; }
+.c-item .c-year, .c-item .c-new { transition: opacity .15s; white-space: nowrap; }
+.carousel.ruggen .c-year, .carousel.ruggen .c-new { opacity: 0; }
 .c-track { display: flex; align-items: flex-end; gap: 6px; padding: 0 calc(50vw - var(--cw) / 2); }
 .c-item {
   flex: none; width: var(--cw); scroll-snap-align: center; border: 0; background: none; padding: 0;
@@ -1261,7 +1265,7 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 }
 .c-item > * { pointer-events: auto; }
 /* elk boekje is een doosje in 3D: cover, rug en een blok papier; updateCarousel zet de hoek */
-.c-book { position: relative; width: 100%; transform-style: preserve-3d; transform-origin: 0 50%; will-change: transform; cursor: pointer; }
+.c-book { position: relative; flex: none; width: var(--cw); transform-style: preserve-3d; transform-origin: 0 50%; will-change: transform; cursor: pointer; }
 .c-item .cover { width: 100%; box-shadow: none; border-radius: 1px 6px 6px 1px; transform-origin: 0 50%; transform: translateZ(calc(var(--t) / 2)); }
 .book.c-item:hover .cover { transform: translateZ(calc(var(--t) / 2)); }
 .c-item .cover::before { z-index: 0; }
@@ -2979,7 +2983,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.25-4';
+const APP_VERSION = '2026.12.25-5';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4226,6 +4230,7 @@ function renderHome() {
   const books = homeBooks();
   const track = $('#c-track');
   track.innerHTML = '';
+  cancelAnimationFrame(PLANK.raf); PLANK.k = 1; PLANK.anker = null; track.style.padding = ''; $('#carousel').classList.remove('ruggen', 'knijp');
   if (!logLoaded.projects) logLoad('projects').then(homeExtrasLabels);
   homeExtras(track);   // de kast, mensen, recepten, games, films en projecten
   {   // fieldnotes: een pocket-boekje tussen je projecten en je agenda
@@ -4279,6 +4284,78 @@ function scrollToBook(key, smooth) {
 
 // 3D-plank: het boek in het midden staat recht, de andere draaien open zodat je rug én cover ziet
 const PLANK_HOEK = 40;
+// knijpen: 1 = covers, 0 = enkel de ruggen tegen elkaar. Het boek in het midden blijft op zijn plaats.
+const PLANK = { k: 1, anker: null, raf: 0 };
+function plankZet(k) {
+  const c = $('#carousel'), track = $('#c-track'), its = $$('.c-item', c);
+  PLANK.k = k;
+  c.classList.toggle('ruggen', k < 0.6);
+  const cw = its.map(it => it.querySelector('.c-book').offsetWidth), W = c.clientWidth;
+  const maat = its.map((it, i) => lerp((parseFloat(it.querySelector('.c-book').style.getPropertyValue('--t')) || 12) - 4, cw[i], k));
+  its.forEach((it, i) => { it.style.width = k === 1 ? '' : maat[i].toFixed(1) + 'px'; });
+  track.style.paddingLeft = k === 1 ? '' : (W - maat[0]) / 2 + 'px';
+  track.style.paddingRight = k === 1 ? '' : (W - maat[maat.length - 1]) / 2 + 'px';
+  const a = its.find(it => it.dataset.key === (PLANK.anker || S.homeKey));
+  if (a) c.scrollLeft = a.offsetLeft + a.offsetWidth / 2 - W / 2;
+  updateCarousel();
+}
+function plankStart(key) {
+  cancelAnimationFrame(PLANK.raf);
+  PLANK.anker = key || S.homeKey;
+  $('#carousel').classList.add('knijp');
+}
+function plankNaar(doel) {   // rustig verder naar covers of ruggen
+  cancelAnimationFrame(PLANK.raf);
+  const van = PLANK.k, t0 = performance.now(), ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 120 + 260 * Math.abs(doel - van);
+  const stap = t => {
+    const q = clampN((t - t0) / ms, 0, 1);
+    plankZet(q === 1 ? doel : lerp(van, doel, 1 - Math.pow(1 - q, 3)));
+    if (q < 1) { PLANK.raf = requestAnimationFrame(stap); return; }
+    const key = PLANK.anker;
+    PLANK.anker = null;
+    if (key && key !== S.homeKey) { S.homeKey = key; updateHomeTitle(); }
+    $('#carousel').classList.remove('knijp');
+  };
+  PLANK.raf = requestAnimationFrame(stap);
+}
+function plankKnijpen(car) {
+  let g = null;
+  const afst = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+  car.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2) return;
+    if (e.cancelable) e.preventDefault();
+    plankStart(); g = { d: afst(e), k: PLANK.k, van: PLANK.k };
+  }, { passive: false });
+  car.addEventListener('touchmove', e => {
+    if (!g || e.touches.length < 2) return;
+    if (e.cancelable) e.preventDefault();
+    plankZet(clampN(g.k + Math.log2(afst(e) / g.d) * 0.9, 0, 1));
+  }, { passive: false });
+  const los = e => {
+    if (!g || e.touches.length > 1) return;
+    const v = g.van; g = null;
+    buzz(5);
+    plankNaar(v > 0.5 ? (PLANK.k < 0.75 ? 0 : 1) : (PLANK.k > 0.25 ? 1 : 0));   // een klein beetje knijpen volstaat
+  };
+  car.addEventListener('touchend', los);
+  car.addEventListener('touchcancel', los);
+  // pc: knijpen op het trackpad, of ctrl + scrollen
+  let t = 0;
+  car.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!PLANK.anker) plankStart();
+    plankZet(clampN(PLANK.k - e.deltaY * 0.006, 0, 1));
+    clearTimeout(t); t = setTimeout(() => plankNaar(PLANK.k > 0.5 ? 1 : 0), 160);
+  }, { passive: false });
+  // tik op een rug: dat boek komt naar het midden en de plank gaat weer open
+  car.addEventListener('click', e => {
+    if (PLANK.k > 0.5 || !e.isTrusted) return;
+    const it = e.target.closest('.c-item');
+    e.stopPropagation(); e.preventDefault();
+    plankStart(it ? it.dataset.key : null); plankNaar(1);
+  }, true);
+}
 function updateCarousel() {
   const c = $('#carousel');
   if (!c) return;
@@ -4289,11 +4366,11 @@ function updateCarousel() {
     if (Math.abs(x) < bestD) { bestD = Math.abs(x); best = it; }
     const d = Math.max(-1, Math.min(1, x / w)), f = Math.abs(d), bk = it.querySelector('.c-book');
     it.classList.toggle('center', f < 0.35);
-    if (!bk || Math.abs(x) > W / 2 + w * 1.5) continue;
-    const h = PLANK_HOEK * f, bw = bk.offsetWidth;
-    bk.style.transform = `perspective(3200px) translateX(${(bw * (1 - Math.cos(h * Math.PI / 180)) / 2 + d * w * 0.05).toFixed(1)}px) rotateY(${h.toFixed(1)}deg)`;
+    if (!bk || Math.abs(x) > W / 2 + w * 1.5 + 60) continue;
+    const h = lerp(90, PLANK_HOEK * f, PLANK.k), bw = bk.offsetWidth;
+    bk.style.transform = `perspective(3200px) translateX(${(bw * (1 - Math.cos(h * Math.PI / 180)) / 2 + d * w * 0.05 * PLANK.k).toFixed(1)}px) rotateY(${h.toFixed(1)}deg)`;
   }
-  if (best && best.dataset.key !== S.homeKey) { S.homeKey = best.dataset.key; updateHomeTitle(); }
+  if (!PLANK.anker && best && best.dataset.key !== S.homeKey) { S.homeKey = best.dataset.key; updateHomeTitle(); }
 }
 
 function pageCountCached(j) {
@@ -16706,9 +16783,9 @@ function bindUI() {
   car.addEventListener('scroll', () => requestAnimationFrame(updateCarousel), { passive: true });
   // muiswiel (pc): verticaal scrollen schuift de boeken opzij
   car.addEventListener('wheel', e => {
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); car.scrollLeft += e.deltaY; }
+    if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); car.scrollLeft += e.deltaY; }
   }, { passive: false });
-  window.addEventListener('resize', () => { if (!$('#view-home').hidden && S.homeKey) scrollToBook(S.homeKey, false); });
+  window.addEventListener('resize', () => { if (!$('#view-home').hidden && PLANK.k < 1) plankZet(PLANK.k); if (!$('#view-home').hidden && S.homeKey) scrollToBook(S.homeKey, false); });
   // slepen met de muis (pc) schuift de tijdlijn; loslaten = naar het dichtstbijzijnde boek
   let cd = null, dragged = false;
   car.addEventListener('pointerdown', e => {
@@ -16741,7 +16818,8 @@ function bindUI() {
     if (best) scrollToBook(best.dataset.key, true);
   });
   // na slepen geen klik (anders opent het boek)
-  car.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+  car.addEventListener('click', e => { if (dragged) { e.stopImmediatePropagation(); e.preventDefault(); dragged = false; } }, true);
+  plankKnijpen(car);
   // pijltjes en Enter op de boekenplank
   document.addEventListener('keydown', e => {
     if ($('#view-home').hidden || e.target.matches('input') || document.querySelector('dialog[open]')) return;
@@ -16751,6 +16829,7 @@ function bindUI() {
     const i = items.findIndex(x => x.dataset.key === S.homeKey);
     if (e.key === 'ArrowRight' && items[i + 1]) scrollToBook(items[i + 1].dataset.key, true);
     else if (e.key === 'ArrowLeft' && items[i - 1]) scrollToBook(items[i - 1].dataset.key, true);
+    else if (e.key === 'Enter' && PLANK.k < 0.5) { plankStart(); plankNaar(1); }
     else if (e.key === 'Enter' && items[i]) items[i].click();
   });
 
