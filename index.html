@@ -1414,6 +1414,16 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .fx b { position: absolute; left: 12%; right: 8%; top: 10%; font: 600 clamp(17px, calc(var(--cw) * .13), 34px)/1.05 var(--serif); text-align: left; letter-spacing: .01em; }
 .fx em { position: absolute; left: 12%; top: 26%; font: 600 clamp(12px, calc(var(--cw) * .065), 17px) var(--sans); font-style: normal; opacity: .8; }
 .c-item .cover .ph { color: rgba(255,255,255,.7); }
+/* de kast: een notenhouten zetkast met verzonken papieren vakjes, waarin je nieuwste voorwerpen liggen */
+.kc { background: #5b3823 center / cover; }
+.kc b { top: 8.5%; color: #f6e7cc; text-shadow: 0 1px 1px rgba(30,14,5,.6); }
+.kc-g { position: absolute; left: 12.5%; right: 7%; bottom: 5.5%; aspect-ratio: 4 / 5; display: grid; grid-template: repeat(5, 1fr) / repeat(4, 1fr); gap: 3.2% 4%; }
+.kc-v { position: relative; min-width: 0; min-height: 0; border-radius: calc(var(--cw) * .022); background: #e4d9c6; overflow: hidden; box-shadow: 0 1px 0 rgba(255,226,186,.32), 0 -1px 0 rgba(30,14,5,.5); }
+.kc-v::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 2px 3px 5px rgba(50,28,10,.62), inset -1px -1px 2px rgba(255,250,238,.45); }
+.kc-v i { position: absolute; inset: 0; background: var(--tint, none) center / cover; display: grid; place-items: center; font: 400 calc(var(--cw) * .1)/1 var(--serif); font-style: normal; color: rgba(255,255,255,.55); }
+.kc-v i.in { animation: kcIn .5s ease-out both; animation-delay: calc(var(--n) * 45ms); }
+@keyframes kcIn { from { opacity: 0; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .kc-v i.in { animation: none; } }
 .c-year { font-size: 13px; color: rgba(255,255,255,.75); letter-spacing: .06em; }
 .c-item { position: relative; }
 .c-new { position: absolute; top: -8px; right: -8px; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 13px;
@@ -3765,7 +3775,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-29';
+const APP_VERSION = '2026.12.26-30';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -11134,7 +11144,7 @@ async function openKast(personId) {
     ovRefresh(ov, ['objects', 'people'], true);
     const ro = new ResizeObserver(() => { const w = grid.clientWidth, cols = +grid.style.getPropertyValue('--cols') || 4; if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 10) / cols).toFixed(1) + 'px'); });
     ro.observe(grid);
-    ov._onClose = () => ro.disconnect();
+    ov._onClose = () => { ro.disconnect(); kastCover(); };
   });
 }
 function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
@@ -11368,11 +11378,61 @@ function homeExtrasLabels() {
   for (const [k, f] of [['x-kast', homeSub.kast], ['x-films', homeSub.films], ['x-games', homeSub.games], ['x-proj', homeSub.proj], ['x-rec', homeSub.rec]]) { const s = $(`.c-item[data-key="${k}"] .c-year`); if (s) s.textContent = f(); }
   if (HOME_EXTRA[S.homeKey] && !$('#view-home').hidden) updateHomeTitle();
 }
+// de cover van de kast: vakjes in verschillende maten (rij / kolom / hoogte / breedte), de grootste eerst gevuld
+const KC_VAK = ['1/1/span 2/span 2', '3/2/span 2/span 2', '1/3/span 2/span 1', '3/4/span 2/span 1', '5/1/span 1/span 2', '1/4/span 1/span 1', '3/1/span 1/span 1', '5/3/span 1/span 1', '2/4/span 1/span 1', '4/1/span 1/span 1', '5/4/span 1/span 1'];
+let houtUrlC = null;
+function houtUrl() {   // notenhout: nerven die zacht golven
+  if (houtUrlC) return houtUrlC;
+  const w = 300, h = 426, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, w, h); let z = 7; const rnd = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  g.addColorStop(0, '#70472d'); g.addColorStop(.5, '#5f3a24'); g.addColorStop(1, '#4d2e1c'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 130; i++) {
+    const x0 = rnd() * w, a = 2 + rnd() * 5, p = rnd() * 6;
+    x.strokeStyle = rnd() < .62 ? `rgba(38,18,7,${.06 + rnd() * .17})` : `rgba(214,158,104,${.04 + rnd() * .1})`; x.lineWidth = .5 + rnd() * 1.7;
+    x.beginPath(); for (let y = 0; y <= h; y += 12) x.lineTo(x0 + Math.sin(y / 95 + p + x0 / 70) * a, y); x.stroke();
+  }
+  return (houtUrlC = c.toDataURL('image/jpeg', .85));
+}
+// je nieuwste voorwerpen in de vakjes. De verkleinde foto's blijven bewaard, zodat ze er de volgende keer meteen liggen
+let kcFoto = null, kcBezig = false, kcNog = false;
+async function kastCover() {
+  if (kcBezig) { kcNog = true; return; }
+  kcBezig = true;
+  try {
+    await logLocal('objects');
+    if (!kcFoto) kcFoto = await idb.get('kv', 'kast-cover').catch(() => null) || {};
+    const objs = logItems('objects').slice().sort((a, b) => ((b.date || '') > (a.date || '') ? 1 : -1)).sort((a, b) => !!b.img - !!a.img).slice(0, KC_VAK.length);
+    homeExtrasLabels();
+    const leg = () => $$('.c-item[data-key="x-kast"] .kc-g').forEach(g => [...g.children].forEach((v, i) => {
+      const o = objs[i], f = o && o.img && kcFoto[o.img], sl = o ? o.id + '|' + (o.img || o.t) + '|' + !!f : '';
+      if ((v.dataset.o || '') === sl) return;
+      v.dataset.o = sl; v.replaceChildren(); if (!o) return;
+      const p = el('i', 'in', f || o.img ? '' : (o.t || '?').trim().charAt(0).toUpperCase()); p.style.setProperty('--n', i);
+      if (f) p.style.backgroundImage = `url(${f})`; else p.style.setProperty('--tint', `hsl(${rcTint({ name: o.t || o.id })} 34% 44%)`);
+      v.append(p);
+    }));
+    leg();
+    let nieuw = false;
+    for (const o of objs) {
+      if (!o.img || kcFoto[o.img]) continue;
+      const d = await imgGet(o.img); if (!d) continue;
+      const im = new Image(); im.src = d; try { await im.decode(); } catch { continue; }
+      const c = document.createElement('canvas'); c.width = c.height = 260; const k = 260 / Math.min(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+      const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, (260 - w) / 2, (260 - h) / 2, w, h);
+      kcFoto[o.img] = c.toDataURL('image/jpeg', .82); nieuw = true; leg();
+    }
+    const nodig = new Set(objs.map(o => o.img)); let weg = false;
+    for (const k of Object.keys(kcFoto)) if (!nodig.has(k)) { delete kcFoto[k]; weg = true; }
+    if (nieuw || weg) idb.set('kv', 'kast-cover', kcFoto);
+  } catch {} finally { kcBezig = false; if (kcNog) { kcNog = false; kastCover(); } }
+}
 function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
   if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
-  fxBoek(track, 'x-kast', 'De kast', homeSub.kast(), '#5e3a26', '#f3e3c4', '<path d="M12 62h76v66H12z" fill="#8a5a3a"/><path d="M17 67h31v26H17zM52 67h31v26H52zM17 97h31v26H17zM52 97h31v26H52z" fill="#3b2417"/><path d="M26 93V80h9v13zM60 93l8-15 8 15z" fill="#e9b45a"/><circle cx="33" cy="115" r="7" fill="#c4574c"/><path d="M61 123v-17h12v17z" fill="#a9c0c4"/>', () => openKast());
+  const kb = fxBoek(track, 'x-kast', 'De kast', homeSub.kast(), '#4a2c1b', '#f6e7cc', '', () => openKast());
+  kb.querySelectorAll('.cover').forEach(c => { c.classList.add('kc'); c.style.backgroundImage = `url(${houtUrl()})`; const g = el('div', 'kc-g'); g.innerHTML = KC_VAK.map(v => `<div class="kc-v" style="grid-area:${v}"></div>`).join(''); c.append(g); });
+  kastCover();
   fxBoek(track, 'x-mens', 'Mensen', homeSub.mens(), '#d9cbb4', '#2b2622', '<circle cx="36" cy="92" r="13" fill="#b9553a"/><path d="M12 142a24 27 0 0 1 48 0z" fill="#b9553a"/><circle cx="68" cy="84" r="14" fill="#2f4f6f"/><path d="M42 142a26 32 0 0 1 52 0z" fill="#2f4f6f"/>', () => openPeople());
   // projecten: een A5-notebook zoals je journals
   const cv = el('div', 'cover pj-cover');
