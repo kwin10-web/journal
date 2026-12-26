@@ -1343,6 +1343,7 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
   .c-head { padding-top: 3vh; }
   .c-item.pocket { --cw: min(13vw, 180px); }
 }
+.fl-wacht { padding: 30vh 20px 0; text-align: center; color: #7d746a; }
 .fl-host .fl-door .fl-dh h4 { font-size: clamp(18px, 5cqw, 26px); white-space: nowrap; }
 .fl-host .fl-door .fl-kinds { flex-wrap: nowrap; gap: 0 clamp(9px, 2.6cqw, 18px); }
 .fl-host .fl-door .fl-dh .cnt { white-space: nowrap; }
@@ -3024,7 +3025,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.26-1';
+const APP_VERSION = '2026.12.26-2';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4277,7 +4278,7 @@ function renderHome() {
   const track = $('#c-track');
   track.innerHTML = '';
   cancelAnimationFrame(PLANK.raf); PLANK.k = 1; PLANK.anker = null; track.style.padding = ''; $('#carousel').classList.remove('ruggen', 'knijp');
-  if (!logLoaded.projects) logLoad('projects').then(homeExtrasLabels);
+  if (!logNet.projects) logLoad('projects').then(homeExtrasLabels);
   homeExtras(track);   // de kast, mensen, recepten, games, films en projecten
   {   // fieldnotes: een pocket-boekje tussen je projecten en je agenda
     const b = el('button', 'book c-item pocket');
@@ -5492,10 +5493,10 @@ function renderFilmDoor() {
   b.door.replaceChildren(box);
   box.scrollTop = sc;
   filmRerender = () => { if (S.doorKind === 'film' && b.doorOpen()) renderFilmDoor(); };
-  if (!logLoaded.films) logLoad('films').then(() => { if (S.doorKind === 'film' && b.doorOpen()) renderFilmDoor(); });
-  if (!logLoaded.series) logLoad('series').then(() => { if (S.doorKind === 'film' && b.doorOpen()) renderFilmDoor(); });
-  if (!logLoaded.watch) logLoad('watch').then(() => { if (S.doorKind === 'film' && b.doorOpen()) renderFilmDoor(); });
-  if (!logLoaded.books) logLoad('books').then(() => { if (S.doorKind === 'film' && b.doorOpen()) renderFilmDoor(); });
+  if (!logNet.films) logLoad('films').then(() => { if (S.doorKind === 'film' && b.doorOpen()) renderFilmDoor(); });
+  if (!logNet.series) logLoad('series').then(() => { if (S.doorKind === 'film' && b.doorOpen()) renderFilmDoor(); });
+  if (!logNet.watch) logLoad('watch').then(() => { if (S.doorKind === 'film' && b.doorOpen()) renderFilmDoor(); });
+  if (!logNet.books) logLoad('books').then(() => { if (S.doorKind === 'film' && b.doorOpen()) renderFilmDoor(); });
 }
 function renderDoor() {
   const b = S.flip, j = S.current;
@@ -5553,7 +5554,7 @@ function renderDoor() {
   }
   const add = el('button', 'add', '+ Plaats op deze pagina');
   add.dataset.addplace = '1';
-  if (!logLoaded.projects) logLoad('projects').then(() => { if (S.flip === b && b.doorOpen() && (S.doorKind || 'plaats') === 'plaats' && logOf('projects').items.length) renderDoor(); });
+  if (!logNet.projects) logLoad('projects').then(() => { if (S.flip === b && b.doorOpen() && (S.doorKind || 'plaats') === 'plaats' && logOf('projects').items.length) renderDoor(); });
   box.append(add);
   b.door.replaceChildren(box);
 }
@@ -7171,7 +7172,7 @@ function buildBook(startPage) {
     photoLayer(d, j, p);
     return d;
   });
-  if (!isNotes(j) && !logLoaded.photos) logLoad('photos').then(refreshPhotos);
+  if (!isNotes(j) && !logNet.photos) logLoad('photos').then(refreshPhotos);
 
   // plaatsen: [leeg of cover van het vorige journal] pagina's… [cover van het volgende journal]
   const gh = S.filter.length ? ghostJournals(j, S.filter) : { before: [], after: [] };
@@ -7664,7 +7665,9 @@ function logAbsorb(n, doc) {
   L.pages = logMerge(L.pages, doc.pages, x => x.j + '|' + x.p);
 }
 let logLoaded = {};
+const logNet = {};   // in deze sessie al bij Drive gevraagd; logLoaded = enkel wat op dit toestel stond
 async function logLoad(n) {
+  logNet[n] = true;
   if (!logLoaded[n]) { logLoaded[n] = true; logAbsorb(n, await idb.get('kv', 'log:' + n).catch(() => null)); }
   const url = notesUrl();
   if (!url) return;
@@ -7787,9 +7790,9 @@ function updateLogFlaps() {
   const b = S.flip;
   if (!b || !S.current) return;
   if (!isNotes(S.current)) {
-    if (!logLoaded.films) { logLoad('films').then(updateLogFlaps); return; }
-    if (!logLoaded.games) { logLoad('games').then(updateLogFlaps); return; }
-    if (!logLoaded.plaatsen) { logLoad('plaatsen').then(updateLogFlaps); return; }
+    if (!logNet.films) { logLoad('films').then(updateLogFlaps); return; }
+    if (!logNet.games) { logLoad('games').then(updateLogFlaps); return; }
+    if (!logNet.plaatsen) { logLoad('plaatsen').then(updateLogFlaps); return; }
   }
   const on = filmHere(), og = filmHere('games');
   const pm = placeMode(S.current), op = pm === 'overal' || (pm === 'paginas' && filmHere('plaatsen'));
@@ -10334,7 +10337,8 @@ function homeExtrasLabels() {
 }
 function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
-  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); for (const n of ['people', 'objects', 'films', 'games']) logLoad(n).then(homeExtrasLabels).catch(() => {}); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
+  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
+    window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
   fxBoek(track, 'x-kast', 'De kast', homeSub.kast(), '#5e3a26', '#f3e3c4', '<path d="M12 62h76v66H12z" fill="#8a5a3a"/><path d="M17 67h31v26H17zM52 67h31v26H52zM17 97h31v26H17zM52 97h31v26H52z" fill="#3b2417"/><path d="M26 93V80h9v13zM60 93l8-15 8 15z" fill="#e9b45a"/><circle cx="33" cy="115" r="7" fill="#c4574c"/><path d="M61 123v-17h12v17z" fill="#a9c0c4"/>', () => openKast());
   fxBoek(track, 'x-mens', 'Mensen', homeSub.mens(), '#d9cbb4', '#2b2622', '<circle cx="36" cy="92" r="13" fill="#b9553a"/><path d="M12 142a24 27 0 0 1 48 0z" fill="#b9553a"/><circle cx="68" cy="84" r="14" fill="#2f4f6f"/><path d="M42 142a26 32 0 0 1 52 0z" fill="#2f4f6f"/>', () => openPeople());
   // projecten: een A5-notebook zoals je journals
@@ -10357,7 +10361,7 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-films', 'Films', homeSub.films(), '#223a52', '#f3ebdc', '<path d="M12 74h76v43H12z" fill="#f3ebdc"/><path d="M50 142L12 117h76z" fill="#3d6488"/>', () => openLogPagina('film'));
   track.append(projB);
   for (const n of ['films', 'games', 'objects', 'people']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
-  if (!logLoaded.recipes) logLocal('recipes').then(() => { homeExtrasLabels(); logLoad('recipes').then(homeExtrasLabels).catch(() => {}); });
+  if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
 }
 // een boekje met een getekende kaft
 function fxBoek(track, key, title, sub, bg, fg, svg, open) {
@@ -10390,7 +10394,10 @@ function openLogPagina(kind) {
     logHost = host; S.doorKind = kind;
     const teken = kind === 'game' ? renderGameDoor : renderFilmDoor;
     ov._onClose = () => { if (logHost === host) { logHost = null; S.doorKind = 'plaats'; } homeExtrasLabels(); };
-    logLocal(n).then(() => { if (host.doorOpen()) teken(); });
+    logLocal(n).then(() => {
+      if (!host.doorOpen()) return;
+      if (!logItems(n).length && notesUrl() && navigator.onLine) door.replaceChildren(el('p', 'fl-wacht', 'Laden…')); else teken();
+    });
     for (const x of kind === 'game' ? ['games'] : ['films', 'series', 'watch', 'books']) logLoad(x).then(() => { if (host.doorOpen() && !document.querySelector('body > .fc.big')) teken(); }).catch(() => {});   // nieuwste uit Drive
   });
 }
@@ -13058,7 +13065,7 @@ function renderGameDoor() {
   b.door.replaceChildren(box);
   box.scrollTop = sc;
   gameRerender = () => { if (S.doorKind === 'game' && b.doorOpen()) renderGameDoor(); };
-  if (!logLoaded.games) logLoad('games').then(() => { if (S.doorKind === 'game' && b.doorOpen()) renderGameDoor(); });
+  if (!logNet.games) logLoad('games').then(() => { if (S.doorKind === 'game' && b.doorOpen()) renderGameDoor(); });
 }
 // kalendertje voor speeldagen: tik = die dag gespeeld aan/uit
 function gameCal(draft, onChange) {
@@ -17777,6 +17784,16 @@ function updBar(v) {
   topLayer(bar);
 }
 setTimeout(() => checkUpdate(false), 6000);
+if (navigator.serviceWorker) {
+  let geraakt = false;
+  for (const x of ['pointerdown', 'keydown', 'wheel']) addEventListener(x, () => { geraakt = true; }, { capture: true, once: true, passive: true });
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (!e.data || e.data.soort !== 'nieuw' || geraakt || performance.now() > 20000) return;
+    if (document.querySelector('dialog[open], .ov') || $('#view-home').hidden || S.notesDirty) return;
+    try { if (sessionStorage.getItem('journal-net-ververst')) return; sessionStorage.setItem('journal-net-ververst', '1'); } catch { return; }
+    location.reload();
+  });
+}
 { const g = $('#setup-gast'); if (g) { g.checked = !window.GAST; g.onchange = () => vertrouw(g.checked); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 
