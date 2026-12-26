@@ -478,8 +478,6 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .fl-door .fl-dh { display: flex; align-items: baseline; gap: calc(2 * var(--dq, 1cqw)); margin-bottom: calc(2.5 * var(--dq, 1cqw)); }
 .fl-door .fl-dh h4 { margin: 0; }
 .fl-door .fl-dh .cnt { font: calc(3.4 * var(--dq, 1cqw)) var(--sans); color: #8a8178; }
-.fl-door .fl-zoom { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: calc(1 * var(--dq, 1cqw)); min-height: 0; border: 1px solid #ddd3c5; background: #fff; border-radius: 99px; padding: calc(1 * var(--dq, 1cqw)) calc(2.4 * var(--dq, 1cqw)) calc(1 * var(--dq, 1cqw)) calc(1.8 * var(--dq, 1cqw)); color: #3b3630; font: 600 calc(3 * var(--dq, 1cqw)) var(--sans); cursor: pointer; }
-.fl-door .fl-zoom svg { width: max(14px, calc(4.4 * var(--dq, 1cqw))); height: max(14px, calc(4.4 * var(--dq, 1cqw))); }
 .fl-door { touch-action: pan-y; }
 .fl-door .fl-bar { padding: 0 0 calc(3.5 * var(--dq, 1cqw)); gap: calc(1.6 * var(--dq, 1cqw)); }
 .fl-door .fl-bar select { font: calc(3.4 * var(--dq, 1cqw)) var(--sans); padding: calc(1.2 * var(--dq, 1cqw)) calc(1.6 * var(--dq, 1cqw)); border-radius: calc(2 * var(--dq, 1cqw)); min-height: 0; max-width: 100%; }
@@ -894,7 +892,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
   background: linear-gradient(rgba(40,38,35,.45), rgba(40,38,35,0));
 }
 .r-top .icon:hover { background: rgba(255,255,255,.1); }
-.r-title { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 16px var(--serif); }
+.r-title { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-start; padding-left: 4px; gap: 8px; font: 600 16px var(--serif); }
 #r-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .filter-pill {
   border: 0; background: var(--accent); color: #fff; font: 600 12px var(--sans); padding: 5px 10px;
@@ -1314,6 +1312,23 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .c-spine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(255,255,255,.12) 40%, rgba(0,0,0,.12)); }
 .c-blad { position: absolute; inset: 1px 2px 1px 0; border-radius: 0 5px 5px 0; background: #f6f1e7 linear-gradient(90deg, rgba(0,0,0,.16), transparent 9%); transform: translateZ(calc(var(--t) / 2 - 2px)); }
 .c-vloer { position: absolute; left: -4%; width: 108%; top: 100%; height: 30px; background: radial-gradient(closest-side, rgba(0,0,0,.5), transparent); transform: translateY(-14px) rotateX(82deg); pointer-events: none; }
+/* lezer: één menu, en onderaan enkel het schuifje */
+.r-pop { position: absolute; z-index: 9; top: calc(54px + var(--safe-top)); right: 10px; min-width: 190px; padding: 6px; border-radius: 20px; background: #3a3733; color: #f3eee5; box-shadow: 0 14px 34px rgba(0,0,0,.4); transform-origin: calc(100% - 20px) 0; animation: rpop .18s cubic-bezier(.3,.8,.3,1); }
+.r-pop[hidden], .r-item[hidden] { display: none; }
+@keyframes rpop { from { opacity: 0; transform: scale(.86); } }
+.r-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 46px; padding: 0 14px; border: 0; border-radius: 15px; background: none; color: inherit; font: 500 15px var(--sans); text-align: left; cursor: pointer; position: relative; }
+.r-item:hover, .r-item.on { background: rgba(255,255,255,.1); }
+.r-item svg { width: 21px; height: 21px; flex: none; }
+.r-item b { font-weight: 500; }
+.r-top .r-item { width: auto; height: 36px; padding: 0 12px; border-radius: 18px; }
+.r-bottom .step, #s-goto { display: none; }
+.scrub-info { justify-content: center; }
+/* schermen: de balk schuift weg als je omlaag scrolt */
+.ov-top { transition: margin-top .26s cubic-bezier(.3,.8,.3,1), opacity .2s; }
+.ov.op > .ov-top { opacity: 0; pointer-events: none; }
+.ov-groei { position: fixed; z-index: 45; overflow: hidden; pointer-events: none; }
+.ov-groei img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (prefers-reduced-motion: reduce) { .ov-top { transition: none; } .r-pop { animation: none; } }
 /* boekjes voor de rest van de app: agenda, films, games, mensen, de kast */
 .fx { color: var(--fi, #fff); background: var(--fb, #444); }
 .fx svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -2417,6 +2432,99 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 }
 @media (max-width: 600px) { .ov.ag .ag-today { margin-left: auto; } .ov.ag .ag-bar { padding: 2px 14px 4px; } .ov.ag .ag-vs { gap: 8px; } .ov.ag .ag-vs > button:not(.ag-filt) { padding: 0 13px; } .ov.ag .ag-cals { padding-left: 14px; padding-right: 14px; } .ag-schuif button { font-size: 11.5px; } }
 @media (max-height: 520px) { .ag-title b { font-size: 34px; line-height: 38px; } .ov.ag .ag-title em { font-size: 13px; line-height: 16px; } .ov.ag .ag-bar { padding-top: 0; } .ov.ag .ag-main { margin-bottom: 8px; } .ov.ag .ag-cals { padding-top: 2px; padding-bottom: 4px; } .ov.ag .ag-typ { padding-bottom: calc(6px + env(safe-area-inset-bottom)); } .ov.ag .ag-typ input, .ov.ag .ag-typ form button { height: 38px; } .ov.ag .ag-typ form button { width: 38px; line-height: 38px; } }
+/* ===== zachte stijl voor de andere pagina's: zelfde vormen als de agenda ===== */
+.ov.zacht { --put: #ece5d9; --licht: #fffdf8; --schaduw: rgba(122,99,66,.3); --op: 3px 3px 8px var(--schaduw), -3px -3px 8px var(--licht); --in: inset 2px 2px 6px var(--schaduw), inset -2px -2px 6px var(--licht); }
+.ov.zacht .ov-btn { background: var(--paper); color: var(--ink); border: 0; box-shadow: var(--op); }
+.z-kop { display: flex; align-items: center; gap: 10px; }
+.z-tel { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.z-tel b { font: 200 52px/56px var(--sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.z-tel span { display: flex; flex-direction: column; font: 500 15px/19px var(--sans); color: var(--ink); }
+.z-tel small { font: 400 12px/16px var(--sans); color: var(--muted); }
+.ov.zacht .z-knop { position: relative; flex: none; display: grid; place-items: center; width: 38px; height: 38px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: var(--op); cursor: pointer; }
+.ov.zacht .z-knop.on { color: #c8372d; box-shadow: var(--in); }
+.ov.zacht .z-knop svg { width: 20px; height: 20px; }
+.z-filt.iets::after { content: ''; position: absolute; right: 2px; top: 2px; width: 8px; height: 8px; border-radius: 50%; background: #c8372d; }
+.z-flt[hidden] { display: none; }
+.pp-haal { display: flex; align-items: center; justify-content: space-between; font: 500 14px var(--sans); color: var(--muted); padding: 0 3px; }
+.ov.ppl.zacht .pp-row { border: 0; border-radius: 18px; box-shadow: var(--op); background: var(--paper); }
+.ov.ppl.zacht .pp-stack { gap: 12px; }
+.z-flt { display: flex; flex-direction: column; gap: 10px; }
+.ov.zacht .ov-chip { border: 0; background: none; box-shadow: var(--in); color: var(--muted); }
+.ov.zacht .ov-chip.on { background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -2px -2px 5px var(--licht); }
+.ov.zacht .ov-body > * { flex-shrink: 0; }
+.ov.zacht .ov-body > .fl-host { flex-shrink: 1; }
+.ov.zacht .pj-q { height: 44px; border: 0; border-radius: 22px; padding: 0 18px; background: var(--put); box-shadow: var(--in); outline: none; }
+/* logs: films, series, boeken, games */
+.ov.zacht .fl-host { background: var(--paper); }
+.ov.zacht .z-log .fl-dh { align-items: center; gap: 10px; margin: 0 0 12px; }
+.ov.zacht .z-seg { display: flex !important; gap: 0 !important; margin: 0 0 16px; height: 38px; padding: 3px; box-sizing: border-box; border-radius: 19px; background: var(--put); box-shadow: var(--in); }
+@media (min-width: 700px) { .ov.zacht .z-seg { max-width: 460px; } }
+.ov.zacht .z-seg button { flex: 1; border-radius: 16px; font: 600 13px var(--sans); color: var(--muted); white-space: nowrap; transition: background .2s, box-shadow .2s; }
+.ov.zacht .z-seg button.on { background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); }
+.ov.zacht .z-log .ser-year { border: 0; border-radius: 18px; background: var(--put); box-shadow: var(--in); }
+@media (max-width: 600px) { .ov.zacht .z-log .fl-bar { gap: 8px; } .ov.zacht .z-log .fl-bar .fl-seg { margin-left: 0; } .ov.zacht .z-log .fl-bar select { padding: 0 8px; font-size: 12.5px; } }
+.ov.zacht .z-log .fl-bar { display: none; gap: 10px; padding: 0 0 14px; }
+.ov.zacht .z-log.filt .fl-bar { display: flex; }
+.ov.zacht .z-log:not(.filt) .fh { display: none; }
+.ov.zacht .z-log .fh { border: 0; border-radius: 18px; padding: 12px; background: var(--put); box-shadow: var(--in); }
+.ov.zacht .z-log .fh-c:not([style]) { background: rgba(120,100,70,.1); }
+.ov.zacht .z-log .fl-bar select { height: 36px; border: 0; border-radius: 18px; background: var(--paper); box-shadow: var(--op); font: 600 13px var(--sans); color: var(--ink); }
+.ov.zacht .z-log .fl-bar .fl-seg { height: 36px; padding: 3px; box-sizing: border-box; border: 0; border-radius: 18px; background: var(--put); box-shadow: var(--in); overflow: visible; }
+.ov.zacht .z-log .fl-bar .fl-seg button { border-radius: 15px; background: none; padding: 0 12px; font: 600 12.5px var(--sans); color: var(--muted); }
+.ov.zacht .z-log .fl-bar .fl-seg button.on { background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); }
+.ov.zacht .z-log .fc.add .fc-front { border: 0; background: var(--put); box-shadow: var(--in); color: #c8372d; }
+.ov.zacht .z-log .fc.add .fc-front span { color: var(--muted); }
+/* recepten: grote vierkante foto's */
+.ov.zacht .rc-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding-top: 4px; }
+.rc-index .empty { grid-column: 1 / -1; }
+.rc-tegel { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 20px; overflow: hidden; cursor: pointer; text-align: left; color: #fff; background: var(--put); box-shadow: 4px 5px 12px var(--schaduw), -3px -3px 8px var(--licht); transition: transform .15s; }
+.rc-tegel:active { transform: scale(.97); }
+.rc-tegel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rc-tegel.zonder { background: linear-gradient(155deg, hsl(var(--h) 38% 56%), hsl(var(--h) 42% 34%)); }
+.rc-tegel > i { position: absolute; right: 12px; top: -4px; font: 400 96px/1.1 var(--serif); font-style: normal; color: rgba(255,255,255,.22); }
+.rc-tt { position: absolute; left: 0; right: 0; bottom: 0; padding: 38px 12px 11px; display: flex; flex-direction: column; gap: 2px; background: linear-gradient(transparent, rgba(20,14,8,.72)); }
+.rc-tegel.zonder .rc-tt { background: none; }
+.rc-tt b { font: 600 16px/1.2 var(--serif); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+.rc-tt small { font: 500 12px/16px var(--sans); opacity: .9; }
+/* één recept */
+.rc-one .rc-page { width: 100%; } .rc-one .rc-cols > * { min-width: 0; }
+@media (max-width: 760px) { .rc-one .rc-cols { grid-template-columns: minmax(0, 1fr); } }
+.rc-one .rc-hd.foto { position: relative; display: block; }
+.rc-one .rc-img { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 62vh; border-radius: 24px; box-shadow: 4px 6px 16px var(--schaduw), -3px -3px 8px var(--licht); }
+.rc-one .rc-hd.foto .rc-ht { padding: 14px 4px 0; }
+.rc-one .rc-tl span { background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -2px -2px 5px var(--licht); padding: 5px 13px; border-radius: 14px; }
+.rc-one .rc-ing { padding: 18px 16px; border-radius: 24px; background: var(--put); box-shadow: inset 4px 4px 10px var(--schaduw), inset -3px -3px 8px var(--licht); }
+.rc-one .rc-ing h3, .rc-one .rc-steps h3 { font: 400 24px/30px var(--sans); letter-spacing: -.02em; }
+.rc-one .rc-por { flex-wrap: nowrap; gap: 0; height: 40px; margin: 0 0 10px; padding: 3px; box-sizing: border-box; border-radius: 20px; background: var(--put); box-shadow: var(--in); }
+.rc-one .rc-pl { margin: 0 6px 0 12px; font: 500 13px var(--sans); text-transform: none; letter-spacing: 0; }
+.rc-one .rc-por button, .rc-one .rc-pn { flex: 1; min-width: 0; width: auto; height: 34px; padding: 0; border: 0; border-radius: 17px; background: none; box-shadow: none; font: 600 14px var(--sans); color: var(--muted); text-align: center; }
+.rc-one .rc-por button.on, .rc-one .rc-pn.on { background: var(--paper); color: #c8372d; box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); }
+.rc-one .rc-pn { appearance: textfield; -moz-appearance: textfield; outline: none; } .rc-one .rc-pn::placeholder { color: var(--muted); }
+.rc-one .rc-pn::-webkit-inner-spin-button { display: none; }
+.rc-one .rc-il li { align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #dcd2c1; font-size: 16px; }
+.rc-one .rc-il li:last-child { border-bottom: 0; }
+.rc-one .rc-il li.rc-ih { font: 600 13px var(--sans); text-transform: none; letter-spacing: 0; color: var(--muted); padding: 14px 0 6px; }
+.rc-one .rc-cb { width: 24px; height: 24px; border: 0; border-radius: 8px; transform: none; background: var(--paper); box-shadow: 2px 2px 5px var(--schaduw), -2px -2px 5px var(--licht); }
+.rc-one .rc-il li.done .rc-cb { background: none; box-shadow: var(--in); }
+.rc-one .rc-il li.done .rc-cb::after { inset: 0; display: grid; place-items: center; color: #c8372d; font: 700 14px var(--sans); }
+.rc-one .rc-ib { gap: 10px; }
+.rc-one .rc-ib button, .rc-one .rc-ib button.shop { border: 0; border-radius: 19px; height: 38px; padding: 0 16px; background: var(--paper); color: var(--ink); box-shadow: 3px 3px 8px var(--schaduw), -2px -2px 6px var(--licht); }
+.rc-one .rc-ib button.shop { color: #c8372d; }
+.rc-one .rc-ib button:disabled { display: none; }
+.rc-one .rc-sl { gap: 4px; }
+.rc-one .rc-sl li { border: 0; border-radius: 20px; padding: 14px 14px; background: none; box-shadow: none; }
+.rc-one .rc-sl li.cur { transform: none; background: var(--paper); box-shadow: 4px 4px 12px var(--schaduw), -4px -4px 10px var(--licht); }
+.rc-one .rc-sn { background: var(--put); color: var(--muted); font: 600 14px var(--sans); box-shadow: var(--in); }
+.rc-one .rc-sl li.cur .rc-sn { background: var(--paper); color: #c8372d; box-shadow: 2px 2px 5px var(--schaduw), -2px -2px 5px var(--licht); }
+.rc-one .rc-sl li.done .rc-sn { background: var(--put); color: var(--muted); }
+.rc-one .rc-tm { background: var(--paper); color: #c8372d; border-radius: 12px; padding: 2px 9px; box-shadow: 2px 2px 5px var(--schaduw), -1px -1px 4px var(--licht); }
+.rc-one .rc-ft { border-top: 0; } .rc-one .rc-ft h4 { font: 600 13px var(--sans); text-transform: none; letter-spacing: 0; }
+@media (min-width: 761px) { .rc-one .rc-hd.foto { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 24px; align-items: end; } .rc-one .rc-img { aspect-ratio: 1; } }
+/* bewerken */
+.rc-ed .rc-imp { background: none; padding: 0; }
+.ov.rc-ed .rc-form .pj-name, .ov.rc-ed .rc-form .pj-new, .ov.rc-ed .rc-form .rc-ta { border: 0; border-radius: 18px; padding: 11px 16px; background: var(--put); box-shadow: var(--in); outline: none; font: 400 16px/1.45 var(--sans) !important; }
+.rc-ed .rc-form h5 { text-transform: none; letter-spacing: 0; font-size: 13px; }
+@media (max-height: 520px) { .z-tel b { font-size: 34px; line-height: 38px; } .ov.zacht .z-log .fl-dh { margin-bottom: 8px; } .ov.zacht .z-seg { margin-bottom: 12px; } }
 /* formulier: van en tot naast elkaar */
 .ag-when2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ag-wc { display: flex; flex-direction: column; gap: 6px; font: 600 12px var(--sans); color: var(--muted); }
@@ -2674,18 +2782,21 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
 
   <header class="r-top chrome">
     <button class="icon" id="r-back" aria-label="Terug naar boekenplank"><svg><use href="#i-back"/></svg></button>
-    <button class="icon" id="r-menu" aria-label="Pagina's, collections en bladwijzers"><svg><use href="#i-menu"/></svg></button>
     <div class="r-title">
       <span id="r-title"></span>
       <button id="r-filter" class="filter-pill" hidden></button>
     </div>
-    <button class="icon" id="r-new" aria-label="Nieuwe pagina" title="Nieuwe pagina (N)" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <button class="icon" id="r-zoom" aria-label="Eén pagina op volle breedte" title="Eén of twee pagina's (Z)" hidden><svg><use href="#i-zoom"/></svg></button>
     <button class="icon" id="r-search" aria-label="Zoeken in je journals" title="Zoeken (/)"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-    <button class="icon" id="r-select" aria-label="Pagina's selecteren" title="Pagina's selecteren"><svg><use href="#i-select"/></svg><span id="r-selcount" class="selcount" hidden></span></button>
-    <button class="icon" id="r-tag" aria-label="Collections voor deze pagina (C)" title="Collections (C)"><svg><use href="#i-tag"/></svg></button>
-    <button class="icon" id="r-mark" aria-label="Bladwijzer"><svg><use href="#i-ribbon"/></svg></button>
+    <button class="icon" id="r-meer" aria-label="Meer" aria-expanded="false"><svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="18.5" r="1.8"/></g></svg></button>
   </header>
+  <div id="r-pop" class="r-pop" hidden>
+    <button class="r-item" id="r-new" aria-label="Nieuwe pagina" title="Nieuwe pagina (N)" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>Nieuwe pagina</b></button>
+    <button class="r-item" id="r-menu" aria-label="Pagina's, collections en bladwijzers"><svg><use href="#i-menu"/></svg><b>Pagina's</b></button>
+    <button class="r-item" id="r-tag" aria-label="Collections voor deze pagina (C)" title="Collections (C)"><svg><use href="#i-tag"/></svg><b>Collections</b></button>
+    <button class="r-item" id="r-mark" aria-label="Bladwijzer"><svg><use href="#i-ribbon"/></svg><b>Bladwijzer</b></button>
+    <button class="r-item" id="r-select" aria-label="Pagina's selecteren" title="Pagina's selecteren"><svg><use href="#i-select"/></svg><span id="r-selcount" class="selcount" hidden></span><b>Selecteren</b></button>
+    <button class="r-item" id="r-zoom" aria-label="Eén pagina op volle breedte" title="Eén of twee pagina's (Z)" hidden><svg><use href="#i-zoom"/></svg><b>Eén pagina</b></button>
+  </div>
 
   <button class="nav prev" id="r-prev" aria-label="Vorige">‹</button>
   <button class="nav next" id="r-next" aria-label="Volgende">›</button>
@@ -3119,7 +3230,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-16';
+const APP_VERSION = '2026.12.26-19';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5544,14 +5655,11 @@ function monthRange(j, page) {
   if (!cur) return { title: titleOf(j), from: 1, to: n };
   return { title: cur.title, from: cur.page, to: next ? next.page - 1 : n };
 }
-// grootte van de kaartjes: vergrootglas (S / M / L / XL) of knijpen (en ctrl+scrollen / trackpad op de pc)
-const FLS_STEPS = [0.7, 1, 1.45, 2.1], FLS_LBL = ['S', 'M', 'L', 'XL'];
+// grootte van de kaartjes: knijpen (en ctrl+scrollen / trackpad op de pc)
 let flScale = +ls.get('journal-film-scale') || 1;
-function flScaleLbl() { let k = 0; FLS_STEPS.forEach((v, i) => { if (Math.abs(Math.log(flScale / v)) < Math.abs(Math.log(flScale / FLS_STEPS[k]))) k = i; }); return FLS_LBL[k]; }
 function flScaleSet(box, v, save) {
   flScale = clampN(v, 0.6, 2.4);
   box.style.setProperty('--fls', flScale.toFixed(3));
-  const z = box.querySelector('.fl-zoom b'); if (z) z.textContent = flScaleLbl();
   if (save) ls.set('journal-film-scale', String(Math.round(flScale * 100) / 100));
 }
 function flPinch(box) {
@@ -5575,27 +5683,44 @@ function flPinch(box) {
     clearTimeout(flPinch.t); flPinch.t = setTimeout(() => flScaleSet(box, flScale, true), 300);
   }, { passive: false });
 }
+// de kop van een log op volledige pagina: het aantal groot en dun, het schuifje eronder en de filters achter een knopje
+const FILT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M8 12.5h8M10.5 17h3"/></svg>';
+function zFilter(aan, om) {
+  const b = el('button', 'z-knop z-filt' + (aan() ? ' on' : '')); b.type = 'button'; b.title = 'Filter'; b.setAttribute('aria-label', 'Filter'); b.innerHTML = FILT;
+  const zet = () => { b.classList.toggle('on', aan()); b.setAttribute('aria-expanded', String(aan())); };
+  zet(); b.onclick = () => { om(); zet(); }; return b;
+}
+function flKop(box, head, cnt, kind, bar, grid) {
+  const fi = zFilter(() => !!FL.open, () => { FL.open = !FL.open; box.classList.toggle('filt', FL.open); });
+  box.classList.add('z-log'); box.classList.toggle('filt', !!FL.open); box._fi = fi;
+  cnt.className = 'z-tel';
+  head.append(cnt, fi);
+  if (kind) kind.classList.add('z-seg');
+  box.append(head, ...(kind ? [kind] : []), bar, grid);
+}
+// "7 films" wordt een grote 7 met "films" en de periode ernaast; een rood puntje op de filter als er iets gekozen is
+const flTeller = (cnt, box, spel) => ({ set textContent(t) {
+  const m = String(t).match(/^(\d+)\s*(.*)$/), per = spel ? [GL.plat, GL.year].filter(Boolean).join(' · ') : [FL.month && FL.kind !== 'watch' ? MAAND[+FL.month - 1] : '', FL.year && FL.kind !== 'watch' ? FL.year : ''].filter(Boolean).join(' ');
+  cnt.replaceChildren(el('b', null, m ? m[1] : ''), el('span', null, m ? m[2] : t)); cnt.lastChild.append(el('small', null, per || (!spel && FL.kind === 'watch' ? 'voor later' : 'alle jaren')));
+  box._fi.classList.toggle('iets', !!per || (spel ? GL.sort : FL.sort || 'date') !== 'date');
+} });
 function renderFilmDoor() {
   const b = logHost || S.flip;
   if (!b) return;
   const box = el('div', 'door-in fl-door');
   const head = el('div', 'fl-dh'), cnt = el('span', 'cnt');
-  const zb = el('button', 'fl-zoom');
-  zb.type = 'button'; zb.title = 'Grootte van de kaartjes (of knijpen)';
-  zb.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-zoom"/></svg><b></b>';
-  zb.onclick = () => { const i = FLS_LBL.indexOf(flScaleLbl()); flScaleSet(box, FLS_STEPS[(i + 1) % FLS_STEPS.length], true); buzz(5); };
   const kind = el('h4', 'fl-kinds');
   kind.innerHTML = '<button type="button" data-k="films">Films</button><button type="button" data-k="series">Series</button><button type="button" data-k="books">Boeken</button><button type="button" data-k="watch">Te zien</button>';
   kind.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x.dataset.k === FL.kind); x.onclick = () => { if (FL.kind === x.dataset.k) return; FL.kind = x.dataset.k; ls.set('journal-fl-kind', FL.kind); FL.sort = 'date'; buzz(5); renderFilmDoor(); box.scrollTop = 0; }; });
-  head.append(kind, cnt, zb);
+  if (!logHost) head.append(kind, cnt);
   flPinch(box);
   const bar = el('div', 'fl-bar'), ys = el('select'), ms = el('select'), sort = el('div', 'fl-seg');
   ys.setAttribute('aria-label', 'Jaar'); ms.setAttribute('aria-label', 'Maand');
   sort.innerHTML = '<button type="button" data-s="date">Datum</button><button type="button" data-s="rating">Rating</button>';
   bar.append(ys, ms, sort);
   const grid = el('div', 'fl-grid');
-  box.append(head, bar, grid);
-  const v = { grid, ys, ms, sort, count: cnt };
+  if (logHost) flKop(box, head, cnt, kind, bar, grid); else box.append(head, bar, grid);
+  const v = { grid, ys, ms, sort, count: logHost ? flTeller(cnt, box) : cnt };
   flScaleSet(box, flScale);
   const R = () => { ys.hidden = ms.hidden = false; return FL.kind === 'series' ? renderSeries(v) : FL.kind === 'books' ? renderBooks(v) : FL.kind === 'watch' ? renderWatch(v) : renderFilms(v); };
   ys.onchange = () => { FL.year = ys.value; R(); };
@@ -6174,7 +6299,7 @@ function openIndexSheet() {
     // meest gebruikt eerst (aantal pagina's over alle journals), daarna alfabetisch
     const counts = tagCounts(null).filter(([t, n]) => n > 0 && t !== BOOKMARK)
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    if (!counts.length) { const p = el('p', 'muted small', 'Nog geen collections.'); p.append(el('span', 'hint', ' Open een journal en tik op het label-icoon om een onderwerp aan pagina\'s te koppelen.')); body.append(p); return; }
+    if (!counts.length) { const p = el('p', 'muted small', 'Nog geen collections.'); p.append(el('span', 'hint', ' Open een journal en kies Collections in het menu (⋮) om een onderwerp aan pagina\'s te koppelen.')); body.append(p); return; }
     const norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const open = t => { const d = $('#hsheet'); d.onclose = null; d.close(); openThread(t); };
     const search = el('input', 'coll-search');
@@ -8299,7 +8424,58 @@ function ovRefresh(ov, names, contacts) {
 }
 // ---------- volledige schermen boven de app ("ov"), met de terugknop van Android ----------
 let ovN = 0;
-function ovOpen(cls, title, build) {
+// de balk bovenaan schuift weg als je omlaag scrolt en komt terug zodra je omhoog gaat
+function ovBalk(ov, head) {
+  let hand = 0, vorig = new WeakMap(), som = 0, rust = 0;
+  const raak = () => { hand = performance.now(); };
+  for (const x of ['touchstart', 'touchmove', 'wheel', 'pointerdown', 'keydown']) ov.addEventListener(x, raak, { passive: true, capture: true });
+  const zet = weg => { som = 0; if (ov.classList.contains('op') === weg) return; rust = performance.now() + 340; head.style.marginTop = weg ? parseFloat(getComputedStyle(head).paddingTop) - 10 - head.offsetHeight + 'px' : '';   // de statusbalk van je gsm blijft vrij
+    ov.classList.toggle('op', weg); };
+  ov.addEventListener('scroll', e => {
+    const t = e.target, y = t.scrollTop, nieuw = !vorig.has(t), d = y - vorig.get(t), nu = performance.now();
+    vorig.set(t, y);
+    if (nieuw) return;   // net getekend: dat was de app zelf, niet je vinger
+    if (t.clientHeight < ov.clientHeight * .4 || t.scrollHeight - t.clientHeight < 140) return;
+    if (y < 8) { zet(false); return; }
+    if (!d || nu < rust || nu - hand > 1500 || y + t.clientHeight > t.scrollHeight - 70 || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)) return;
+    som = Math.sign(som) === Math.sign(d) ? som + d : d;
+    if (som > 26) zet(true); else if (som < -26) zet(false);
+  }, { passive: true, capture: true });
+  ov._balk = zet;
+}
+// een foto groeit van haar tegel naar de pagina, en krimpt terug bij het sluiten
+function ovGroei(bron, van, naar, na) {
+  const g = el('div', 'ov-groei'), im = bron.querySelector && bron.querySelector('img') || (bron.tagName === 'IMG' ? bron : null);
+  if (im) { const k = el('img'); k.src = im.currentSrc || im.src; g.append(k); } else g.style.background = getComputedStyle(bron).background;
+  document.body.append(g);
+  const f = (r, o) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: o + 'px' });
+  g.animate([f(van, van.o), f(naar, naar.o)], { duration: 340, easing: 'cubic-bezier(.3,.75,.2,1)', fill: 'forwards' }).finished.then(() => { if (na) na(); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: im ? 90 : 160, fill: 'forwards' }).finished.then(() => g.remove()); });
+}
+const ovRect = (e, o) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, o }; };
+const ovZicht = r => r && r.width > 4 && r.top + r.height > 60 && r.top < innerHeight - 40;
+// met twee vingers dichtknijpen = terug, zoals bij een open boek
+function ovKnijp(ov) {
+  let g = null;
+  const afst = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+  ov.addEventListener('touchstart', e => { g = e.touches.length === 2 && !e.target.closest('.fl-door, .fc') && !ov.classList.contains('rc-ed') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) ? { d: afst(e), k: 1 } : null; if (g && e.cancelable) e.preventDefault(); }, { passive: false });
+  ov.addEventListener('touchmove', e => {
+    if (!g || e.touches.length !== 2) return;
+    if (e.cancelable) e.preventDefault();
+    g.k = clampN(afst(e) / g.d, .5, 1); const k = 1 - (1 - g.k) * .5;
+    ov.style.transform = `scale(${k.toFixed(3)})`; ov.style.borderRadius = Math.min(28, (1 - k) * 160).toFixed(0) + 'px';
+  }, { passive: false });
+  const los = () => {
+    if (!g) return;
+    const k = g.k, nu = ov.style.transform; g = null;
+    if (k < .82) { buzz(5); ov._krimp = nu; ov.close(); return; }
+    ov.style.transform = ov.style.borderRadius = '';
+    if (nu) ov.animate([{ transform: nu }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+  };
+  ov.addEventListener('touchend', los); ov.addEventListener('touchcancel', los);
+}
+const ovStil = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// opt.tegel(): de tegel waaruit dit scherm groeit; opt.doel: waar de foto op de pagina staat
+function ovOpen(cls, title, build, opt) {
   const name = 'ov' + (++ovN);
   const ov = el('section', 'ov ' + cls);
   const head = el('header', 'ov-top');
@@ -8311,15 +8487,32 @@ function ovOpen(cls, title, build) {
   ov.append(head, body);
   ov._name = name; ov._act = act; ov._body = body; ov._h = h;
   document.body.append(ov);
-  ov.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,.8,.3,1)' });
+  const tegel = opt && opt.tegel && !ovStil() ? opt.tegel : null, t0 = tegel && tegel();
+  if (!t0) ov.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,.8,.3,1)' });
   pushLayer(name, () => {
+    const d = tegel && ov.querySelector(opt.doel), dr = d && ovRect(d, 24);
     if (ov._onClose) ov._onClose();
-    ov.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px)' }], { duration: 180, fill: 'forwards' }).finished.then(() => ov.remove());
+    const t1 = tegel && tegel(), tr = t1 && ovRect(t1, 20);
+    if (ovZicht(dr) && ovZicht(tr)) {
+      d.style.visibility = t1.style.visibility = 'hidden'; ovGroei(t1, dr, tr, () => { t1.style.visibility = ''; });
+      ov.style.pointerEvents = 'none';
+      ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 230, fill: 'forwards' }).finished.then(() => ov.remove());
+      return;
+    }
+    const nu = ov._krimp;
+    ov.animate(nu ? [{ opacity: 1, transform: nu }, { opacity: 0, transform: nu + ' scale(.85)' }] : [{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px)' }], { duration: 180, fill: 'forwards' }).finished.then(() => ov.remove());
   });
+  ovBalk(ov, head);
+  if (!/^(ag|log-ov)\b/.test(cls)) ovKnijp(ov);   // agenda: knijpen zoomt op de uren; films en games: de grootte van de kaartjes
   ov.close = () => closeLayer(name);
   back.onclick = () => ov.close();
   ov.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('.fc.big')) { e.preventDefault(); ov.close(); } e.stopPropagation(); });
   build(ov);
+  if (t0) {
+    const d = ov.querySelector(opt.doel);
+    ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    if (d) { d.style.visibility = 'hidden'; ovGroei(t0, ovRect(t0, 20), ovRect(d, 24), () => { d.style.visibility = ''; }); }
+  }
   return ov;
 }
 const ovTop = () => { const a = $$('body > .ov'); return a[a.length - 1] || null; };
@@ -9393,20 +9586,27 @@ const PP_SORT = [['az', 'A–Z'], ['meest', 'Meest vernoemd'], ['laatst', 'Laats
 async function openPeople(focusId) {
   await Promise.all([logLocal('people'), logLocal('objects'), contactsLoad(false, true)]);
   let q = '', only = ls.get('journal-ppl-filter') || 'alle', sort = ls.get('journal-ppl-sort') || 'az';
-  ovOpen('ppl', 'Mensen', ov => {
-    const ref = el('button', 'ov-icon'); ref.type = 'button'; ref.title = 'Contacten opnieuw ophalen uit Google';
+  let open = false;
+  ovOpen('ppl zacht', 'Mensen', ov => {
+    const ref = el('button', 'z-knop ov-icon'); ref.type = 'button'; ref.title = 'Contacten opnieuw ophalen uit Google';
     ref.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>';
     ref.onclick = async () => { ref.classList.add('busy'); await contactsLoad(true); ref.classList.remove('busy'); draw(); };
     const add = el('button', 'ov-btn', '+ Kaartje'); add.type = 'button';
     add.onclick = () => { const nm = prompt('Naam'); if (!nm || !nm.trim()) return; const o = { id: 'm' + nUid(), name: nm.trim(), gifts: [], created: nowIso() }; logPut('people', o); draw(); };
-    const gov = el('button', 'ov-btn ghost', '🎁 Cadeaus'); gov.type = 'button'; gov.title = 'Overzicht van al je cadeaus';
+    const gov = el('button', 'z-knop'); gov.type = 'button'; gov.title = 'Cadeaus'; gov.setAttribute('aria-label', 'Cadeaus');
+    gov.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16v4H4zM5.5 13v7h13v-7M12 9v11M12 9C9 9 7.5 7.8 7.5 6.3S9 4 10 4.8 12 9 12 9s1-3.4 2-4.2 2.500 0 2.500 1.500S15 9 12 9"/></svg>';
     gov.onclick = () => openGifts();
-    ov._act.append(ref, gov, add);
+    ov._act.append(add);
     const body = ov._body;
     const sq = inp('pj-q', 'Zoek iemand', ''); sq.type = 'search';
     const fl = el('div', 'ov-seg'), so = el('div', 'ov-seg pp-sort');
     const box = el('div', 'pp-stack'), idx = el('div', 'pp-idx');
-    body.append(sq, fl, so, el('div', 'pp-wrap'));
+    const kop = el('div', 'z-kop'), tel = el('div', 'z-tel'), flt = el('div', 'z-flt'), haal = el('div', 'pp-haal'); flt.hidden = true;
+    haal.append(el('span', null, 'Contacten opnieuw ophalen'), ref);
+    flt.append(fl, so, haal);
+    const fi = zFilter(() => open, () => { open = !open; flt.hidden = !open; });
+    kop.append(tel, gov, fi);
+    body.append(kop, sq, flt, el('div', 'pp-wrap'));
     body.lastChild.append(box, idx);
     sq.oninput = () => { q = sq.value; draw(); };
     const draw = () => {
@@ -9430,7 +9630,9 @@ async function openPeople(focusId) {
       if (sort === 'laatst') list = list.map(pp => [pp, ppMentions(pp)]).sort((a, b) => (b[1].last > a[1].last ? 1 : b[1].last < a[1].last ? -1 : 0) || a[0].name.localeCompare(b[0].name)).map(x => x[0]);
       box.replaceChildren(); idx.replaceChildren();
       idx.hidden = sort !== 'az';
-      if (!list.length) box.append(el('p', 'empty', !all.length ? 'Je contacten komen via je Google-script. Tik op ↻ bovenaan, of maak zelf een kaartje met + Kaartje.' : only === 'verborgen' ? 'Niemand verborgen.' : 'Niemand gevonden.'));
+      fi.classList.toggle('iets', only !== 'alle' || sort !== 'az');
+      tel.replaceChildren(el('b', null, list.length), el('span', null, list.length === 1 ? 'kaartje' : 'mensen')); tel.lastChild.append(el('small', null, { cadeau: 'met cadeaus', vernoemd: 'vernoemd', verborgen: 'verborgen' }[only] || 'in je kaartenbak'));
+      if (!list.length) box.append(el('p', 'empty', !all.length ? 'Je contacten komen via je Google-script. Haal ze op via het filterknopje, of maak zelf een kaartje met + Kaartje.' : only === 'verborgen' ? 'Niemand verborgen.' : 'Niemand gevonden.'));
       let L0 = '';
       for (const pp of list) {
         const card = ppRow(pp, draw);
@@ -10502,7 +10704,7 @@ function homeAgenda(track) {
 let logHost = null;
 function openLogPagina(kind) {
   const n = kind === 'game' ? 'games' : 'films';
-  ovOpen('log-ov', kind === 'game' ? 'Speellog' : 'Filmlog', ov => {
+  ovOpen('log-ov zacht', kind === 'game' ? 'Speellog' : 'Filmlog', ov => {
     const door = el('div', 'fl-host'), host = { door, doorOpen: () => logHost === host && ov.isConnected };
     ov._body.append(door);
     logHost = host; S.doorKind = kind;
@@ -10614,11 +10816,13 @@ const rcScaled = (line, f) => {
 };
 const rcIsHead = l => /:\s*$/.test(l.trim()) || /^#\s*/.test(l.trim());
 
+// recept zonder foto: een eigen, warme kleur (altijd dezelfde voor dat recept)
+const rcTint = r => { let h = 0; for (const c of String(r.name || r.id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return [14, 28, 42, 78, 118, 158, 350][h % 7]; };
 // ---------- de index ----------
 async function openRecipes(focusId) {
   await logLocal(RC_LOG);
-  let q = '', tag = ls.get('journal-rc-tag') || '', sort = ls.get('journal-rc-sort') || 'az', duur = ls.get('journal-rc-duur') || '';
-  ovOpen('rc', 'Recepten', ov => {
+  let open = false, q = '', tag = ls.get('journal-rc-tag') || '', sort = ls.get('journal-rc-sort') || 'az', duur = ls.get('journal-rc-duur') || '';
+  ovOpen('rc zacht', 'Recepten', ov => {
     const add = el('button', 'ov-btn', '+ Recept'); add.type = 'button';
     add.onclick = () => rcEdit(null, r => { draw(); rcOpen(r, draw); });
     ov._act.append(add);
@@ -10636,7 +10840,12 @@ async function openRecipes(focusId) {
       const so = el('div', 'ov-seg rc-sort'); so.append(el('span', 'ov-lab', 'Sorteer'));
       for (const [k, t] of [['az', 'A–Z'], ['laatst', 'Laatst gemaakt'], ['lang', 'Lang niet gemaakt'], ['snel', 'Snelst'], ['nieuw', 'Nieuw']]) { const b = chip(t, sort === k); b.onclick = () => { sort = k; ls.set('journal-rc-sort', k); drawList(); so.querySelectorAll('.ov-chip').forEach(x => x.classList.toggle('on', x === b)); }; so.append(b); }
       const list = el('div', 'rc-index');
-      body.append(sq, tg, du, so, list);
+      const kop = el('div', 'z-kop'), tel = el('div', 'z-tel'), flt = el('div', 'z-flt'); flt.hidden = !open;
+      const fi = zFilter(() => open, () => { open = !open; flt.hidden = !open; });
+      const puntje = () => fi.classList.toggle('iets', !!tag || !!duur || sort !== 'az');
+      flt.append(tg, du, so); kop.append(tel, fi); puntje();
+      flt.addEventListener('click', () => puntje());
+      body.append(kop, sq, flt, list);
       const drawList = () => {
         list.replaceChildren();
         const nq = normS(q.trim());
@@ -10647,20 +10856,18 @@ async function openRecipes(focusId) {
         else if (sort === 'lang') sel.sort((a, b) => (last.get(a.id) || '0') > (last.get(b.id) || '0') ? 1 : -1);
         else if (sort === 'nieuw') sel.sort((a, b) => (b.created || '') > (a.created || '') ? 1 : -1);
         else if (sort === 'snel') sel.sort((a, b) => (rcMinutes(a) ?? 9999) - (rcMinutes(b) ?? 9999));
+        tel.replaceChildren(el('b', null, sel.length), el('span', null, sel.length === 1 ? 'recept' : 'recepten')); tel.lastChild.append(el('small', null, tag || (sel.length < all.length ? 'van de ' + all.length : 'in je kookboek')));
         if (!all.length) { list.append(el('p', 'empty', 'Nog geen recepten. Tik op + Recept, of plak er een link in om een recept van een website over te nemen.')); return; }
         if (!sel.length) { list.append(el('p', 'empty', 'Niets gevonden.')); return; }
-        // A–Z: met letters ertussen, zoals de index van een kookboek
-        let letter = '';
         for (const r of sel) {
-          if (sort === 'az') { const L = (r.name || '?')[0].toUpperCase(); if (L !== letter) { letter = L; list.append(el('h5', 'rc-letter', L)); } }
-          const c = el('button', 'rc-row'); c.type = 'button';
-          const ph = () => el('i', 'rc-ph', (r.name || '?')[0].toUpperCase());
-          if (r.img) { const im = el('img'); im.src = r.img; im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.replaceWith(ph()); c.append(im); } else c.append(ph());
-          const t = el('div', 'rc-rt'); t.append(el('b', null, r.name || 'Zonder naam'));
-          const meta = [rcMinutes(r) != null ? '⏲ ' + r.tijd.replace(/\s*\(.*\)/, '') : '', (r.tags || []).join(' · '), last.get(r.id) ? 'gemaakt ' + rcAgo(last.get(r.id)) : ''].filter(Boolean).join('  ·  ');
-          if (meta) t.append(el('span', null, meta));
-          c.append(t, el('em', null, (r.porties || 2) + ' p.'));
-          c.onclick = () => rcOpen(r, draw);
+          const c = el('button', 'rc-tegel'), t = el('span', 'rc-tt'), min = rcMinutes(r); c.type = 'button';
+          const zonder = () => { c.classList.add('zonder'); c.style.setProperty('--h', rcTint(r)); c.prepend(el('i', null, (r.name || '?')[0].toUpperCase())); };
+          if (r.img) { const im = el('img'); im.src = r.img; im.alt = ''; im.loading = 'lazy'; im.onerror = () => { im.remove(); zonder(); }; c.append(im); } else zonder();
+          const meta = sort === 'laatst' || sort === 'lang' ? (last.get(r.id) ? 'gemaakt ' + rcAgo(last.get(r.id)) : 'nog niet gemaakt') : min != null ? r.tijd.replace(/\s*\(.*\)/, '') : '';
+          t.append(el('b', null, r.name || 'Zonder naam')); if (meta) t.append(el('small', null, meta));
+          c.append(t);
+          c.dataset.rid = r.id;
+          c.onclick = () => rcOpen(r, draw, () => list.isConnected ? list.querySelector(`[data-rid="${CSS.escape(r.id)}"]`) : body.querySelector(`[data-rid="${CSS.escape(r.id)}"]`));
           list.append(c);
         }
       };
@@ -10708,11 +10915,11 @@ function rcStepHtml(t) {
 }
 function mdEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
-function rcOpen(r0, after) {
+function rcOpen(r0, after, tegel) {
   let r = r0, por = r.porties || 2;
   const st = { ing: new Set(), step: new Set() };
-  ovOpen('rc-one', r.name || 'Recept', ov => {
-    const ed = el('button', 'ov-btn ghost', '✎ Bewerken'); ed.type = 'button';
+  ovOpen('rc-one zacht', r.name || 'Recept', ov => {
+    const ed = el('button', 'ov-btn', 'Bewerken'); ed.type = 'button';
     ed.onclick = () => rcEdit(r, nr => { r = nr; ov._h.textContent = r.name; draw(); after && after(); });
     ov._act.append(ed);
     rcWake(true);
@@ -10723,11 +10930,11 @@ function rcOpen(r0, after) {
       const page = el('article', 'rc-page');
       // kop: foto, tags, laatst gemaakt
       const hd = el('header', 'rc-hd');
-      if (r.img) { const im = el('img', 'rc-img'); im.src = r.img; im.alt = ''; im.onerror = () => im.remove(); hd.append(im); }
+      if (r.img) { const im = el('img', 'rc-img'); im.src = r.img; im.alt = ''; im.onerror = () => { im.remove(); hd.classList.remove('foto'); }; hd.classList.add('foto'); hd.append(im); }
       const ht = el('div', 'rc-ht');
       if ((r.tags || []).length) { const tg = el('div', 'rc-tl'); r.tags.forEach(t => tg.append(el('span', null, t))); ht.append(tg); }
       const lst = rcLast(r);
-      ht.append(el('p', 'rc-sub', [r.tijd ? '⏲ ' + r.tijd : '', lst ? 'Laatst gemaakt ' + rcAgo(lst) + ' (' + fmtDayL(lst) + ')' : 'Nog niet gemaakt volgens je journal'].filter(Boolean).join('  ·  ')));
+      ht.append(el('p', 'rc-sub', [r.tijd || '', lst ? 'Laatst gemaakt ' + rcAgo(lst) + ' (' + fmtDayL(lst) + ')' : 'Nog niet gemaakt volgens je journal'].filter(Boolean).join('  ·  ')));
       hd.append(ht); page.append(hd);
       const cols = el('div', 'rc-cols');
       // ingrediënten met porties
@@ -10755,9 +10962,9 @@ function rcOpen(r0, after) {
       ing.append(ul);
       if ((r.ingr || []).length) {
         const bt = el('div', 'rc-ib');
-        const rs = el('button', null, '↺ Alles weer open'); rs.type = 'button'; rs.disabled = !st.ing.size;
+        const rs = el('button', null, 'Alles weer open'); rs.type = 'button'; rs.disabled = !st.ing.size;
         rs.onclick = () => { st.ing.clear(); draw(); };
-        const sh = el('button', 'shop', '🛒 Naar boodschappenlijst'); sh.type = 'button';
+        const sh = el('button', 'shop', 'Naar boodschappenlijst'); sh.type = 'button';
         sh.title = 'Wat nog niet afgevinkt is, komt op de pagina "Boodschappenlijst" in je fieldnotes';
         sh.onclick = () => {
           const items = (r.ingr || []).map((line, i) => ({ line, i })).filter(x => x.line.trim() && !rcIsHead(x.line) && !st.ing.has(x.i))
@@ -10809,7 +11016,7 @@ function rcOpen(r0, after) {
       }
       const hits = rcHits(r);
       const jb = el('div', 'rc-jr'); jb.append(el('h4', null, `In je journal${hits.length ? ' · ' + hits.length + '×' : ''}`));
-      if (!hits.length) jb.append(el('p', 'rc-nt', `Nog nergens gevonden. Schrijf bv. "${r.name} gemaakt" in je fieldnotes, of tik hierboven na de laatste stap op "vandaag gemaakt". ${(r.keys || []).length ? '' : 'Bij ✎ Bewerken kan je kortere namen opgeven waaraan het herkend wordt.'}`));
+      if (!hits.length) jb.append(el('p', 'rc-nt', `Nog nergens gevonden. Schrijf bv. "${r.name} gemaakt" in je fieldnotes, of tik hierboven na de laatste stap op "vandaag gemaakt". ${(r.keys || []).length ? '' : 'Bij Bewerken kan je kortere namen opgeven waaraan het herkend wordt.'}`));
       hits.slice(0, 12).forEach(e => jb.append(entryRow(e, rcTerms(r))));
       ft.append(jb);
       page.append(ft);
@@ -10817,7 +11024,7 @@ function rcOpen(r0, after) {
     };
     ov._redraw = draw;
     draw();
-  });
+  }, tegel && { tegel, doel: r.img ? '.rc-img' : '.ov-body' });
 }
 // boodschappen: op de pagina "Boodschappenlijst" in je fieldnotes (komt er zo nodig bij, vooraan), per recept een kopje met taken eronder
 function rcShop(r, por, items) {
@@ -10841,12 +11048,12 @@ function rcMade(r) {
 function rcEdit(r0, after) {
   const isNew = !r0;
   const r = r0 ? JSON.parse(JSON.stringify(r0)) : { id: 'r' + nUid(), name: '', tags: [], porties: 2, ingr: [], steps: [], created: nowIso() };
-  ovOpen('rc-ed', isNew ? 'Nieuw recept' : 'Recept aanpassen', ov => {
+  ovOpen('rc-ed zacht', isNew ? 'Nieuw recept' : 'Recept aanpassen', ov => {
     const save = el('button', 'ov-btn', 'Bewaren'); save.type = 'button';
     ov._act.append(save);
     const body = ov._body, f = el('div', 'rc-form');
     // overnemen van een website (via je script: leest het recept dat de site zelf meegeeft)
-    const imp = el('div', 'rc-imp'), url = inp('pj-name', 'Plak een link naar een recept', ''), ib = el('button', 'ov-btn ghost', 'Ophalen'); ib.type = 'button';
+    const imp = el('div', 'rc-imp'), url = inp('pj-name', 'Plak een link naar een recept', ''), ib = el('button', 'ov-btn', 'Ophalen'); ib.type = 'button';
     const tb = el('button', 'ov-btn ghost', '📋 Tekst'); tb.type = 'button'; tb.title = 'Plak de tekst van een recept (uit een mail, document, …)';
     const fb = el('button', 'ov-btn ghost', '📷 Foto'); fb.type = 'button'; fb.title = 'Neem een foto van een recept (kookboek, briefje) en laat de tekst herkennen';
     const fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.capture = 'environment'; fi.hidden = true;
@@ -11232,12 +11439,11 @@ async function openAgenda() {
   const c0 = await idb.get('kv', 'ag:cals').catch(() => null);
   if (c0) AG.cals = c0;
   ovOpen('ag', 'Agenda', async ov => {
-    const add = el('button', 'ov-btn', '+ Afspraak'); add.type = 'button';
-    add.onclick = () => { const s = new Date(['dag', 'week', 'rol'].includes(AG.view) ? AG.at : new Date()); const n = new Date(); s.setHours(n.getHours() + 1, 0, 0, 0); agEdit(null, s); };
+    const nieuw = () => { const s = new Date(['dag', 'week', 'rol'].includes(AG.view) ? AG.at : new Date()); const n = new Date(); s.setHours(n.getHours() + 1, 0, 0, 0); agEdit(null, s); };
     const zk = el('button', 'ov-icon'); zk.type = 'button'; zk.title = 'Zoeken (/)';
     zk.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
     zk.onclick = () => agSearch();
-    ov._act.append(zk, add);
+    ov._act.append(zk);
     const body = ov._body; body.classList.add('ag-body');
     // sneltoetsen zoals in Google Agenda
     ov.tabIndex = -1;
@@ -11254,7 +11460,7 @@ async function openAgenda() {
       else if (k === 'x' || k === '4') go('reeks');
       else if (k === 'y') go('jaar');
       else if (k === 'b') go('bujo');
-      else if (k === 'c') add.click();
+      else if (k === 'c') nieuw();
       else if (k === '/') agSearch();
       else if (k === '?') toast('Sneltoetsen: → volgende · ← vorige · T vandaag · D dag · R 5 dagen · W week · M maand · X eigen reeks · Y jaar · B bujo · C nieuw · / zoeken', 7000);
       else return;
@@ -11359,7 +11565,9 @@ async function openAgenda() {
       fi.onclick = () => { AG.filter = !AG.filter; draw(); };
       cals.hidden = !AG.filter;
       vs.append(bj, fi);
-      bar.append(ttl, today, vs);
+      // 'Vandaag' staat er enkel als vandaag niet in beeld is
+      const nu = new Date(), weg = nu < van || nu >= tot;
+      bar.append(ttl, ...(weg ? [today] : []), vs);
     };
     const drawCals = () => {
       cals.replaceChildren();
@@ -13264,18 +13472,14 @@ function renderGameDoor() {
   if (!b) return;
   const box = el('div', 'door-in fl-door gm-door');
   const head = el('div', 'fl-dh'), cnt = el('span', 'cnt');
-  const zb = el('button', 'fl-zoom');
-  zb.type = 'button'; zb.title = 'Grootte van de kaartjes (of knijpen)';
-  zb.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-zoom"/></svg><b></b>';
-  zb.onclick = () => { const i = FLS_LBL.indexOf(flScaleLbl()); flScaleSet(box, FLS_STEPS[(i + 1) % FLS_STEPS.length], true); buzz(5); };
-  head.append(el('h4', null, 'Games'), cnt, zb);
+  if (!logHost) head.append(el('h4', null, 'Games'), cnt);
   flPinch(box);
   const bar = el('div', 'fl-bar'), ys = el('select'), ps = el('select'), sort = el('div', 'fl-seg');
   ys.setAttribute('aria-label', 'Jaar'); ps.setAttribute('aria-label', 'Platform');
   sort.innerHTML = '<button type="button" data-s="date">Recent</button><button type="button" data-s="rating">Rating</button>';
   bar.append(ys, ps, sort);
   const grid = el('div', 'fl-grid');
-  box.append(head, bar, grid);
+  if (logHost) flKop(box, head, cnt, null, bar, grid); else box.append(head, bar, grid);
   flScaleSet(box, flScale);
   const L = logOf('games'), live = L.items.filter(x => !x.del);
   const years = [...new Set(live.flatMap(it => gameDays(it).map(d => d.slice(0, 4))))].sort().reverse();
@@ -13292,7 +13496,7 @@ function renderGameDoor() {
   let list = live.filter(it => (!GL.plat || it.plat === GL.plat) && (!GL.year || gameDays(it).some(d => d.startsWith(GL.year)) || (!gameDays(it).length && (it.created || '').startsWith(GL.year))));
   list.sort(GL.sort === 'rating' ? (a, b) => (gameRating(b) ?? -1) - (gameRating(a) ?? -1) || gameLast(b).localeCompare(gameLast(a))
     : (a, b) => (gameLast(b) || a.created || '').localeCompare(gameLast(a) || b.created || ''));
-  cnt.textContent = `${list.length} ${list.length === 1 ? 'game' : 'games'}`;
+  (logHost ? flTeller(cnt, box, true) : cnt).textContent = `${list.length} ${list.length === 1 ? 'game' : 'games'}`;
   // jaarkalender bovenaan
   const year = +(GL.year || new Date().getFullYear());
   const yl = live.filter(it => (!GL.plat || it.plat === GL.plat) && gameDays(it).some(d => d.startsWith(year + '')));
@@ -14185,7 +14389,7 @@ function renderPanel() {
     }
     if (!idx.length) {
       const p = el('p', 'empty', 'Nog geen collections.');
-      p.append(el('span', 'hint', ' Tik rechtsboven op het label-icoon (of T) om een onderwerp aan een of meer pagina\'s te koppelen, bv. “Nieuwpoort” of “Reis Spanje: 30-40”.'));
+      p.append(el('span', 'hint', ' Kies Collections in het menu rechtsboven (of T) om een onderwerp aan een of meer pagina\'s te koppelen, bv. “Nieuwpoort” of “Reis Spanje: 30-40”.'));
       body.append(p);
       return;
     }
@@ -14297,7 +14501,7 @@ function setSelect(on) {
   updateSelUI();
   if (S.flip) S.flip.draw();
   if ($('#panel').classList.contains('open') && S.panelTab === 'pages') renderPanel();
-  if (on && ls.get('journal-hints') !== '0') toast('Tik pagina\'s aan om ze te selecteren. Het label-icoon koppelt ze dan allemaal tegelijk.', 3500);
+  if (on && ls.get('journal-hints') !== '0') toast('Tik pagina\'s aan om ze te selecteren. Kies daarna Collections in het menu (⋮).', 3500);
 }
 function toggleSel(p) {
   if (!S.sel) return;
@@ -14309,6 +14513,8 @@ function toggleSel(p) {
 function updateSelUI() {
   const b = $('#r-select'), c = $('#r-selcount');
   b.classList.toggle('on', !!S.sel);
+  if (S.sel) $('#r-search').before(b); else if (b.parentNode !== $('#r-pop')) $('#r-zoom').before(b);   // tijdens het kiezen staat de knop bovenaan, met het aantal
+  b.querySelector('b').textContent = S.sel ? 'Klaar' : 'Selecteren';
   c.hidden = !S.sel || !S.sel.size;
   c.textContent = S.sel ? String(S.sel.size) : '';
 }
@@ -17294,6 +17500,12 @@ function bindUI() {
     if ($('#panel').classList.contains('open') && wideScreen()) { closePanel(); return; }
     openPanel();
   };
+  const pop = $('#r-pop'), popDicht = () => { pop.hidden = true; $('#r-meer').setAttribute('aria-expanded', 'false'); };
+  $('#r-meer').onclick = () => { if (!pop.hidden) { popDicht(); return; } pop.hidden = false; $('#r-meer').setAttribute('aria-expanded', 'true'); };
+  pop.addEventListener('click', e => { if (e.target.closest('.r-item')) popDicht(); });
+  document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#r-pop, #r-meer')) popDicht(); }, true);
+  window.addEventListener('popstate', popDicht);
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { popDicht(); e.stopPropagation(); e.preventDefault(); } }, true);
   $('#r-tag').onclick = openSheet;
   $('#r-select').onclick = () => setSelect(!S.sel);
   $('#r-new').onclick = newNotePage;
