@@ -2370,6 +2370,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ov.ag .ag-key { border-radius: 50%; width: 28px; height: 28px; }
 .ov.ag .ag-key.on { background: var(--paper); box-shadow: 2px 2px 5px var(--schaduw), -2px -2px 5px var(--licht); margin: 0 2px; }
 .ov.ag .ag-cals { padding-top: 6px; padding-bottom: 8px; }
+.ag-cals > * { flex: none; }   /* nooit platdrukken, ook niet met veel agenda's */
 .ag-cals[hidden] { display: none; }
 .ov.ag .ag-vs > .ag-filt { position: relative; flex: none; width: 36px; padding: 0; display: grid; place-items: center; }
 .ag-filt svg { width: 20px; height: 20px; }
@@ -3118,7 +3119,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-13';
+const APP_VERSION = '2026.12.26-14';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
