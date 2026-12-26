@@ -27,6 +27,17 @@
  ],
  "shortcuts": [
   {
+   "name": "Vandaag schrijven",
+   "short_name": "Vandaag",
+   "url": "./?open=vandaag",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
    "name": "Agenda",
    "short_name": "Agenda",
    "url": "./?open=agenda",
@@ -59,5 +70,14 @@
     }
    ]
   }
- ]
+ ],
+ "share_target": {
+  "action": "./",
+  "method": "GET",
+  "params": {
+   "title": "title",
+   "text": "text",
+   "url": "url"
+  }
+ }
 }
