@@ -707,7 +707,6 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 @media (hover: none) { .notedlg .ne-page .nl-b::after { content: ''; position: absolute; inset: 0 -9px 0 -15px; } }
 .notedlg .ne-page .nt-lines { touch-action: pan-y; }
 .notedlg .ne-page .nl { transition: background .2s; }
-.notedlg .ne-page .nl.sw-r { background: rgba(47,122,75,.10); } .notedlg .ne-page .nl.sw-l { background: rgba(0,0,0,.06); }
 .notedlg .weg { display: none !important; }
 .notedlg .ne-page .nl.lp { background: rgba(200,102,26,.08); }
 .notedlg .ne-page .nl-drag svg { width: 4cqw; height: 4cqw; fill: #6b625a; }
@@ -3547,7 +3546,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-25';
+const APP_VERSION = '2026.12.26-26';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -16381,8 +16380,8 @@ async function taakNaarAgenda(tekst, a) {
 const INK = new Map();
 function inkNew(objs) { objs.forEach((o, j) => INK.set(o, j)); setTimeout(() => objs.forEach(o => INK.delete(o)), 2500); }
 /* --- Tekens wisselen, overal hetzelfde (boekje, schrijfvenster, open taken, projecten):
-   tikken = het volgende teken (– • × > < geannuleerd –), vasthouden en schuiven = kiezen met het wieltje,
-   en in het schrijfvenster ook opzij vegen. Blijf je even op > of < staan, dan kies je in de lade waar de taak naartoe gaat. --- */
+   tikken = het volgende teken (– • × > < geannuleerd –), vasthouden en schuiven = kiezen met het wieltje
+   (in het schrijfvenster is vasthouden de regel verslepen). Blijf je even op > of < staan, dan kies je in de lade waar de taak naartoe gaat. --- */
 const TEKENS = ['-', '•', 'x', '>', '<', 'c'];
 const TEKEN_NAAM = { '-': 'notitie', '•': 'taak', x: 'klaar', '>': 'verplaatst', '<': 'gepland', c: 'geannuleerd' };
 const NEXT_TASK = Object.fromEntries(TEKENS.map((k, i) => [k, TEKENS[(i + 1) % TEKENS.length]]));
@@ -16556,7 +16555,6 @@ function cycleNoteKey(n, i) {
 const WIEL = { p: null, t: 0, klik: 0 };
 function wielBron(h) {
   if (h._wiel) return h._wiel();
-  if (h.closest('#notedlg')) return S.noteEd && S.noteEd.wiel ? S.noteEd.wiel(h) : null;
   if (h.classList.contains('tk-b')) {
     const [n, i] = String(h.dataset.notetick || '').split(':').map(Number), pg = notePage(n), l = pg && pg.lines[i];
     return l ? { k: l.k, kies: (k, plek) => { const sc = h.closest('.door-in'), top = sc ? sc.scrollTop : 0; tekenZet(n, i, k, true, plek); renderDoor(); const ni = S.flip && S.flip.door.querySelector('.door-in'); if (ni) ni.scrollTop = top; } } : null;
@@ -16595,7 +16593,7 @@ const WIEL_OP = '.nl-b.tap, .tk-b, .pj-td .ck';
 window.addEventListener('pointerdown', e => {
   if (WIEL.p) { wielDicht(); return; }   // tweede vinger
   const h = e.button === 0 && e.target.closest && e.target.closest(WIEL_OP);
-  if (!h) return;
+  if (!h || h.closest('#notedlg')) return;   // in het schrijfvenster herorden je met vasthouden
   WIEL.klik = 0;
   const p = WIEL.p = { h, id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY };
   WIEL.t = setTimeout(() => { if (WIEL.p === p) wielOpen(p); }, 260);
@@ -16606,7 +16604,6 @@ window.addEventListener('pointermove', e => {
   p.lx = e.clientX; p.ly = e.clientY;
   if (!p.m) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) wielDicht(); return; }
   e.stopImmediatePropagation();
-  if (p.b.sleep && Math.abs(e.clientX - p.x) > 64) { wielDicht(); WIEL.klik = performance.now(); p.b.sleep({ clientY: e.clientY, pointerId: p.id }); return; }   // opzij: de regel zelf verslepen
   wielDraai(p, e.clientY - p.y);
 }, true);
 const wielLos = e => {
@@ -17005,66 +17002,14 @@ function openNoteEditor(n, at) {
   tEl.onpaste = e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ')); };
   const list = el('div', 'nt-lines');
   box.replaceChildren(head, list);
-  // een regel opzij vegen (gsm): verbergen / weer tonen
-  let sw = null;
-  list.addEventListener('touchstart', e => { const r = rowOf(e.target); sw = r && e.touches.length === 1 && !e.target.closest('.nl-b, .nl-kop') ? { r, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
-  list.addEventListener('touchmove', e => {
-    if (!sw) return;
-    const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
-    if (!sw.h && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }   // scrollen
-    if (Math.abs(dx) > 12) { sw.h = true; veegBeeld(sw, dx); }
-  }, { passive: true });
-  // op de pc: met de muis een regel opzij slepen
-  let ms = null;
-  list.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.nl-b, .nl-kop, .nl-drag, .nl-tm, .nl-clk')) return;
-    const r = rowOf(e.target); ms = r ? { r, x: e.clientX, y: e.clientY, id: e.pointerId } : null;
-  });
-  window.addEventListener('pointermove', e => {
-    if (!ms || e.pointerId !== ms.id) return;
-    const dx = e.clientX - ms.x, dy = e.clientY - ms.y;
-    if (!ms.h) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { ms = null; return; } if (Math.abs(dx) < 14) return; ms.h = true; }
-    getSelection().removeAllRanges();
-    veegBeeld(ms, dx);
-  });
-  window.addEventListener('pointerup', e => {
-    if (!ms || e.pointerId !== ms.id) return;
-    const g = ms, dx = e.clientX - ms.x; ms = null;
-    if (g.h) veegKlaar(g, d.open ? dx : 0);
-  });
-  list.addEventListener('touchcancel', () => { if (sw) { const g = sw; sw = null; if (g.h) veegKlaar(g, 0); } });
-  list.addEventListener('touchend', e => {
-    if (!sw) return;
-    const g = sw, dx = e.changedTouches[0].clientX - sw.x; sw = null;
-    if (g.h) veegKlaar(g, dx);
-  });
-  // naar rechts: × en verder >, naar links: < en verder geannuleerd. Het teken verandert al terwijl je veegt.
-  const veegTeken = (dx, k) => { const t = dx > 130 ? '>' : dx > 60 ? 'x' : dx < -130 ? 'c' : dx < -60 ? '<' : null; return t !== k ? t : k === 'x' || k === 'c' ? '•' : null; };
-  function veegBeeld(g, dx) {
-    const l = lines[+g.r.dataset.i]; if (!l) return;
-    const t = veegTeken(dx, l.k), toon = t || l.k;
-    g.r.style.transform = `translateX(${Math.sign(dx) * Math.min(80, Math.abs(dx) * .5)}px)`;
-    g.r.classList.toggle('sw-r', dx > 60); g.r.classList.toggle('sw-l', dx < -60);
-    if (g.toon === undefined) g.toon = l.k;
-    if (toon !== g.toon) { tekenVloei(l, g.toon, toon, [g.r.querySelector('.nl-b')]); g.toon = toon; buzz(6); }
-  }
-  function veegKlaar(g, dx) {
-    const i = +g.r.dataset.i, l = lines[i], van = g.r.style.transform;
-    g.r.classList.remove('sw-r', 'sw-l'); g.r.style.transform = '';
-    if (!l) return;
-    const t = veegTeken(dx, l.k);
-    if (t) tekenHier(i, t, true, g.toon); else if (g.toon !== undefined && g.toon !== l.k) tekenVloei(l, g.toon, l.k, [g.r.querySelector('.nl-b')]);
-    const r = list.children[i];
-    if (r && van && !ovStil()) r.animate([{ transform: van }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,1.5,.4,1)' });
-  }
   const hertek = () => { const ci = curI(), t = ci != null && list.children[ci] ? list.children[ci].querySelector('.nl-t') : null; draw(t ? ci : null, t ? caretOffset(t) : null); };   // de cursor blijft waar hij stond
   // het teken van een regel hier in het schrijfvenster (Klaar bewaart het)
-  function tekenHier(i, k, direct, toon, plek) {
+  function tekenHier(i, k) {
     syncAll();
     const l = lines[i]; if (!l) return;
-    const van = toon !== undefined ? toon : l.k;
+    const van = l.k;
     rustStop(); ladeDicht();
-    if (l.k === k) return;
+    if (van === k) return;
     kopieWeg(l, ed.n, lines);
     l.k = k; if (l.hid) l.hid = 0;
     hertek();
@@ -17075,9 +17020,8 @@ function openNoteEditor(n, at) {
     buzz(k === 'x' ? [8, 30, 14] : 8);
     if (k !== '>' && k !== '<') return;
     const c = { l, i, n: ed.n, lines: () => (S.noteEd === ed && d.open ? lines : []), me: meNow, rij, host: () => d, klaar: hertek, nieuw: () => { ed.rebuild = true; }, sync: syncAll };
-    if (direct) ladeOpen(c, k, plek); else rustOp(c, k);
+    rustOp(c, k);
   }
-  ed.wiel = h => { const i = +rowOf(h).dataset.i, l = lines[i]; return l ? { k: l.k, kies: (k, plek) => tekenHier(i, k, true, undefined, plek), sleep: e => { LP_KLIK = true; const bul = list.children[i].querySelector('.nl-b'); buzz(12); sleep(bul, e); } } : null; };
   const fit = () => box.style.setProperty('--lh', (box.clientWidth * NOTE_LH / 100).toFixed(2) + 'px');
   const rowOf = node => node && node.closest && node.closest('.nl');
   const curI = () => {   // regel waar de cursor staat
@@ -17485,14 +17429,13 @@ function openNoteEditor(n, at) {
   list.addEventListener('click', e => { if (LP_KLIK) { e.stopPropagation(); e.preventDefault(); LP_KLIK = false; } }, true);   // na slepen geen tik op het bolletje
   list.onpointerdown = e => {
     const bul = e.target.closest('.nl-b');
-    if (bul && bul.classList.contains('tap')) return;   // het wieltje; schuif je opzij, dan versleep je de regel
-    if (bul && e.pointerType !== 'mouse') {   // lang drukken op het teken (○, △): de regel verslepen
+    if (bul && e.pointerType !== 'mouse') {   // lang drukken op het teken: de regel verslepen
       clearTimeout(lpT);
       const x0 = e.clientX, y0 = e.clientY, row = rowOf(bul);
       const weg = () => { clearTimeout(lpT); bul.removeEventListener('pointermove', mv); bul.removeEventListener('pointerup', weg); bul.removeEventListener('pointercancel', weg); };
       const mv = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 16) weg(); };
       bul.addEventListener('pointermove', mv); bul.addEventListener('pointerup', weg); bul.addEventListener('pointercancel', weg);
-      lpT = setTimeout(() => { weg(); LP_KLIK = true; buzz(12); row.classList.add('lp'); setTimeout(() => row.classList.remove('lp'), 300); sleep(bul, { clientY: y0, pointerId: e.pointerId }); }, 420);
+      lpT = setTimeout(() => { weg(); LP_KLIK = true; buzz(12); rustStop(); ladeDicht(); row.classList.add('lp'); setTimeout(() => row.classList.remove('lp'), 300); sleep(bul, { clientY: y0, pointerId: e.pointerId }); }, 420);
       return;
     }
     const g = e.target.closest('.nl-drag');
