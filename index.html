@@ -749,13 +749,32 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl.hid .nl-b { opacity: .35; }
 .page.note .k-c .nl-t { text-decoration: line-through; text-decoration-thickness: .25cqw; color: #a39a90; }   /* geannuleerde taak */
 .page.note .k-c .nl-b { color: #b5ada4; }
-/* pennentrek: het kruisje tekent zich, een geannuleerde taak krijgt een streep */
-.page.note .nl.pen-x .nl-b path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: penDraw .34s cubic-bezier(.5,0,.4,1) forwards; }   /* één pad met twee halen: eerst \\ dan / */
-@keyframes penDraw { to { stroke-dashoffset: 0; } }
+/* pennentrek: een geannuleerde taak krijgt een streep */
 .page.note .nl.pen-c .nl-t { text-decoration-color: transparent; transition: text-decoration-color .1s .38s; }
 .page.note .nl.pen-c.done .nl-t { text-decoration-color: currentColor; }
 .pen-line { position: absolute; height: .26cqw; min-height: 1.5px; background: #8f867c; border-radius: 1px; transform-origin: left center; transform: scaleX(0); animation: penLine .4s cubic-bezier(.4,.1,.3,1) forwards; pointer-events: none; }
 @keyframes penLine { to { transform: scaleX(1); } }
+/* tekens die in elkaar overvloeien: het ringetje (even wachten op > of <), het wieltje en de lade met bestemmingen */
+.page.note .nl-b.tap, .door-in .tk-b, .pj-td .ck { touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.nl-b.wacht, .tk-b.wacht { position: relative; }
+.page.note .nl-b svg.tk-ring { position: absolute; left: 50%; top: 50%; width: 5.6cqw; height: 5.6cqw; margin: -2.8cqw 0 0 -2.8cqw; stroke: #c8372d; stroke-width: 1.6; overflow: visible; pointer-events: none; }
+.tk-ring circle { stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); transform-origin: 12px 12px; animation: tkRing .9s linear forwards; }
+@keyframes tkRing { to { stroke-dashoffset: 0; } }
+.tk-vonk { position: fixed; z-index: 98; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #c8372d; pointer-events: none; }
+.tk-wiel { position: fixed; z-index: 99; margin: 0; width: 158px; height: 200px; box-sizing: border-box; overflow: hidden; border-radius: 26px; background: #fbf8f1; box-shadow: 0 2px 0 #cdc1ae, 0 14px 32px -6px rgba(60,45,25,.5); pointer-events: none; user-select: none; -webkit-user-select: none; }
+.tk-wiel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#fbf8f1, rgba(251,248,241,0) 30%, rgba(251,248,241,0) 70%, #fbf8f1); }
+.tk-wiel div div { display: flex; align-items: center; gap: 10px; height: 40px; padding-left: 16px; font: 15px var(--sans); color: #5f564c; }
+.tk-wiel div div.on { color: #b02a20; font-weight: 600; }
+.tk-wiel svg, .pj-td .ck svg { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pj-td .ck { display: grid; place-items: center; }
+.tk-lade { position: fixed; z-index: 97; margin: 0; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 8px; width: max-content; max-width: min(340px, calc(100vw - 20px)); padding: 9px 9px 11px; border-radius: 22px; background: #efe8dc; box-shadow: 0 14px 32px -8px rgba(60,45,25,.5); }
+.tk-lade button { max-width: 180px; height: 40px; padding: 0 15px; border: 0; border-radius: 20px; background: #fbf8f1; box-shadow: 0 2px 0 #cdc1ae; color: #2d2a26; font: 15px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.tk-lade button:active { transform: translateY(2px); box-shadow: none; }
+.tk-lade button.meer { color: #5f564c; background: none; box-shadow: none; padding: 0 10px; }
+body > .mv-pick { z-index: 97; }
+.notedlg > .undo-bar { bottom: 84px; }
+.undo-bar { width: max-content; max-width: calc(100vw - 24px); }
+.undo-bar button { flex: none; white-space: nowrap; }
 /* inkt die verschijnt: nieuwe regels (agenda, meegenomen taken) schrijven zich in */
 .page.note .nl.ink-in > * { animation: inkIn .6s ease-out both; animation-delay: calc(var(--d, 0) * 90ms); }
 .page.note .nl.ink-in .nl-t { animation-name: inkWrite; animation-duration: .7s; }
@@ -3180,7 +3199,7 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
         <button type="button" id="ne-in" title="Inspringen (Tab)">⇥</button>
         <button type="button" class="weg" id="ne-mv" title="Taak verplaatsen naar… (kies de pagina)">↦</button>
         <button type="button" class="weg" id="ne-clean" title="Afgevinkte taken nu verwijderen" hidden>🗑</button>
-        <button type="button" class="weg" id="ne-hide" title="Regel verbergen / tonen (of veeg de regel opzij)">◌</button>
+        <button type="button" class="weg" id="ne-hide" title="Regel verbergen / tonen ">◌</button>
         <button type="button" id="ne-upd" title="Opruimen: verborgen regels weg, completed / migrated / cancelled onderaan">↻</button>
         <i class="sep weg"></i>
         <button type="button" class="weg" id="ne-b" title="Vet (Ctrl+B)"><b>B</b></button>
@@ -3528,7 +3547,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-24';
+const APP_VERSION = '2026.12.26-25';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -9589,9 +9608,19 @@ function pjEdit(p0, after) {
         nt.onkeydown = e => { if (e.key === 'Enter' && nt.value.trim()) { p.todos.unshift({ id: nUid(), t: nt.value.trim(), done: false }); touch(); drawTodos(); const f = tdBox.querySelector('.pj-new'); f && f.focus(); } };
         tdBox.append(nt);
         all.sort((a, b) => isDone(a) - isDone(b)).forEach(t => {
-          const dn = isDone(t), r = el('div', 'pj-td' + (dn ? ' done' : '') + (t.fn ? ' fn' : '')), ck = el('button', 'ck', dn ? '×' : '•');
-          ck.type = 'button'; ck.title = dn ? 'Terug open' : 'Afvinken';
-          ck.onclick = () => { setDone(t, !dn); buzz(dn ? 6 : 10); drawTodos(); };
+          const dn = isDone(t), r = el('div', 'pj-td' + (dn ? ' done' : '') + (t.fn ? ' fn' : '')), ck = el('button', 'ck'), nu = !t.fn && dn && (t.cancel || colOf(t) === 'weg') ? 'c' : dn ? 'x' : '•';
+          ck.type = 'button'; ck.title = dn ? 'Terug open' : 'Afvinken'; ck.innerHTML = bulSvg(nu); ck.dataset.tid = t.id;
+          // zelfde beweging als in je fieldnotes; na het hertekenen staat het teken misschien op een andere plaats
+          const teken = (k, plek) => {
+            if (k === nu) return;
+            if (t.fn && !(['•', 'x'].includes(k) && ['•', 'x'].includes(nu))) tekenZet(t.pg.n, t.i, k, true, plek);
+            else if (k === 'c') moveTo(t, 'weg'); else setDone(t, k === 'x');
+            buzz(k === 'x' ? 10 : 6); drawTodos();
+            const b = tdBox.querySelector(`.ck[data-tid="${CSS.escape(t.id)}"]`);
+            tekenVloei({}, nu, k, [b]); if (k === 'x') tekenVonk(b);
+          };
+          ck.onclick = () => teken(dn ? '•' : 'x');
+          ck._wiel = () => ({ k: nu, keuze: t.fn ? TEKENS : cols().some(c => c.id === 'weg') ? ['•', 'x', 'c'] : ['•', 'x'], kies: teken });
           r.append(ck);
           if (t.fn) { r.append(el('span', 'pm-ftx', t.t)); const s = src(t); openSrc(s, t); r.append(s); }
           else {
@@ -15543,7 +15572,7 @@ function bindReaderGestures() {
 /* ================================================================ FIELDNOTES
    Een notitieboekje (A5) naast je journals: snel iets noteren op je gsm, later overschrijven in
    je journal. Elke pagina is een lijstje op gelijnd papier met bujo-tekens. Tik het teken om te wisselen:
-   – notitie → • taak → × gedaan → ○ afspraak → doorstreept → – …
+   – notitie → • taak → × gedaan → > verplaatst → < gepland → doorstreept → – …
    Klaar met een pagina (overgeschreven)? Veeg van boven naar onder over de hele pagina: ze scheurt uit.
    Uitgescheurde pagina's zet je terug via Instellingen → Fieldnotes.
    Bewaard in data/fieldnotes.json: op de pc rechtstreeks, op de gsm via je Google-script (web-app).
@@ -16249,7 +16278,7 @@ function copyTaskTo(curN, l, dest, onNew, kids) {
   if (!to) return null;
   const o = { k: '•', t: l.t }; if (l.sig) o.sig = l.sig;
   to.lines.push(o, ...(kids || [])); inkNew([o, ...(kids || [])]); to.updated = nowIso(); registerProjects(to); saveNotes();
-  return { where, todo: !!dest.todo };
+  return { where, todo: !!dest.todo, pg: to, objs: [o, ...(kids || [])] };
 }
 // kiezer: naar welke pagina moet deze taak?
 function pickMovePage(curN, host, onPick, zonderTodo) {
@@ -16348,46 +16377,258 @@ async function taakNaarAgenda(tekst, a) {
   if (!Object.keys(d.ids || {}).length) throw new Error('Google bewaarde niets');
   try { if (typeof AG !== 'undefined' && AG.refresh) AG.refresh(true); } catch {}
 }
-// tikken op > of <: de taak verhuist pas als je even stopt met tikken (zo kan je er gewoon voorbij tikken)
-const PEND = new WeakMap(), MOVED = new WeakMap();
-function pendMigrate(l, me, curN, onDone, onNew) {
-  return;   // tikken markeert enkel nog; verhuizen doe je met de knoppen > en < (met een keuze waarheen)
-  clearTimeout(PEND.get(l));
-  if (l.k !== '>' && l.k !== '<') { PEND.delete(l); return; }
-  if (l.k === '<' && isTodo(me)) return;
-  PEND.set(l, setTimeout(() => {
-    PEND.delete(l);
-    if (l.k !== '>' && l.k !== '<') return;
-    if (MOVED.get(l) === l.k) return;   // al verhuisd met dit teken
-    const where = copyTask(me, curN, l, l.k, onNew);
-    MOVED.set(l, l.k);
-    toast(`Naar ${where}: ${mdStrip(l.t).slice(0, 40)}`);
-    buzz(10);
-    if (onDone) onDone();
-  }, 1500));
-}
 // regels die net bijkwamen (agenda, meegenomen taken): even laten 'inschrijven'
 const INK = new Map();
 function inkNew(objs) { objs.forEach((o, j) => INK.set(o, j)); setTimeout(() => objs.forEach(o => INK.delete(o)), 2500); }
-const NEXT_TASK = { '•': 'x', x: '>', '>': '<', '<': 'c', c: '•' };   // tikken: • -> × (gedaan) -> > (morgen) -> < (TODO) -> doorstreept (geannuleerd) -> •
-function cycleNoteKey(n, i) {
-  const pg = notePage(n);
-  if (!pg || !pg.lines[i]) return;
-  const l = pg.lines[i];
-  if (!NEXT_TASK[l.k]) return false;
-  l.k = NEXT_TASK[l.k];
+/* --- Tekens wisselen, overal hetzelfde (boekje, schrijfvenster, open taken, projecten):
+   tikken = het volgende teken (– • × > < geannuleerd –), vasthouden en schuiven = kiezen met het wieltje,
+   en in het schrijfvenster ook opzij vegen. Blijf je even op > of < staan, dan kies je in de lade waar de taak naartoe gaat. --- */
+const TEKENS = ['-', '•', 'x', '>', '<', 'c'];
+const TEKEN_NAAM = { '-': 'notitie', '•': 'taak', x: 'klaar', '>': 'verplaatst', '<': 'gepland', c: 'geannuleerd' };
+const NEXT_TASK = Object.fromEntries(TEKENS.map((k, i) => [k, TEKENS[(i + 1) % TEKENS.length]]));
+// elk teken als dezelfde twee streepjes (x1 y1 x2 y2, twee keer) en een dikte, op de maten van BUL: zo vloeien ze in elkaar over
+const TEKEN_VORM = { '-': [8.6, 12, 12, 12, 12, 12, 15.4, 12, 2.6], '•': [12, 12, 12, 12, 12, 12, 12, 12, 6.8], x: [8.6, 8.6, 15.4, 15.4, 15.4, 8.6, 8.6, 15.4, 2.6], '>': [10, 7.8, 14.6, 12, 14.6, 12, 10, 16.2, 2.6], '<': [14, 7.8, 9.4, 12, 9.4, 12, 14, 16.2, 2.6], c: [12, 12, 12, 12, 12, 12, 12, 12, 6.8] };
+const VLOEI = new WeakMap();   // regel -> het teken dat nu aan het veranderen is
+function tekenVloei(l, van, k, hosts) {
+  hosts = hosts.filter(Boolean);
+  if (!hosts.length || !TEKEN_VORM[van] || !TEKEN_VORM[k] || ovStil()) return;
+  let m = VLOEI.get(l);
+  if (!m) VLOEI.set(l, m = { at: [...TEKEN_VORM[van]], v: Array(9).fill(0) });
+  m.naar = TEKEN_VORM[k]; m.k = k;
+  const zet = g => { m.hosts.forEach(h => { const o = h.querySelector('svg.bul'); if (o) o.outerHTML = g; else h.insertAdjacentHTML('afterbegin', g); }); };
+  m.hosts = hosts;
+  zet('<svg viewBox="0 0 24 24" class="bul"><path/></svg>');
+  m.p = hosts.map(h => h.querySelector('svg.bul path'));
+  const teken = () => m.p.forEach(p => { const q = m.at; p.setAttribute('d', `M${q[0]} ${q[1]}L${q[2] + .01} ${q[3]}M${q[4]} ${q[5]}L${q[6] + .01} ${q[7]}`); p.style.strokeWidth = Math.max(.5, q[8]); });
+  m.teken = teken; teken();
+  if (m.loopt) return;
+  m.loopt = true;
+  let vorig = performance.now();
+  const stap = nu => {
+    const dt = Math.min(.032, Math.max(0, (nu - vorig) / 1000)); vorig = nu;
+    let bezig = false;
+    m.at.forEach((v, i) => { m.v[i] += ((m.naar[i] - v) * 420 - m.v[i] * 26) * dt; m.at[i] += m.v[i] * dt; if (Math.abs(m.naar[i] - m.at[i]) > .03 || Math.abs(m.v[i]) > .3) bezig = true; });
+    m.teken();
+    if (bezig && m.p.some(p => p.isConnected)) { requestAnimationFrame(stap); return; }
+    m.hosts.forEach(h => { const o = h.querySelector('svg.bul'); if (o) o.outerHTML = bulSvg(m.k); });
+    VLOEI.delete(l);
+  };
+  requestAnimationFrame(stap);
+}
+function tekenVonk(host) {   // afgevinkt: de puntjes rond het kruisje springen even weg
+  if (!host || ovStil()) return;
+  const q = host.getBoundingClientRect(), box = host.closest('dialog[open]') || document.body;
+  if (!q.width) return;
+  for (let i = 0; i < 8; i++) {
+    const p = el('i', 'tk-vonk'), h = i * Math.PI / 4, x = Math.cos(h), y = Math.sin(h);
+    p.style.left = q.left + q.width / 2 + 'px'; p.style.top = q.top + q.height / 2 + 'px';
+    box.append(p);
+    p.animate([{ transform: `translate(${x * 8}px,${y * 8}px)` }, { transform: `translate(${x * 25}px,${y * 25}px) scale(.2)`, opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => p.remove();
+  }
+}
+// een migratie terugdraaien: de kopie weg, zolang je er nog niets aan veranderde.
+// Op naam en niet op object: na het synchroniseren kunnen de regels nieuwe objecten zijn.
+let MIG_KOPIE = [];
+function kopieWeg(l, n, lines) {
+  const m = MIG_KOPIE.find(x => x.l === l || (x.n === n && x.t === l.t && x.k === l.k));
+  if (!m) return;
+  MIG_KOPIE = MIG_KOPIE.filter(x => x !== m);
+  lines.forEach(o => { if (o.k === m.k && m.kids.includes(o.t)) o.k = '•'; });
+  const pg = S.notes.pages.find(p => p.id === m.doel && !p.torn);
+  if (!pg) return;
+  for (const was of m.objs) { const j = pg.lines.findIndex(o => JSON.stringify(o) === was); if (j >= 0) pg.lines.splice(j, 1); }
+  pg.updated = nowIso();
+  const leeg = m.nieuw && !pg.lines.length;
+  if (leeg) pg.torn = nowIso();   // de pagina bestond enkel voor deze taak
+  saveNotes();
+  if (leeg) m.c.nieuw(); else refreshNotePage(pg.n);
+}
+// staat de regel er nog? (zelfde object, of na het synchroniseren dezelfde tekst op dezelfde plaats)
+function regelVind(c) {
+  const ls0 = c.lines();
+  if (ls0.includes(c.l)) return c.l;
+  const o = ls0[c.i];
+  return o && o.t === c.l.t && o.k === c.l.k ? (c.l = o) : null;
+}
+// c = waar de regel staat: { l, n, lines(), me(), rij(), host(), klaar(), nieuw(), sync() }
+let RUST = null, LADE = null;
+const rustStop = () => { if (!RUST) return; clearTimeout(RUST.t); $$('.tk-ring').forEach(x => x.remove()); $$('.wacht').forEach(x => x.classList.remove('wacht')); RUST = null; };
+const ladeDicht = () => { if (!LADE) return; const m = LADE; LADE = null; m.remove(); document.removeEventListener('pointerdown', m._uit, true); };
+function rustOp(c, k) {   // even wachten: zo kan je gewoon voorbij > en < tikken
+  rustStop();
+  const r = c.rij(), b = r && r.querySelector('.nl-b');
+  if (b) { b.classList.add('wacht'); b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" class="tk-ring"><circle cx="12" cy="12" r="10.4" pathLength="1"/></svg>'); }
+  RUST = { t: setTimeout(() => { rustStop(); const l = regelVind(c); if (l && l.k === k) ladeOpen(c, k); }, 900) };
+}
+const isMijn = (c, p) => p.n === c.n;
+function ladeOpen(c, k, plek) {
+  ladeDicht();
+  const rij = c.rij(), t = mdStrip(c.l.t || '').trim(), q = plek || (rij && (rij.querySelector('.nl-b') || rij).getBoundingClientRect());
+  if (!q || !t || q.bottom < 0 || q.top > innerHeight) return;
+  const m = el('div', 'tk-lade'), me = c.me(), host = c.host();
+  const knop = (tekst, fn, cls) => { const b = el('button', cls || '', tekst); b.type = 'button'; b.onclick = e => { e.stopPropagation(); ladeDicht(); fn(); }; m.append(b); };
+  const naar = dest => migreer(c, k, dest);
+  if (k === '>') {
+    const nu = agDay(new Date()), mijn = isTodo(me) ? '' : pageDay(me);
+    [0, 1, 2].forEach(n => { const d = agAdd(nu, n), dag = dayStr(d); if (dag !== mijn) knop(n === 0 ? 'Vandaag' : n === 1 ? 'Morgen' : WD2[d.getDay()] + ' ' + d.getDate(), () => naar({ day: dag })); });
+    knop('Andere…', () => pickMovePage(c.n, host, naar, true), 'meer');
+  } else {
+    const cols = notesLive().filter(p => !isMijn(c, p) && p.ti && !isDateTitle(p.ti));
+    if (!isTodo(me)) knop('TODO', () => naar({ todo: true }));
+    cols.filter(p => !isTodo(p)).sort((x, y) => (x.updated < y.updated ? 1 : -1)).slice(0, 3).forEach(p => knop(p.ti, () => naar({ n: p.n })));
+    knop('Agenda of andere…', () => pickPlan(c.n, host, naar, t), 'meer');
+  }
+  // de cursor (en het toetsenbord) blijft staan waar hij stond
+  m.onpointerdown = e => e.stopPropagation(); m.onmousedown = e => e.preventDefault();
+  host.append(m); LADE = m;
+  const hoog = (window.visualViewport && visualViewport.height) || innerHeight, onder = q.bottom + 8 + m.offsetHeight < hoog - 70;
+  const x = Math.max(10, Math.min(q.left - 8, innerWidth - m.offsetWidth - 10)), y = onder ? q.bottom + 8 : Math.max(10, q.top - 8 - m.offsetHeight);
+  m.style.left = '0'; m.style.top = '0';
+  const o = m.getBoundingClientRect();   // in een venster telt fixed soms vanaf dat venster
+  m.style.left = x - o.left + 'px'; m.style.top = y - o.top + 'px';
+  m.style.transformOrigin = `${q.left + q.width / 2 - x}px ${onder ? 0 : '100%'}`;
+  if (!ovStil()) m.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.35,.4,1)' });
+  m._uit = e => { if (!m.contains(e.target)) ladeDicht(); };
+  setTimeout(() => { if (LADE === m) document.addEventListener('pointerdown', m._uit, true); }, 0);
+}
+async function migreer(c, k, dest) {
+  if (c.sync) c.sync();
+  const l = regelVind(c), i = l ? c.lines().indexOf(l) : -1;
+  if (i < 0) { toast('Die regel is intussen veranderd'); return; }
+  const text = l.t.replace(/^\s*(?:[<>]|&lt;|&gt;)\s*/, '').replace(/\s*(?:[<>]|&lt;|&gt;)\s*$/, '');
+  if (dest.extern) { l.k = k; c.klaar(); toast('Gemarkeerd als ' + k); return; }
+  if (dest.agenda) {
+    const dag = fmtDay(dest.agenda.dag + 'T12:00:00');
+    try { await taakNaarAgenda(mdStrip(text), dest.agenda); } catch (e) { toast('Niet in je agenda gezet: ' + e.message, 5000); return; }
+    mvWeg(c.rij(), mdStrip(text), dag, k); l.k = k; c.klaar();
+    toast('In je agenda: ' + dag + (dest.agenda.tijd ? ' ' + dest.agenda.tijd.replace(':', 'u') : ''));
+    return;
+  }
+  let nieuw = false;
+  if (dest.nieuw) {
+    const p = { id: nUid(), n: Math.max(S.notes.next, c.n + 1), ti: dest.nieuw, created: nowIso(), updated: nowIso(), lines: [] };
+    S.notes.pages.push(p); S.notes.next = p.n + 1; p.ord = ordNieuw(p); nieuw = true; dest = { n: p.n };
+  }
+  const kids = subCopies(c.lines(), i), bron = kids.map(x => c.lines()[x.j]).filter(o => o.k === '•');
+  const r = copyTaskTo(c.n, { ...l, t: text }, dest, () => { nieuw = true; }, kids.map(x => x.o));
+  if (!r) return;
+  const weg = mvWeg(c.rij(), mdStrip(text), r.where, k);
+  l.t = text; l.k = k; bron.forEach(o => { o.k = k; });
+  MIG_KOPIE.push({ l, n: c.n, t: l.t, k, doel: r.pg.id, objs: r.objs.map(o => JSON.stringify(o)), kids: bron.map(o => o.t), nieuw, c });
+  c.klaar(); if (nieuw) c.nieuw(); else refreshNotePage(r.pg.n);
+  buzz(12);
+  setTimeout(() => undoBar(`Naar ${r.where}`, () => { if (c.sync) c.sync(); const o = regelVind(c); if (!o || o.k !== k) { toast('Die regel is intussen veranderd'); return; } kopieWeg(o, c.n, c.lines()); o.k = '•'; c.klaar(); }, c.host()), weg ? 700 : 0);
+}
+// het teken van een regel op een bewaarde pagina
+function tekenZet(n, i, k, direct, plek) {
+  const pg = notePage(n), l = pg && pg.lines[i];
+  if (!l) return false;
+  const van = l.k;
+  rustStop(); ladeDicht();
+  if (van === k) return true;
+  kopieWeg(l, n, pg.lines);
+  l.k = k;
   pg.updated = nowIso();
   saveNotes();
   refreshNotePage(n);
-  document.querySelectorAll(`.page.note[data-p="${n}"] .nl[data-i="${i}"]`).forEach(r => penAnim(r, l.k));
-  buzz();
-  pendMigrate(l, pg, n, () => { pg.updated = nowIso(); saveNotes(); }, () => rebuildNotes(n));
+  const lines = () => (notePage(n) || { lines: [] }).lines;
+  const c = { l, i, n, lines, me: () => notePage(n), rij: () => zicht(), host: () => document.querySelector('dialog[open]') || document.body,
+    klaar: () => { const p = notePage(n); if (p) p.updated = nowIso(); saveNotes(); refreshNotePage(n); }, nieuw: () => rebuildNotes(n) };
+  const rijen = () => { const j = lines().indexOf(c.l); return j < 0 ? [] : [...document.querySelectorAll(`.page.note[data-p="${n}"] .nl[data-i="${j}"]`)]; };
+  const zicht = () => rijen().find(r => { const q = r.getBoundingClientRect(); return q.width > 0 && q.right > 0 && q.left < innerWidth; });
+  tekenVloei(l, van, k, rijen().map(r => r.querySelector('.nl-b')));
+  if (k === 'c') rijen().forEach(r => penAnim(r, k));
+  const z = zicht();
+  if (k === 'x' && z) tekenVonk(z.querySelector('.nl-b'));
+  buzz(k === 'x' ? [8, 30, 14] : 8);
+  if (k === '>' || k === '<') {
+    if (direct) ladeOpen(c, k, plek); else rustOp(c, k);
+  }
   return true;
 }
+function cycleNoteKey(n, i) {
+  const pg = notePage(n), l = pg && pg.lines[i];
+  if (!l) return;
+  if (!NEXT_TASK[l.k]) return false;
+  return tekenZet(n, i, NEXT_TASK[l.k]);
+}
+/* het wieltje: houd een teken vast en schuif op en neer */
+const WIEL = { p: null, t: 0, klik: 0 };
+function wielBron(h) {
+  if (h._wiel) return h._wiel();
+  if (h.closest('#notedlg')) return S.noteEd && S.noteEd.wiel ? S.noteEd.wiel(h) : null;
+  if (h.classList.contains('tk-b')) {
+    const [n, i] = String(h.dataset.notetick || '').split(':').map(Number), pg = notePage(n), l = pg && pg.lines[i];
+    return l ? { k: l.k, kies: (k, plek) => { const sc = h.closest('.door-in'), top = sc ? sc.scrollTop : 0; tekenZet(n, i, k, true, plek); renderDoor(); const ni = S.flip && S.flip.door.querySelector('.door-in'); if (ni) ni.scrollTop = top; } } : null;
+  }
+  const pe = h.closest('.page.note'), r = h.closest('.nl'), b = S.flip;
+  if (!pe || !r || !b || !isNotes(S.current) || S.sel || b.doorOpen() || (b.mode === 'browse' && pe.getBoundingClientRect().width < 250)) return null;
+  const n = +pe.dataset.p, i = +r.dataset.i, pg = notePage(n), l = pg && pg.lines[i];
+  return l ? { k: l.k, kies: (k, plek) => tekenZet(n, i, k, true, plek) } : null;
+}
+function wielDicht() { const p = WIEL.p; WIEL.p = null; clearTimeout(WIEL.t); if (p && p.m) p.m.remove(); window.removeEventListener('touchmove', wielBlok, true); return p; }
+const wielBlok = e => { e.preventDefault(); e.stopPropagation(); };
+function wielOpen(p) {
+  const b = wielBron(p.h);
+  if (!b) { WIEL.p = null; return; }
+  rustStop(); ladeDicht(); buzz(15);
+  if (S.flip) { S.flip.cancelDrag(); S.flip.ptr.delete(p.id); }   // het boekje bladert intussen niet
+  const q = p.h.getBoundingClientRect(), m = el('div', 'tk-wiel'), w = el('div');
+  p.b = b; p.keuze = b.keuze || TEKENS; p.i = Math.max(0, p.keuze.indexOf(b.k)); p.plek = q; p.y = p.ly;
+  p.keuze.forEach(k => { const d = el('div'); d.innerHTML = k === 'c' ? bulSvg(k).replace('</svg>', '<path d="M4.5 12h15" style="stroke-width:1.6"/></svg>') : bulSvg(k); d.append(el('span', null, TEKEN_NAAM[k])); w.append(d); });
+  m.append(w); (p.h.closest('dialog[open]') || document.body).append(m); p.m = m;
+  m.style.left = '0'; m.style.top = '0';
+  const o = m.getBoundingClientRect(), x = Math.max(6, Math.min(q.left + q.width / 2 - 29, innerWidth - 164));
+  m.style.left = x - o.left + 'px'; m.style.top = q.top + q.height / 2 - 100 - o.top + 'px';
+  if (!ovStil()) m.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,1.35,.4,1)' });
+  window.addEventListener('touchmove', wielBlok, { capture: true, passive: false });
+  wielDraai(p, 0);
+}
+function wielDraai(p, dy) {
+  const at = Math.max(0, Math.min(p.keuze.length - 1, p.i - dy / 34)), n = Math.round(at), w = p.m.firstChild;
+  w.style.transform = `translateY(${80 - at * 40}px)`;
+  if (n === p.n) return;
+  if (p.n !== undefined) buzz(5);
+  p.n = n; [...w.children].forEach((e, i) => { e.className = i === n ? 'on' : ''; });
+}
+const WIEL_OP = '.nl-b.tap, .tk-b, .pj-td .ck';
+window.addEventListener('pointerdown', e => {
+  if (WIEL.p) { wielDicht(); return; }   // tweede vinger
+  const h = e.button === 0 && e.target.closest && e.target.closest(WIEL_OP);
+  if (!h) return;
+  WIEL.klik = 0;
+  const p = WIEL.p = { h, id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY };
+  WIEL.t = setTimeout(() => { if (WIEL.p === p) wielOpen(p); }, 260);
+}, true);
+window.addEventListener('pointermove', e => {
+  const p = WIEL.p;
+  if (!p || e.pointerId !== p.id) return;
+  p.lx = e.clientX; p.ly = e.clientY;
+  if (!p.m) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) wielDicht(); return; }
+  e.stopImmediatePropagation();
+  if (p.b.sleep && Math.abs(e.clientX - p.x) > 64) { wielDicht(); WIEL.klik = performance.now(); p.b.sleep({ clientY: e.clientY, pointerId: p.id }); return; }   // opzij: de regel zelf verslepen
+  wielDraai(p, e.clientY - p.y);
+}, true);
+const wielLos = e => {
+  const p = WIEL.p;
+  if (!p || e.pointerId !== p.id) return;
+  wielDicht();
+  if (!p.m) return;
+  e.stopPropagation();
+  WIEL.klik = performance.now();
+  if (e.type === 'pointerup') p.b.kies(p.keuze[p.n], p.plek);
+};
+window.addEventListener('pointerup', wielLos, true);
+window.addEventListener('pointercancel', wielLos, true);
+window.addEventListener('click', e => {   // na het wieltje telt het loslaten niet ook nog als tik
+  if (!WIEL.klik) return;
+  const vers = performance.now() - WIEL.klik < 400; WIEL.klik = 0;
+  if (vers && !e.target.closest('.tk-lade')) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+window.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest(WIEL_OP)) e.preventDefault(); }, true);
 // de pennentrek na het tikken op een bullet
 function penAnim(row, k) {
   if (!row) return;
-  if (k === 'x') { row.classList.add('pen-x'); setTimeout(() => row.classList.remove('pen-x'), 500); }
   if (k !== 'c') return;
   const t = row.querySelector('.nl-t');
   if (!t || !t.textContent.trim()) return;
@@ -16770,8 +17011,8 @@ function openNoteEditor(n, at) {
   list.addEventListener('touchmove', e => {
     if (!sw) return;
     const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
-    if (!sw.h && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { sw.r.style.transform = ''; sw = null; return; }   // scrollen
-    if (Math.abs(dx) > 12) { sw.h = true; sw.r.style.transform = `translateX(${Math.max(-70, Math.min(70, dx))}px)`; sw.r.classList.toggle('sw-r', dx > 60); sw.r.classList.toggle('sw-l', dx < -60); }
+    if (!sw.h && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }   // scrollen
+    if (Math.abs(dx) > 12) { sw.h = true; veegBeeld(sw, dx); }
   }, { passive: true });
   // op de pc: met de muis een regel opzij slepen
   let ms = null;
@@ -16784,37 +17025,59 @@ function openNoteEditor(n, at) {
     const dx = e.clientX - ms.x, dy = e.clientY - ms.y;
     if (!ms.h) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { ms = null; return; } if (Math.abs(dx) < 14) return; ms.h = true; }
     getSelection().removeAllRanges();
-    ms.r.style.transform = `translateX(${Math.max(-70, Math.min(70, dx))}px)`;
-    ms.r.classList.toggle('sw-r', dx > 60); ms.r.classList.toggle('sw-l', dx < -60);
+    veegBeeld(ms, dx);
   });
   window.addEventListener('pointerup', e => {
     if (!ms || e.pointerId !== ms.id) return;
-    const { r, h } = ms, dx = e.clientX - ms.x; ms = null;
-    if (!h) return;
-    r.classList.remove('sw-r', 'sw-l');
-    r.style.transition = 'transform .15s'; r.style.transform = ''; setTimeout(() => { r.style.transition = ''; }, 160);
-    if (Math.abs(dx) < 60 || !d.open) return;
-    veegKlaar(r, dx);
+    const g = ms, dx = e.clientX - ms.x; ms = null;
+    if (g.h) veegKlaar(g, d.open ? dx : 0);
   });
-  list.addEventListener('touchcancel', () => { if (sw) { sw.r.style.transform = ''; sw.r.classList.remove('sw-r', 'sw-l'); sw = null; } });
+  list.addEventListener('touchcancel', () => { if (sw) { const g = sw; sw = null; if (g.h) veegKlaar(g, 0); } });
   list.addEventListener('touchend', e => {
     if (!sw) return;
-    const dx = e.changedTouches[0].clientX - sw.x, r = sw.r; sw = null;
-    r.classList.remove('sw-r', 'sw-l');
-    r.style.transition = 'transform .15s'; r.style.transform = ''; setTimeout(() => { r.style.transition = ''; }, 160);
-    if (Math.abs(dx) < 60) return;
-    veegKlaar(r, dx);
+    const g = sw, dx = e.changedTouches[0].clientX - sw.x; sw = null;
+    if (g.h) veegKlaar(g, dx);
   });
-  function veegKlaar(r, dx) {
-    syncAll();
-    const i = +r.dataset.i, l = lines[i]; if (!l) return;
-    if (dx > 0) {   // naar rechts: afvinken (of terug open)
-      l.k = l.k === 'x' ? '•' : 'x'; if (l.hid) l.hid = 0;
-      draw(null); record('struct'); buzz(8); return;
-    }
-    l.hid = l.hid ? 0 : 1; draw(null); record('struct'); buzz(8);   // naar links: verbergen
-    toast(l.hid ? 'Verborgen · ↻ haalt het weg' : 'Weer zichtbaar', 2200);
+  // naar rechts: × en verder >, naar links: < en verder geannuleerd. Het teken verandert al terwijl je veegt.
+  const veegTeken = (dx, k) => { const t = dx > 130 ? '>' : dx > 60 ? 'x' : dx < -130 ? 'c' : dx < -60 ? '<' : null; return t !== k ? t : k === 'x' || k === 'c' ? '•' : null; };
+  function veegBeeld(g, dx) {
+    const l = lines[+g.r.dataset.i]; if (!l) return;
+    const t = veegTeken(dx, l.k), toon = t || l.k;
+    g.r.style.transform = `translateX(${Math.sign(dx) * Math.min(80, Math.abs(dx) * .5)}px)`;
+    g.r.classList.toggle('sw-r', dx > 60); g.r.classList.toggle('sw-l', dx < -60);
+    if (g.toon === undefined) g.toon = l.k;
+    if (toon !== g.toon) { tekenVloei(l, g.toon, toon, [g.r.querySelector('.nl-b')]); g.toon = toon; buzz(6); }
   }
+  function veegKlaar(g, dx) {
+    const i = +g.r.dataset.i, l = lines[i], van = g.r.style.transform;
+    g.r.classList.remove('sw-r', 'sw-l'); g.r.style.transform = '';
+    if (!l) return;
+    const t = veegTeken(dx, l.k);
+    if (t) tekenHier(i, t, true, g.toon); else if (g.toon !== undefined && g.toon !== l.k) tekenVloei(l, g.toon, l.k, [g.r.querySelector('.nl-b')]);
+    const r = list.children[i];
+    if (r && van && !ovStil()) r.animate([{ transform: van }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,1.5,.4,1)' });
+  }
+  const hertek = () => { const ci = curI(), t = ci != null && list.children[ci] ? list.children[ci].querySelector('.nl-t') : null; draw(t ? ci : null, t ? caretOffset(t) : null); };   // de cursor blijft waar hij stond
+  // het teken van een regel hier in het schrijfvenster (Klaar bewaart het)
+  function tekenHier(i, k, direct, toon, plek) {
+    syncAll();
+    const l = lines[i]; if (!l) return;
+    const van = toon !== undefined ? toon : l.k;
+    rustStop(); ladeDicht();
+    if (l.k === k) return;
+    kopieWeg(l, ed.n, lines);
+    l.k = k; if (l.hid) l.hid = 0;
+    hertek();
+    const rij = () => list.children[lines.indexOf(l)], b = rij().querySelector('.nl-b');
+    tekenVloei(l, van, k, [b]);
+    if (k === 'c') penAnim(rij(), k);
+    if (k === 'x') tekenVonk(b);
+    buzz(k === 'x' ? [8, 30, 14] : 8);
+    if (k !== '>' && k !== '<') return;
+    const c = { l, i, n: ed.n, lines: () => (S.noteEd === ed && d.open ? lines : []), me: meNow, rij, host: () => d, klaar: hertek, nieuw: () => { ed.rebuild = true; }, sync: syncAll };
+    if (direct) ladeOpen(c, k, plek); else rustOp(c, k);
+  }
+  ed.wiel = h => { const i = +rowOf(h).dataset.i, l = lines[i]; return l ? { k: l.k, kies: (k, plek) => tekenHier(i, k, true, undefined, plek), sleep: e => { LP_KLIK = true; const bul = list.children[i].querySelector('.nl-b'); buzz(12); sleep(bul, e); } } : null; };
   const fit = () => box.style.setProperty('--lh', (box.clientWidth * NOTE_LH / 100).toFixed(2) + 'px');
   const rowOf = node => node && node.closest && node.closest('.nl');
   const curI = () => {   // regel waar de cursor staat
@@ -16917,10 +17180,9 @@ function openNoteEditor(n, at) {
     if (b.id === 'ne-undo') { undo(); return; }
     if (b.id === 'ne-redo') { redo(); return; }
     const i = curI() ?? lines.length - 1;
-    if (b.id === 'ne-cyc') {   // • → × → > → < → doorstreept → •
+    if (b.id === 'ne-cyc') {   // – → • → × → > → < → doorstreept → –
       const l = lines[i]; if (!l) return;
-      const pos = caretOffset(list.children[i].querySelector('.nl-t'));
-      l.k = NEXT_TASK[l.k] || '•'; redrawRow(i, pos); buzz(6); return;
+      tekenHier(i, NEXT_TASK[l.k] || '•'); return;
     }
     if (b.dataset.k != null) setKey(i, b.dataset.k);
     else if (b.id === 'ne-mvf' || b.id === 'ne-mvc') {
@@ -17119,18 +17381,13 @@ function openNoteEditor(n, at) {
     if (Cijferblok.open(tIn, { naam: 'Uur', altijd: true })) return;
     try { tIn.showPicker(); } catch { tIn.focus(); tIn.click(); }
   };
-  list.onclick = e => {   // • aantikken = afgevinkt (×), nog eens = terug
+  list.onclick = e => {   // een teken aantikken = het volgende
     const ck = e.target.closest('.nl-clk, .nl-tm');
     if (ck) { pickTime(+rowOf(ck).dataset.i); return; }
     const bt = e.target.closest('.nl-b.tap');
     if (!bt) return;
     const i = +rowOf(bt).dataset.i;
-    syncAll();
-    lines[i].k = NEXT_TASK[lines[i].k] || '•';
-    draw(i);
-    penAnim(list.children[i], lines[i].k);
-    buzz();
-    pendMigrate(lines[i], meNow(), ed.n, null, () => { ed.rebuild = true; });
+    tekenHier(i, NEXT_TASK[lines[i].k] || '•');
   };
   list.onkeydown = e => {
     e.stopPropagation();   // sneltoetsen van de lezer (B, Z, P, -, 0, …) niet tijdens het schrijven
@@ -17228,7 +17485,8 @@ function openNoteEditor(n, at) {
   list.addEventListener('click', e => { if (LP_KLIK) { e.stopPropagation(); e.preventDefault(); LP_KLIK = false; } }, true);   // na slepen geen tik op het bolletje
   list.onpointerdown = e => {
     const bul = e.target.closest('.nl-b');
-    if (bul && e.pointerType !== 'mouse') {   // lang drukken op het bolletje: de regel verslepen
+    if (bul && bul.classList.contains('tap')) return;   // het wieltje; schuif je opzij, dan versleep je de regel
+    if (bul && e.pointerType !== 'mouse') {   // lang drukken op het teken (○, △): de regel verslepen
       clearTimeout(lpT);
       const x0 = e.clientX, y0 = e.clientY, row = rowOf(bul);
       const weg = () => { clearTimeout(lpT); bul.removeEventListener('pointermove', mv); bul.removeEventListener('pointerup', weg); bul.removeEventListener('pointercancel', weg); };
@@ -17298,6 +17556,7 @@ function openNoteEditor(n, at) {
   d.addEventListener('focusin', vlate);
   window.addEventListener('resize', vlate);
   d.onclose = () => {
+    rustStop(); ladeDicht(); wielDicht();
     $('#ne-sugg').hidden = true;
     window.removeEventListener('resize', fit);
     if (vv) { vv.removeEventListener('resize', vfit); vv.removeEventListener('scroll', vfit); }
@@ -17681,13 +17940,13 @@ function restoreNote(id) {
   if (isNotes(S.current)) rebuildNotes(pg.n);
   toast(`Pagina ${pno(NJ, pg.n)} staat terug`);
 }
-function undoBar(msg, fn) {
+function undoBar(msg, fn, host) {
   $$('.undo-bar').forEach(x => x.remove());
   const bar = el('div', 'undo-bar');
   const b = el('button', null, 'Ongedaan maken');
   b.onclick = () => { bar.remove(); fn(); };
   bar.append(el('span', null, msg), b);
-  document.body.append(bar);
+  (host || document.body).append(bar);
   setTimeout(() => bar.remove(), 7000);
 }
 function openTorn() {
