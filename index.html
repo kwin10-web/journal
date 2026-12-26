@@ -2568,6 +2568,41 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .rc-ed .rc-imp { background: none; padding: 0; }
 .ov.rc-ed .rc-form .pj-name, .ov.rc-ed .rc-form .pj-new, .ov.rc-ed .rc-form .rc-ta { border: 0; border-radius: 18px; padding: 11px 16px; background: var(--put); box-shadow: var(--in); outline: none; font: 400 16px/1.45 var(--sans) !important; }
 .rc-ed .rc-form h5 { text-transform: none; letter-spacing: 0; font-size: 13px; }
+/* de kast: zachte vakjes van verschillende maten, elk voorwerp ligt in zijn eigen vakje */
+.ov.kast-ov.zacht { background: var(--paper); }
+.kast-ov.zacht .kast-fl { flex-wrap: wrap; overflow: visible; }
+.kast-ov.zacht .kast-zoek, .kast-ed.zacht .ov-body input:not([type=file]), .kast-ed.zacht .kast-note { width: 100%; box-sizing: border-box; border: 0; border-radius: 22px; padding: 11px 18px; background: var(--put); box-shadow: var(--in); outline: none; font: 400 16px/1.4 var(--sans); color: var(--ink); }
+.kast-ov.zacht .zet { margin: 4px auto 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.kast-ov.zacht .zet-grid { gap: 10px; padding: 0; background: none; box-shadow: none; }
+.kast-ov.zacht .zet-cell { border-radius: 18px; background: var(--put); box-shadow: var(--in); animation: none; }
+.kast-ov.zacht .zet-cell.leeg { opacity: .55; }
+.kast-ov.zacht .zet-cell::before, .kast-ov.zacht .zet-cell::after { content: none; }
+.kast-ov.zacht .zet-ph, .kast-ov.zacht .zet-cell.obj:hover .zet-ph, .kast-ov.zacht .zet-cell.obj:focus-visible .zet-ph { inset: 6px; transform: none; border: 0; border-radius: 13px; overflow: hidden; background: var(--tint, #8a7a63); box-shadow: 0 3px 8px rgba(80,60,35,.32); }
+.zet-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.zet-ph em { position: absolute; right: 8px; top: 2px; font: 400 44px/1.1 var(--serif); font-style: normal; color: rgba(255,255,255,.28); }
+.kast-ov.zacht .zet-cell.obj { transition: transform .16s cubic-bezier(.3,1.35,.5,1); }
+.kast-ov.zacht .zet-cell.obj:active { transform: scale(.96); }
+.kast-ov.zacht .zet-tag { left: 6px; right: 6px; bottom: 6px; max-width: none; padding: 22px 9px 7px; border-radius: 0 0 13px 13px; transform: none; box-shadow: none; text-align: left; align-items: flex-start; background: linear-gradient(transparent, rgba(28,20,12,.72)); }
+.kast-ov.zacht .zet-tag b { font: 600 14px/1.25 var(--sans); color: #fff; max-width: 100%; }
+.kast-ov.zacht .zet-tag span { font: 400 12px/1.3 var(--sans); color: rgba(255,255,255,.85); max-width: 100%; }
+.kast-ov.zacht .zet-cell.smal .zet-tag b { font-size: 12px; line-height: 1.2; white-space: normal; hyphens: auto; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.kast-ov.zacht .zet-cell.smal .zet-tag { padding: 20px 7px 6px; }
+.kast-ov.zacht .zet-cell.smal .zet-tag span { font-size: 11px; }
+.kast-ov.zacht .zet-cell.klein .zet-tag { padding: 14px 6px 5px; }
+.kast-ov.zacht .zet-cell.klein .zet-tag b { font-size: 11px; }
+.kast-ov.zacht .zet-cell.klein .zet-tag span { display: none; }
+.zet-n { position: absolute; right: 12px; top: 12px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: rgba(28,20,12,.55); color: #fff; font: 600 11px/20px var(--sans); text-align: center; }
+.kast-ov.zacht .zet-empty { position: static; display: block; grid-column: 1 / -1; padding: 6px 0; text-align: left; color: var(--muted); font: 400 15px/1.45 var(--sans); text-shadow: none; }
+.kast-ed.zacht .kast-stage { width: min(100%, 340px); }
+.kast-ed.zacht .kast-face { background-size: cover; border-radius: 24px; filter: none; box-shadow: 0 10px 26px -8px rgba(80,60,35,.5); }
+.kast-ed.zacht .kast-card.leeg { border: 0; border-radius: 24px; background: var(--put); box-shadow: var(--in); }
+.kast-ed.zacht .kast-th { border: 0; border-radius: 15px; background-color: var(--put); box-shadow: 0 2px 6px var(--schaduw); }
+.kast-ed.zacht .kast-th.on { outline-color: #c8372d; outline-offset: 2px; }
+.kast-ed.zacht .kast-th.plus { box-shadow: var(--in); color: #c8372d; }
+.kast-ed.zacht .kast-acts .ov-chip { background: var(--paper); box-shadow: var(--op); color: var(--ink); }
+.kast-ed.zacht .ov-body input.pj-name { font: 500 19px/1.3 var(--sans) !important; }
+.kast-ed.zacht .pj-row { display: flex; align-items: center; gap: 12px; border: 0; background: none; box-shadow: none; padding: 0 0 0 18px; }
+.kast-ed.zacht .pj-row span { flex: none; font: 400 15px var(--sans); color: var(--muted); }
 @media (max-height: 520px) { .z-tel b { font-size: 34px; line-height: 38px; } .ov.zacht .z-log .fl-dh { margin-bottom: 8px; } .ov.zacht .z-seg { margin-bottom: 12px; } }
 /* formulier: van en tot naast elkaar */
 .ag-when2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -3470,7 +3505,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-22';
+const APP_VERSION = '2026.12.26-23';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -10710,8 +10745,8 @@ const kastImgs = o => (o.imgs && o.imgs.length ? o.imgs.slice() : o.img ? [o.img
 const ZET_SPANS = [[2, 2], [1, 1], [1, 2], [1, 1], [2, 1], [1, 1], [1, 1], [2, 2], [1, 2], [1, 1], [1, 1], [2, 1]];
 async function openKast(personId) {
   await Promise.all([logLocal('objects'), logLocal('people'), contactsLoad(false, true)]);
-  let who = personId || '', zoek = '';
-  ovOpen('kast-ov', 'De kast', ov => {
+  let who = personId || '', zoek = '', open = false, eerst = true; delete MV.tel.kast;
+  ovOpen('kast-ov zacht', 'De kast', ov => {
     const add = el('button', 'ov-btn', '+ Object'); add.type = 'button';
     add.onclick = () => kastEdit(null, who, draw);
     ov._act.append(add);
@@ -10721,9 +10756,12 @@ async function openKast(personId) {
     frame.append(grid);
     const zi = inp('kast-zoek', 'Zoek op naam, bijnaam of voorwerp'); zi.type = 'search';
     zi.oninput = () => { zoek = zi.value; draw(); };
-    body.append(zi, fl, frame);
+    const kop = el('div', 'z-kop'), tel = el('div', 'z-tel'), flt = el('div', 'z-flt'); flt.hidden = true; flt.append(fl);
+    const fi = zFilter(() => open, () => { open = !open; mvKlap(flt, open); });
+    kop.append(tel, fi);
+    body.append(kop, zi, flt, frame);
     const draw = () => {
-      const objs = logItems('objects');
+      const oud = mvPlek(grid, '.zet-cell.obj'), objs = logItems('objects');
       const people = new Map();
       for (const o of objs) for (const id of kastWie(o)) people.set(id, (people.get(id) || 0) + 1);
       const ppl = peopleAll();
@@ -10736,6 +10774,9 @@ async function openKast(personId) {
       const nq = normS(zoek.trim());
       const past = o => !nq || normS([o.t, o.voor, o.note, o.fromName, ...kastWie(o).flatMap(id => { const pp = ppl.find(p => p.id === id); return pp ? ppAlias(pp) : []; })].filter(Boolean).join(' | ')).includes(nq);
       const sel = objs.filter(o => (!who || kastWie(o).includes(who)) && past(o)).sort((x, y) => ((y.date || '') > (x.date || '') ? 1 : -1));
+      fi.classList.toggle('iets', !!who);
+      const gt = el('b'), ts = el('span', null, sel.length === 1 ? 'voorwerp' : 'voorwerpen'), wp = who && ppl.find(x => x.id === who); mvTel(gt, sel.length, 'kast');
+      ts.append(el('small', null, nq ? 'gevonden' : wp ? 'van ' + wp.name.split(' ')[0] : people.size ? `van ${people.size} ${people.size === 1 ? 'persoon' : 'mensen'}` : 'in je kast')); tel.replaceChildren(gt, ts);
       const cols = innerWidth < 600 ? 4 : 6;
       grid.style.setProperty('--cols', cols);
       grid.replaceChildren();
@@ -10746,24 +10787,25 @@ async function openKast(personId) {
       });
       // lege vakjes erbij, zodat de kast vol en rechthoekig oogt (minstens drie rijen)
       // de kast is hoger dan je scherm: de onderkant valt uit beeld en je scrolt verder naar beneden
-      const rowH = Math.max(60, ((grid.clientWidth || Math.min(innerWidth - 28, 760) - 24) - (cols - 1) * 7) / cols);
-      const rows = Math.max(Math.ceil((area + Math.ceil(cols * 1.5)) / cols), Math.ceil(innerHeight * 1.35 / (rowH + 7)));
+      const rowH = Math.max(60, ((grid.clientWidth || Math.min(innerWidth - 28, 760)) - (cols - 1) * 10) / cols);
+      const rows = Math.max(Math.ceil((area + Math.ceil(cols * 1.5)) / cols), Math.ceil(innerHeight * 1.35 / (rowH + 10)));
       let empty = rows * cols - area;
       let k = 0;
       while (empty > 0) {
         const big = empty >= 2 && (k * 7) % 5 === 1;
-        const c = el('div', 'zet-cell leeg' + (big ? ' w2' : '') + (!big && k % 3 === 2 ? ' split-h' : !big && k % 5 === 3 ? ' split-v' : ''));
+        const c = el('div', 'zet-cell leeg' + (big ? ' w2' : ''));
         if (big) c.style.gridColumn = 'span 2';
         grid.append(c); empty -= big ? 2 : 1; k++;
       }
       if (!sel.length) { const p = el('p', 'zet-empty', nq ? 'Niets gevonden.' : who ? 'Nog niets van deze persoon.' : 'Nog leeg. Tik op + Object en neem een foto van een kaartje of cadeau dat je kreeg.'); grid.prepend(p); }
-      const sizeRows = () => { const w = grid.clientWidth; if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 7) / cols).toFixed(1) + 'px'); };
+      const sizeRows = () => { const w = grid.clientWidth; if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 10) / cols).toFixed(1) + 'px'); };
       sizeRows(); requestAnimationFrame(sizeRows);
+      mvSchuif(grid, '.zet-cell.obj', oud, eerst); eerst = false;
     };
     ov._redraw = draw;
     draw();
     ovRefresh(ov, ['objects', 'people'], true);
-    const ro = new ResizeObserver(() => { const w = grid.clientWidth, cols = +grid.style.getPropertyValue('--cols') || 4; if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 7) / cols).toFixed(1) + 'px'); });
+    const ro = new ResizeObserver(() => { const w = grid.clientWidth, cols = +grid.style.getPropertyValue('--cols') || 4; if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 10) / cols).toFixed(1) + 'px'); });
     ro.observe(grid);
     ov._onClose = () => ro.disconnect();
   });
@@ -10771,41 +10813,48 @@ async function openKast(personId) {
 function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
   const b = el('button', 'zet-cell obj'); b.type = 'button';
   b.style.gridColumn = 'span ' + w; b.style.gridRow = 'span ' + h;
-  b.style.setProperty('--r', ((i % 2 ? 1 : -1) * (o.id.charCodeAt(o.id.length - 1) % 3)) + 'deg');
-  b.style.animationDelay = Math.min(i, 12) * 45 + 'ms';
-  const ph = el('div', 'zet-ph');
-  if (o.img) imgGet(o.img).then(d => { if (d) ph.style.backgroundImage = `url(${d})`; });
+  b.dataset.rid = o.id; if (w === 1) b.classList.add('smal'); if (w * h === 1) b.classList.add('klein');
+  const ph = el('div', 'zet-ph'); ph.style.setProperty('--tint', `hsl(${rcTint({ name: o.t || o.id })} 36% 42%)`);
+  const foto = d => { if (d) { const im = el('img'); im.alt = ''; im.src = d; ph.replaceChildren(im); } };
+  if (o.img && imgCache.has(o.img)) foto(imgCache.get(o.img)); else if (o.img) imgGet(o.img).then(foto);   // al geladen: meteen tonen, dan kan ze ook terugkrimpen
+  else ph.append(el('em', null, (o.t || '?').trim().charAt(0).toUpperCase()));
   const nImg = kastImgs(o).length;
-  if (nImg > 1) b.classList.add('meer');
   const names = o.fromName && !(o.from || []).length && !wieIdx().has(normS(o.fromName)) ? [] : kastWie(o).map(id => (ppl.find(p => p.id === id) || {}).name).filter(Boolean);   // "Lisa en Tom" blijft zo staan
   const tag = el('div', 'zet-tag');
-  tag.style.setProperty('--t', ((o.id.charCodeAt(1) % 5) - 2) + 'deg');
   tag.append(el('b', null, o.t || 'zonder naam'));
-  const sub = [names.length ? names.map(n => n.split(' ')[0]).join(', ') : o.fromName, o.date ? o.date.slice(0, 4) : ''].filter(Boolean).join(' · ');
+  const sub = [names.length ? names.map(n => n.split(' ')[0]).join(', ') : o.fromName, o.date && w > 1 ? o.date.slice(0, 4) : ''].filter(Boolean).join(' · ');
   if (sub) tag.append(el('span', null, sub));
   b.title = [o.t, names.join(', ') || o.fromName, o.date, nImg > 1 ? nImg + ' foto\'s' : ''].filter(Boolean).join(' · ');
-  b.append(ph, tag);
-  b.onclick = () => kastEdit(o, null, redraw);
+  b.append(ph, tag); if (nImg > 1) b.append(el('i', 'zet-n', nImg));
+  b.onclick = () => kastEdit(o, null, redraw, () => { const c = document.querySelector(`.kast-ov [data-rid="${CSS.escape(o.id)}"]`); return c && c.querySelector('.zet-ph'); });
   return b;
 }
-function kastEdit(o0, who, after) {
+function kastEdit(o0, who, after, tegel) {
   const isNew = !o0;
   const o = o0 ? JSON.parse(JSON.stringify(o0)) : { id: 'o' + nUid(), t: '', from: who ? [who] : [], date: dayStr(new Date()), created: nowIso() };
   o.from = o.from || [];
   let dirty = isNew, closed = false, gone = false;
   const imgs = kastImgs(o);
-  ovOpen('kast-ed', isNew ? 'Nieuw in de kast' : (o.t || 'Object'), ov => {
-    ov._onClose = () => { closed = true; wieRest(); if (dirty && (o.t || o.img)) { logPut('objects', o); } if (after) setTimeout(after, 60); };
+  const im0 = tegel && tegel() && tegel().querySelector('img');
+  ovOpen('kast-ed zacht', isNew ? 'Nieuw in de kast' : (o.t || 'Object'), ov => {
+    ov._onClose = () => { closed = true; wieRest(); if (dirty && (o.t || o.img)) { logPut('objects', o); } if (after) { if (tegel) after(); else setTimeout(after, 60); } };
     const body = ov._body;
     // foto's: tik of veeg om het object om te draaien (voorkant, achterkant, andere aanzichten)
     const stage = el('div', 'kast-stage'), card = el('button', 'kast-card'); card.type = 'button';
     const faces = [el('span', 'kast-face'), el('span', 'kast-face back')], leeg = el('span', 'kast-leeg', '📷 Foto\'s kiezen of nemen');
     card.append(...faces, leeg); stage.append(card);
+    // het vak neemt de vorm van je foto aan
+    const vorm = q => { if (q > 0) { q = clampN(q, .6, 1.7); stage.style.aspectRatio = q.toFixed(3); stage.style.width = `min(100%, ${Math.round(Math.min(340, 400 * q))}px)`; } };
+    if (im0 && im0.naturalWidth) vorm(im0.naturalWidth / im0.naturalHeight);
     const strip = el('div', 'kast-strip'), acts = el('div', 'kast-acts');
     const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.multiple = true; file.hidden = true;
     let cur = 0, turn = 0, swap = -1, seq = 0;
     const sync = () => { if (imgs.length) o.img = imgs[0]; else delete o.img; if (imgs.length > 1) o.imgs = imgs.slice(); else delete o.imgs; dirty = true; };
-    const paint = async (f, id) => { f.dataset.id = id || ''; const d = id ? await imgGet(id) : null; if (f.dataset.id === (id || '')) f.style.backgroundImage = d ? `url(${d})` : ''; };
+    const paint = async (f, id) => {
+      f.dataset.id = id || ''; const d = id ? await imgGet(id) : null; if (f.dataset.id !== (id || '')) return;
+      f.style.backgroundImage = d ? `url("${d}")` : '';
+      if (d && faces.includes(f)) { const m = new Image(); m.onload = () => { if (f.dataset.id === id) vorm(m.naturalWidth / m.naturalHeight); }; m.src = d; }
+    };
     const zij = () => faces[Math.abs(turn) % 2];
     const drawStrip = () => {
       strip.replaceChildren(); acts.replaceChildren();
@@ -10819,7 +10868,6 @@ function kastEdit(o0, who, after) {
       });
       const plus = el('button', 'kast-th plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Foto\'s toevoegen'); plus.onclick = () => pick(-1); strip.append(plus);
       const act = (txt, fn) => { const b = el('button', 'ov-chip', txt); b.type = 'button'; b.onclick = () => fn(b); acts.append(b); };
-      act('+ Foto\'s', () => pick(-1));
       if (cur > 0) act('Vooraan zetten', () => { imgs.unshift(imgs.splice(cur, 1)[0]); cur = 0; sync(); drawStrip(); });
       act('Vervangen', () => pick(cur));
       act('Foto weg', b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Zeker?'; return; } imgs.splice(cur, 1); cur = Math.min(cur, Math.max(0, imgs.length - 1)); sync(); show(); });
@@ -10858,7 +10906,7 @@ function kastEdit(o0, who, after) {
       show();
     };
     show();
-    const t = inp('pj-name', 'Wat is het? (bv. kaartje, mok, jaartje)', o.t); t.oninput = () => { o.t = t.value; dirty = true; };
+    const t = inp('pj-name', 'Wat is het?', o.t); t.oninput = () => { o.t = t.value; dirty = true; };
     // van wie: uit je contacten en eigen kaartjes, ook op bijnaam (één of meer)
     const whoBox = el('div', 'pq-row');
     const wi = inp('pq-in', 'Van wie? Naam of bijnaam'), sug = el('div', 'wie-sug');
@@ -10915,7 +10963,7 @@ function kastEdit(o0, who, after) {
     del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Zeker? Tik nog eens'; return; } logDel('objects', o.id); dirty = false; gone = true; ov.close(); };
     body.append(file, stage, strip, acts, t, whoBox, wi, sug, dRow, occ, note, del);
     if (isNew) setTimeout(() => t.focus(), 250);
-  });
+  }, im0 ? { tegel, doel: '.kast-stage' } : null);
 }
 
 /* ================================================================ HET A6-JAARBOEKJE (eerste versie)
