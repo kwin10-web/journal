@@ -2206,20 +2206,27 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-bujo { position: relative; padding: 22px 28px 30px; background: #fbf8f1; border-radius: 4px 10px 10px 4px; box-shadow: 0 10px 30px -14px rgba(0,0,0,.4);
   background-image: radial-gradient(circle, #cfc6b8 1px, transparent 1.3px); background-size: 22px 22px; background-position: 11px 11px; }
 .ag-bujo h3 { margin: 0 0 12px; font: 600 30px var(--serif); text-align: center; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
-.ag-bl { display: grid; grid-template-columns: 58px calc(var(--lanes, 0) * 9px + 6px) 1fr; align-items: baseline; min-height: 28px; padding: 3px 4px; border-radius: 6px; cursor: copy; font: 15px/1.5 var(--serif); }
+.ag-bsc { overflow-x: auto; overflow-y: hidden; margin-right: -28px; scrollbar-width: none; overscroll-behavior-x: contain; }   /* elke dag op één lijn: horizontaal schuiven, de datums blijven staan */
+@media (hover: hover) { .ag-bsc { scrollbar-width: thin; } }
+.ag-bsc::-webkit-scrollbar { height: 0; }
+.ag-bsc.meer { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0,0,0,.12)); mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0,0,0,.12)); }
+.ag-bl { width: max-content; min-width: 100%; box-sizing: border-box; display: grid; grid-template-columns: 58px calc(var(--lanes, 0) * 9px + 10px) auto; align-items: center; min-height: 30px; padding: 0; border-radius: 6px; cursor: copy; font: 15px/1.5 var(--serif); }
 .ag-bl:hover { background: rgba(47,79,111,.06); }
-.ag-bd { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; position: relative; }
+.ag-bd { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; position: sticky; left: 0; z-index: 1; align-self: stretch; background: #fbf8f1; }
+.ag-blane { position: sticky; left: 58px; z-index: 1; align-self: stretch; background: #fbf8f1; }
 .ag-bn { font: 600 14px var(--sans); color: #2b241c; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; flex: none; }
 .ag-bw { font: 13px var(--sans); color: var(--muted); }
-.ag-bl.we .ag-bn, .ag-bl.we .ag-bw { color: #a3302a; }
-.ag-bl.zo .ag-bd::after { content: ''; position: absolute; left: 0; width: 44px; bottom: -4px; border-bottom: 1.5px solid #2b241c; }
-.ag-bl.td .ag-bn { color: #fff; background: #c8372d; }
-.ag-be { min-width: 0; }
-.ag-bi { cursor: grab; border-radius: 4px; padding: 1px 2px; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
-.ag-bi:hover { background: color-mix(in srgb, var(--c) 18%, transparent); }
+.ag-bl.we .ag-bw { color: #2b241c; font-weight: 700; }
+.ag-bl.zo .ag-bd::after { content: ''; position: absolute; left: 0; width: 44px; bottom: 0; border-bottom: 1.5px solid #2b241c; }
+.ag-bl.td .ag-bn { color: #fbf8f1; background: #2b241c; }
+.ag-bl.vb .ag-bn, .ag-bl.vb .ag-bw { color: #a39a90; }
+.ag-bl.vb .ag-bd::before { content: ''; position: absolute; left: 1px; width: 44px; top: 50%; border-top: 1.2px solid #a39a90; transform: rotate(-4deg); }   /* voorbij: licht doorstreept */
+.ag-be { white-space: nowrap; color: #2b241c; padding-right: 40px; }
+.ag-bi { cursor: grab; border-radius: 4px; padding: 1px 2px; user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; }
+.ag-bi:hover { background: rgba(43,36,28,.09); }
 .ag-bi.drag { opacity: .4; }
 .ag-bi[data-t="k"] .ag-bb { font-family: var(--serif, Georgia, serif); font-weight: 400; font-size: 1.05em; }
-.ag-bb { font-style: normal; font-weight: 700; color: var(--c); margin-right: 5px; font-family: var(--sans); }
+.ag-bb { font-style: normal; font-weight: 700; color: #2b241c; margin-right: 5px; font-family: var(--sans); }
 .ag-bcut { font-style: normal; color: var(--muted); }
 .ag-bsep { color: var(--muted); }
 .ag-bv { position: absolute; width: 6px; border-left: 2px solid; border-top: 2px solid; border-bottom: 2px solid; border-radius: 3px 0 0 3px; pointer-events: auto; }
@@ -3023,7 +3030,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.26-9';
+const APP_VERSION = '2026.12.26-10';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -11721,7 +11728,7 @@ function agMonth(main) {
 }
 // ---------- bujo: de maand zoals je monthly log (pagina 87) ----------
 // "01 ma" onder elkaar, elke afspraak één keer; meerdaagse krijgen een verticaal lijntje tot hun laatste dag.
-// Filter op • taken, o afspraken en – notities. Een kort streepje onder elke zondag, vandaag in een rood bolletje.
+// Filter op • taken, o afspraken en – notities. Een kort streepje onder elke zondag, vandaag in een vol bolletje. Alles in één kleur.
 function agBujo(main) {
   const agMulti = it => agDay(new Date(+it.end - 1)) > agDay(it.start);   // hier: enkel wat echt over meer dan één dag loopt
   const a = AG.at, y = a.getFullYear(), m = a.getMonth(), nd = new Date(y, m + 1, 0).getDate(), today = dayStr(new Date());
@@ -11777,10 +11784,11 @@ function agBujo(main) {
     lanes[ln] = e; spans.push({ it, s, e, ln, cut: agDay(it.start) < f0 });
   }
   page.style.setProperty('--lanes', lanes.length);
-  const rows = [];
+  const rows = [], schuif = el('div', 'ag-bsc');
+  page.append(schuif);
   for (let dd = 1; dd <= nd; dd++) {
     const d = new Date(y, m, dd), ds = dayStr(d), wd = d.getDay();
-    const row = el('div', 'ag-bl' + (wd === 0 || wd === 6 ? ' we' : '') + (wd === 0 ? ' zo' : '') + (ds === today ? ' td' : ''));
+    const row = el('div', 'ag-bl' + (wd === 0 || wd === 6 ? ' we' : '') + (wd === 0 ? ' zo' : '') + (ds === today ? ' td' : ds < today ? ' vb' : ''));
     row.dataset.day = ds;
     const dt = el('span', 'ag-bd'); dt.append(el('b', 'ag-bn', String(dd).padStart(2, '0')), el('span', 'ag-bw', WD[wd]));
     row.append(dt, el('span', 'ag-blane'));
@@ -11800,7 +11808,7 @@ function agBujo(main) {
     });
     row.append(line);
     row.addEventListener('click', ev => { if (ev.target.closest('.ag-bi')) return; if (AG.clip) { agPaste(new Date(ds + 'T09:00:00'), true); return; } agEdit(null, new Date(ds + 'T09:00:00')); });
-    page.append(row); rows.push(row);
+    schuif.append(row); rows.push(row);
   }
   wrap.append(fl, cl, page);
   main.append(wrap);
@@ -11810,10 +11818,12 @@ function agBujo(main) {
     for (const sp of spans) {
       const r1 = rows[sp.s - 1].getBoundingClientRect(), r2 = rows[sp.e - 1].getBoundingClientRect(), lane = rows[0].querySelector('.ag-blane').getBoundingClientRect();
       const v = el('i', 'ag-bv' + (sp.cut ? ' cut' : ''));
-      Object.assign(v.style, { left: (lane.left - pr.left + 3 + sp.ln * 9) + 'px', top: (r1.top - pr.top + 9) + 'px', height: Math.max(8, r2.bottom - r1.top - 14) + 'px', borderColor: agColor(sp.it) });
+      Object.assign(v.style, { left: (lane.left - pr.left + 3 + sp.ln * 9) + 'px', top: (r1.top - pr.top + 9) + 'px', height: Math.max(8, r2.bottom - r1.top - 18) + 'px', borderColor: '#2b241c' });
       v.title = sp.it.title;
       page.append(v);
     }
+    const meer = () => schuif.classList.toggle('meer', schuif.scrollLeft + schuif.clientWidth < schuif.scrollWidth - 44);
+    schuif.addEventListener('scroll', meer, { passive: true }); meer();
   });
 }
 // ---------- locatie: adressen zoeken (Google via je script, anders OpenStreetMap) en openen in Google Maps ----------
@@ -17915,7 +17925,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { agZin, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
