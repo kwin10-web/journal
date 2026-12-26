@@ -109,7 +109,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
 
 .cover {
-  position: relative; aspect-ratio: 3 / 4; background: var(--paper-2);
+  position: relative; aspect-ratio: 148 / 210; background: var(--paper-2);
   border-radius: 3px 9px 9px 3px; overflow: hidden; flex: none;
   box-shadow: 0 1px 1px rgba(0,0,0,.12), 0 10px 24px -6px rgba(40,30,20,.35);
 }
@@ -415,6 +415,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.band-off .band-strip { transform: translateX(var(--band-out, 600%)) scaleX(1.6); opacity: 0;
   transition: transform .32s cubic-bezier(.6,0,.9,.6), opacity .2s .14s; }
 .page img:not([src]) { visibility: hidden; }
+.page[data-p="1"]:not(.note) > img, .thumb[data-p="1"] img { object-fit: cover; }   /* de cover vult het hele A5-blad; gewone pagina's krijgen wat extra papier boven en onder */
 .page .pno {
   position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 11px;
   color: rgba(0,0,0,.35); pointer-events: none;
@@ -829,7 +830,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .notedlg .ne-page { pointer-events: auto; width: min(100%, 520px); flex: 1; min-height: 0; overflow-y: auto; border-radius: 4px 10px 10px 4px; box-shadow: 0 18px 50px rgba(0,0,0,.45); padding-bottom: calc(3 * var(--lh, 6.4vw));
   background-attachment: local; }
 .notedlg .nl-b:active { background: rgba(0,0,0,.06); }
-@media (min-width: 700px) { .notedlg .ne-page { flex: none; width: min(100%, 520px, calc((100dvh - 120px) * 3 / 4)); height: min(calc(520px * 4 / 3), calc(100% - 104px)); padding-bottom: 0; } .notedlg .ne-page .nt-lines { min-height: calc(100% - 4 * var(--lh)); } }
+@media (min-width: 700px) { .notedlg .ne-page { flex: none; width: min(100%, 520px, calc((100dvh - 120px) * 148 / 210)); height: min(calc(520px * 210 / 148), calc(100% - 104px)); padding-bottom: 0; } .notedlg .ne-page .nt-lines { min-height: calc(100% - 4 * var(--lh)); } }
 .torn-list { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; }
 .torn-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .torn-row > div { display: flex; flex-direction: column; min-width: 0; }
@@ -1153,7 +1154,7 @@ body:has(#notedlg[open]) .toast { bottom: auto; top: calc(64px + env(safe-area-i
 .bm-x { color: var(--muted); }
 .bm-x svg { width: 16px; height: 16px; }
 .cover-row { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
-#js-cover { width: 64px; aspect-ratio: .75; object-fit: cover; border-radius: 4px 8px 8px 4px; background: var(--paper-2); box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+#js-cover { width: 64px; aspect-ratio: 148 / 210; object-fit: cover; border-radius: 4px 8px 8px 4px; background: var(--paper-2); box-shadow: 0 2px 6px rgba(0,0,0,.2); }
 .cover-btns { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .cover-btns button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 14px; }
 .cover-btns button.ghost { background: none; border-color: transparent; color: var(--muted); padding-left: 4px; }
@@ -1191,14 +1192,14 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .b3-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 120% 80% at 50% 38%, #8e8b87 0%, #6a6763 55%, #4f4c49 100%); opacity: 0; }
 .b3-book { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform-style: preserve-3d; will-change: transform; }
 .b3-stack {
-  position: absolute; inset: 0; background: #fff center / 100% 100% no-repeat;
+  position: absolute; inset: 0; background: #fff center / contain no-repeat;
   box-shadow: 1px 1px 0 #ebe6dc, 2px 2px 0 #ddd6ca, 3px 3px 0 #cfc7b9, 4px 4px 0 #c4bbab, 0 24px 50px -16px rgba(0,0,0,.7);
 }
 .b3-cover { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; }
 .b3-front, .b3-back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
-.b3-front { background: #2a6f78 center / 100% 100% no-repeat; border-radius: 2px 7px 7px 2px; box-shadow: 0 18px 40px -16px rgba(0,0,0,.6); }
+.b3-front { background: #2a6f78 center / cover no-repeat; border-radius: 2px 7px 7px 2px; box-shadow: 0 18px 40px -16px rgba(0,0,0,.6); }
 .b3-front::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 7%; background: linear-gradient(90deg, rgba(0,0,0,.3), rgba(255,255,255,.12) 45%, rgba(0,0,0,.06)); z-index: 1; }
-.b3-back { background: #fbfaf6 center / 100% 100% no-repeat; transform: rotateY(180deg); border-radius: 7px 2px 2px 7px; }
+.b3-back { background: #fbfaf6 center / contain no-repeat; transform: rotateY(180deg); border-radius: 7px 2px 2px 7px; }
 .b3-shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 2; }
 
 /* ---------- Tandwiel per journal en instellingen ---------- */
@@ -1349,7 +1350,7 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 @container (max-width: 520px) { .fl-host .fl-door:not(.gm-door) .fl-dh .cnt { display: none; } }
 /* gsm liggend: titel tussen de knoppen, de boekjes krijgen de hoogte */
 @media (orientation: landscape) and (max-height: 560px) {
-  #view-home { --cw: min(27vw, calc((100dvh - 112px) * .7)); }
+  #view-home { --cw: min(27vw, calc((100dvh - 112px) * .66)); }
   #view-home .home-top { position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none; }
   #view-home .home-top > * { pointer-events: auto; }
   .c-head { min-height: 0; padding: calc(8px + var(--safe-top)) 200px 0; }
@@ -3022,7 +3023,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.26-5';
+const APP_VERSION = '2026.12.26-6';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -3918,13 +3919,24 @@ function mapPage(j, v) {
   return { pdf: skip + 1 + Math.floor(k / 2), part: k % 2 ? 'R' : 'L' };
 }
 // meta zoals de app ze ziet (aantal pagina's en verhouding van één pagina)
+// alle journals zijn A5 (148 x 210). Een export van je reMarkable is 3 op 4: het blad wordt A5, de geschreven pagina staat er volledig en
+// onvervormd op. ir = de verhouding van die geschreven pagina zelf (voor foto's die erop plakken). Liggende of heel smalle pdf's blijven zoals ze zijn.
+const A5 = 148 / 210;
+const bladRatio = r => (r > 0.62 && r < 0.86 ? A5 : r);
+const alsBlad = m => { const ir = m.w / m.h; return { ...m, ir, w: m.h * bladRatio(ir) }; };
+// waar de geschreven pagina op het blad staat, in delen van het blad
+function inktVak() {
+  const br = S.meta ? S.meta.w / S.meta.h : A5, ir = (S.meta && S.meta.ir) || br;
+  const h = Math.min(1, br / ir), w = Math.min(1, ir / br);
+  return { ir, left: (1 - w) / 2, top: (1 - h) / 2, width: w, height: h };
+}
 async function viewMeta(j) {
   if (isNotes(j)) return notesMeta();
   const m = await getMeta(j);
   pdfMeta.set(j.key, m);
-  if (!isSplit(j)) return m;
+  if (!isSplit(j)) return alsBlad(m);
   const skip = Math.min(splitSkip(j), m.numPages);
-  return { numPages: skip + 2 * (m.numPages - skip), w: m.w / 2, h: m.h, pdfPages: m.numPages };
+  return alsBlad({ numPages: skip + 2 * (m.numPages - skip), w: m.w / 2, h: m.h, pdfPages: m.numPages });
 }
 
 async function renderToBlob(doc, j, v, width) {
@@ -4076,8 +4088,8 @@ async function cleanupCache() {
   const notesOk = S.notes && S.notes.pages && S.notes.pages.length;
   for (const k of await idb.keys('pages')) {
     const ks = String(k);
-    if (/^notes[2346]\|/.test(ks)) { await idb.del('pages', k); continue; }   // van toen de pagina's nog lijntjes hadden
-    if (ks.startsWith('notes5|')) {   // oude plaatjes van fieldnotes-pagina's (die intussen veranderden) opruimen
+    if (/^notes[2-7]\|/.test(ks)) { await idb.del('pages', k); continue; }   // van toen de pagina's nog lijntjes hadden
+    if (ks.startsWith('notes9|')) {   // oude plaatjes van fieldnotes-pagina's (die intussen veranderden) opruimen
       if (notesOk) { const [, p, , upd] = ks.split('|'); const pg = notePage(+p); if (!pg || (pg.updated || '-') !== upd) idb.del('pages', k); }
       continue;
     }
@@ -6231,7 +6243,7 @@ function openJournalSettings(j) {
     e.target.value = '';
     if (!f) return;
     try {
-      let ratio = 0.75;
+      let ratio = A5;
       try { const m = await viewMeta(j); ratio = m.w / m.h; } catch {}
       const url = await coverFromPhoto(f, ratio);
       const d = jd(j);
@@ -6427,9 +6439,9 @@ const lerpRect = (a, b, t) => ({ left: lerp(a.left, b.left, t), top: lerp(a.top,
 async function quickRatio(j) {
   if (isNotes(j)) return NOTE_W / NOTE_H;
   const m = pdfMeta.get(j.key) || await idb.get('kv', 'meta:' + j.key);
-  if (!m) return 0.75;
+  if (!m) return A5;
   pdfMeta.set(j.key, m);
-  return isSplit(j) ? (m.w / 2) / m.h : m.w / m.h;
+  return bladRatio(isSplit(j) ? (m.w / 2) / m.h : m.w / m.h);
 }
 // waar een pagina op het scherm staat in de lezer (zelfde regels als het boek)
 function readerPageRect(ratio) {
@@ -7511,7 +7523,8 @@ function setupBand(pe) {
         }
         px.putImageData(out, 0, 0);
       }
-      const mk = (cv, cls) => { const e = el('div', cls); Object.assign(e.style, { left: (bx / NW * 100) + '%', width: (bw / NW * 100) + '%', backgroundImage: `url(${cv.toDataURL('image/jpeg', 0.9)})` }); return e; };
+      const zoomX = Math.max(1, (NW / NH) / (S.meta ? S.meta.w / S.meta.h : A5));   // de cover vult het blad: links en rechts valt er een randje af
+      const mk = (cv, cls) => { const e = el('div', cls); Object.assign(e.style, { left: (0.5 + (bx / NW - 0.5) * zoomX) * 100 + '%', width: (bw / NW * zoomX * 100) + '%', backgroundImage: `url(${cv.toDataURL('image/jpeg', 0.9)})` }); return e; };
       const st = mk(strip, 'band-strip');
       st.style.setProperty('--band-out', Math.round((1 - bx / NW) * NW / bw * 100 + 40) + '%');
       pe.append(mk(patch, 'band-patch'), st);
@@ -13210,8 +13223,8 @@ function photoLayer(pageEl, j, p, force) {
   pageEl.querySelector('.ph-layer')?.remove();
   const list = phOf(j, p);
   if (!list.length) return;
-  const lay = el('div', 'ph-layer');
-  const ratio = S.meta ? S.meta.w / S.meta.h : 0.75;
+  const lay = el('div', 'ph-layer'), vak = inktVak(), ratio = vak.ir;
+  Object.assign(lay.style, { inset: 'auto', left: vak.left * 100 + '%', top: vak.top * 100 + '%', width: vak.width * 100 + '%', height: vak.height * 100 + '%' });
   for (const it of list) {
     const f = el('div', 'ph');
     f.dataset.ph = it.id;
@@ -13246,7 +13259,7 @@ function phBind(f, it, pageEl, j, p) {
 function phEdit(f, it, pageEl, j, p) {
   document.querySelectorAll('.ph.edit').forEach(x => x !== f && x._done && x._done());
   f.classList.add('edit');
-  const ratio = S.meta ? S.meta.w / S.meta.h : 0.75;
+  const ratio = inktVak().ir;
   const d = { ...it };
   const place = () => Object.assign(f.style, { left: d.x * 100 + '%', top: d.y * 100 + '%', width: d.w * 100 + '%', height: d.w * d.ar * ratio * 100 + '%' });
   const rs = el('i', 'ph-rs'), del = el('button', 'ph-del', '×'), ok = el('button', 'ph-ok', '✓');
@@ -13258,7 +13271,7 @@ function phEdit(f, it, pageEl, j, p) {
     if (drag && e.pointerId !== drag.id) { S.phCancelDrag(); return; }   // tweede vinger: laat het boek knijpen
     e.stopPropagation(); e.preventDefault();
     if (e.target === del || e.target === ok) return;
-    const r = pageEl.getBoundingClientRect();
+    const r = (f.closest('.ph-layer') || pageEl).getBoundingClientRect();
     drag = { id: e.pointerId, mode: e.target === rs ? 'size' : 'move', x: e.clientX, y: e.clientY, d0: { ...d }, W: r.width, H: r.height };
     f.setPointerCapture(e.pointerId);
   };
@@ -13332,7 +13345,7 @@ function phAdd(j, p) {
     try {
       const { data, ar } = await photoFromFile(file), id = 'p' + nUid();
       await imgPut(id, data);
-      const ratio = S.meta ? S.meta.w / S.meta.h : 0.75;
+      const ratio = inktVak().ir;
       let w = 0.62; while (w * ar * ratio > 0.32 && w > 0.2) w -= 0.02;   // onderaan, niet hoger dan een derde van de pagina
       const n = phOf(j, p).length;
       const it = { id: 'f' + nUid(), j: jkey(j), p, img: id, ar, w, x: (1 - w) / 2 + n * 0.03, y: Math.min(0.9 - w * ar * ratio, 0.6) - n * 0.02, created: nowIso(), updated: nowIso() };
@@ -14595,7 +14608,7 @@ function htmlMd(node) {   // contenteditable -> markdown
   }
   return out.replace(/\*\*\*\*/g, '');
 }
-const NOTE_W = 157.5, NOTE_H = 210;   // A5, in exact dezelfde verhouding als de journals (3 op 4)
+const NOTE_W = 148, NOTE_H = 210;   // A5 in mm, zoals de journals
 const NOTE_LH = 5;                 // regelhoogte in % van de paginabreedte
 S.notes = { version: 1, pages: [], next: 1 };
 const nUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -15154,7 +15167,7 @@ function notesCoverCanvas(w) {   // kraftkarton met groot "FIELD NOTES" (eigen l
   return c;
 }
 const canvasBlob = c => new Promise(r => c.toBlob(b => { c.width = c.height = 0; r(b); }, 'image/jpeg', 0.88));
-const notesKey = (p, w, kind) => (kind === 'cover' ? `notes7|cover|${w}` : `notes5|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}`);
+const notesKey = (p, w, kind) => (kind === 'cover' ? `notes8|cover|${w}` : `notes9|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}`);
 // plaatjes van fieldnotes-pagina's: eerst uit het geheugen, dan uit de cache op het toestel (blijft tussen sessies),
 // en anders één voor één tekenen in stille momenten, zodat het openen van het boekje niet hapert
 const NQ = { q: [], busy: false, wait: new Map() };
