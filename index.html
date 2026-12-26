@@ -319,7 +319,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .bk-c { container-type: size; }
 .endpaper {
   position: absolute; inset: var(--mb) var(--mb) var(--mb) 0; background: #f4f0e8; color: #3b3630;
-  padding: 9cqw 8cqw; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;
+  padding: 9cqw 8cqw; overflow-y: auto; overscroll-behavior: contain; touch-action: none; scrollbar-width: none;
   display: flex; flex-direction: column; gap: 2.4cqw;
   border-radius: 2px max(2px, calc(var(--r) - var(--mb))) max(2px, calc(var(--r) - var(--mb))) 2px;
 }
@@ -775,6 +775,14 @@ body > .mv-pick { z-index: 97; }
 .ne-weg svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ne-weg.op { transform: scale(1.07); background: #b02a20; color: #fff; }
 .notedlg .ne-page .nl.dragging.naar-weg { opacity: .3; }
+.page.note .nl.weg-sleep { opacity: .22; }
+.bk-c .page.note .nt-lines { position: relative; }
+.bk-c .page.note .nl-dropline { position: absolute; left: 0; right: 0; height: 2px; background: #c8661a; border-radius: 1px; pointer-events: none; }
+.nl-geest { position: fixed; left: 0; top: 0; z-index: 98; box-sizing: border-box; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); height: 40px; padding: 0 16px 0 10px; border-radius: 20px; background: #fbf8f1; box-shadow: 0 2px 0 #cdc1ae, 0 14px 30px -8px rgba(60,45,25,.55); color: #2d2a26; font: 15px var(--sans); pointer-events: none; transition: opacity .15s; }
+.nl-geest.op { opacity: 0; }
+.nl-geest span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nl-geest em { flex: none; font: 600 13px var(--sans); color: #b02a20; }
+.nl-geest svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .notedlg:has(> .ne-weg) .ne-bar, .notedlg:has(> .ne-weg) > .undo-bar { opacity: 0; }
 .notedlg > .undo-bar { bottom: 84px; }
 .undo-bar { width: max-content; max-width: calc(100vw - 24px); }
@@ -3775,7 +3783,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-30';
+const APP_VERSION = '2026.12.26-31';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -16727,7 +16735,7 @@ const INK = new Map();
 function inkNew(objs) { objs.forEach((o, j) => INK.set(o, j)); setTimeout(() => objs.forEach(o => INK.delete(o)), 2500); }
 /* --- Tekens wisselen, overal hetzelfde (boekje, schrijfvenster, open taken, projecten):
    tikken = het volgende teken (– • × > < geannuleerd –), vasthouden en schuiven = kiezen met het wieltje
-   (in het schrijfvenster is vasthouden de regel verslepen). Blijf je even op > of < staan, dan kies je in de lade waar de taak naartoe gaat. --- */
+   (op een pagina, in je boekje en in het schrijfvenster, is vasthouden de regel verslepen). Blijf je even op > of < staan, dan kies je in de lade waar de taak naartoe gaat. --- */
 const TEKENS = ['-', '•', 'x', '>', '<', 'c'];
 const TEKEN_NAAM = { '-': 'notitie', '•': 'taak', x: 'klaar', '>': 'verplaatst', '<': 'gepland', c: 'geannuleerd' };
 const NEXT_TASK = Object.fromEntries(TEKENS.map((k, i) => [k, TEKENS[(i + 1) % TEKENS.length]]));
@@ -16898,6 +16906,66 @@ function cycleNoteKey(n, i) {
   return tekenZet(n, i, NEXT_TASK[l.k]);
 }
 /* het wieltje: houd een teken vast en schuif op en neer */
+// tijdens het verslepen van een regel: een pop-up om hem op los te laten en zo te verbergen (of weer te tonen)
+function wegPop(host, toon, midden, onOp) {
+  const m = el('div', 'ne-weg');
+  m.innerHTML = `<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>${toon ? '' : '<path d="M4 20L20 4"/>'}</svg>`;
+  m.append(el('span', null, toon ? 'Weer tonen' : 'Verbergen'));
+  Object.assign(m.style, { left: '0', top: '0', width: Math.min(230, innerWidth - 40) + 'px', height: '56px' });
+  host.append(m);
+  const o = m.getBoundingClientRect();
+  m.style.left = (innerWidth - o.width) / 2 - o.left + 'px'; m.style.top = midden - 28 - o.top + 'px';
+  const q = m.getBoundingClientRect();
+  if (!ovStil()) m.animate([{ transform: 'translateY(24px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,1.35,.4,1)' });
+  const w = { op: false, dicht: () => m.remove(), kijk: e => {
+    const nu = e.clientX > q.left - 24 && e.clientX < q.right + 24 && e.clientY > q.top - 10;
+    if (nu === w.op) return;
+    w.op = nu; buzz(nu ? 14 : 6); m.classList.toggle('op', nu); onOp(nu);
+  } };
+  return w;
+}
+// een regel verslepen op de pagina in je boekje (de ingesprongen regels eronder gaan mee)
+function boekSleep(p) {
+  const rij = p.h.closest('.nl'), box = rij && rij.closest('.nt-lines'), pe = rij && rij.closest('.page.note');
+  const n = pe ? +pe.dataset.p : 0, i = rij ? +rij.dataset.i : -1, pg = pe && notePage(n), l = pg && pg.lines[i];
+  if (!l) return null;
+  const mee = new Set([i, ...subLines(pg.lines, i)]), rijen = [...box.querySelectorAll('.nl')];
+  const vast = rijen.filter(r => mee.has(+r.dataset.i)), rest = rijen.filter(r => !mee.has(+r.dataset.i)), vorm = JSON.stringify(pg.lines);
+  const schaal = (box.getBoundingClientRect().width / box.offsetWidth) || 1;
+  const bar = el('div', 'nl-dropline'), g = el('div', 'nl-geest');
+  g.innerHTML = bulSvg(l.k || '-'); if (!l.k) g.firstChild.remove();
+  g.append(el('span', null, mdStrip(l.t || ''))); if (mee.size > 1) g.append(el('em', null, '+' + (mee.size - 1)));
+  document.body.append(g); box.append(bar); vast.forEach(r => r.classList.add('weg-sleep')); buzz(12);
+  const weg = wegPop(document.body, !!l.hid, innerHeight - 60, op => { bar.style.opacity = op ? 0 : ''; g.classList.toggle('op', op); });
+  let gat = 0, y = p.ly, x = p.lx, raf = 0, uit = false;
+  const stap = () => {
+    if (uit) return;
+    const b = box.getBoundingClientRect(), q = rest.map(r => r.getBoundingClientRect());
+    g.style.transform = `translate(${Math.max(8, Math.min(x - 24, innerWidth - g.offsetWidth - 8))}px, ${y - g.offsetHeight / 2 - 6}px)`;
+    gat = q.filter(k => k.top + k.height / 2 < y).length;
+    const op = gat < q.length ? q[gat].top : q.length ? q[q.length - 1].bottom : b.top;
+    bar.style.top = (op - b.top) / schaal + box.scrollTop - 1 + 'px';
+    if (!weg.op && box.scrollHeight > box.clientHeight + 2) { if (y < b.top + 34) box.scrollTop -= 5; else if (y > b.bottom - 34 && y < b.bottom + 20) box.scrollTop += 5; }
+    raf = requestAnimationFrame(stap);
+  };
+  stap();
+  const klaar = () => { uit = true; cancelAnimationFrame(raf); bar.remove(); g.remove(); weg.dicht(); vast.forEach(r => r.classList.remove('weg-sleep')); };
+  return { ga: e => { x = e.clientX; y = e.clientY; weg.kijk(e); }, stop: klaar, los: () => {
+    const verberg = weg.op, na = rest[gat], voor = rest[rest.length - 1];
+    klaar();
+    const pg2 = notePage(n);
+    if (!pg2 || JSON.stringify(pg2.lines) !== vorm) { if (pg2) toast('De pagina is intussen veranderd, probeer nog eens'); return; }
+    const blok = pg2.lines.filter((_, j) => mee.has(j)), toon = !!l.hid;
+    if (verberg) { blok.forEach(o => { if (toon) delete o.hid; else o.hid = 1; }); toast(toon ? 'Weer zichtbaar' : 'Verborgen', 2200); }
+    else {
+      const doel = na ? +na.dataset.i : voor ? +voor.dataset.i + 1 : 0;
+      if (doel === i || doel === i + mee.size) return;
+      const over = pg2.lines.filter((_, j) => !mee.has(j)), plek = doel - [...mee].filter(j => j < doel).length;
+      over.splice(plek, 0, ...blok); pg2.lines = over;
+    }
+    pg2.updated = nowIso(); saveNotes(); refreshNotePage(n); buzz(10);
+  } };
+}
 const WIEL = { p: null, t: 0, klik: 0 };
 function wielBron(h) {
   if (h._wiel) return h._wiel();
@@ -16907,16 +16975,20 @@ function wielBron(h) {
   }
   const pe = h.closest('.page.note'), r = h.closest('.nl'), b = S.flip;
   if (!pe || !r || !b || !isNotes(S.current) || S.sel || b.doorOpen() || (b.mode === 'browse' && pe.getBoundingClientRect().width < 250)) return null;
-  const n = +pe.dataset.p, i = +r.dataset.i, pg = notePage(n), l = pg && pg.lines[i];
-  return l ? { k: l.k, kies: (k, plek) => tekenZet(n, i, k, true, plek) } : null;
+  return { sleep: true };   // in je boekje is vasthouden de regel verslepen
 }
-function wielDicht() { const p = WIEL.p; WIEL.p = null; clearTimeout(WIEL.t); if (p && p.m) p.m.remove(); window.removeEventListener('touchmove', wielBlok, true); return p; }
+function wielDicht() { const p = WIEL.p; WIEL.p = null; clearTimeout(WIEL.t); if (p && p.m) p.m.remove(); if (p && p.s) p.s.stop(); window.removeEventListener('touchmove', wielBlok, true); return p; }
 const wielBlok = e => { e.preventDefault(); e.stopPropagation(); };
 function wielOpen(p) {
   const b = wielBron(p.h);
   if (!b) { WIEL.p = null; return; }
   rustStop(); ladeDicht(); buzz(15);
   if (S.flip) { S.flip.cancelDrag(); S.flip.ptr.delete(p.id); }   // het boekje bladert intussen niet
+  if (b.sleep) {
+    p.s = boekSleep(p);
+    if (p.s) window.addEventListener('touchmove', wielBlok, { capture: true, passive: false }); else WIEL.p = null;
+    return;
+  }
   const q = p.h.getBoundingClientRect(), m = el('div', 'tk-wiel'), w = el('div');
   p.b = b; p.keuze = b.keuze || TEKENS; p.i = Math.max(0, p.keuze.indexOf(b.k)); p.plek = q; p.y = p.ly;
   p.keuze.forEach(k => { const d = el('div'); d.innerHTML = k === 'c' ? bulSvg(k).replace('</svg>', '<path d="M4.5 12h15" style="stroke-width:1.6"/></svg>') : bulSvg(k); d.append(el('span', null, TEKEN_NAAM[k])); w.append(d); });
@@ -16935,30 +17007,33 @@ function wielDraai(p, dy) {
   if (p.n !== undefined) buzz(5);
   p.n = n; [...w.children].forEach((e, i) => { e.className = i === n ? 'on' : ''; });
 }
-const WIEL_OP = '.nl-b.tap, .tk-b, .pj-td .ck';
+const WIEL_OP = '.bk-c .page.note .nl, .tk-b, .pj-td .ck';
 window.addEventListener('pointerdown', e => {
   if (WIEL.p) { wielDicht(); return; }   // tweede vinger
   const h = e.button === 0 && e.target.closest && e.target.closest(WIEL_OP);
   if (!h || h.closest('#notedlg')) return;   // in het schrijfvenster herorden je met vasthouden
   WIEL.klik = 0;
   const p = WIEL.p = { h, id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY };
-  WIEL.t = setTimeout(() => { if (WIEL.p === p) wielOpen(p); }, 260);
+  WIEL.t = setTimeout(() => { if (WIEL.p === p) wielOpen(p); }, h.classList.contains('nl') ? 380 : 260);
 }, true);
 window.addEventListener('pointermove', e => {
   const p = WIEL.p;
   if (!p || e.pointerId !== p.id) return;
   p.lx = e.clientX; p.ly = e.clientY;
-  if (!p.m) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) wielDicht(); return; }
+  if (!p.m && !p.s) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) wielDicht(); return; }
   e.stopImmediatePropagation();
+  if (p.s) { p.s.ga(e); return; }
   wielDraai(p, e.clientY - p.y);
 }, true);
 const wielLos = e => {
   const p = WIEL.p;
   if (!p || e.pointerId !== p.id) return;
+  if (p.s && e.type === 'pointerup') p.s.los();
   wielDicht();
-  if (!p.m) return;
+  if (!p.m && !p.s) return;
   e.stopPropagation();
   WIEL.klik = performance.now();
+  if (p.s) return;
   if (e.type === 'pointerup') p.b.kies(p.keuze[p.n], p.plek);
 };
 window.addEventListener('pointerup', wielLos, true);
@@ -17800,20 +17875,9 @@ function openNoteEditor(n, at) {
     list.append(bar);
     moving.forEach(r => r.classList.add('dragging'));
     // laat je de regel los op deze pop-up, dan wordt hij verborgen (of weer getoond)
-    const toon = !!lines[i].hid, weg = el('div', 'ne-weg'), bq = $('#ne-bar').getBoundingClientRect();
-    weg.innerHTML = `<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>${toon ? '' : '<path d="M4 20L20 4"/>'}</svg>`;
-    weg.append(el('span', null, toon ? 'Weer tonen' : 'Verbergen'));
-    Object.assign(weg.style, { left: '0', top: '0', width: Math.min(230, innerWidth - 40) + 'px', height: '56px' });
-    d.append(weg);
-    { const o = weg.getBoundingClientRect(); weg.style.left = (innerWidth - o.width) / 2 - o.left + 'px'; weg.style.top = (bq.height ? bq.top + bq.height / 2 : innerHeight - 50) - 28 - o.top + 'px'; }
-    const wq = weg.getBoundingClientRect(); let opWeg = false;
-    if (!ovStil()) weg.animate([{ transform: 'translateY(24px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,1.35,.4,1)' });
-    const kijkWeg = ev => {
-      const nu = ev.clientX > wq.left - 24 && ev.clientX < wq.right + 24 && ev.clientY > wq.top - 10;
-      if (nu === opWeg) return;
-      opWeg = nu; buzz(nu ? 14 : 6); weg.classList.toggle('op', nu); bar.style.opacity = nu ? 0 : ''; moving.forEach(r => r.classList.toggle('naar-weg', nu));
-    };
-    g.setPointerCapture(e.pointerId);
+    const toon = !!lines[i].hid, bq = $('#ne-bar').getBoundingClientRect();
+    const weg = wegPop(d, toon, bq.height ? bq.top + bq.height / 2 : innerHeight - 50, op => { bar.style.opacity = op ? 0 : ''; moving.forEach(r => r.classList.toggle('naar-weg', op)); });
+    try { g.setPointerCapture(e.pointerId); } catch {}
     let gap = i, raf = 0, lastY = y0;
     const place = () => {
       const dy = lastY - y0 + (box.scrollTop - top0);
@@ -17825,17 +17889,17 @@ function openNoteEditor(n, at) {
       bar.style.top = (ref - lr.top - 1) + 'px';
       // in de buurt van de rand: mee scrollen
       const br = box.getBoundingClientRect();
-      if (opWeg) return;
+      if (weg.op) return;
       if (lastY < br.top + 40) box.scrollTop -= 8; else if (lastY > br.bottom - 40) box.scrollTop += 8;
     };
     place();
-    g.onpointermove = ev => { lastY = ev.clientY; kijkWeg(ev); cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
+    g.onpointermove = ev => { lastY = ev.clientY; weg.kijk(ev); cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
     g.onpointerup = g.onpointercancel = ev => {
       g.onpointermove = g.onpointerup = g.onpointercancel = null;
       cancelAnimationFrame(raf);
-      bar.remove(); weg.remove();
+      bar.remove(); weg.dicht();
       moving.forEach(r => { r.classList.remove('dragging', 'naar-weg'); r.style.transform = ''; });
-      if (ev.type === 'pointerup' && opWeg) {   // met de deeltaken eronder
+      if (ev.type === 'pointerup' && weg.op) {   // met de deeltaken eronder
         for (let q = i; q < j; q++) lines[q].hid = toon ? 0 : 1;
         hertek(); buzz(10); toast(toon ? 'Weer zichtbaar' : 'Verborgen · ↻ haalt het weg', 2200);
       } else if (ev.type === 'pointerup' && gap !== i) moveTo(i, gap);
