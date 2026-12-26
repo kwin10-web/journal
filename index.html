@@ -3230,7 +3230,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-19';
+const APP_VERSION = '2026.12.26-20';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -15260,11 +15260,12 @@ function vinkNaam(id, t, n) {
   for (const c of id + '|' + String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '')) { const v = c.charCodeAt(0); a = Math.imul(a ^ v, 16777619) >>> 0; b = (Math.imul(b, 33) ^ v) >>> 0; }
   return 'w' + vinkAbc(a, 7) + vinkAbc(b, 7) + vinkAbc(n, 3);
 }
+const vinkZet = (l, x) => { if (x.k === 'x') l.k = 'x'; else if (l.k === 'x') { l.k = ['•', 'o', '-', 'p'].includes(x.k) ? x.k : '•'; l.xd = ''; } if (!l.xd) delete l.xd; l.wv = x.nu; };
 let vinkBezig = false, vinkT = 0;
 async function vinkjes(om) {
   await notesQ;
   const url = notesUrl();
-  if (!url || S.notesErr || vinkBezig || Date.now() - vinkT < om || $('#notedlg').open) return;   // tijdens het schrijven niets veranderen
+  if (!url || S.notesErr || vinkBezig || Date.now() - vinkT < om) return;
   vinkBezig = true; vinkT = Date.now();
   try {
     const dag = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); }, van = dag(-1), tot = dag(7), taken = [];
@@ -15282,13 +15283,14 @@ async function vinkjes(om) {
       }
       return k ? { ...x, k, nu: n } : null;
     }).map(p => p.catch(() => null)))).filter(Boolean);
-    if (!klaar.length || $('#notedlg').open) { if (klaar.length) vinkT = 0; return; }
+    if (!klaar.length) return;
     let raak = 0;
     for (const x of klaar) {
+      const schrijft = $('#notedlg').open && S.noteEd;   // ben je net op die pagina aan het schrijven: de regel in het schrijfvenster afvinken, Klaar bewaart het
+      if (schrijft && schrijft.id === x.id) { schrijft.vink(x); continue; }
       const pg = S.notes.pages.find(p => p.id === x.id && !p.torn), l = pg && pg.lines.find(q => q.t === x.t && (q.wv || 0) === x.n);
       if (!l) continue;
-      if (x.k === 'x') l.k = 'x'; else if (l.k === 'x') { l.k = ['•', 'o', '-', 'p'].includes(x.k) ? x.k : '•'; delete l.xd; }
-      l.wv = x.nu; pg.updated = nowIso(); raak++;
+      vinkZet(l, x); pg.updated = nowIso(); raak++;
     }
     if (raak) { saveNotes(); notesChanged(); }
   } finally { vinkBezig = false; }
@@ -16211,6 +16213,15 @@ function openNoteEditor(n, at) {
     if (mergeAgenda(lines, evs, null, ed.mute)) { inkNew(lines.filter(x => !old.has(x))); const ni = obj ? lines.indexOf(obj) : -1; draw(ni >= 0 ? ni : null, pos); }   // de cursor blijft op jouw regel
   }).catch(() => {});
   S.noteEd = ed;
+  ed.id = pg ? pg.id : null;
+  ed.vink = x => {   // een vinkje uit de widget terwijl deze pagina openstaat; de cursor blijft op jouw regel
+    syncAll();
+    const l = lines.find(q => (q.wv || 0) === x.n && vinkNaam(x.id, q.t, 1) === vinkNaam(x.id, x.t, 1));
+    if (!l) return;
+    vinkZet(l, x);
+    const ci = curI(), t = ci != null && list.children[ci] ? list.children[ci].querySelector('.nl-t') : null;
+    draw(t ? ci : null, t ? caretOffset(t) : null);
+  };
   $('#ne-tear').hidden = !pg;
   $('#ne-tear').onclick = () => {   // uitscheuren met een knop (handig op de pc)
     d.close();
