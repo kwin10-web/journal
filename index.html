@@ -1350,7 +1350,9 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .mv-knop { position: absolute; z-index: 0; pointer-events: none; }
 .z-seg, .rc-por, .z-log .fl-seg { position: relative; }
 .z-seg button, .rc-por button, .rc-por .rc-pn, .z-log .fl-seg button { position: relative; z-index: 1; }
-.mv-weg.mv-weg.mv-weg.mv-weg { background: none !important; box-shadow: none !important; }
+.mv-bezig.mv-bezig.mv-bezig.mv-bezig.mv-bezig button.on { background: none !important; box-shadow: none !important; }
+.z-seg { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.z-seg button { transition: color .25s !important; }
 .ov-btn, .z-knop, .rc-tegel, .rc-ib button { transition: transform .16s cubic-bezier(.3,1.35,.5,1), box-shadow .16s; }
 .ov.zacht .ov-btn:active, .ov.zacht .z-knop:active { transform: scale(.94); box-shadow: var(--in); }
 
@@ -3763,7 +3765,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-28';
+const APP_VERSION = '2026.12.26-29';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6244,9 +6246,20 @@ function renderFilmDoor() {
   if (!b) return;
   const box = el('div', 'door-in fl-door');
   const head = el('div', 'fl-dh'), cnt = el('span', 'cnt');
-  const kind = el('h4', 'fl-kinds');
-  kind.innerHTML = '<button type="button" data-k="films">Films</button><button type="button" data-k="series">Series</button><button type="button" data-k="books">Boeken</button><button type="button" data-k="watch">Te zien</button>';
-  kind.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x.dataset.k === FL.kind); x.onclick = () => { if (FL.kind === x.dataset.k) return; FL.kind = x.dataset.k; ls.set('journal-fl-kind', FL.kind); FL.sort = 'date'; buzz(5); renderFilmDoor(); box.scrollTop = 0; }; });
+  const oudK = logHost && b.door.querySelector('.fl-kinds'), kind = oudK || el('h4', 'fl-kinds');
+  if (!oudK) kind.innerHTML = '<button type="button" data-k="films">Films</button><button type="button" data-k="series">Series</button><button type="button" data-k="books">Boeken</button><button type="button" data-k="watch">Te zien</button>';
+  kind.querySelectorAll('button').forEach(x => {
+    if (!kind._sleep) x.classList.toggle('on', x.dataset.k === FL.kind);
+    x._kies = x.onclick = () => {
+      if (FL.kind === x.dataset.k) return;
+      FL.kind = x.dataset.k; ls.set('journal-fl-kind', FL.kind); FL.sort = 'date'; buzz(5);
+      const teken = () => { renderFilmDoor(); const nb = b.door.querySelector('.fl-door'); if (nb) nb.scrollTop = 0; };
+      if (!logHost || ovStil()) { teken(); return; }
+      kind.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); mvKnop(kind, 'fl');
+      requestAnimationFrame(() => requestAnimationFrame(teken));   // eerst het knopje laten vertrekken, dan pas de lijst tekenen
+    };
+  });
+  if (logHost) mvSleep(kind, 'fl');
   if (!logHost) head.append(kind, cnt);
   flPinch(box);
   const bar = el('div', 'fl-bar'), ys = el('select'), ms = el('select'), sort = el('div', 'fl-seg');
@@ -9017,18 +9030,64 @@ function ovKnijp(ov) {
 const ovStil = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* --- kleine bewegingen: kort, en enkel om te tonen wat er verandert --- */
 const VEER = 'cubic-bezier(.3,1.35,.5,1)', ZACHT = 'cubic-bezier(.3,.8,.3,1)', MV = { knop: {}, tel: {} };
-// het gekozen vakje glijdt van de vorige naar de nieuwe keuze
+// het knopje van een schuifje: de voorkant schiet vooruit, de achterkant komt na (het rekt dus uit), en het veert even na.
+// Aan de rand van het schuifje kan het niet verder: daar drukt het even plat.
+const VEER_MS = 640, veer = (t, w, z) => { const d = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * t) * (Math.cos(d * t) + z * w / d * Math.sin(d * t)); };
+function mvVeer(g, van, nu, max, basis = '0px', al = 0) {   // van en nu: { left, width } in het schuifje; g staat al op zijn nieuwe plaats
+  const N = 40, re = nu.left + nu.width / 2 >= van.left + van.width / 2, kf = [];
+  for (let q = 0; q <= N; q++) {
+    const t = q / N * VEER_MS / 1000, snel = q === N ? 1 : veer(t, 19, .6), traag = q === N ? 1 : veer(t, 13.5, .74), a = re ? traag : snel, b = re ? snel : traag;
+    const L = Math.max(3, van.left + (nu.left - van.left) * a), R = Math.min(max - 3, van.left + van.width + (nu.left + nu.width - van.left - van.width) * b);
+    const sx = Math.max(.4, (R - L) / nu.width);
+    kf.push({ transform: `translateX(calc(${basis} + ${(L - nu.left).toFixed(2)}px)) scale(${sx.toFixed(4)},${clampN(1 - (sx - 1) * .14, .86, 1.05).toFixed(4)})` });
+  }
+  g.style.transformOrigin = '0 50%';
+  const an = g.animate(kf, { duration: VEER_MS, easing: 'linear' }); if (al) an.currentTime = al;
+  return an;
+}
+function mvGeest(box, on) {   // een los knopje dat over het schuifje beweegt; het gekozen vakje zelf is intussen doorzichtig
+  const st = getComputedStyle(on), g = el('i', 'mv-knop');
+  Object.assign(g.style, { left: on.offsetLeft + 'px', width: on.offsetWidth + 'px', top: on.offsetTop + 'px', height: on.offsetHeight + 'px', background: st.backgroundColor, boxShadow: st.boxShadow, borderRadius: st.borderRadius });
+  box.querySelectorAll('.mv-knop').forEach(x => x.remove()); box.prepend(g); box.classList.add('mv-bezig');
+  return g;
+}
 function mvKnop(box, key) {
   requestAnimationFrame(() => {
-    const on = box.isConnected && box.querySelector('.on'); if (!on) { delete MV.knop[key]; return; }
+    const on = box.isConnected && !box._sleep && box.querySelector('.on'); if (!on) { if (!box._sleep) delete MV.knop[key]; return; }
     const nu = { left: on.offsetLeft, width: on.offsetWidth }, w = MV.knop[key]; MV.knop[key] = nu;
     if (!w || ovStil() || (w.left === nu.left && w.width === nu.width)) return;
-    const st = getComputedStyle(on), g = el('i', 'mv-knop');
-    Object.assign(g.style, { top: on.offsetTop + 'px', height: on.offsetHeight + 'px', background: st.backgroundColor, boxShadow: st.boxShadow, borderRadius: st.borderRadius });
-    box.prepend(g); on.classList.add('mv-weg');
-    const px = o => ({ left: o.left + 'px', width: o.width + 'px' });
-    g.animate([px(w), px(nu)], { duration: 260, easing: ZACHT, fill: 'forwards' }).finished.then(() => { on.classList.remove('mv-weg'); g.remove(); });
+    const g = mvGeest(box, on);
+    mvVeer(g, w, nu, box.clientWidth).finished.then(() => { if (g.isConnected) { box.classList.remove('mv-bezig'); g.remove(); } }).catch(() => {});
   });
+}
+// het knopje met je vinger verslepen; bij het loslaten springt het in het dichtste vakje
+function mvSleep(box, key) {
+  if (box._sl) return; box._sl = true;
+  let p = null, net = false;
+  const kn = () => [...box.querySelectorAll('button')];
+  box.addEventListener('pointerdown', e => { net = false; const on = box.querySelector('.on'); p = e.button > 0 || !on ? null : { x: e.clientX, id: e.pointerId, on, w: on.offsetWidth, vx: e.clientX }; });
+  box.addEventListener('pointermove', e => {
+    if (!p || e.pointerId !== p.id) return;
+    if (!p.g) {
+      if (Math.abs(e.clientX - p.x) < 7) return;
+      try { box.setPointerCapture(p.id); } catch {}
+      p.g = mvGeest(box, p.on); box._sleep = true; p.g.style.left = '0px'; p.kies = p.on;
+    }
+    const L = clampN(e.clientX - box.getBoundingClientRect().left - p.w / 2, 3, box.clientWidth - p.w - 3), rek = clampN(Math.abs(e.clientX - p.vx) / 60, 0, .3); p.vx = e.clientX; p.L = L;
+    p.g.style.transform = `translateX(${L}px) scale(${1 + rek},${1 - rek * .3})`;
+    const m = L + p.w / 2, d = kn().reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - m) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - m) ? b : a);
+    if (d !== p.kies) { p.kies = d; kn().forEach(b => b.classList.toggle('on', b === d)); buzz(5); }
+  });
+  const los = e => {
+    if (!p || e.pointerId !== p.id) return;
+    const q = p; p = null; if (!q.g) return;
+    box._sleep = false; net = true; MV.knop[key] = { left: q.L, width: q.w };
+    const d = e.type === 'pointercancel' ? q.on : q.kies;
+    kn().forEach(b => b.classList.toggle('on', b === d));
+    if (d !== q.on) d._kies(); else mvKnop(box, key);
+  };
+  box.addEventListener('pointerup', los); box.addEventListener('pointercancel', los);
+  box.addEventListener('click', e => { if (net) { net = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }
 // een getal telt naar zijn nieuwe waarde
 function mvTel(b, naar, key) {
@@ -12487,8 +12546,13 @@ function agSchuif(kies) {
   box.title = 'Schuif of tik';
   const kn = AG_VIEWS.map(([k, l], i) => { const b = el('button', i === nu ? 'on' : '', k === 'rol' && AG.view === 'reeks' ? (AG.n === 1 ? '1 dag' : AG.n + ' dagen') : l); b.type = 'button'; b.onclick = e => { if (!e.detail) kies(k); }; box.append(b); return b; });
   const knop = el('i');
-  if (nu >= 0) { knop.style.left = (AG.knop ?? plek(nu)) + '%'; box.append(knop); requestAnimationFrame(() => { knop.style.left = plek(nu) + '%'; }); AG.knop = plek(nu); }
-  else AG.knop = null;
+  if (nu >= 0) {
+    const doel = plek(nu), tijd = performance.now();
+    if (AG.knop != null && AG.knop !== doel) AG.knopV = { van: AG.knop, naar: doel, t: tijd };
+    knop.className = 'vast'; knop.style.left = doel + '%'; box.append(knop); AG.knop = doel;
+    const v = AG.knopV;   // wordt de balk intussen hertekend, dan veert het knopje gewoon verder
+    if (v && v.naar === doel && tijd - v.t < VEER_MS && !ovStil()) requestAnimationFrame(() => { const W = box.clientWidth, w = W / n, b = q => ({ left: q / 100 * W - w / 2, width: w }); if (W) mvVeer(knop, b(v.van), b(doel), W, '-50%', performance.now() - v.t); });
+  } else AG.knop = null;
   box.onpointerdown = e => {
     if (e.button > 0) return;
     e.preventDefault(); try { box.setPointerCapture(e.pointerId); } catch {}
@@ -12500,8 +12564,9 @@ function agSchuif(kies) {
       if (j !== i) { i = j; kn.forEach((b, q) => b.classList.toggle('on', q === i)); buzz(5); }
     };
     const weg = () => { box.onpointermove = box.onpointerup = box.onpointercancel = null; };
-    mv(e); box.onpointermove = mv;
-    box.onpointerup = () => { weg(); kies(AG_VIEWS[i][0]); };
+    let sleept = false;   // tikken: het knopje schuift er zelf heen; slepen: het volgt je vinger
+    box.onpointermove = ev => { if (sleept || Math.abs(ev.clientX - e.clientX) > 6) { sleept = true; mv(ev); } };
+    box.onpointerup = ev => { weg(); if (!sleept) { i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left) / r.width * n))); kn.forEach((b, q) => b.classList.toggle('on', q === i)); buzz(5); } if (sleept && i === nu) { AG.knopV = null; AG.draw(); return; } kies(AG_VIEWS[i][0]); };
     box.onpointercancel = () => { weg(); AG.draw(); };
   };
   return box;
