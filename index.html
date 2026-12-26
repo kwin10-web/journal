@@ -716,7 +716,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .notedlg .ne-page .nl-dropline { position: absolute; left: 0; right: 0; height: 2px; background: #c8661a; border-radius: 1px; pointer-events: none; }
 .page.note .nl-plan { flex: none; font: 3.4cqw/var(--lh) var(--sans); color: #8a8178; margin-right: 1.2cqw; font-variant-numeric: tabular-nums; }
 .page.note .nl { position: relative; }
-.page.note .nl.ag-end::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 0; border-bottom: 1.5px dotted #b98a5e; opacity: .75; pointer-events: none; }   /* agenda bovenaan, dan een lijn, dan je notities */
+.page.note .nl.ag-end::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 0; border-bottom: 1.5px solid #b98a5e; opacity: .75; pointer-events: none; }   /* agenda bovenaan, dan een lijn, dan je notities */
 .page.note .nl-clk { position: absolute; left: -12.2cqw; top: 0; width: 8.7cqw; height: var(--lh); display: grid; place-items: center; cursor: pointer; opacity: 0; }
 .page.note .nl-clk svg { width: 3.6cqw; height: 3.6cqw; fill: none; stroke: #6b625a; stroke-width: 1.8; stroke-linecap: round; }
 
@@ -3023,7 +3023,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.26-8';
+const APP_VERSION = '2026.12.26-9';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
