@@ -677,15 +677,14 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .bk.one-R .bk-slot.l, .bk.one-R .bk-card.l, .bk.one-R .bk-board.l, .bk.one-R .bk-leaf { visibility: hidden !important; }
 .bk-rb.x { right: auto; left: 9%; filter: brightness(.82); }
 .bk-slot .bk-rb.x { display: none; }
-/* fieldnotes: A6-papier met een bujo-raster: puntjes op elke regel, even ver uit elkaar als hoog */
-.page.note { position: relative; container-type: inline-size; background: #fbf8f1; color: #2d2a26; font-family: var(--sans); --lh: 5.8cqw;
-  --punt: radial-gradient(circle closest-side, #b3a99a 0 max(.35px, calc(var(--lh) * .04)), rgba(179,169,154,0) max(.8px, calc(var(--lh) * .072)));
+/* fieldnotes: A6-papier met een bujo-raster: puntjes op elke regel, even ver uit elkaar als hoog.
+   Rondom blijft een marge vrij; links staan de uren en de signifiers (* en !) erin, zodat alle tekens onder elkaar beginnen */
+.page.note { position: relative; container-type: inline-size; background: #fbf8f1; color: #2d2a26; font-family: var(--sans); --lh: 5cqw; --ml: 15cqw; --mr: 7cqw;
+  --punt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 1' preserveAspectRatio='none' fill='%23a99f90'%3E%3Ccircle cx='3.5' cy='.5' r='.06'/%3E%3Ccircle cx='4.5' cy='.5' r='.06'/%3E%3Ccircle cx='5.5' cy='.5' r='.06'/%3E%3Ccircle cx='6.5' cy='.5' r='.06'/%3E%3Ccircle cx='7.5' cy='.5' r='.06'/%3E%3Ccircle cx='8.5' cy='.5' r='.06'/%3E%3Ccircle cx='9.5' cy='.5' r='.06'/%3E%3Ccircle cx='10.5' cy='.5' r='.06'/%3E%3Ccircle cx='11.5' cy='.5' r='.06'/%3E%3Ccircle cx='12.5' cy='.5' r='.06'/%3E%3Ccircle cx='13.5' cy='.5' r='.06'/%3E%3Ccircle cx='14.5' cy='.5' r='.06'/%3E%3Ccircle cx='15.5' cy='.5' r='.06'/%3E%3Ccircle cx='16.5' cy='.5' r='.06'/%3E%3Ccircle cx='17.5' cy='.5' r='.06'/%3E%3Ccircle cx='18.5' cy='.5' r='.06'/%3E%3C/svg%3E");   /* één regel puntjes: 20 vakjes breed, 3 links en 1 rechts vrij */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .36 0 0 0 0 .28 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
-  background-image: var(--punt),
-    var(--grain), radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.55), rgba(232,222,204,.35) 75%, rgba(214,201,178,.4));
-  background-position: calc(var(--lh) * .12) calc(var(--lh) * .5), 0 0, 0 0; background-size: var(--lh) var(--lh), 160px 160px, 100% 100%;
-  background-repeat: repeat, repeat, no-repeat; text-align: left; }
-.page.note .nt-head { height: calc(3 * var(--lh)); padding: 0 7cqw 0 5.4cqw; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
+  background-image: var(--grain), radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.55), rgba(232,222,204,.35) 75%, rgba(214,201,178,.4));
+  background-size: 160px 160px, 100% 100%; background-repeat: repeat, no-repeat; text-align: left; }
+.page.note .nt-head { height: calc(3 * var(--lh)); padding: 0 var(--mr) 0 calc(var(--ml) + .8cqw); box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
 .page.note .nt-meta { display: flex; justify-content: space-between; align-items: flex-end; height: calc(2 * var(--lh)); padding-bottom: 1.2cqw; box-sizing: border-box; font: 3.1cqw var(--sans); color: #9a9087; }
 .page.note .nt-no { font-size: 2.6cqw; color: #b8afa4; }
 .page.note .nt-pin { display: none !important; }
@@ -693,11 +692,12 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nt-title { height: var(--lh); font: 700 4.6cqw/var(--lh) var(--sans); color: #2d2a26; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
 .page.note .nt-title[contenteditable]:empty::before { content: attr(data-ph); color: #2d2a26; }
 .page.note .nt-title[contenteditable]:focus:empty::before { color: #b3aaa0; }
-.page.note .nt-lines { padding: 0 6cqw 0 5.4cqw; }
+.page.note .nt-lines { padding: 0 var(--mr) 0 var(--ml); background: var(--punt) 0 calc(var(--lh) * .5) / 100% var(--lh) repeat-y; }
+.notedlg .ne-page .nt-lines { box-sizing: border-box; min-height: calc(100% - 3 * var(--lh)); }
 .page.note .nl { display: flex; align-items: flex-start; min-height: var(--lh); }
-.page.note .nl-ind { flex: none; width: calc(var(--ind, 0) * 6.4cqw); }
+.page.note .nl-ind { flex: none; width: calc(var(--ind, 0) * 5cqw); }
 .page.note .nl-b.tap { cursor: pointer; }
-.page.note .nl-sig { flex: none; width: 3.4cqw; text-align: center; font: 700 3.55cqw/var(--lh) var(--sans); color: #2d2a26; }
+.page.note .nl-sig { position: absolute; left: -3.8cqw; top: 0; width: 3.4cqw; text-align: center; font: 700 3.55cqw/var(--lh) var(--sans); color: #2d2a26; }
 .page.note .nl-sig.imp { color: #c8372d; font-size: 3.4cqw; }
 .notedlg .ne-page .nl-drag { flex: none; width: 6cqw; height: var(--lh); margin-left: auto; display: grid; place-items: center; opacity: 0; touch-action: none; cursor: grab; transition: opacity .15s; }
 .notedlg .ne-page .nl:hover .nl-drag { opacity: .35; }
@@ -716,14 +716,14 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl-plan { flex: none; font: 3.4cqw/var(--lh) var(--sans); color: #8a8178; margin-right: 1.2cqw; font-variant-numeric: tabular-nums; }
 .page.note .nl { position: relative; }
 .page.note .nl.ag-end::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 0; border-bottom: 1.5px dotted #b98a5e; opacity: .75; pointer-events: none; }   /* agenda bovenaan, dan een lijn, dan je notities */
-.page.note .nl-clk { position: absolute; left: -5.6cqw; top: 0; width: 5.4cqw; height: var(--lh); display: grid; place-items: center; cursor: pointer; opacity: 0; }
+.page.note .nl-clk { position: absolute; left: -14cqw; top: 0; width: 10cqw; height: var(--lh); display: grid; place-items: center; cursor: pointer; opacity: 0; }
 .page.note .nl-clk svg { width: 3.6cqw; height: 3.6cqw; fill: none; stroke: #6b625a; stroke-width: 1.8; stroke-linecap: round; }
 
 .notedlg .ne-page .nl-tm { cursor: pointer; min-height: var(--lh); }
-.notedlg .ne-page .nl-tm.empty { display: flex; align-items: center; opacity: 0; height: var(--lh); overflow: hidden; }
+.notedlg .ne-page .nl-tm.empty { display: grid; place-items: center; opacity: 0; height: var(--lh); overflow: hidden; }
 .notedlg .ne-page .nl-tm.empty svg { width: 3.6cqw; height: 3.6cqw; fill: none; stroke: #6b625a; stroke-width: 1.8; stroke-linecap: round; }
 .notedlg .ne-time { position: fixed; left: 50%; bottom: 30%; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
-.page.note .nl-tm { flex: none; font: 3.4cqw/var(--lh) var(--sans); color: #8a8178; margin-right: 1.2cqw; font-variant-numeric: tabular-nums; width: 10.4cqw; margin-left: -2.8cqw; }
+.page.note .nl-tm { position: absolute; left: -14cqw; top: 0; width: 10cqw; text-align: right; font: 3.1cqw/var(--lh) var(--sans); color: #7d746a; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .page.note .pl { color: #2f6aa3; font-weight: 550; text-decoration: underline dotted rgba(47,106,163,.55); text-underline-offset: .6cqw; cursor: pointer; }
 .page.note .pl.on { text-decoration: none; }
 .notedlg .ne-sugg { pointer-events: auto; width: min(100%, 520px); display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; flex: none; }
@@ -738,7 +738,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl-b svg, .notedlg .ne-tools svg.bul { width: 4.6cqw; height: 4.6cqw; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .notedlg .ne-tools svg.bul { width: 22px; height: 22px; }
 .page.note .nl-t b { font-weight: 650; }
-.page.note .nl-b { flex: none; width: 5.2cqw; user-select: none; -webkit-user-select: none; height: var(--lh); line-height: var(--lh); text-align: center; font: 4.2cqw/var(--lh) var(--sans); color: #4a453f; border: 0; background: none; padding: 0; margin: 0 1.2cqw 0 0; min-height: 0; min-width: 0; cursor: pointer; border-radius: 1cqw; }
+.page.note .nl-b { flex: none; width: 5cqw; user-select: none; -webkit-user-select: none; height: var(--lh); line-height: var(--lh); text-align: center; font: 4.2cqw/var(--lh) var(--sans); color: #4a453f; border: 0; background: none; padding: 0; margin: 0 1cqw 0 0; min-height: 0; min-width: 0; cursor: pointer; border-radius: 1cqw; }
 .page.note .nl-t { flex: 1; min-width: 0; font: 3.55cqw/var(--lh) var(--sans); overflow-wrap: anywhere; outline: none; white-space: pre-wrap; }
 .page.note .k-x .nl-t, .page.note .k-x .nl-b { color: #a39a90; }
 .page.note .k-s .nl-t { text-decoration: line-through; text-decoration-thickness: .25cqw; color: #a39a90; }
@@ -762,13 +762,13 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note.blank .nt-no, .page.note.blank .nt-date { visibility: hidden; }
 .page.note.blank .nt-title { opacity: .35; }
 .page.note.blank .nt-empty { font-style: normal; text-align: center; padding: 18cqw 0 0; white-space: pre-line; }
-.page.note .nt-empty { font: italic 3.6cqw/var(--lh) var(--sans); color: #b3aaa0; padding-left: 6.4cqw; }
+.page.note .nt-empty { font: italic 3.6cqw/var(--lh) var(--sans); color: #b3aaa0; padding-left: 6cqw; }
 .bk-c .page.note .nl-t { user-select: none; -webkit-user-select: none; }
 /* lange fieldnotes-pagina: de regels scrollen in de pagina (de puntjes scrollen mee), kop blijft staan */
-.bk-c .page.note { display: flex; flex-direction: column; background-size: 0 0, 160px 160px, 100% 100%; }
-.bk-c .page.note .nt-head { flex: none; background: var(--punt) calc(var(--lh) * .12) calc(var(--lh) * .5) / var(--lh) var(--lh); }
+.bk-c .page.note { display: flex; flex-direction: column; }
+.bk-c .page.note .nt-head { flex: none; }
 .bk-c .page.note .nt-lines { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;
-  background: var(--punt) calc(var(--lh) * .12) calc(var(--lh) * .5) / var(--lh) var(--lh); background-attachment: local; padding-bottom: calc(var(--lh) * 4); }
+  background-attachment: local; padding-bottom: calc(var(--lh) * 3); margin-bottom: var(--lh); }
 .bk-c .page.note .nt-lines::-webkit-scrollbar { display: none; }
 .page.note .nt-afsep, .page.note .nl-kop { height: var(--lh); display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 calc(var(--lh) * .56) var(--sans, system-ui); color: #2d2a26; }
 .page.note .nt-aftg { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .45em; }
@@ -780,7 +780,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl.af-weg { display: none; }
 .page.note .nl.kop-start.dicht { min-height: 0; height: 0; }
 .page.note .nl.kop-start.dicht > :not(.nl-kop) { display: none; }
-.page.note .nt-bin { border: 0; background: rgba(181,69,45,.1); border-radius: 6px; font-size: calc(var(--lh) * .5); line-height: 1; padding: 2px 6px; cursor: pointer; }
+.page.note .nt-bin { min-height: 0; height: calc(var(--lh) * .8); border: 0; background: rgba(181,69,45,.1); border-radius: 6px; font-size: calc(var(--lh) * .5); line-height: 1; padding: 0 6px; cursor: pointer; }
 .bk-c .page.note .nt-lines.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 4 * var(--lh)), rgba(0,0,0,.25)); mask-image: linear-gradient(to bottom, #000 calc(100% - 4 * var(--lh)), rgba(0,0,0,.25)); }
 .bk-c .page.note .nt-lines.more.end { -webkit-mask-image: none; mask-image: none; }
 .page.note.ripping { transition: none; }
@@ -3026,7 +3026,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.26-3';
+const APP_VERSION = '2026.12.26-4';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4080,8 +4080,8 @@ async function cleanupCache() {
   const notesOk = S.notes && S.notes.pages && S.notes.pages.length;
   for (const k of await idb.keys('pages')) {
     const ks = String(k);
-    if (ks.startsWith('notes2|')) { await idb.del('pages', k); continue; }   // van toen de pagina's nog lijntjes hadden
-    if (ks.startsWith('notes3|')) {   // oude plaatjes van fieldnotes-pagina's (die intussen veranderden) opruimen
+    if (/^notes[23]\|/.test(ks)) { await idb.del('pages', k); continue; }   // van toen de pagina's nog lijntjes hadden
+    if (ks.startsWith('notes4|')) {   // oude plaatjes van fieldnotes-pagina's (die intussen veranderden) opruimen
       if (notesOk) { const [, p, , upd] = ks.split('|'); const pg = notePage(+p); if (!pg || (pg.updated || '-') !== upd) idb.del('pages', k); }
       continue;
     }
@@ -14600,7 +14600,7 @@ function htmlMd(node) {   // contenteditable -> markdown
   return out.replace(/\*\*\*\*/g, '');
 }
 const NOTE_W = 110, NOTE_H = 210;   // travel notebook (regular size) in mm
-const NOTE_LH = 5.8;                 // regelhoogte in % van de paginabreedte
+const NOTE_LH = 5;                 // regelhoogte in % van de paginabreedte
 S.notes = { version: 1, pages: [], next: 1 };
 const nUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const nowIso = () => new Date().toISOString();
@@ -15084,37 +15084,35 @@ function noteCanvas(n, w) {
   x.fillStyle = '#fbf8f1'; x.fillRect(0, 0, w, h);
   for (let i = 0; i < w * h / 900; i++) { x.fillStyle = `rgba(110,92,70,${(0.03 + Math.random() * 0.05).toFixed(3)})`; x.fillRect(Math.random() * w, Math.random() * h, 1, 1); }   // papierkorrel
   x.fillStyle = '#b3a99a';   // bujo-raster
-  { const s0 = Math.max(1, 0.5 * u); for (let y = lh; y < h - u; y += lh) for (let k = 0.62 * lh; k < w; k += lh) x.fillRect(k - s0 / 2, y - s0 / 2, s0, s0); }
+  { const s0 = Math.max(1, 0.5 * u); for (let y = 3 * lh; y < h - lh; y += lh) for (let k = 3.5 * lh; k < 19 * lh; k += lh) x.fillRect(k - s0 / 2, y - s0 / 2, s0, s0); }
   const pg = notePage(n);
   const sans = getComputedStyle(document.body).getPropertyValue('--sans') || 'sans-serif';
   x.fillStyle = '#9a9087'; x.font = `${3.1 * u}px ${sans}`; x.textBaseline = 'alphabetic';
-  if (pg && pg.ti && !isDateTitle(pg.ti)) x.fillText(fmtDay(pgIso(pg)), 5.4 * u, 2 * lh - 1.4 * u);
+  if (pg && pg.ti && !isDateTitle(pg.ti)) x.fillText(fmtDay(pgIso(pg)), 15.8 * u, 2 * lh - 1.4 * u);
   const no = String(pno(NJ, n)); x.fillText(no, w - 7 * u - x.measureText(no).width, 2 * lh - 1.4 * u);
-  if (pg) { x.fillStyle = '#2d2a26'; x.font = `700 ${4.6 * u}px ${sans}`; x.fillText(pg.ti || fmtLong(pgIso(pg)), 5.4 * u, 3 * lh - 1.5 * u); }
+  if (pg) { x.fillStyle = '#2d2a26'; x.font = `700 ${4.6 * u}px ${sans}`; x.fillText(pg.ti || fmtLong(pgIso(pg)), 15.8 * u, 3 * lh - 1.3 * u); }
   if (pg) {
     x.font = `${3.55 * u}px ${sans}`;
     let row = 3;
-    const tmCol = pg.lines.some(l => l.tm), tmW = 10.4 * u + 1.2 * u, sigCol = pg.lines.some(l => l.sig), ae = agEnd(pg.lines);
+    const ae = agEnd(pg.lines);
     for (const [li, l] of pg.lines.entries()) {
-      const ind = (l.i || 0) * 6.4 * u;
-      let bx = 7 * u;
-      if (tmCol) { if (l.tm) { x.fillStyle = '#8a8178'; x.font = `${3.4 * u}px ${sans}`; x.fillText(tmFmt(l.tm), bx - 2.8 * u, (row + 1) * lh - 1.5 * u); x.font = `${3.55 * u}px ${sans}`; } bx += tmW - 2.8 * u; }
-      bx += ind;
-      if (sigCol) { if (l.sig) { x.fillStyle = l.sig === '*' ? '#c8372d' : '#2d2a26'; x.font = `700 ${3.55 * u}px ${sans}`; x.fillText(SIG[l.sig], bx + 0.4 * u, (row + 1) * lh - 1.5 * u); x.font = `${3.55 * u}px ${sans}`; } bx += 3.4 * u; }
-      const tx = bx + (l.k ? 6.4 * u : 0);
-      const parts = wrapText(x, (l.plan ? `(${l.plan}) ` : '') + mdStrip(l.t), w - tx - 6 * u);
-      const yb = (row + 1) * lh - 1.5 * u;
+      const bx = 15 * u + (l.i || 0) * 5 * u, mk = (font, kl, t, rechts) => { x.font = font; x.fillStyle = kl; x.fillText(t, rechts - x.measureText(t).width, (row + 1) * lh - 1.3 * u); x.font = `${3.55 * u}px ${sans}`; };   // uur en signifier in de marge
+      if (l.tm) mk(`${3.1 * u}px ${sans}`, '#7d746a', tmFmt(l.tm), 10.6 * u);
+      if (l.sig) mk(`700 ${3.55 * u}px ${sans}`, l.sig === '*' ? '#c8372d' : '#2d2a26', SIG[l.sig], 14.2 * u);
+      const tx = bx + (l.k ? 6 * u : 0);
+      const parts = wrapText(x, (l.plan ? `(${l.plan}) ` : '') + mdStrip(l.t), w - tx - 7 * u);
+      const yb = (row + 1) * lh - 1.3 * u;
       if (yb > h) break;
       x.fillStyle = l.k === 'x' || l.k === 's' || l.k === 'c' ? '#a39a90' : l.k === 'p' ? '#c8661a' : '#2d2a26';
-      if (l.k) drawBul(x, l.k, bx + 2.6 * u, (row + 0.5) * lh, 4.6 * u / 24);
+      if (l.k) drawBul(x, l.k, bx + 2.5 * u, (row + 0.5) * lh, 4.6 * u / 24);
       parts.forEach((p, k) => {
-        const yy = (row + 1 + k) * lh - 1.5 * u;
+        const yy = (row + 1 + k) * lh - 1.3 * u;
         if (yy > h) return;
         x.fillText(p, tx, yy);
         if ((l.k === 's' || l.k === 'c') && p) { x.fillRect(tx, yy - 1.3 * u, x.measureText(p).width, Math.max(1, 0.25 * u)); }
       });
       row += Math.max(1, parts.length);
-      if (li === ae) { x.save(); x.fillStyle = 'rgba(185,138,94,.7)'; x.fillRect(3 * u, row * lh - 0.5 * u, w - 6 * u, Math.max(1.5, 0.45 * u)); x.restore(); }
+      if (li === ae) { x.save(); x.fillStyle = 'rgba(185,138,94,.7)'; x.fillRect(15 * u, row * lh - 0.5 * u, w - 22 * u, Math.max(1.5, 0.45 * u)); x.restore(); }
     }
   }
   return c;
@@ -15160,7 +15158,7 @@ function notesCoverCanvas(w) {   // kraftkarton met groot "FIELD NOTES" (eigen l
   return c;
 }
 const canvasBlob = c => new Promise(r => c.toBlob(b => { c.width = c.height = 0; r(b); }, 'image/jpeg', 0.88));
-const notesKey = (p, w, kind) => (kind === 'cover' ? `notes6|cover|${w}` : `notes3|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}`);
+const notesKey = (p, w, kind) => (kind === 'cover' ? `notes6|cover|${w}` : `notes4|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}`);
 // plaatjes van fieldnotes-pagina's: eerst uit het geheugen, dan uit de cache op het toestel (blijft tussen sessies),
 // en anders één voor één tekenen in stille momenten, zodat het openen van het boekje niet hapert
 const NQ = { q: [], busy: false, wait: new Map() };
