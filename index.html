@@ -2224,7 +2224,8 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 @media (hover: hover) { .ag-bsc { scrollbar-width: thin; } }
 .ag-bsc::-webkit-scrollbar { height: 0; }
 .ag-bsc.meer { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0,0,0,.12)); mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0,0,0,.12)); }
-.ag-bl { width: max-content; min-width: 100%; box-sizing: border-box; display: grid; grid-template-columns: 60px var(--lanew, 20px) auto; align-items: center; height: 20px; padding: 0; cursor: copy; font: 14px/20px var(--serif); }
+.ag-brij { width: max-content; min-width: 100%; }   /* alle regels even breed als de langste, anders schuift de datum van een korte regel mee weg */
+.ag-bl { box-sizing: border-box; display: grid; grid-template-columns: 60px var(--lanew, 20px) auto; align-items: center; height: 20px; padding: 0; cursor: copy; font: 14px/20px var(--serif); }
 .ag-bl:hover { background: rgba(47,79,111,.06); }
 .ag-bd { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; position: sticky; left: 0; z-index: 2; align-self: stretch; background: #fbf8f1; }   /* enkel de datums blijven staan; lijnen en afspraken schuiven eronder weg */
 .ag-blane { align-self: stretch; }
@@ -3118,7 +3119,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-15';
+const APP_VERSION = '2026.12.26-16';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -12091,8 +12092,8 @@ function agBujo(main) {
     lanes[ln] = e; spans.push({ it, s, e, ln, cut: agDay(it.start) < f0 });
   }
   page.style.setProperty('--lanew', Math.max(1, Math.ceil((lanes.length * 10 + 6) / 20)) * 20 + 'px');   // hele vakjes
-  const rows = [], schuif = el('div', 'ag-bsc');
-  page.append(schuif);
+  const rows = [], schuif = el('div', 'ag-bsc'), rij = el('div', 'ag-brij');
+  schuif.append(rij); page.append(schuif);
   for (let dd = 1; dd <= nd; dd++) {
     const d = new Date(y, m, dd), ds = dayStr(d), wd = d.getDay();
     const row = el('div', 'ag-bl' + (wd === 0 || wd === 6 ? ' we' : '') + (wd === 0 ? ' zo' : '') + (ds === today ? ' td' : ds < today ? ' vb' : ''));
@@ -12113,7 +12114,7 @@ function agBujo(main) {
     });
     row.append(line);
     row.addEventListener('click', ev => { if (ev.target.closest('.ag-bi')) return; if (AG.clip) { agPaste(new Date(ds + 'T09:00:00'), true); return; } agEdit(null, new Date(ds + 'T09:00:00')); });
-    schuif.append(row); rows.push(row);
+    rij.append(row); rows.push(row);
   }
   if (AG.filter) wrap.append(fl, cl);
   wrap.append(page);
