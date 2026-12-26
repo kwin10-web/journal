@@ -1323,6 +1323,45 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .r-top .r-item { width: auto; height: 36px; padding: 0 12px; border-radius: 18px; }
 .r-bottom .step, #s-goto { display: none; }
 .scrub-info { justify-content: center; }
+/* kleine bewegingen */
+.mv-knop { position: absolute; z-index: 0; pointer-events: none; }
+.z-seg, .rc-por, .z-log .fl-seg { position: relative; }
+.z-seg button, .rc-por button, .rc-por .rc-pn, .z-log .fl-seg button { position: relative; z-index: 1; }
+.mv-weg.mv-weg.mv-weg.mv-weg { background: none !important; box-shadow: none !important; }
+.ov-btn, .z-knop, .rc-tegel, .rc-ib button { transition: transform .16s cubic-bezier(.3,1.35,.5,1), box-shadow .16s; }
+.ov.zacht .ov-btn:active, .ov.zacht .z-knop:active { transform: scale(.94); box-shadow: var(--in); }
+
+.rc-one .rc-il li u { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 56% / 0 1.5px no-repeat; transition: background-size .3s cubic-bezier(.3,.8,.3,1), color .25s; }
+.rc-one .rc-il li.done { text-decoration: none; }
+.rc-one .rc-il li.done u { background-size: 100% 1.5px; }
+.rc-one .rc-il li.done .rc-cb { animation: cbTik .26s cubic-bezier(.3,1.35,.5,1); }
+.rc-one .rc-il.stil .rc-cb { animation: none !important; }
+@keyframes cbTik { 0% { transform: scale(.8); } }
+.z-log.filt .fl-bar, .z-log.filt .fh { animation: fltIn .24s cubic-bezier(.3,.8,.3,1); }
+@keyframes fltIn { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .z-log.filt .fl-bar, .z-log.filt .fh, .rc-one .rc-il li.done .rc-cb { animation: none; } .rc-one .rc-il li u { transition: none; } }
+/* dag uit de maand, verzette taak, strikje, kookwekker */
+.mv-blad { position: fixed; z-index: 46; overflow: hidden; pointer-events: none; background: var(--paper); box-shadow: 0 10px 34px rgba(80,60,35,.28); }
+.mv-blad b { position: absolute; left: 14px; top: 8px; font: 200 13px/1.05 var(--sans); letter-spacing: -.04em; color: var(--ink); }
+.mv-weg-taak { position: fixed; z-index: 99; display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: 7px 12px; border-radius: 14px; background: #fffdf8; color: var(--ink); box-shadow: 0 10px 24px -6px rgba(60,45,25,.45); font: 500 15px/1.3 var(--sans); pointer-events: none; }
+.mv-weg-taak span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-weg-taak em { flex: none; font: 600 12px var(--sans); font-style: normal; color: #c8372d; }
+.mv-strik { position: fixed; z-index: 97; width: 0; height: 0; pointer-events: none; }
+.mv-strik svg { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; overflow: visible; }
+.rc-one .rc-sn { position: relative; }
+.rc-ring { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); transform: rotate(-90deg); overflow: visible; pointer-events: none; }
+.rc-ring circle, .rc-rand rect { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; animation: rcLeeg var(--duur) linear var(--al) forwards; }
+@keyframes rcLeeg { to { stroke-dashoffset: 100; } }
+.rc-one .rc-sl li.loopt { opacity: 1; background: var(--paper); box-shadow: 4px 4px 12px var(--schaduw), -4px -4px 10px var(--licht); }
+.rc-one .rc-sl li.loopt .rc-sn { color: var(--ink); background: var(--paper); box-shadow: none; }
+.rc-one .rc-sl li.loopt .rc-tm.aan { color: var(--ink); font-variant-numeric: tabular-nums; }
+.rc-one .rc-sl li.op .rc-sn { color: #fff; background: #c8372d; animation: rcpulse 1s infinite; }
+.rc-timers { max-width: calc(100vw - 24px); width: max-content; }
+.rc-timers .rc-timer { position: relative; white-space: nowrap; background: #f7f2e9; color: var(--ink); height: 44px; padding: 0 20px; box-shadow: 0 10px 26px -8px rgba(60,45,25,.55); }
+.rc-rand { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.rc-rand rect { x: 1.25px; y: 1.25px; width: calc(100% - 2.5px); height: calc(100% - 2.5px); rx: 20.75px; }
+.rc-timers .rc-timer.done { background: #c8372d; color: #fff; }
+.rc-timer.done .rc-rand { display: none; }
 /* schermen: de balk schuift weg als je omlaag scrolt */
 .ov-top { transition: margin-top .26s cubic-bezier(.3,.8,.3,1), opacity .2s; }
 .ov.op > .ov-top { opacity: 0; pointer-events: none; }
@@ -3230,7 +3269,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-20';
+const APP_VERSION = '2026.12.26-21';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5697,11 +5736,13 @@ function flKop(box, head, cnt, kind, bar, grid) {
   head.append(cnt, fi);
   if (kind) kind.classList.add('z-seg');
   box.append(head, ...(kind ? [kind] : []), bar, grid);
+  if (kind) mvKnop(kind, 'fl');
 }
 // "7 films" wordt een grote 7 met "films" en de periode ernaast; een rood puntje op de filter als er iets gekozen is
 const flTeller = (cnt, box, spel) => ({ set textContent(t) {
   const m = String(t).match(/^(\d+)\s*(.*)$/), per = spel ? [GL.plat, GL.year].filter(Boolean).join(' · ') : [FL.month && FL.kind !== 'watch' ? MAAND[+FL.month - 1] : '', FL.year && FL.kind !== 'watch' ? FL.year : ''].filter(Boolean).join(' ');
-  cnt.replaceChildren(el('b', null, m ? m[1] : ''), el('span', null, m ? m[2] : t)); cnt.lastChild.append(el('small', null, per || (!spel && FL.kind === 'watch' ? 'voor later' : 'alle jaren')));
+  const gt = el('b'); if (m) mvTel(gt, +m[1], spel ? 'games' : FL.kind);
+  cnt.replaceChildren(gt, el('span', null, m ? m[2] : t)); cnt.lastChild.append(el('small', null, per || (!spel && FL.kind === 'watch' ? 'voor later' : 'alle jaren')));
   box._fi.classList.toggle('iets', !!per || (spel ? GL.sort : FL.sort || 'date') !== 'date');
 } });
 function renderFilmDoor() {
@@ -6243,6 +6284,12 @@ async function checkNewPages() {
   if (!$('#view-home').hidden) { updateNewBadges(); updateHomeTitle(); }
 }
 function updateHomeTitle() {
+  const h = $('#c-title'), oud = h.textContent, i0 = MV.boek, its = $$('.c-item'), i1 = its.findIndex(x => x.dataset.key === S.homeKey);
+  MV.boek = i1;
+  homeTitel();
+  if (oud && oud !== h.textContent && i0 != null && i0 !== i1) mvIn(h, i1 > i0 ? 16 : -16, 0);
+}
+function homeTitel() {
   const x = HOME_EXTRA[S.homeKey];
   if (x) { $('#c-title').textContent = x.title; $('#c-sub').textContent = x.sub(); $('#c-labels').innerHTML = ''; return; }
   const j = selectedBook();
@@ -8474,6 +8521,95 @@ function ovKnijp(ov) {
   ov.addEventListener('touchend', los); ov.addEventListener('touchcancel', los);
 }
 const ovStil = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* --- kleine bewegingen: kort, en enkel om te tonen wat er verandert --- */
+const VEER = 'cubic-bezier(.3,1.35,.5,1)', ZACHT = 'cubic-bezier(.3,.8,.3,1)', MV = { knop: {}, tel: {} };
+// het gekozen vakje glijdt van de vorige naar de nieuwe keuze
+function mvKnop(box, key) {
+  requestAnimationFrame(() => {
+    const on = box.isConnected && box.querySelector('.on'); if (!on) { delete MV.knop[key]; return; }
+    const nu = { left: on.offsetLeft, width: on.offsetWidth }, w = MV.knop[key]; MV.knop[key] = nu;
+    if (!w || ovStil() || (w.left === nu.left && w.width === nu.width)) return;
+    const st = getComputedStyle(on), g = el('i', 'mv-knop');
+    Object.assign(g.style, { top: on.offsetTop + 'px', height: on.offsetHeight + 'px', background: st.backgroundColor, boxShadow: st.boxShadow, borderRadius: st.borderRadius });
+    box.prepend(g); on.classList.add('mv-weg');
+    const px = o => ({ left: o.left + 'px', width: o.width + 'px' });
+    g.animate([px(w), px(nu)], { duration: 260, easing: ZACHT, fill: 'forwards' }).finished.then(() => { on.classList.remove('mv-weg'); g.remove(); });
+  });
+}
+// een getal telt naar zijn nieuwe waarde
+function mvTel(b, naar, key) {
+  const van = MV.tel[key] ?? 0; MV.tel[key] = naar;
+  if (van === naar || ovStil()) { b.textContent = naar; return; }
+  const t0 = performance.now(), ms = Math.min(520, 160 + Math.abs(naar - van) * 30);
+  b.textContent = van;
+  const stap = t => { const q = clampN((t - t0) / ms, 0, 1); b.textContent = Math.round(van + (naar - van) * (1 - (1 - q) ** 3)); if (q < 1 && b.isConnected) requestAnimationFrame(stap); else b.textContent = naar; };
+  requestAnimationFrame(stap);
+}
+// tegels schuiven naar hun nieuwe plaats; wat nieuw is, komt zacht op
+const mvPlek = (root, sel) => { const m = new Map(); if (root) root.querySelectorAll(sel).forEach(e => { const r = e.getBoundingClientRect(); m.set(e.dataset.rid, { x: r.left, y: r.top }); }); return m; };
+function mvSchuif(root, sel, oud, eerst) {
+  if (ovStil() || (!eerst && !oud.size)) return;
+  let k = 0;
+  root.querySelectorAll(sel).forEach(e => {
+    const r = e.getBoundingClientRect(), o = oud.get(e.dataset.rid);
+    if (r.top > innerHeight + 60 || r.bottom < -60) return;
+    if (o) { if (Math.abs(o.x - r.left) + Math.abs(o.y - r.top) > 2) e.animate([{ transform: `translate(${o.x - r.left}px,${o.y - r.top}px)` }, { transform: 'none' }], { duration: 340, easing: ZACHT }); }
+    else e.animate([{ opacity: 0, transform: eerst ? 'translateY(18px) scale(.96)' : 'scale(.88)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: eerst ? 28 * k++ : 60, easing: ZACHT, fill: 'backwards' });
+  });
+}
+// een vak klapt open of dicht
+function mvKlap(e, open) {
+  if (e._mv) { e._mv.cancel(); e._mv = null; }
+  if (open) e.hidden = false;
+  if (ovStil()) { e.hidden = !open; return; }
+  const h = e.scrollHeight, dicht = { height: 0, opacity: 0, overflow: 'hidden' }, vol = { height: h + 'px', opacity: 1, overflow: 'hidden' };
+  const a = e._mv = e.animate(open ? [dicht, vol] : [vol, dicht], { duration: open ? 260 : 190, easing: ZACHT });
+  a.onfinish = () => { e._mv = null; if (!open) e.hidden = true; };
+  if (open) [...e.querySelectorAll('.ov-chip')].slice(0, 24).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: i * 14, easing: ZACHT, fill: 'backwards' }));
+}
+const mvIn = (e, dx, dy) => { if (e && !ovStil()) e.animate([{ opacity: 0, transform: `translate(${dx}px,${dy}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: ZACHT }); };
+// een dag groeit uit de maand (en krimpt terug): een blad papier met het dagnummer
+function mvBlad(van, naar, n, om) {
+  if (ovStil() || !van || !naar || van.width < 4 || naar.width < 4) return;
+  const g = el('div', 'mv-blad'), b = el('b', null, n), px = (o, r) => ({ left: o.left + 'px', top: o.top + 'px', width: o.width + 'px', height: o.height + 'px', borderRadius: r + 'px' });
+  g.append(b); document.body.append(g);
+  b.animate([{ fontSize: om ? '64px' : '13px' }, { fontSize: om ? '13px' : '64px' }], { duration: 320, easing: ZACHT, fill: 'forwards' });
+  g.animate([px(van, om ? 22 : 10), px(naar, om ? 10 : 22)], { duration: 320, easing: ZACHT, fill: 'forwards' }).finished.then(() => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }).finished.then(() => g.remove()));
+}
+// een taak die je verzet, vertrekt: > naar rechts (later), < naar links (gepland)
+function mvWeg(row, tekst, waar, k) {
+  if (ovStil() || !row) return false;
+  const q = (row.querySelector('.nl-t') || row).getBoundingClientRect(), g = el('div', 'mv-weg-taak'), re = k !== '<';
+  if (q.bottom < 0 || q.top > innerHeight) return false;
+  g.append(el('span', null, tekst), el('em', null, re ? waar + ' ›' : '‹ ' + waar));
+  Object.assign(g.style, { left: q.left - 10 + 'px', top: q.top - 7 + 'px', maxWidth: Math.min(q.width + 20, innerWidth - 24) + 'px' });
+  (row.closest('dialog[open]') || document.body).append(g);
+  const x = re ? innerWidth - q.left + 60 : -(q.left + q.width + 80);
+  g.animate([{ transform: 'none', opacity: 0, offset: 0 }, { transform: 'translateY(-7px) scale(1.02)', opacity: 1, offset: .16 }, { transform: 'translateY(-7px) scale(1.02)', opacity: 1, offset: .55, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: `translate(${x}px,-26px) rotate(${re ? 5 : -5}deg)`, opacity: .9, offset: 1 }], { duration: 950 }).finished.then(() => g.remove());
+  return true;
+}
+// cadeau gegeven: een strikje gaat open
+const mvStrikKaart = id => setTimeout(() => { const k = document.querySelector(`[data-gid="${CSS.escape(id)}"]`); if (k) mvStrik(k.getBoundingClientRect()); }, 60);
+function mvStrik(r) {
+  if (ovStil() || !r) return;
+  const g = el('div', 'mv-strik');
+  g.innerHTML = '<svg viewBox="-50 -50 100 100" fill="none" stroke="#c8372d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="s" d="M0 2C-5 18-14 26-20 36M0 2C5 18 14 26 20 36"/><path class="l" d="M0 0C-12-22-38-24-38-6S-14 10 0 0"/><path class="r" d="M0 0C12-22 38-24 38-6S14 10 0 0"/><circle r="5" fill="#c8372d" stroke="none"/></svg>';
+  g.style.left = r.left + r.width / 2 + 'px'; g.style.top = r.top + r.height / 2 + 'px';
+  document.body.append(g);
+  const o = { duration: 900, easing: ZACHT, fill: 'forwards' }, q = c => g.querySelector(c);
+  g.firstChild.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .25 }, { transform: 'scale(1)', opacity: 1, offset: .45 }, { transform: 'scale(1.15)', opacity: 0 }], o).finished.then(() => g.remove());
+  q('.l').animate([{ transform: 'none', offset: 0 }, { transform: 'none', offset: .45 }, { transform: 'translate(-26px,16px) rotate(-70deg) scale(.7,.25)' }], o);
+  q('.r').animate([{ transform: 'none', offset: 0 }, { transform: 'none', offset: .45 }, { transform: 'translate(26px,16px) rotate(70deg) scale(.7,.25)' }], o);
+  q('.s').animate([{ transform: 'none', offset: 0 }, { transform: 'none', offset: .45 }, { transform: 'translateY(22px) scale(1.5,.8)' }], o);
+}
+// een nieuwe afspraak landt op haar plaats; wordt de agenda intussen hertekend, dan loopt de beweging gewoon verder
+function mvLand(pane) {
+  const l = MV.land; if (!l || ovStil()) return;
+  const n = [...pane.querySelectorAll('.ag-ev, .ag-bi, .ag-chip')].filter(e => e.textContent.includes(l.titel)); if (!n.length) return;
+  const nu = performance.now(); l.t0 = l.t0 || nu;
+  if (nu - l.t0 > 420) { MV.land = null; return; }
+  n.slice(0, 6).forEach(e => { e.animate([{ transform: 'scale(.55)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: VEER }).currentTime = nu - l.t0; });
+}
 // opt.tegel(): de tegel waaruit dit scherm groeit; opt.doel: waar de foto op de pagina staat
 function ovOpen(cls, title, build, opt) {
   const name = 'ov' + (++ovN);
@@ -9586,7 +9722,7 @@ const PP_SORT = [['az', 'A–Z'], ['meest', 'Meest vernoemd'], ['laatst', 'Laats
 async function openPeople(focusId) {
   await Promise.all([logLocal('people'), logLocal('objects'), contactsLoad(false, true)]);
   let q = '', only = ls.get('journal-ppl-filter') || 'alle', sort = ls.get('journal-ppl-sort') || 'az';
-  let open = false;
+  let open = false; delete MV.tel.ppl;
   ovOpen('ppl zacht', 'Mensen', ov => {
     const ref = el('button', 'z-knop ov-icon'); ref.type = 'button'; ref.title = 'Contacten opnieuw ophalen uit Google';
     ref.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>';
@@ -9604,7 +9740,7 @@ async function openPeople(focusId) {
     const kop = el('div', 'z-kop'), tel = el('div', 'z-tel'), flt = el('div', 'z-flt'), haal = el('div', 'pp-haal'); flt.hidden = true;
     haal.append(el('span', null, 'Contacten opnieuw ophalen'), ref);
     flt.append(fl, so, haal);
-    const fi = zFilter(() => open, () => { open = !open; flt.hidden = !open; });
+    const fi = zFilter(() => open, () => { open = !open; mvKlap(flt, open); });
     kop.append(tel, gov, fi);
     body.append(kop, sq, flt, el('div', 'pp-wrap'));
     body.lastChild.append(box, idx);
@@ -9631,7 +9767,8 @@ async function openPeople(focusId) {
       box.replaceChildren(); idx.replaceChildren();
       idx.hidden = sort !== 'az';
       fi.classList.toggle('iets', only !== 'alle' || sort !== 'az');
-      tel.replaceChildren(el('b', null, list.length), el('span', null, list.length === 1 ? 'kaartje' : 'mensen')); tel.lastChild.append(el('small', null, { cadeau: 'met cadeaus', vernoemd: 'vernoemd', verborgen: 'verborgen' }[only] || 'in je kaartenbak'));
+      const gt = el('b'); mvTel(gt, list.length, 'ppl');
+      tel.replaceChildren(gt, el('span', null, list.length === 1 ? 'kaartje' : 'mensen')); tel.lastChild.append(el('small', null, { cadeau: 'met cadeaus', vernoemd: 'vernoemd', verborgen: 'verborgen' }[only] || 'in je kaartenbak'));
       if (!list.length) box.append(el('p', 'empty', !all.length ? 'Je contacten komen via je Google-script. Haal ze op via het filterknopje, of maak zelf een kaartje met + Kaartje.' : only === 'verborgen' ? 'Niemand verborgen.' : 'Niemand gevonden.'));
       let L0 = '';
       for (const pp of list) {
@@ -9774,7 +9911,7 @@ async function openGifts() {
           const own = pplOwn(pp); own.gifts = own.gifts || []; if (!own.name && !pp.c) own.name = pp.name;
           const x = own.gifts.find(y => y.id === g.id); if (!x) return;
           x.k = giftNext(x.k); if (x.k === 'x') x.datum = dayStr(new Date()); else if (x.k !== '-' && !x.datum) x.datum = dayStr(new Date());
-          logPut('people', own); buzz(x.k === 'x' ? 12 : 6); draw();
+          logPut('people', own); buzz(x.k === 'x' ? 12 : 6); if (x.k === 'x') mvStrik(bl.getBoundingClientRect()); draw();
         };
         const tx = el('div', 'gf-t'); tx.append(el('b', null, g.t));
         const who = el('button', 'gf-who', pp.name); who.type = 'button'; who.title = 'Kaartje openen';
@@ -9862,11 +9999,13 @@ function giftSetCol(it, col) {
   const own = pplOwn(pp); own.gifts = own.gifts || []; if (!own.name && !pp.c) own.name = pp.name;
   const x = own.gifts.find(y => y.id === g.id); if (!x) return false;
   if (x.k === col.k && giftColOf(x).id === col.id) return false;
+  const geg = col.k === 'x' && x.k !== 'x';
   if (x.k !== col.k) {
     x.k = col.k;
     if (col.k === 'x') x.datum = dayStr(new Date());
     else if (col.k !== '-' && !x.datum) x.datum = dayStr(new Date());
   }
+  if (geg) mvStrikKaart(g.id);
   x.kol = col.id;
   logPut('people', own); buzz(col.k === 'x' ? 14 : 8);
   return true;
@@ -9951,6 +10090,7 @@ function giftBoard(o) {
 function giftKCard(it, board, redraw, volgende) {
   const { pp, g } = it;
   const c = el('div', 'gf-kc k' + GIFT_K.indexOf(g.k));
+  c.dataset.gid = g.id;
   const hd = el('button', 'gf-kh', '⋮⋮'); hd.type = 'button'; hd.title = 'Slepen naar een andere kolom'; hd.setAttribute('aria-label', 'Verslepen');
   const tx = el('div', 'gf-kt'); tx.append(el('b', null, g.t));
   const meta = el('div', 'gf-km');
@@ -10100,7 +10240,7 @@ function ppCard(pp, fromEl, redraw, opts = {}) {
       if (x.k !== k0) { k0 = x.k; gl.append(el('h5', null, { '-': 'Ideeën', '•': 'Gekocht, onderweg', 'v': 'Aangekomen', 'x': 'Gegeven' }[x.k])); }
       const r = el('div', 'pp-g k' + GIFT_K.indexOf(x.k)), bl = el('button', 'pp-bul', GIFT_SYM[x.k] || '–');
       bl.type = 'button'; bl.title = `${GIFT_T[x.k]} · tik: ${GIFT_T[giftNext(x.k)]}`;
-      bl.onclick = () => { x.k = giftNext(x.k); if (x.k === 'x') x.datum = dayStr(new Date()); else if (x.k !== '-' && !x.datum) x.datum = dayStr(new Date()); dirty = true; buzz(x.k === 'x' ? 12 : 6); drawGifts(); };
+      bl.onclick = () => { x.k = giftNext(x.k); if (x.k === 'x') x.datum = dayStr(new Date()); else if (x.k !== '-' && !x.datum) x.datum = dayStr(new Date()); dirty = true; buzz(x.k === 'x' ? 12 : 6); if (x.k === 'x') mvStrik(bl.getBoundingClientRect()); drawGifts(); };
       const t = el('input', 'pp-gt'); t.value = x.t; t.onchange = () => { x.t = t.value; dirty = true; };
       const eur = el('input', 'pp-ge'); eur.inputMode = 'decimal'; eur.placeholder = '€'; eur.value = x.bedrag != null && x.bedrag !== '' ? x.bedrag : '';
       eur.onchange = () => { const v = parseFloat(eur.value.replace(',', '.')); x.bedrag = isNaN(v) ? '' : v; dirty = true; sum(); };
@@ -10821,6 +10961,7 @@ const rcTint = r => { let h = 0; for (const c of String(r.name || r.id)) h = (h 
 // ---------- de index ----------
 async function openRecipes(focusId) {
   await logLocal(RC_LOG);
+  let eerst = true; delete MV.tel.rec;
   let open = false, q = '', tag = ls.get('journal-rc-tag') || '', sort = ls.get('journal-rc-sort') || 'az', duur = ls.get('journal-rc-duur') || '';
   ovOpen('rc zacht', 'Recepten', ov => {
     const add = el('button', 'ov-btn', '+ Recept'); add.type = 'button';
@@ -10828,6 +10969,7 @@ async function openRecipes(focusId) {
     ov._act.append(add);
     const body = ov._body;
     const draw = () => {
+      const oud0 = mvPlek(body, '.rc-tegel');
       body.replaceChildren();
       const all = rcItems();
       const sq = inp('pj-q', 'Zoek een recept, ingrediënt of tag', q); sq.type = 'search';
@@ -10841,12 +10983,13 @@ async function openRecipes(focusId) {
       for (const [k, t] of [['az', 'A–Z'], ['laatst', 'Laatst gemaakt'], ['lang', 'Lang niet gemaakt'], ['snel', 'Snelst'], ['nieuw', 'Nieuw']]) { const b = chip(t, sort === k); b.onclick = () => { sort = k; ls.set('journal-rc-sort', k); drawList(); so.querySelectorAll('.ov-chip').forEach(x => x.classList.toggle('on', x === b)); }; so.append(b); }
       const list = el('div', 'rc-index');
       const kop = el('div', 'z-kop'), tel = el('div', 'z-tel'), flt = el('div', 'z-flt'); flt.hidden = !open;
-      const fi = zFilter(() => open, () => { open = !open; flt.hidden = !open; });
+      const fi = zFilter(() => open, () => { open = !open; mvKlap(flt, open); });
       const puntje = () => fi.classList.toggle('iets', !!tag || !!duur || sort !== 'az');
       flt.append(tg, du, so); kop.append(tel, fi); puntje();
       flt.addEventListener('click', () => puntje());
       body.append(kop, sq, flt, list);
-      const drawList = () => {
+      const drawList = oud => {
+        oud = oud || mvPlek(list, '.rc-tegel');
         list.replaceChildren();
         const nq = normS(q.trim());
         const okDuur = r => { if (!duur) return true; const m = rcMinutes(r); if (m == null) return false; return duur === 'lang' ? m > 60 : m <= +duur; };
@@ -10856,7 +10999,8 @@ async function openRecipes(focusId) {
         else if (sort === 'lang') sel.sort((a, b) => (last.get(a.id) || '0') > (last.get(b.id) || '0') ? 1 : -1);
         else if (sort === 'nieuw') sel.sort((a, b) => (b.created || '') > (a.created || '') ? 1 : -1);
         else if (sort === 'snel') sel.sort((a, b) => (rcMinutes(a) ?? 9999) - (rcMinutes(b) ?? 9999));
-        tel.replaceChildren(el('b', null, sel.length), el('span', null, sel.length === 1 ? 'recept' : 'recepten')); tel.lastChild.append(el('small', null, tag || (sel.length < all.length ? 'van de ' + all.length : 'in je kookboek')));
+        const gt = el('b'); mvTel(gt, sel.length, 'rec');
+        tel.replaceChildren(gt, el('span', null, sel.length === 1 ? 'recept' : 'recepten')); tel.lastChild.append(el('small', null, tag || (sel.length < all.length ? 'van de ' + all.length : 'in je kookboek')));
         if (!all.length) { list.append(el('p', 'empty', 'Nog geen recepten. Tik op + Recept, of plak er een link in om een recept van een website over te nemen.')); return; }
         if (!sel.length) { list.append(el('p', 'empty', 'Niets gevonden.')); return; }
         for (const r of sel) {
@@ -10870,8 +11014,9 @@ async function openRecipes(focusId) {
           c.onclick = () => rcOpen(r, draw, () => list.isConnected ? list.querySelector(`[data-rid="${CSS.escape(r.id)}"]`) : body.querySelector(`[data-rid="${CSS.escape(r.id)}"]`));
           list.append(c);
         }
+        mvSchuif(list, '.rc-tegel', oud, eerst); eerst = false;
       };
-      drawList();
+      drawList(oud0);
     };
     ov._redraw = draw;
     draw();
@@ -10893,17 +11038,26 @@ function rcBeep() {
   try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, a.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + t + .28); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .3); }); } catch {}
   try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
 }
-function rcTimer(label, sec) {
+// de zwarte rand loopt leeg: zuiver css, zo blijft ze kloppen als het scherm hertekend wordt
+const rcRing = (e, t) => { e.style.setProperty('--duur', t.sec + 's'); e.style.setProperty('--al', -(t.sec - Math.max(0, (t.end - Date.now()) / 1000)).toFixed(2) + 's'); return e; };
+const rcKlok = t => { const n = Math.max(0, Math.ceil((t.end - Date.now()) / 1000)), u = Math.floor(n / 3600), m = Math.floor(n / 60) % 60, q = String(n % 60).padStart(2, '0'); return u ? `${u}:${String(m).padStart(2, '0')}:${q}` : `${m}:${q}`; };
+const rcLoopt = key => RC_TIMERS.find(t => t.key === key);
+function rcTimer(label, sec, key, na) {
+  const vorig = key && rcLoopt(key); if (vorig) vorig.stop(true);
   let box = $('.rc-timers'); if (!box) { box = el('div', 'rc-timers'); document.body.append(box); }
-  const t = { end: Date.now() + sec * 1000, label }, pill = el('button', 'rc-timer'); pill.type = 'button';
+  const t = { end: Date.now() + sec * 1000, sec, label, key }, pill = el('button', 'rc-timer'), tx = el('span'); pill.type = 'button';
+  pill.innerHTML = '<svg class="rc-rand"><rect pathLength="100"/></svg>'; rcRing(pill, t); pill.append(tx);
   const tick = () => {
-    const left = Math.max(0, Math.round((t.end - Date.now()) / 1000));
-    pill.textContent = `⏱ ${label} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    if (!left) { clearInterval(t.iv); pill.classList.add('done'); pill.textContent = `⏰ ${label}: klaar!`; rcBeep(); toast(`⏰ ${label}: klaar!`, 6000); }
+    const op = Date.now() >= t.end;
+    tx.textContent = op ? `${label}: klaar!` : `${label} · ${rcKlok(t)}`;
+    if (key && !op) document.querySelectorAll('.rc-tm.aan').forEach(b => { if (b.closest('li').dataset.t === key) b.textContent = '⏱ ' + rcKlok(t); });
+    if (op) { clearInterval(t.iv); t.op = true; pill.classList.add('done'); rcBeep(); if (na) na(); }
   };
+  t.stop = stil => { clearInterval(t.iv); pill.remove(); const i = RC_TIMERS.indexOf(t); if (i >= 0) RC_TIMERS.splice(i, 1); if (!box.children.length) box.remove(); if (na && !stil) na(); };
   pill.title = 'Tik om te stoppen';
-  pill.onclick = () => { clearInterval(t.iv); pill.remove(); RC_TIMERS.splice(RC_TIMERS.indexOf(t), 1); if (!box.children.length) box.remove(); };
-  t.iv = setInterval(tick, 1000); tick(); RC_TIMERS.push(t); box.append(pill);
+  pill.onclick = () => t.stop();
+  RC_TIMERS.push(t); box.append(pill); t.iv = setInterval(tick, 500); tick();
+  if (!ovStil()) pill.animate([{ opacity: 0, transform: 'translateY(16px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: VEER });
 }
 // tijden in een stap: "10 min", "1 uur", "45 seconden", "1,5 u"
 const RC_TIME = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|tot)\s*(\d+(?:[.,]\d+)?))?\s*(minuutjes|minuutje|minuten|minuut|min\.?|uurtje|uur|uren|u\b|seconden|sec\.?|s\b)(?![a-zà-ÿ])/gi;
@@ -10917,7 +11071,7 @@ function mdEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<
 
 function rcOpen(r0, after, tegel) {
   let r = r0, por = r.porties || 2;
-  const st = { ing: new Set(), step: new Set() };
+  const st = { ing: new Set(), step: new Set() }; let por0 = null; delete MV.knop.por;
   ovOpen('rc-one zacht', r.name || 'Recept', ov => {
     const ed = el('button', 'ov-btn', 'Bewerken'); ed.type = 'button';
     ed.onclick = () => rcEdit(r, nr => { r = nr; ov._h.textContent = r.name; draw(); after && after(); });
@@ -10947,15 +11101,16 @@ function rcOpen(r0, after, tegel) {
       ph.append(more);
       ing.append(el('h3', null, 'Ingrediënten'), ph);
       if (f !== 1) ing.append(el('p', 'rc-note', `Omgerekend van ${r.porties || 2} naar ${por} ${por === 1 ? 'portie' : 'porties'}.`));
-      const ul = el('ul', 'rc-il');
+      mvKnop(ph, 'por');
+      const ul = el('ul', 'rc-il stil'), rolt = por0 != null && por0 !== por ? Math.sign(por - por0) : 0; por0 = por;
       (r.ingr || []).forEach((line, i) => {
         if (!line.trim()) return;
         if (rcIsHead(line)) { ul.append(el('li', 'rc-ih', line.replace(/^#\s*/, '').replace(/:\s*$/, ''))); return; }
         const s = rcScaled(line, f), li = el('li', st.ing.has(i) ? 'done' : '');
         const box = el('i', 'rc-cb'); li.append(box);
-        if (s.q) li.append(el('b', null, s.q));
-        li.append(el('span', null, s.rest));
-        li.onclick = () => { st.ing.has(i) ? st.ing.delete(i) : st.ing.add(i); li.classList.toggle('done'); buzz(5); const rb = ing.querySelector('.rc-ib button'); if (rb) rb.disabled = !st.ing.size; };
+        if (s.q) { const g = el('b', null, s.q); li.append(g); if (rolt) requestAnimationFrame(() => mvIn(g, 0, rolt * 10)); }
+        const sp = el('span'); sp.append(el('u', null, s.rest)); li.append(sp);
+        li.onclick = () => { ul.classList.remove('stil'); st.ing.has(i) ? st.ing.delete(i) : st.ing.add(i); li.classList.toggle('done'); buzz(5); const rb = ing.querySelector('.rc-ib button'); if (rb) rb.disabled = !st.ing.size; };
         ul.append(li);
       });
       if (!(r.ingr || []).length) ul.append(el('li', 'rc-empty', 'Nog geen ingrediënten.'));
@@ -10988,10 +11143,20 @@ function rcOpen(r0, after, tegel) {
         const n = el('span', 'rc-sn', st.step.has(i) ? '✓' : String(i + 1));
         const tx = el('div', 'rc-st'); tx.innerHTML = rcStepHtml(s);
         li.append(n, tx);
+        // een stap met een tijd: de eerste tik start de kookwekker, de volgende tik vinkt de stap af
+        const key = r.id + '|' + i, t = rcLoopt(key), tms = [...tx.querySelectorAll('.rc-tm')]; li.dataset.t = key;
+        if (t) {
+          li.classList.add(t.op ? 'op' : 'loopt');
+          if (!t.op) { n.insertAdjacentHTML('beforeend', '<svg class="rc-ring" viewBox="0 0 42 42"><circle cx="21" cy="21" r="19" pathLength="100"/></svg>'); rcRing(n, t); const c = tms[t.nr] || tms[0]; if (c) { c.classList.add('aan'); c.textContent = '⏱ ' + rcKlok(t); } }
+        }
         li.onclick = e => {
-          const tb = e.target.closest('.rc-tm');
-          if (tb) { e.stopPropagation(); rcTimer(`${r.name} · stap ${i + 1}`, +tb.dataset.s); buzz(8); return; }
-          const was = st.step.has(i);
+          const tb = e.target.closest('.rc-tm'), was = st.step.has(i), nu = rcLoopt(key);
+          if (tms.length && !was && (tb || !nu)) {
+            const k = Math.max(0, tms.indexOf(tb));
+            rcTimer(`Stap ${i + 1}`, +tms[k].dataset.s, key, () => { if (body.isConnected) draw(); });
+            rcLoopt(key).nr = k; buzz(8); draw(); return;
+          }
+          if (nu) nu.stop(true);
           was ? st.step.delete(i) : st.step.add(i); buzz(6); draw();
           if (!was) { const nx = body.querySelector('.rc-sl li.cur'); if (nx) nx.scrollIntoView({ behavior: 'smooth', block: 'center' }); }   // door naar de volgende stap
         };
@@ -11438,6 +11603,7 @@ async function openAgenda() {
   logLoad('agsoort').then(() => { if (AG.ov && AG.ov.isConnected) { AG.refresh(); } }).catch(() => {});
   const c0 = await idb.get('kv', 'ag:cals').catch(() => null);
   if (c0) AG.cals = c0;
+  AG.diep = 0; AG.naar = null; MV.blad = null;
   ovOpen('ag', 'Agenda', async ov => {
     const nieuw = () => { const s = new Date(['dag', 'week', 'rol'].includes(AG.view) ? AG.at : new Date()); const n = new Date(); s.setHours(n.getHours() + 1, 0, 0, 0); agEdit(null, s); };
     const zk = el('button', 'ov-icon'); zk.type = 'button'; zk.title = 'Zoeken (/)';
@@ -11551,9 +11717,10 @@ async function openAgenda() {
         : AG.view === 'maand' || AG.view === 'bujo' ? [MAAND[a.getMonth()], '', a.getFullYear()] : AG.view === 'jaar' ? [a.getFullYear(), '', '']
         : [a.getDate(), lang[a.getDay()], mj(a)];
       const ttl = el('button', 'ag-title'), ts = el('span'); ttl.type = 'button'; ttl.title = 'Minikalender'; ttl.classList.toggle('lang', typeof t1 === 'string');
-      ts.append(el('em', null, t2), el('small', null, t3)); ttl.append(el('b', null, t1), ts);
+      ts.append(el('em', null, t2), el('small', null, t3)); const gr = el('b', null, t1); ttl.append(gr, ts);
+      const dn = +a, dv = MV.dag; MV.dag = dn; if (dv != null && dv !== dn && ttl.dataset) requestAnimationFrame(() => mvIn(gr, dn > dv ? 14 : -14, 0));
       ttl.onclick = () => { AG.miniAt = null; drawMini(); if (smal()) miniOpen(); };
-      const kies = k => { AG.view = k; ls.set('journal-ag-view', k); refresh(); };
+      const kies = k => { ls.set('journal-ag-view', k); if (hasLayer('agn1')) { AG.naar = k; closeLayer('agn1'); return; } AG.view = k; refresh(); };
       const vs = el('div', 'ag-vs');
       vs.append(agSchuif(kies));
       const bj = el('button', AG.view === 'bujo' ? 'on' : '', 'Bujo'); bj.type = 'button'; bj.onclick = () => kies('bujo');
@@ -11562,7 +11729,7 @@ async function openAgenda() {
       fi.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M8 12.5h8M10.5 17h3"/></svg>';
       const lijst = k => { try { return JSON.parse(ls.get(k) || 'null'); } catch { return null; } };
       if (AG.soortUit.size || AG.cals.some(c => !c.hidden && AG.on && !AG.on.has(c.id)) || (AG.view === 'bujo' && ((lijst('journal-ag-bujo') || [1, 2, 3, 4]).length < 4 || (lijst('journal-ag-bujo-excl') || []).length))) fi.classList.add('iets');
-      fi.onclick = () => { AG.filter = !AG.filter; draw(); };
+      fi.onclick = () => { AG.filter = !AG.filter; draw(); if (AG.filter) mvKlap(cals, true); };
       cals.hidden = !AG.filter;
       vs.append(bj, fi);
       // 'Vandaag' staat er enkel als vandaag niet in beeld is
@@ -11600,7 +11767,7 @@ async function openAgenda() {
       main.replaceChildren(pane);
       drawMini();
       if (AG.notesFollow) AG.notesFollow();
-      agTeken(pane, keep);
+      agTeken(pane, keep); mvLand(pane); agBladNa(ov, main);
     };
     AG.draw = draw;
     const refresh = async force => {
@@ -11838,6 +12005,7 @@ function agTypbalk() {
     if (!cals.length) { toast('Je agenda\'s zijn nog niet geladen'); return; }
     i.value = ''; toon(); i.blur();
     const titel = x.titel.charAt(0).toUpperCase() + x.titel.slice(1), [v, t] = AG.range || agRange();
+    MV.land = { titel };
     await agSave({ title: titel, type: 'o', allDay: x.allDay, loc: '', desc: '', cals, ids: {}, groep: '', start: x.s, end: x.e }, true, true);
     if (!AG.items.some(it => it.title === titel && +it.start === +x.s)) return;   // niet gelukt: de melding staat er al
     toast(`${titel}: ${x.wanneer}`);
@@ -12211,6 +12379,27 @@ function agMemPatch() {
   agBuren();
 }
 // ---------- maand ----------
+// dieper de agenda in (jaar → maand → dag): het vakje groeit uit; de terugknop brengt je terug naar waar je was
+function agNaar(vak, at, view) {
+  const terug = AG.view, d = AG.diep = (AG.diep || 0) + 1;
+  MV.blad = { van: ovRect(vak, 10), n: view === 'dag' ? at.getDate() : MAAND[at.getMonth()] };
+  AG.at = at; AG.view = view; buzz(5);
+  pushLayer('agn' + d, () => {
+    AG.diep = d - 1; AG.view = AG.naar || terug; if (d === 1) AG.naar = null;
+    const m = AG.ov && AG.ov.querySelector('.ag-main'); if (!m) return;
+    setTimeout(() => {
+    if (!hasLayer(AG.ov._name)) return;   // de hele agenda ging dicht
+    MV.blad = AG.view === terug ? { van: ovRect(m, 22), om: true, n: view === 'dag' ? AG.at.getDate() : MAAND[AG.at.getMonth()], zoek: view === 'dag' ? `[data-day="${dayStr(AG.at)}"]` : `[data-maand="${AG.at.getMonth()}"]` } : null;
+    AG.refresh();
+    }, 0);
+  });
+  AG.refresh();
+}
+function agBladNa(ov, main) {
+  const b = MV.blad; if (!b) return; MV.blad = null;
+  if (!hasLayer(ov._name)) return;   // de agenda gaat zelf dicht
+  const c = b.zoek ? main.querySelector(b.zoek) : main; if (c) mvBlad(b.van, ovRect(c, 10), b.n, b.om);
+}
 function agMonth(main) {
   const [van] = agRange(), m = AG.at.getMonth(), today = dayStr(new Date()), vis = agVisible();
   const box = el('div', 'ag-month'), head = el('div', 'ag-mwh');
@@ -12225,15 +12414,15 @@ function agMonth(main) {
       const ds = dayStr(d), cell = el('div', 'ag-mc' + (d.getMonth() !== m ? ' out' : '') + (ds === today ? ' td' : ''));
       cell.dataset.day = ds;
       const nb = el('button', 'ag-mn', d.getDate()); nb.type = 'button';
-      nb.title = 'Afspraak voor de hele dag';
-      nb.onclick = e => { e.stopPropagation(); if (AG.clip) { agPaste(new Date(ds + 'T09:00:00'), true); return; } agEdit(null, new Date(ds + 'T00:00:00'), true); };
+      nb.title = 'Naar deze dag';
+      nb.onclick = e => { e.stopPropagation(); if (AG.clip) { agPaste(new Date(ds + 'T09:00:00'), true); return; } agNaar(cell, d, 'dag'); };
       cell.append(nb);
       const sp = el('div', 'ag-mspace'); cell.append(sp);
       const evs = vis.filter(it => !agMulti(it) && agOverlaps(it, d, agAdd(d, 1)));
       const room = Math.max(0, max - lanes);
       evs.slice(0, room).forEach(it => cell.append(agChip(it, innerWidth >= 600)));
-      if (evs.length > room) { const more = el('button', 'ag-more', `+${evs.length - room}`); more.type = 'button'; more.onclick = e => { e.stopPropagation(); AG.at = d; AG.view = 'dag'; AG.refresh(); }; cell.append(more); }
-      agDropTarget(cell, ds, () => agEdit(null, new Date(ds + 'T09:00:00')));
+      if (evs.length > room) { const more = el('button', 'ag-more', `+${evs.length - room}`); more.type = 'button'; more.onclick = e => { e.stopPropagation(); agNaar(cell, d, 'dag'); }; cell.append(more); }
+      agDropTarget(cell, ds, () => agNaar(cell, d, 'dag'));
       row.append(cell);
     });
     const fg = el('div', 'ag-mfg'); spans.forEach(sp => fg.append(agBar(sp)));
@@ -12412,7 +12601,7 @@ function agYear(main) {
   const box = el('div', 'ag-year');
   for (let m = 0; m < 12; m++) {
     const mm = el('div', 'ag-ym'), h = el('button', 'ag-ymh', MAAND[m]); h.type = 'button';
-    h.onclick = () => { AG.at = new Date(y, m, 1); AG.view = 'maand'; ls.set('journal-ag-view', 'maand'); AG.refresh(); };
+    mm.dataset.maand = m; h.onclick = () => agNaar(mm, new Date(y, m, 1), 'maand');
     const g = el('div', 'ag-ymg');
     AG_WD.forEach(w => g.append(el('span', 'ag-ymw', w[0])));
     const f = new Date(y, m, 1), off = (f.getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate();
@@ -12422,7 +12611,7 @@ function agYear(main) {
       if (c) b.style.setProperty('--a', Math.min(1, 0.22 + c * 0.2));
       if (c) b.classList.add('has');
       b.title = c ? `${c} afspra${c === 1 ? 'ak' : 'ken'}` : '';
-      b.onclick = () => { AG.at = new Date(y, m, dd); AG.view = 'dag'; ls.set('journal-ag-view', 'dag'); AG.refresh(); };
+      b.dataset.day = ds; b.onclick = () => agNaar(b, new Date(y, m, dd), 'dag');
       g.append(b);
     }
     mm.append(h, g); box.append(mm);
@@ -16389,13 +16578,14 @@ function openNoteEditor(n, at) {
     if (k === '<' && isTodo(meNow())) { toast('Dit is je TODO-pagina al'); return; }
     const kids = subCopies(lines, i);
     const where = copyTask(meNow(), ed.n, { ...l, t: text }, k, () => { ed.rebuild = true; }, kids.map(x => x.o));
+    const weg = mvWeg(list.children[i], mdStrip(text), where, k);
     l.t = text;
     l.k = k;
     kids.forEach(x => { if (lines[x.j].k === '•') lines[x.j].k = k; });   // open deeltaken: hier ook gemigreerd
     const sub = subLines(lines, i), at = (sub.length ? sub[sub.length - 1] : i) + 1;
     lines.splice(at, 0, { k: '•', t: '', i: l.i, tm: '' });
     draw(at, 0);
-    toast(`Naar ${where}: ${mdStrip(text).slice(0, 40)}`);
+    if (!weg) toast(`Naar ${where}: ${mdStrip(text).slice(0, 40)}`);
   };
   // werkbalk: teken, inspringen, vet/cursief
   const updateBar = () => {
@@ -16431,7 +16621,7 @@ function openNoteEditor(n, at) {
         const kids = subCopies(lines, i);
         const r = copyTaskTo(ed.n, { ...l, t: text }, dest, () => { ed.rebuild = true; }, kids.map(x => x.o));
         if (!r) return;
-        markeer(k); toast(`Naar ${r.where}: ${mdStrip(text).slice(0, 40)}`);
+        const weg = mvWeg(list.children[i], mdStrip(text), r.where, k); markeer(k); if (!weg) toast(`Naar ${r.where}: ${mdStrip(text).slice(0, 40)}`);
       };
       if (b.id === 'ne-mvf') {   // > migreren: een andere dag of pagina
         pickMovePage(ed.n, d, dest => kopie(dest, '>'), true);
@@ -16439,7 +16629,7 @@ function openNoteEditor(n, at) {
         pickPlan(ed.n, d, async dest => {
           if (dest.extern) { markeer('<'); toast('Gemarkeerd als <'); return; }
           if (dest.agenda) {
-            try { await taakNaarAgenda(mdStrip(text), dest.agenda); markeer('<'); toast('In je agenda: ' + fmtDay(dest.agenda.dag + 'T12:00:00') + (dest.agenda.tijd ? ' ' + dest.agenda.tijd.replace(':', 'u') : '')); }
+            try { await taakNaarAgenda(mdStrip(text), dest.agenda); mvWeg(list.children[i], mdStrip(text), fmtDay(dest.agenda.dag + 'T12:00:00'), '<'); markeer('<'); toast('In je agenda: ' + fmtDay(dest.agenda.dag + 'T12:00:00') + (dest.agenda.tijd ? ' ' + dest.agenda.tijd.replace(':', 'u') : '')); }
             catch (e) { toast('Niet in je agenda gezet: ' + e.message, 5000); }
             return;
           }
@@ -16460,10 +16650,12 @@ function openNoteEditor(n, at) {
         const kids = subCopies(lines, i);
         const r = copyTaskTo(ed.n, { ...l, t: text }, dest, () => { ed.rebuild = true; }, kids.map(x => x.o));
         if (!r) return;
+        const weg = mvWeg(list.children[i], mdStrip(text), r.where, r.todo ? '<' : '>');
         l.t = text; l.k = r.todo ? '<' : '>'; draw(i, 0);
         kids.forEach(x => { if (lines[x.j].k === '•') lines[x.j].k = l.k; }); if (kids.length) draw(i, 0);
         record('struct');
-        toast(`Naar ${r.where}: ${mdStrip(text).slice(0, 40)}`); buzz(10);
+        if (!weg) toast(`Naar ${r.where}: ${mdStrip(text).slice(0, 40)}`);
+        buzz(10);
       });
     }
     else if (b.id === 'ne-hide') { syncAll(); if (lines[i]) { lines[i].hid = lines[i].hid ? 0 : 1; draw(i, 0); record('struct'); } }
