@@ -680,12 +680,12 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .bk-slot .bk-rb.x { display: none; }
 /* fieldnotes: A5-papier met een bujo-raster: puntjes op elke regel, even ver uit elkaar als hoog.
    Rondom blijft een marge vrij; links staan de uren en de signifiers (* en !) erin, zodat alle tekens onder elkaar beginnen */
-.page.note { position: relative; container-type: inline-size; background: #fbf8f1; color: #2d2a26; font-family: var(--sans); --lh: 5cqw; --ml: 15cqw; --mr: 7cqw;
-  --punt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 1' preserveAspectRatio='none' fill='%23a99f90'%3E%3Ccircle cx='3.5' cy='.5' r='.06'/%3E%3Ccircle cx='4.5' cy='.5' r='.06'/%3E%3Ccircle cx='5.5' cy='.5' r='.06'/%3E%3Ccircle cx='6.5' cy='.5' r='.06'/%3E%3Ccircle cx='7.5' cy='.5' r='.06'/%3E%3Ccircle cx='8.5' cy='.5' r='.06'/%3E%3Ccircle cx='9.5' cy='.5' r='.06'/%3E%3Ccircle cx='10.5' cy='.5' r='.06'/%3E%3Ccircle cx='11.5' cy='.5' r='.06'/%3E%3Ccircle cx='12.5' cy='.5' r='.06'/%3E%3Ccircle cx='13.5' cy='.5' r='.06'/%3E%3Ccircle cx='14.5' cy='.5' r='.06'/%3E%3Ccircle cx='15.5' cy='.5' r='.06'/%3E%3Ccircle cx='16.5' cy='.5' r='.06'/%3E%3Ccircle cx='17.5' cy='.5' r='.06'/%3E%3Ccircle cx='18.5' cy='.5' r='.06'/%3E%3C/svg%3E");   /* één regel puntjes: 20 vakjes breed, 3 links en 1 rechts vrij */
+.page.note { position: relative; container-type: inline-size; background: #fbf8f1; color: #2d2a26; font-family: var(--sans); --lh: 5cqw; --ml: 12.5cqw; --mr: 7cqw;
+  --punt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 1' preserveAspectRatio='none' fill='%23a99f90'%3E%3Ccircle cx='3' cy='.5' r='.06'/%3E%3Ccircle cx='4' cy='.5' r='.06'/%3E%3Ccircle cx='5' cy='.5' r='.06'/%3E%3Ccircle cx='6' cy='.5' r='.06'/%3E%3Ccircle cx='7' cy='.5' r='.06'/%3E%3Ccircle cx='8' cy='.5' r='.06'/%3E%3Ccircle cx='9' cy='.5' r='.06'/%3E%3Ccircle cx='10' cy='.5' r='.06'/%3E%3Ccircle cx='11' cy='.5' r='.06'/%3E%3Ccircle cx='12' cy='.5' r='.06'/%3E%3Ccircle cx='13' cy='.5' r='.06'/%3E%3Ccircle cx='14' cy='.5' r='.06'/%3E%3Ccircle cx='15' cy='.5' r='.06'/%3E%3Ccircle cx='16' cy='.5' r='.06'/%3E%3Ccircle cx='17' cy='.5' r='.06'/%3E%3Ccircle cx='18' cy='.5' r='.06'/%3E%3C/svg%3E");   /* één regel puntjes: 20 vakjes breed, het eerste puntje onder de tekens */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .36 0 0 0 0 .28 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
   background-image: var(--grain), radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.55), rgba(232,222,204,.35) 75%, rgba(214,201,178,.4));
   background-size: 160px 160px, 100% 100%; background-repeat: repeat, no-repeat; text-align: left; }
-.page.note .nt-head { height: calc(3 * var(--lh)); padding: 0 var(--mr) 0 calc(var(--ml) + .8cqw); box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
+.page.note .nt-head { background: var(--punt) 0 calc(100% + var(--lh) * .5) / 100% var(--lh) no-repeat; height: calc(3 * var(--lh)); padding: 0 var(--mr) 0 calc(var(--ml) + .8cqw); box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
 .page.note .nt-meta { display: flex; justify-content: space-between; align-items: flex-end; height: calc(2 * var(--lh)); padding-bottom: 1.2cqw; box-sizing: border-box; font: 3.1cqw var(--sans); color: #9a9087; }
 .page.note .nt-no { font-size: 2.6cqw; color: #b8afa4; }
 .page.note .nt-pin { display: none !important; }
@@ -698,7 +698,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl { display: flex; align-items: flex-start; min-height: var(--lh); }
 .page.note .nl-ind { flex: none; width: calc(var(--ind, 0) * 5cqw); }
 .page.note .nl-b.tap { cursor: pointer; }
-.page.note .nl-sig { position: absolute; left: -3.8cqw; top: 0; width: 3.4cqw; text-align: center; font: 700 3.55cqw/var(--lh) var(--sans); color: #2d2a26; }
+.page.note .nl-sig { position: absolute; left: -3cqw; top: 0; width: 3.2cqw; text-align: center; font: 700 3.55cqw/var(--lh) var(--sans); color: #2d2a26; }
 .page.note .nl-sig.imp { color: #c8372d; font-size: 3.4cqw; }
 .notedlg .ne-page .nl-drag { flex: none; width: 6cqw; height: var(--lh); margin-left: auto; display: grid; place-items: center; opacity: 0; touch-action: none; cursor: grab; transition: opacity .15s; }
 .notedlg .ne-page .nl:hover .nl-drag { opacity: .35; }
@@ -717,14 +717,14 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl-plan { flex: none; font: 3.4cqw/var(--lh) var(--sans); color: #8a8178; margin-right: 1.2cqw; font-variant-numeric: tabular-nums; }
 .page.note .nl { position: relative; }
 .page.note .nl.ag-end::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 0; border-bottom: 1.5px dotted #b98a5e; opacity: .75; pointer-events: none; }   /* agenda bovenaan, dan een lijn, dan je notities */
-.page.note .nl-clk { position: absolute; left: -14cqw; top: 0; width: 10cqw; height: var(--lh); display: grid; place-items: center; cursor: pointer; opacity: 0; }
+.page.note .nl-clk { position: absolute; left: -12.2cqw; top: 0; width: 8.7cqw; height: var(--lh); display: grid; place-items: center; cursor: pointer; opacity: 0; }
 .page.note .nl-clk svg { width: 3.6cqw; height: 3.6cqw; fill: none; stroke: #6b625a; stroke-width: 1.8; stroke-linecap: round; }
 
 .notedlg .ne-page .nl-tm { cursor: pointer; min-height: var(--lh); }
 .notedlg .ne-page .nl-tm.empty { display: grid; place-items: center; opacity: 0; height: var(--lh); overflow: hidden; }
 .notedlg .ne-page .nl-tm.empty svg { width: 3.6cqw; height: 3.6cqw; fill: none; stroke: #6b625a; stroke-width: 1.8; stroke-linecap: round; }
 .notedlg .ne-time { position: fixed; left: 50%; bottom: 30%; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
-.page.note .nl-tm { position: absolute; left: -14cqw; top: 0; width: 10cqw; text-align: right; font: 3.1cqw/var(--lh) var(--sans); color: #7d746a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.page.note .nl-tm { position: absolute; left: -12.2cqw; top: 0; width: 8.7cqw; text-align: right; font: 2.8cqw/var(--lh) var(--sans); color: #7d746a; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .page.note .pl { color: #2f6aa3; font-weight: 550; text-decoration: underline dotted rgba(47,106,163,.55); text-underline-offset: .6cqw; cursor: pointer; }
 .page.note .pl.on { text-decoration: none; }
 .notedlg .ne-sugg { pointer-events: auto; width: min(100%, 520px); display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; flex: none; }
@@ -3023,7 +3023,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.26-7';
+const APP_VERSION = '2026.12.26-8';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4088,8 +4088,8 @@ async function cleanupCache() {
   const notesOk = S.notes && S.notes.pages && S.notes.pages.length;
   for (const k of await idb.keys('pages')) {
     const ks = String(k);
-    if (/^notes[2-7]\|/.test(ks)) { await idb.del('pages', k); continue; }   // van toen de pagina's nog lijntjes hadden
-    if (ks.startsWith('notes9|')) {   // oude plaatjes van fieldnotes-pagina's (die intussen veranderden) opruimen
+    if (/^notes([2-7]|9)\|/.test(ks)) { await idb.del('pages', k); continue; }   // van toen de pagina's nog lijntjes hadden
+    if (ks.startsWith('notes10|')) {   // oude plaatjes van fieldnotes-pagina's (die intussen veranderden) opruimen
       if (notesOk) { const [, p, , upd] = ks.split('|'); const pg = notePage(+p); if (!pg || (pg.updated || '-') !== upd) idb.del('pages', k); }
       continue;
     }
@@ -15100,21 +15100,21 @@ function noteCanvas(n, w) {
   x.fillStyle = '#fbf8f1'; x.fillRect(0, 0, w, h);
   for (let i = 0; i < w * h / 900; i++) { x.fillStyle = `rgba(110,92,70,${(0.03 + Math.random() * 0.05).toFixed(3)})`; x.fillRect(Math.random() * w, Math.random() * h, 1, 1); }   // papierkorrel
   x.fillStyle = '#b3a99a';   // bujo-raster
-  { const s0 = Math.max(1, 0.5 * u); for (let y = 3 * lh; y < h - lh; y += lh) for (let k = 3.5 * lh; k < 19 * lh; k += lh) x.fillRect(k - s0 / 2, y - s0 / 2, s0, s0); }
+  { const s0 = Math.max(1, 0.5 * u); for (let y = 3 * lh; y < h - lh; y += lh) for (let k = 3 * lh; k < 18.5 * lh; k += lh) x.fillRect(k - s0 / 2, y - s0 / 2, s0, s0); }
   const pg = notePage(n);
   const sans = getComputedStyle(document.body).getPropertyValue('--sans') || 'sans-serif';
   x.fillStyle = '#9a9087'; x.font = `${3.1 * u}px ${sans}`; x.textBaseline = 'alphabetic';
-  if (pg && pg.ti && !isDateTitle(pg.ti)) x.fillText(fmtDay(pgIso(pg)), 15.8 * u, 2 * lh - 1.4 * u);
+  if (pg && pg.ti && !isDateTitle(pg.ti)) x.fillText(fmtDay(pgIso(pg)), 13.3 * u, 2 * lh - 1.4 * u);
   const no = String(pno(NJ, n)); x.fillText(no, w - 7 * u - x.measureText(no).width, 2 * lh - 1.4 * u);
-  if (pg) { x.fillStyle = '#2d2a26'; x.font = `700 ${4.6 * u}px ${sans}`; x.fillText(pg.ti || fmtLong(pgIso(pg)), 15.8 * u, 3 * lh - 1.3 * u); }
+  if (pg) { x.fillStyle = '#2d2a26'; x.font = `700 ${4.6 * u}px ${sans}`; x.fillText(pg.ti || fmtLong(pgIso(pg)), 13.3 * u, 3 * lh - 1.3 * u); }
   if (pg) {
     x.font = `${3.55 * u}px ${sans}`;
     let row = 3;
     const ae = agEnd(pg.lines);
     for (const [li, l] of pg.lines.entries()) {
-      const bx = 15 * u + (l.i || 0) * 5 * u, mk = (font, kl, t, rechts) => { x.font = font; x.fillStyle = kl; x.fillText(t, rechts - x.measureText(t).width, (row + 1) * lh - 1.3 * u); x.font = `${3.55 * u}px ${sans}`; };   // uur en signifier in de marge
-      if (l.tm) mk(`${3.1 * u}px ${sans}`, '#7d746a', tmFmt(l.tm), 10.6 * u);
-      if (l.sig) mk(`700 ${3.55 * u}px ${sans}`, l.sig === '*' ? '#c8372d' : '#2d2a26', SIG[l.sig], 14.2 * u);
+      const bx = 12.5 * u + (l.i || 0) * 5 * u, mk = (font, kl, t, rechts) => { x.font = font; x.fillStyle = kl; x.fillText(t, rechts - x.measureText(t).width, (row + 1) * lh - 1.3 * u); x.font = `${3.55 * u}px ${sans}`; };   // uur en signifier in de marge
+      if (l.tm) mk(`${2.8 * u}px ${sans}`, "#7d746a", tmFmt(l.tm), 9 * u);
+      if (l.sig) mk(`700 ${3.55 * u}px ${sans}`, l.sig === '*' ? '#c8372d' : '#2d2a26', SIG[l.sig], 12 * u);
       const tx = bx + (l.k ? 6 * u : 0);
       const parts = wrapText(x, (l.plan ? `(${l.plan}) ` : '') + mdStrip(l.t), w - tx - 7 * u);
       const yb = (row + 1) * lh - 1.3 * u;
@@ -15128,7 +15128,7 @@ function noteCanvas(n, w) {
         if ((l.k === 's' || l.k === 'c') && p) { x.fillRect(tx, yy - 1.3 * u, x.measureText(p).width, Math.max(1, 0.25 * u)); }
       });
       row += Math.max(1, parts.length);
-      if (li === ae) { x.save(); x.fillStyle = 'rgba(185,138,94,.7)'; x.fillRect(15 * u, row * lh - 0.5 * u, w - 22 * u, Math.max(1.5, 0.45 * u)); x.restore(); }
+      if (li === ae) { x.save(); x.fillStyle = 'rgba(185,138,94,.7)'; x.fillRect(12.5 * u, row * lh - 0.5 * u, w - 19.5 * u, Math.max(1.5, 0.45 * u)); x.restore(); }
     }
   }
   return c;
@@ -15174,7 +15174,7 @@ function notesCoverCanvas(w) {   // kraftkarton met groot "FIELD NOTES" (eigen l
   return c;
 }
 const canvasBlob = c => new Promise(r => c.toBlob(b => { c.width = c.height = 0; r(b); }, 'image/jpeg', 0.88));
-const notesKey = (p, w, kind) => (kind === 'cover' ? `notes8|cover|${w}` : `notes9|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}`);
+const notesKey = (p, w, kind) => (kind === 'cover' ? `notes8|cover|${w}` : `notes10|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}`);
 // plaatjes van fieldnotes-pagina's: eerst uit het geheugen, dan uit de cache op het toestel (blijft tussen sessies),
 // en anders één voor één tekenen in stille momenten, zodat het openen van het boekje niet hapert
 const NQ = { q: [], busy: false, wait: new Map() };
