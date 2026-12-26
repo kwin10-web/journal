@@ -1307,7 +1307,7 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .book.c-item:hover .cover { transform: translateZ(calc(var(--t) / 2)); }
 .c-item .cover::before { z-index: 0; }
 .c-spine { position: absolute; top: 0; bottom: 0; left: calc(var(--t) / -2); width: var(--t); transform: rotateY(-90deg); display: flex; align-items: center; justify-content: flex-start; writing-mode: vertical-rl;
-  padding: 12% 0 0; overflow: hidden; white-space: nowrap; font: 600 11px/1 var(--sans); letter-spacing: .03em; color: #fff; background: var(--rug, #5b554e); }
+  padding: 12% 0 0; overflow: hidden; white-space: nowrap; font: 600 max(11px, calc(var(--t) * .5))/1 var(--sans); letter-spacing: .03em; color: #fff; background: var(--rug, #5b554e); }
 .c-spine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(255,255,255,.12) 40%, rgba(0,0,0,.12)); }
 .c-blad { position: absolute; inset: 1px 2px 1px 0; border-radius: 0 5px 5px 0; background: #f6f1e7 linear-gradient(90deg, rgba(0,0,0,.16), transparent 9%); transform: translateZ(calc(var(--t) / 2 - 2px)); }
 .c-vloer { position: absolute; left: -4%; width: 108%; top: 100%; height: 30px; background: radial-gradient(closest-side, rgba(0,0,0,.5), transparent); transform: translateY(-14px) rotateX(82deg); pointer-events: none; }
@@ -3023,7 +3023,7 @@ window.JOURNAL_CONFIG = {
 'use strict';
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
-const APP_VERSION = '2026.12.26-6';
+const APP_VERSION = '2026.12.26-7';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4351,7 +4351,12 @@ function plankZet(k) {
   PLANK.k = k;
   c.classList.toggle('ruggen', k < 0.97);
   const cw = its.map(it => it.querySelector('.c-book').offsetWidth), W = c.clientWidth, breed = Math.max(...cw);
-  const maat = its.map((it, i) => plankMix((parseFloat(it.querySelector('.c-book').style.getPropertyValue('--t')) || 12) - 4, breed * WAAIER, cw[i], k));
+  // enkel de ruggen: dikker dan in de waaier, zodat de rij het scherm vult, je ze kan lezen en vlot aantikt
+  const boek = its.map(it => it.querySelector('.c-book')), t0 = boek.map(b => b._t0 || (b._t0 = parseFloat(b.style.getPropertyValue('--t')) || 12));
+  const gem = t0.reduce((a, b) => a + b, 0) / (t0.length || 1), dik = clampN(W * 0.86 / (its.length || 1) - 2, 15, Math.min(34, breed * 0.14));
+  const rug = t0.map(t => dik * (0.75 + 0.25 * t / gem));
+  boek.forEach((b, i) => b.style.setProperty('--t', (k >= 0.5 ? t0[i] : lerp(rug[i], t0[i], k * 2)).toFixed(1) + 'px'));
+  const maat = its.map((it, i) => plankMix(rug[i] - 5, breed * WAAIER, cw[i], k));
   its.forEach((it, i) => { it.style.width = k === 1 ? '' : maat[i].toFixed(1) + 'px'; });
   track.style.paddingLeft = k === 1 ? '' : (W - maat[0]) / 2 + 'px';
   track.style.paddingRight = k === 1 ? '' : (W - maat[maat.length - 1]) / 2 + 'px';
@@ -4439,12 +4444,14 @@ function updateCarousel() {
     const hc = PLANK_HOEK * f, pc = d * w * 0.05 - bw * Math.cos(hc * Math.PI / 180) / 2;
     // waaier: de boeken zitten vast op een groot wiel, rug op de rand en cover naar de as. Vegen draait enkel het wiel;
     // de camera staat stil voor het midden. Daardoor zie je links de voorkant en rechts de achterkant
-    const R = 3.6 * H, diep = 1.55 * H, draai = clampN(x / R, -1.5, 1.5);
-    const A = plankMix(bw / 2, bw / 2 - x, bw / 2 + pc, k), X = plankMix(0, R * Math.sin(draai), 0, k), Z = plankMix(0, R * (Math.cos(draai) - 1), 0, k);
-    const hoek = plankMix(90, 90 + draai * 180 / Math.PI, hc, k);
+    // enkel de ruggen: hetzelfde wiel, maar kleiner, zodat ook een korte rij zichtbaar rond loopt
+    const R = H / lerp(1 / 1.45, 1 / 3.6, Math.min(1, k * 2)), diep = 1.55 * H, draai = clampN(x / R, -1.5, 1.5);
+    const wx = R * Math.sin(draai), wz = R * (Math.cos(draai) - 1), wh = 90 + draai * 180 / Math.PI;
+    const A = plankMix(bw / 2 - x, bw / 2 - x, bw / 2 + pc, k), X = plankMix(wx, wx, 0, k), Z = plankMix(wz, wz, 0, k);
+    const hoek = plankMix(wh, wh, hc, k);
     if (b.sch) b.sch.forEach(e => { e.style.opacity = plankMix(0, Math.min(0.45, 0.02 + Math.abs(draai) * 0.5), 0.1 * f, k).toFixed(3); });
     bk.style.transformOrigin = `0 ${(bh - H / 2).toFixed(1)}px`;   // zelfde ooghoogte voor elk formaat
-    bk.style.transform = `translateX(${A.toFixed(1)}px) perspective(${Math.round(plankMix(3200, diep, 3200, k))}px) translate3d(${X.toFixed(1)}px, 0, ${Z.toFixed(1)}px) rotateY(${hoek.toFixed(1)}deg)`;
+    bk.style.transform = `translateX(${A.toFixed(1)}px) perspective(${Math.round(plankMix(diep, diep, 3200, k))}px) translate3d(${X.toFixed(1)}px, 0, ${Z.toFixed(1)}px) rotateY(${hoek.toFixed(1)}deg)`;
   });
   // wie dichter bij het midden staat, ligt bovenop
   const bi = m.findIndex(o => o.it === best);
