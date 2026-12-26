@@ -1349,12 +1349,17 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .mv-strik { position: fixed; z-index: 97; width: 0; height: 0; pointer-events: none; }
 .mv-strik svg { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; overflow: visible; }
 .rc-one .rc-sn { position: relative; }
-.rc-ring { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); transform: rotate(-90deg); overflow: visible; pointer-events: none; }
-.rc-ring circle, .rc-rand rect { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; animation: rcLeeg var(--duur) linear var(--al) forwards; }
+.rc-rand rect { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; animation: rcLeeg var(--duur) linear var(--al) forwards; }
 @keyframes rcLeeg { to { stroke-dashoffset: 100; } }
 .rc-one .rc-sl li.loopt { opacity: 1; background: var(--paper); box-shadow: 4px 4px 12px var(--schaduw), -4px -4px 10px var(--licht); }
 .rc-one .rc-sl li.loopt .rc-sn { color: var(--ink); background: var(--paper); box-shadow: none; }
-.rc-one .rc-sl li.loopt .rc-tm.aan { color: var(--ink); font-variant-numeric: tabular-nums; }
+.rc-one .rc-sl li.loopt, .rc-one .rc-sl li.op { position: relative; flex-wrap: wrap; }
+.rc-one .rc-sl li.loopt .rc-st, .rc-one .rc-sl li.op .rc-st { flex: 1 0 calc(100% - 60px); }
+.rc-one .rc-sl .rc-rand rect { rx: 18.75px; stroke-width: 3; }
+.rc-groot { flex: 0 0 100%; margin: 2px 0 6px; text-align: center; font: 200 64px/1.1 var(--sans); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.rc-one .rc-sl li.op .rc-groot { color: #c8372d; font-weight: 300; font-size: 52px; }
+.rc-timers .rc-timer { transition: opacity .25s; }
+.rc-timers .rc-timer.inkaart { opacity: 0; pointer-events: none; }
 .rc-one .rc-sl li.op .rc-sn { color: #fff; background: #c8372d; animation: rcpulse 1s infinite; }
 .rc-timers { max-width: calc(100vw - 24px); width: max-content; }
 .rc-timers .rc-timer { position: relative; white-space: nowrap; background: #f7f2e9; color: var(--ink); height: 44px; padding: 0 20px; box-shadow: 0 10px 26px -8px rgba(60,45,25,.55); }
@@ -3230,6 +3235,202 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
 
 <div id="progress" class="progress" hidden><i></i><span></span></div>
 <div id="toast" class="toast"></div>
+<!-- cijferblok: groot toetsenblok voor bedragen, uren en getallen. Zelfde stuk in Journal en Uitgaven.
+     Werkt vanzelf op elk veld met type=time, type=number, inputmode=numeric of inputmode=decimal, enkel op een aanraakscherm. Uitzondering: data-geencb.
+     Extra op een veld: _dan (volgend veld), _duur en _duurNu (einde van een afspraak), data-naam, data-snel="6,8,10". -->
+<style>.cb-nu { outline: 2px solid #b3281f !important; outline-offset: 2px; }</style>
+<script>
+window.Cijferblok = (() => {
+  const CSS = `
+:host { all: initial; position: fixed; inset: auto 0 0 0; margin: 0 auto; width: min(100%, 460px); height: auto; max-height: none; padding: 0; border: 0; background: none; overflow: visible; z-index: 2147483000; color: var(--ink);
+  --put: #ece5d9; --paper: #f7f2e8; --ink: #26221e; --soft: #645b51; --rood: #b3281f; --licht: #fffdf8; --schaduw: rgba(122,99,66,.32);
+  --op: 3px 3px 8px var(--schaduw), -3px -3px 8px var(--licht); --in: inset 2px 2px 6px var(--schaduw), inset -2px -2px 6px var(--licht); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+:host([hidden]) { display: none; }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#pad { background: var(--put); border-radius: 30px 30px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 34px rgba(80,60,35,.32), 0 -1px 0 var(--licht); animation: op .3s cubic-bezier(.2,.85,.25,1); }
+@keyframes op { from { transform: translateY(100%); } }
+#greep { display: block; width: 100%; height: 22px; touch-action: none; }
+#greep::before { content: ""; display: block; width: 42px; height: 5px; margin: auto; border-radius: 3px; background: var(--soft); opacity: .45; }
+#toon { padding: 9px 20px 11px; border-radius: 24px; box-shadow: var(--in); }
+#kop { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--soft); min-height: 21px; }
+#kop span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+#groot { display: flex; align-items: center; justify-content: center; height: 66px; font-size: 56px; font-weight: 250; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#groot.lang { font-size: 40px; }
+#groot i { font-style: normal; color: var(--soft); opacity: .55; }
+#groot em { font-style: normal; color: var(--soft); font-size: .62em; margin-right: .18em; }
+#groot u { text-decoration: none; color: var(--soft); margin: 0 .06em; font-size: .8em; }
+#groot s { text-decoration: none; width: 2px; height: 46px; margin: 0 3px; border-radius: 1px; background: var(--rood); animation: k 1.1s steps(1) infinite; }
+#groot.vers span { border-radius: 10px; background: rgba(179,40,31,.15); padding: 4px 8px; }
+@keyframes k { 50% { opacity: 0; } }
+#snel { display: flex; gap: 10px; margin-top: 13px; }
+#snel:empty { display: none; }
+#snel button { flex: 1; height: 40px; border-radius: 20px; background: var(--paper); box-shadow: var(--op); font-size: 14px; font-weight: 550; white-space: nowrap; }
+#toets { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: clamp(44px, 7.4vh, 64px); gap: 12px; margin-top: 14px; }
+#toets button { border-radius: 22px; background: var(--paper); box-shadow: var(--op); font-size: 27px; transition: transform .08s, box-shadow .08s, opacity .15s; }
+#toets button.hulp { background: var(--put); font-size: 20px; color: var(--soft); font-weight: 500; }
+#toets button.klaar { grid-row: span 2; background: var(--ink); color: #fbf8f1; font-size: 17px; font-weight: 600; }
+#toets button:active, #snel button:active { transform: scale(.96); box-shadow: var(--in); }
+#toets button.klaar:active { box-shadow: none; }
+#toets button:disabled { opacity: .32; box-shadow: none; }
+#toets svg { width: 26px; height: 26px; display: block; margin: auto; }
+@media (max-height: 560px) { #groot { height: 44px; font-size: 38px; } #toets { gap: 8px; grid-auto-rows: 38px; margin-top: 8px; } #snel { margin-top: 8px; } #snel button { height: 32px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }`;
+  const WIS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="m11.5 9.5 5 5m0-5-5 5"/></svg>';
+  const twee = n => String(n).padStart(2, '0'), aanraak = () => matchMedia('(pointer: coarse)').matches;
+  let host, R, F = null, tekst = '', vers = true, wacht = 0, klok = 0, lang = 0;   // F: het open veld. vers: de eerste toets vervangt wat er stond
+
+  const soort = x => {
+    if (!x || x.tagName !== 'INPUT' || x.disabled || x.readOnly || x.type === 'password' || 'geencb' in x.dataset) return '';
+    if (x.type === 'time') return 'uur';
+    if (x.inputMode === 'decimal') return 'geld';
+    return x.type === 'number' || x.inputMode === 'numeric' ? 'getal' : '';
+  };
+  const naam = x => {
+    const l = x.closest('label'), t = x.dataset.naam || x.getAttribute('aria-label') || (l && l.querySelector('span') && l.querySelector('span').textContent) || (/\p{L}/u.test(x.placeholder || '') ? x.placeholder : '');
+    return (t || { geld: 'Bedrag', uur: 'Uur', getal: 'Aantal' }[F.s]).trim();
+  };
+  const som = t => Math.round(t.split('+').reduce((a, x) => a + (parseFloat(x.replace(',', '.')) || 0), 0) * 100) / 100;
+  const geld = n => n.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const getal = () => parseFloat(String(F.x.value).replace(',', '.'));
+  const min = v => { const m = /^(\d\d):(\d\d)/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const hoogst = () => +F.x.max || +F.x.dataset.max || 9999, laagst = () => (F.x.min === '' ? 0 : +F.x.min || 0);
+  const duurT = m => (m >= 60 ? Math.floor(m / 60) + ' uur' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + m % 60 + ' min' : '');
+
+  // de waarde gaat meteen in het veld (input), het bewaren gebeurt op het einde (change)
+  function zet(w) { if (F.x.value !== w) { F.x.value = w; F.x.dispatchEvent(new Event('input', { bubbles: true })); } }
+  function bewaar(altijd) {
+    const { x } = F;
+    if (F.s === 'geld' && x.value) { const n = getal(); if (isFinite(n)) x.value = Number.isInteger(n) && !x.value.includes(',') ? String(n) : x.type === 'number' ? n.toFixed(2) : n.toFixed(2).replace('.', ','); }
+    if (altijd || x.value !== F.was) { F.was = x.value; x.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+  function mag(c) {
+    const t = vers ? '' : tekst;
+    if (F.s === 'uur') return t.length === 1 ? t[0] !== '2' || c <= '3' : t.length === 2 ? c <= '5' : true;
+    if (F.s === 'geld') { const d = t.split('+').pop(); return !/,\d\d$/.test(d) && d.replace(',', '').length < 7; }
+    return (t + c).length <= String(hoogst()).length && +(t + c) <= hoogst();
+  }
+  function schrijf() {
+    if (F.s === 'geld') zet(!tekst ? '' : tekst.includes('+') ? String(som(tekst)).replace('.', F.x.type === 'number' ? '.' : ',') : F.x.type === 'number' ? tekst.replace(/,$/, '').replace(',', '.') : tekst);
+    else if (F.s === 'getal') zet(tekst);
+    else zet(tekst ? twee(tekst.slice(0, 2)) + ':' + tekst.slice(2).padEnd(2, '0') : '');
+    teken();
+  }
+  function cijfer(c) {
+    if (!mag(c)) return;
+    if (vers || (F.s === 'uur' && tekst.length >= 4)) tekst = '';
+    vers = false;
+    tekst = F.s === 'uur' && !tekst && c > '2' ? '0' + c : (tekst === '0' && F.s !== 'uur' && !F.x.dataset.nul ? '' : tekst) + c;
+    schrijf(); clearTimeout(wacht);
+    if (F.x._dan && tekst.length === (F.s === 'uur' ? 4 : String(hoogst()).length)) wacht = setTimeout(volgend, 380);
+  }
+  function minuten(mm) { const m = min(F.x.value); tekst = vers || !tekst ? twee(Math.floor((m || 0) / 60)) : twee(tekst.slice(0, 2)); vers = false; cijfer(mm[0]); cijfer(mm[1]); }
+  function stap(n) { const v = getal(); vast(String(Math.min(hoogst(), Math.max(laagst(), (isFinite(v) ? v : 0) + n)))); }
+  function vast(w) { zet(w); tekst = ''; vers = true; teken(); }
+  function wis(alles) { clearTimeout(wacht); tekst = alles || vers ? '' : tekst.slice(0, -1); vers = false; schrijf(); }
+  function komma() { if (vers) { tekst = ''; vers = false; } const d = tekst.split('+').pop(); if (!d.includes(',')) tekst += (d ? '' : '0') + ','; schrijf(); }
+  function plus() { if (vers) { const n = getal(); tekst = isFinite(n) ? String(n).replace('.', ',') : ''; vers = false; } if (tekst && !tekst.endsWith('+')) tekst = tekst.replace(/,$/, '') + '+'; schrijf(); }
+
+  const KNOP = {
+    geld: { b: ['+', 'Erbij tellen', plus], x: [',', 'Komma', komma], y: ['00', 'Dubbel nul', () => { cijfer('0'); cijfer('0'); }] },
+    uur: { b: ['nu', 'Het uur van nu', () => { const d = new Date(); vast(twee(d.getHours()) + ':' + twee(d.getMinutes())); }], x: [':00', 'Op het uur', () => minuten('00')], y: [':30', 'Half', () => minuten('30')] },
+    getal: { b: ['wis', 'Leegmaken', () => wis(true)], x: ['−', 'Eén minder', () => stap(-1)], y: ['+', 'Eén meer', () => stap(1)] }
+  };
+  const DUUR = [['30 min', 30], ['1 uur', 60], ['1u30', 90], ['2 uur', 120]];
+  function teken() {
+    const g = R.getElementById('groot'), kop = R.getElementById('kop').children, w = F.x.value, caret = '<s></s>';
+    kop[0].textContent = F.naam;
+    const reken = F.s === 'geld' && !vers && tekst.includes('+');
+    let h, n = 0, d = F.x._duurNu ? F.x._duurNu() : 0;
+    kop[1].textContent = reken ? tekst.replace(/\+/g, ' + ') : d > 0 && d < 1440 ? duurT(d) : '';
+    if (F.s === 'uur') {
+      if (vers && w) h = '<span>' + w.slice(0, 2) + '<u>u</u>' + w.slice(3, 5) + '</span>';
+      else { const p = vers ? 0 : tekst.length; h = [0, 1, 2, 3].map(i => (i === 2 ? '<u>u</u>' : '') + (i === p ? caret : '') + (i < p ? tekst[i] : '<i>0</i>')).join('') + (p === 4 ? caret : ''); }
+    } else if (F.s === 'geld') {
+      const v = getal(), t = (vers || reken) && isFinite(v) ? geld(v) : tekst ? Number(tekst.split(',')[0] || 0).toLocaleString('nl-BE') + (tekst.includes(',') ? ',' + tekst.split(',')[1] : '') : '';
+      h = '<em>€</em>' + (vers && t ? '<span>' + t + '</span>' : (t || '<i>0</i>') + caret); n = t.length + 1;
+    } else { const t = vers ? w.replace(/\D/g, '') : tekst; h = vers && t ? '<span>' + t + '</span>' : (t || '<i>0</i>') + caret; n = t.length; }
+    g.innerHTML = h; g.className = (vers && w ? 'vers' : '') + (n > 8 ? ' lang' : '');
+    R.querySelectorAll('[data-c]').forEach(b => { b.disabled = !mag(b.dataset.c); });
+  }
+  const snel = () => (F.x._duur ? DUUR.map(([t, m]) => [t, () => { F.x._duur(m); tekst = ''; vers = true; F.was = F.x.value; teken(); }]) : (F.x.dataset.snel || '').split(',').filter(Boolean).map(n => [n, () => vast(n)]));
+  function bouw() {
+    const K = KNOP[F.s], c = n => `<button data-c="${n}">${n}</button>`, h = q => `<button class="hulp" data-k="${q}" aria-label="${K[q][1]}">${K[q][0]}</button>`;
+    R.getElementById('toets').innerHTML = c(1) + c(2) + c(3) + `<button class="hulp" data-k="wis" aria-label="Laatste cijfer wissen">${WIS}</button>` + c(4) + c(5) + c(6) + h('b') + c(7) + c(8) + c(9) + `<button class="klaar" data-k="klaar">${F.x._dan ? 'Verder' : 'Klaar'}</button>` + h('x') + c(0) + h('y');
+    F.snel = snel(); const s = R.getElementById('snel'); s.replaceChildren();
+    for (const [t, f] of F.snel) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { tik(); f(); }; s.append(b); }
+  }
+  const tik = () => { try { navigator.vibrate && navigator.vibrate(8); } catch {} };
+  function maak() {
+    host = document.createElement('div'); host.id = 'cijferblok'; host.hidden = true;
+    if ('popover' in host) host.popover = 'manual';
+    R = host.attachShadow({ mode: 'open' });
+    R.innerHTML = `<style>${CSS}</style><div id="pad" role="dialog" aria-label="Toetsenblok"><button id="greep" aria-label="Sluiten"></button><div id="toon"><div id="kop"><span></span><span></span></div><div id="groot" aria-live="polite"></div></div><div id="snel"></div><div id="toets"></div></div>`;
+    const T = R.getElementById('toets'), G = R.getElementById('greep'), P = R.getElementById('pad');
+    T.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || !F) return; tik(); const k = b.dataset.k; if (b.dataset.c) cijfer(b.dataset.c); else if (k === 'wis') wis(); else if (k === 'klaar') klaar(); else KNOP[F.s][k][2](); };
+    T.addEventListener('pointerdown', e => { if (e.target.closest('[data-k=wis]')) lang = setTimeout(() => { if (F) { wis(true); tik(); } }, 500); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => T.addEventListener(t, () => clearTimeout(lang)));
+    let y0 = null;   // het streepje omlaag vegen = sluiten
+    G.addEventListener('pointerdown', e => { y0 = e.clientY; G.setPointerCapture(e.pointerId); });
+    G.addEventListener('pointermove', e => { if (y0 !== null) P.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; });
+    ['pointerup', 'pointercancel'].forEach(t => G.addEventListener(t, e => { const weg = y0 !== null && e.clientY - y0 > 60; y0 = null; P.style.transform = ''; if (weg) dicht(); }));
+    G.onclick = e => { if (e.detail === 0) dicht(); };
+    // wat op het blok gebeurt, mag de app eronder niet merken (vegen, bladeren, buiten tikken)
+    ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'contextmenu', 'wheel'].forEach(t => host.addEventListener(t, e => { e.stopPropagation(); if (t === 'mousedown' || t === 'contextmenu') e.preventDefault(); }));
+  }
+  function open(x, opt = {}) {
+    const s = soort(x);
+    if (!s || !aanraak()) return false;
+    if (F && F.x === x) return true;
+    if (F) sluit(false);
+    if (!x.isConnected) return true;
+    if (!host) maak();
+    const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur();   // het gewone toetsenbord weg
+    F = { x, s, was: x.value, altijd: !!opt.altijd }; F.naam = opt.naam || naam(x); tekst = ''; vers = true;
+    const thuis = x.closest('dialog[open]') || document.fullscreenElement || document.body;
+    if (host.parentNode !== thuis) thuis.append(host);
+    host.hidden = false; try { if (host.showPopover && !host.matches(':popover-open')) host.showPopover(); } catch {}
+    bouw(); teken(); x.classList.add('cb-nu');
+    clearInterval(klok); klok = setInterval(() => { if (F && (!F.x.isConnected || !host.isConnected || !host.getClientRects().length)) sluit(true); }, 300);
+    const r = x.getBoundingClientRect(), vrij = innerHeight - R.getElementById('pad').offsetHeight;
+    if (r.height > 4 && (r.bottom > vrij - 10 || r.top < 0)) { let p = x.parentElement; while (p && !(p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement; (p || window).scrollBy({ top: r.bottom - vrij + 40, behavior: 'smooth' }); }
+    return true;
+  }
+  function sluit(weg) {   // weg: het veld bestaat niet meer, dan is er niets te bewaren
+    clearTimeout(wacht); clearInterval(klok); clearTimeout(lang);
+    const f = F; if (!f) return;
+    f.x.classList.remove('cb-nu');
+    if (!weg) bewaar(f.klaar && f.altijd);
+    F = null;
+  }
+  function dicht() { if (!F) return; sluit(false); if (F) return; try { host.hidePopover && host.hidePopover(); } catch {} host.hidden = true; }
+  function volgend() { const n = F && F.x._dan; if (n) open(n); }
+  function klaar() {
+    if (F.x._dan) { volgend(); return; }
+    const x = F.x, form = x.form; F.klaar = true; dicht();
+    if (form && x.value && form.querySelectorAll('input:not([type=hidden]),select,textarea').length === 1) form.requestSubmit();   // "Ga naar p."
+  }
+  const doel = e => { const t = e.target, x = t && t.closest && (t.closest('input') || (t.closest('label') || {}).control); return soort(x) ? x : null; };
+  document.addEventListener('pointerdown', e => {
+    if (!F || e.target === host) return;
+    if (doel(e)) return;
+    const rand = e.target.tagName === 'DIALOG'; dicht();
+    if (rand) { const stop = q => { q.stopImmediatePropagation(); q.preventDefault(); }; document.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', stop, true), 600); }   // naast het venster tikken sluit eerst enkel het blok
+  }, true);
+  document.addEventListener('mousedown', e => { if (aanraak() && soort(e.target)) e.preventDefault(); }, true);
+  document.addEventListener('click', e => { if (aanraak() && soort(e.target) && open(e.target)) e.preventDefault(); }, true);
+  document.addEventListener('focusin', e => { if (aanraak() && soort(e.target)) { const x = e.target; x.blur(); open(x); } });
+  document.addEventListener('keydown', e => {
+    if (!F || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (/^\d$/.test(k)) cijfer(k); else if (k === 'Backspace') wis(); else if (k === 'Escape') dicht(); else if (k === 'Enter') klaar();
+    else if (F.s === 'geld' && (k === ',' || k === '.')) komma(); else if (F.s === 'geld' && k === '+') plus(); else return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  return { open, dicht };
+})();
+</script>
+<!-- /cijferblok -->
 <script>
 // Gedeeld toestel (bv. je werk-pc): niets bewaren. Enkel deze ene vlag staat op het toestel; al de rest leeft in dit tabblad
 // (sessionStorage + geheugen) en is weg zodra je het tabblad sluit.
@@ -3269,7 +3470,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-21';
+const APP_VERSION = '2026.12.26-22';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -10329,7 +10530,8 @@ function ppEdit(pp, own, front, done) {
   const adr = f('Adres', (c.adres || []).map(a => a.replace(/\n/g, ', ')).join('\n'), 'één per lijn', true);
   const vj = c.verjaardag || ['', '', ''];
   const bw = el('label', 'pp-ef'), bd = el('div', 'pp-bday'), bdD = inp('', 'dd', vj[2] || ''), bdM = inp('', 'mm', vj[1] || ''), bdY = inp('', 'jjjj (mag leeg)', vj[0] || '');
-  [bdD, bdM, bdY].forEach(x => (x.inputMode = 'numeric'));
+  [[bdD, 'Dag', 31], [bdM, 'Maand', 12], [bdY, 'Jaar', 9999]].forEach(([x, naam, max]) => { x.inputMode = 'numeric'; x.dataset.naam = naam; x.dataset.max = max; x.dataset.nul = 1; });
+  bdD._dan = bdM; bdM._dan = bdY;
   bd.append(bdD, bdM, bdY); bw.append(el('span', null, 'Verjaardag'), bd); form.append(bw);
   const note = f('Notitie', c.notitie || '', '', true);
   // namen in je journal (enkel in de app)
@@ -11050,7 +11252,10 @@ function rcTimer(label, sec, key, na) {
   const tick = () => {
     const op = Date.now() >= t.end;
     tx.textContent = op ? `${label}: klaar!` : `${label} · ${rcKlok(t)}`;
-    if (key && !op) document.querySelectorAll('.rc-tm.aan').forEach(b => { if (b.closest('li').dataset.t === key) b.textContent = '⏱ ' + rcKlok(t); });
+    // de grote tijd staat in de kaart van de stap; het knopje onderaan komt enkel als je die kaart niet ziet
+    const kaart = key && [...document.querySelectorAll('.rc-sl li')].find(l => l.dataset.t === key), g = kaart && kaart.querySelector('.rc-groot');
+    if (g && !op) g.textContent = rcKlok(t);
+    const q = g && g.getBoundingClientRect(); pill.classList.toggle('inkaart', !!q && q.height > 0 && q.top > 40 && q.bottom < innerHeight - 10);
     if (op) { clearInterval(t.iv); t.op = true; pill.classList.add('done'); rcBeep(); if (na) na(); }
   };
   t.stop = stil => { clearInterval(t.iv); pill.remove(); const i = RC_TIMERS.indexOf(t); if (i >= 0) RC_TIMERS.splice(i, 1); if (!box.children.length) box.remove(); if (na && !stil) na(); };
@@ -11096,7 +11301,7 @@ function rcOpen(r0, after, tegel) {
       const ph = el('div', 'rc-por'); ph.append(el('span', 'rc-pl', 'Porties'));
       const f = por / (r.porties || 2);
       for (let n = 1; n <= 5; n++) { const b = el('button', por === n ? 'on' : '', String(n)); b.type = 'button'; b.onclick = () => { por = n; draw(); }; ph.append(b); }
-      const more = el('input', 'rc-pn' + (por > 5 ? ' on' : '')); more.type = 'number'; more.min = 1; more.inputMode = 'numeric'; more.placeholder = '6+'; if (por > 5) more.value = por;
+      const more = el('input', 'rc-pn' + (por > 5 ? ' on' : '')); more.type = 'number'; more.min = 1; more.inputMode = 'numeric'; more.placeholder = '6+'; more.max = 99; more.dataset.naam = 'Porties'; more.dataset.snel = '6,8,10,12'; if (por > 5) more.value = por;
       more.onchange = () => { const v = Math.max(1, Math.round(+more.value || 0)); if (v) { por = v; draw(); } };
       ph.append(more);
       ing.append(el('h3', null, 'Ingrediënten'), ph);
@@ -11147,7 +11352,10 @@ function rcOpen(r0, after, tegel) {
         const key = r.id + '|' + i, t = rcLoopt(key), tms = [...tx.querySelectorAll('.rc-tm')]; li.dataset.t = key;
         if (t) {
           li.classList.add(t.op ? 'op' : 'loopt');
-          if (!t.op) { n.insertAdjacentHTML('beforeend', '<svg class="rc-ring" viewBox="0 0 42 42"><circle cx="21" cy="21" r="19" pathLength="100"/></svg>'); rcRing(n, t); const c = tms[t.nr] || tms[0]; if (c) { c.classList.add('aan'); c.textContent = '⏱ ' + rcKlok(t); } }
+          // de tijd groot in het midden van de kaart, en de zwarte rand van de hele kaart tikt weg
+          const g = el('div', 'rc-groot', t.op ? 'Klaar!' : rcKlok(t)); li.append(g);
+          if (!t.op) { li.insertAdjacentHTML('beforeend', '<svg class="rc-rand"><rect pathLength="100"/></svg>'); rcRing(li, t); }
+          if (!t.pop && !ovStil()) { t.pop = true; g.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: VEER }); }
         }
         li.onclick = e => {
           const tb = e.target.closest('.rc-tm'), was = st.step.has(i), nu = rcLoopt(key);
@@ -11256,7 +11464,7 @@ function rcEdit(r0, after) {
     ti.onkeydown = e => { if (e.key === 'Enter' && ti.value.trim()) { e.preventDefault(); r.tags = [...new Set([...(r.tags || []), ...ti.value.split(',').map(x => x.trim()).filter(Boolean)])]; ti.value = ''; drawT(); } };
     drawT();
     const row = el('div', 'rc-frow'), pi = inp('pj-name', 'porties', String(r.porties || 2)), tm = inp('pj-name', 'tijd (bv. 30 min)', r.tijd || '');
-    pi.type = 'number'; pi.min = 1;
+    pi.type = 'number'; pi.min = 1; pi.max = 99; pi.dataset.naam = 'Porties'; pi.dataset.snel = '1,2,4,6';
     const lab = (t, x) => { const w = el('label', 'rc-fl'); w.append(el('span', null, t), x); return w; };
     row.append(lab('Voor hoeveel porties is dit recept?', pi), lab('Tijd', tm));
     const ig = el('textarea', 'rc-ta'); ig.rows = 8; ig.value = (r.ingr || []).join('\n'); ig.placeholder = 'Eén per lijn, de hoeveelheid vooraan:\n400 g spaghetti\n1 ui\n2 teentjes look\nSaus:\n1 blik tomaten';
@@ -12822,6 +13030,10 @@ function agEdit(it0, startAt, allDay, endAt) {
     d1.onchange = shift; t1.onchange = shift;
     const remDur = () => { const s = startD(), e = endD(); if (!isNaN(s) && !isNaN(e) && e > s) dur = e - s; };
     d2.onchange = remDur; t2.onchange = remDur;
+    // toetsenblok: na het begin meteen het einde, met knoppen voor de duur
+    t1.dataset.naam = 'Van'; t2.dataset.naam = 'Tot'; t1._dan = t2;
+    t2._duurNu = () => (endD() - startD()) / 6e4;
+    t2._duur = m => { const s = startD(); if (isNaN(s)) return; const e = new Date(+s + m * 6e4); d2.value = dayStr(e); t2.value = hm(e); remDur(); drawCal(); };
     // datums kiezen op een kalendertje: eerste tik = begin, tweede tik = einde (de uren staan eronder)
     d1.hidden = d2.hidden = true;
     const b1 = el('button', 'ag-dchip'), b2 = el('button', 'ag-dchip'); b1.type = b2.type = 'button';
@@ -13452,7 +13664,7 @@ function seriesCard(it, fromEl) {
     else sns.value = serSeasTxt(draft);
   });
   // waar zit je
-  const seS = el('input', 'fb-num'), epS = el('input', 'fb-num'); seS.type = epS.type = 'number'; seS.min = epS.min = '1';
+  const seS = el('input', 'fb-num'), epS = el('input', 'fb-num'); seS.type = epS.type = 'number'; seS.min = epS.min = '1'; seS.dataset.naam = 'Seizoen'; epS.dataset.naam = 'Aflevering'; seS.max = 99;
   const pos = el('div', 'fb-pos'), stat = el('div', 'fb-stat'), chartBox = el('div', 'fb-chart');
   const plus = el('button', 'fb-plus', '+1 aflevering'), minus = el('button', 'fb-min', '−1'); plus.type = minus.type = 'button';
   minus.title = 'Laatste aflevering weer weghalen';
@@ -14117,9 +14329,9 @@ function bookCard(it, fromEl) {
   const info = el('div', 'fb-info');
   const showInfo = () => { info.textContent = [draft.author, draft.genre].filter(Boolean).join(' · '); info.hidden = !info.textContent; };
   const cov = coverRij(draft);
-  const pgs = el('input', 'fb-num'); pgs.type = 'number'; pgs.min = '1'; pgs.value = draft.pages || ''; pgs.placeholder = '350';
+  const pgs = el('input', 'fb-num'); pgs.type = 'number'; pgs.min = '1'; pgs.value = draft.pages || ''; pgs.placeholder = '350'; pgs.dataset.naam = "Aantal pagina's";
   const z = zoekRij('boek', ti, x => { if (x.cover) cov.set(x.cover); if (x.author) draft.author = x.author; if (x.genre) draft.genre = x.genre; if (x.pages) { draft.pages = x.pages; pgs.value = x.pages; } showInfo(); refresh(); });
-  const at = el('input', 'fb-num'); at.type = 'number'; at.min = '0';
+  const at = el('input', 'fb-num'); at.type = 'number'; at.min = '0'; at.dataset.naam = 'Je zit op pagina';
   const upd = el('button', 'fb-plus', 'Bijwerken'), undo = el('button', 'fb-min', '↶'), fin = el('button', 'fb-done', 'Uitgelezen');
   upd.type = undo.type = fin.type = 'button'; undo.title = 'Laatste stand weghalen';
   const stat = el('div', 'fb-stat'), chartBox = el('div', 'fb-chart');
@@ -16805,6 +17017,7 @@ function openNoteEditor(n, at) {
     syncAll();
     tIn.value = toVal(lines[i].tm) || (() => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); })();
     tIn.onchange = () => { lines[i].tm = tIn.value ? fromVal(tIn.value) : ''; draw(i); };
+    if (Cijferblok.open(tIn, { naam: 'Uur', altijd: true })) return;
     try { tIn.showPicker(); } catch { tIn.focus(); tIn.click(); }
   };
   list.onclick = e => {   // • aantikken = afgevinkt (×), nog eens = terug
