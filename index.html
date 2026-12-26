@@ -1360,6 +1360,16 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .rc-one .rc-sl li.op .rc-groot { color: #c8372d; font-weight: 300; font-size: 52px; }
 .rc-timers .rc-timer { transition: opacity .25s; }
 .rc-timers .rc-timer.inkaart { opacity: 0; pointer-events: none; }
+/* even de tijd bijstellen: klein venstertje onderaan, dat opengroeit tot het toetsenblok */
+.rc-pas { --put: #ece5d9; --paper: #f7f2e8; --schaduw: rgba(122,99,66,.32); --licht: #fffdf8; box-sizing: border-box; width: min(400px, calc(100vw - 24px)); padding: 12px 16px 16px; border-radius: 28px; background: var(--put); color: var(--ink); box-shadow: 0 14px 34px -8px rgba(60,45,25,.5), 0 0 0 1px rgba(255,253,248,.7); font: 15px/1.3 var(--sans); }
+.rc-pas.open { opacity: 0; pointer-events: none; }
+.rc-pas p { margin: 0 4px 10px; color: var(--muted); font-size: 14px; }
+.rc-pas div { display: flex; gap: 10px; }
+.rc-pas button, .rc-pas label { flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 0; border-radius: 24px; background: var(--paper); color: var(--ink); box-shadow: 3px 3px 8px var(--schaduw), -3px -3px 8px var(--licht); font: 600 15px var(--sans); white-space: nowrap; cursor: pointer; padding: 0 6px; }
+.rc-pas button.aan { color: #c8372d; background: var(--put); box-shadow: inset 2px 2px 6px var(--schaduw), inset -2px -2px 6px var(--licht); }
+.rc-pas label { flex: 1.25; display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--put); box-shadow: inset 2px 2px 6px var(--schaduw), inset -2px -2px 6px var(--licht); }
+.rc-pas input { width: 3ch; border: 0; padding: 0; background: none; color: inherit; font: 300 24px var(--sans); text-align: right; outline: none !important; appearance: textfield; -moz-appearance: textfield; font-variant-numeric: tabular-nums; }
+.rc-pas input::-webkit-inner-spin-button { display: none; }
 .rc-one .rc-sl li.op .rc-sn { color: #fff; background: #c8372d; animation: rcpulse 1s infinite; }
 .rc-timers { max-width: calc(100vw - 24px); width: max-content; }
 .rc-timers .rc-timer { position: relative; white-space: nowrap; background: #f7f2e9; color: var(--ink); height: 44px; padding: 0 20px; box-shadow: 0 10px 26px -8px rgba(60,45,25,.55); }
@@ -3272,7 +3282,7 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
 <div id="toast" class="toast"></div>
 <!-- cijferblok: groot toetsenblok voor bedragen, uren en getallen. Zelfde stuk in Journal en Uitgaven.
      Werkt vanzelf op elk veld met type=time, type=number, inputmode=numeric of inputmode=decimal, enkel op een aanraakscherm. Uitzondering: data-geencb.
-     Extra op een veld: _dan (volgend veld), _duur en _duurNu (einde van een afspraak), data-naam, data-snel="6,8,10". -->
+     Extra op een veld: _dan (volgend veld), _duur en _duurNu (einde van een afspraak), _eenheid ("min" of "sec", met wisselknoppen), _snel, _hint, _van (het element waar het blok uit groeit), data-naam, data-snel="6,8,10". -->
 <style>.cb-nu { outline: 2px solid #b3281f !important; outline-offset: 2px; }</style>
 <script>
 window.Cijferblok = (() => {
@@ -3307,6 +3317,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #toets button.klaar { grid-row: span 2; background: var(--ink); color: #fbf8f1; font-size: 17px; font-weight: 600; }
 #toets button:active, #snel button:active { transform: scale(.96); box-shadow: var(--in); }
 #toets button.klaar:active { box-shadow: none; }
+#toets button.hulp.aan { color: var(--rood); box-shadow: var(--in); }
+#groot em.na { margin: 0 0 0 .22em; font-size: .5em; align-self: center; }
 #toets button:disabled { opacity: .32; box-shadow: none; }
 #toets svg { width: 26px; height: 26px; display: block; margin: auto; }
 @media (max-height: 560px) { #groot { height: 44px; font-size: 38px; } #toets { gap: 8px; grid-auto-rows: 38px; margin-top: 8px; } #snel { margin-top: 8px; } #snel button { height: 32px; } }
@@ -3371,13 +3383,15 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
     uur: { b: ['nu', 'Het uur van nu', () => { const d = new Date(); vast(twee(d.getHours()) + ':' + twee(d.getMinutes())); }], x: [':00', 'Op het uur', () => minuten('00')], y: [':30', 'Half', () => minuten('30')] },
     getal: { b: ['wis', 'Leegmaken', () => wis(true)], x: ['−', 'Eén minder', () => stap(-1)], y: ['+', 'Eén meer', () => stap(1)] }
   };
+  KNOP.duur = { b: ['+1', 'Eén meer', () => stap(1)], x: ['sec', 'Seconden', () => eenheid('sec')], y: ['min', 'Minuten', () => eenheid('min')] };
+  const eenheid = u => { if (F.x._eenheid !== u) { F.x._eenheid = u; F.was = null; } teken(); }, knop = () => KNOP[F.x._eenheid ? 'duur' : F.s];
   const DUUR = [['30 min', 30], ['1 uur', 60], ['1u30', 90], ['2 uur', 120]];
   function teken() {
     const g = R.getElementById('groot'), kop = R.getElementById('kop').children, w = F.x.value, caret = '<s></s>';
     kop[0].textContent = F.naam;
     const reken = F.s === 'geld' && !vers && tekst.includes('+');
     let h, n = 0, d = F.x._duurNu ? F.x._duurNu() : 0;
-    kop[1].textContent = reken ? tekst.replace(/\+/g, ' + ') : d > 0 && d < 1440 ? duurT(d) : '';
+    kop[1].textContent = reken ? tekst.replace(/\+/g, ' + ') : d > 0 && d < 1440 ? duurT(d) : F.x._hint || '';
     if (F.s === 'uur') {
       if (vers && w) h = '<span>' + w.slice(0, 2) + '<u>u</u>' + w.slice(3, 5) + '</span>';
       else { const p = vers ? 0 : tekst.length; h = [0, 1, 2, 3].map(i => (i === 2 ? '<u>u</u>' : '') + (i === p ? caret : '') + (i < p ? tekst[i] : '<i>0</i>')).join('') + (p === 4 ? caret : ''); }
@@ -3385,12 +3399,13 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
       const v = getal(), t = (vers || reken) && isFinite(v) ? geld(v) : tekst ? Number(tekst.split(',')[0] || 0).toLocaleString('nl-BE') + (tekst.includes(',') ? ',' + tekst.split(',')[1] : '') : '';
       h = '<em>€</em>' + (vers && t ? '<span>' + t + '</span>' : (t || '<i>0</i>') + caret); n = t.length + 1;
     } else { const t = vers ? w.replace(/\D/g, '') : tekst; h = vers && t ? '<span>' + t + '</span>' : (t || '<i>0</i>') + caret; n = t.length; }
+    if (F.x._eenheid) { h += `<em class="na">${F.x._eenheid}</em>`; R.querySelectorAll('[data-k=x],[data-k=y]').forEach(q => q.classList.toggle('aan', q.textContent === F.x._eenheid)); }
     g.innerHTML = h; g.className = (vers && w ? 'vers' : '') + (n > 8 ? ' lang' : '');
     R.querySelectorAll('[data-c]').forEach(b => { b.disabled = !mag(b.dataset.c); });
   }
-  const snel = () => (F.x._duur ? DUUR.map(([t, m]) => [t, () => { F.x._duur(m); tekst = ''; vers = true; F.was = F.x.value; teken(); }]) : (F.x.dataset.snel || '').split(',').filter(Boolean).map(n => [n, () => vast(n)]));
+  const snel = () => (F.x._snel ? F.x._snel.map(([t, w, u]) => [t, () => { eenheid(u); vast(w); }]) : F.x._duur ? DUUR.map(([t, m]) => [t, () => { F.x._duur(m); tekst = ''; vers = true; F.was = F.x.value; teken(); }]) : (F.x.dataset.snel || '').split(',').filter(Boolean).map(n => [n, () => vast(n)]));
   function bouw() {
-    const K = KNOP[F.s], c = n => `<button data-c="${n}">${n}</button>`, h = q => `<button class="hulp" data-k="${q}" aria-label="${K[q][1]}">${K[q][0]}</button>`;
+    const K = knop(), c = n => `<button data-c="${n}">${n}</button>`, h = q => `<button class="hulp" data-k="${q}" aria-label="${K[q][1]}">${K[q][0]}</button>`;
     R.getElementById('toets').innerHTML = c(1) + c(2) + c(3) + `<button class="hulp" data-k="wis" aria-label="Laatste cijfer wissen">${WIS}</button>` + c(4) + c(5) + c(6) + h('b') + c(7) + c(8) + c(9) + `<button class="klaar" data-k="klaar">${F.x._dan ? 'Verder' : 'Klaar'}</button>` + h('x') + c(0) + h('y');
     F.snel = snel(); const s = R.getElementById('snel'); s.replaceChildren();
     for (const [t, f] of F.snel) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { tik(); f(); }; s.append(b); }
@@ -3402,7 +3417,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
     R = host.attachShadow({ mode: 'open' });
     R.innerHTML = `<style>${CSS}</style><div id="pad" role="dialog" aria-label="Toetsenblok"><button id="greep" aria-label="Sluiten"></button><div id="toon"><div id="kop"><span></span><span></span></div><div id="groot" aria-live="polite"></div></div><div id="snel"></div><div id="toets"></div></div>`;
     const T = R.getElementById('toets'), G = R.getElementById('greep'), P = R.getElementById('pad');
-    T.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || !F) return; tik(); const k = b.dataset.k; if (b.dataset.c) cijfer(b.dataset.c); else if (k === 'wis') wis(); else if (k === 'klaar') klaar(); else KNOP[F.s][k][2](); };
+    T.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || !F) return; tik(); const k = b.dataset.k; if (b.dataset.c) cijfer(b.dataset.c); else if (k === 'wis') wis(); else if (k === 'klaar') klaar(); else knop()[k][2](); };
     T.addEventListener('pointerdown', e => { if (e.target.closest('[data-k=wis]')) lang = setTimeout(() => { if (F) { wis(true); tik(); } }, 500); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => T.addEventListener(t, () => clearTimeout(lang)));
     let y0 = null;   // het streepje omlaag vegen = sluiten
@@ -3426,6 +3441,14 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
     if (host.parentNode !== thuis) thuis.append(host);
     host.hidden = false; try { if (host.showPopover && !host.matches(':popover-open')) host.showPopover(); } catch {}
     bouw(); teken(); x.classList.add('cb-nu');
+    const uit = x._van && x._van.getBoundingClientRect(), P = R.getElementById('pad');
+    if (uit && uit.width && !matchMedia('(prefers-reduced-motion: reduce)').matches) {   // het kleine venstertje groeit open tot het blok
+      const q = P.getBoundingClientRect(), t = { duration: 340, easing: 'cubic-bezier(.3,.9,.3,1)' };
+      P.style.animation = 'none'; P.style.transformOrigin = '0 0';
+      P.animate([{ transform: `translate(${uit.left - q.left}px, ${uit.top - host.getBoundingClientRect().top}px) scale(${uit.width / P.offsetWidth}, ${uit.height / P.offsetHeight})` }, { transform: 'none' }], t);
+      for (const k of P.children) k.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], t);
+    } else P.style.animation = '';
+    x.dispatchEvent(new Event('cb-open'));
     clearInterval(klok); klok = setInterval(() => { if (F && (!F.x.isConnected || !host.isConnected || !host.getClientRects().length)) sluit(true); }, 300);
     const r = x.getBoundingClientRect(), vrij = innerHeight - R.getElementById('pad').offsetHeight;
     if (r.height > 4 && (r.bottom > vrij - 10 || r.top < 0)) { let p = x.parentElement; while (p && !(p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement; (p || window).scrollBy({ top: r.bottom - vrij + 40, behavior: 'smooth' }); }
@@ -3436,7 +3459,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
     const f = F; if (!f) return;
     f.x.classList.remove('cb-nu');
     if (!weg) bewaar(f.klaar && f.altijd);
-    F = null;
+    F = null; f.x.dispatchEvent(new Event('cb-dicht'));
   }
   function dicht() { if (!F) return; sluit(false); if (F) return; try { host.hidePopover && host.hidePopover(); } catch {} host.hidden = true; }
   function volgend() { const n = F && F.x._dan; if (n) open(n); }
@@ -3505,7 +3528,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-23';
+const APP_VERSION = '2026.12.26-24';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -11295,7 +11318,7 @@ const rcLoopt = key => RC_TIMERS.find(t => t.key === key);
 function rcTimer(label, sec, key, na) {
   const vorig = key && rcLoopt(key); if (vorig) vorig.stop(true);
   let box = $('.rc-timers'); if (!box) { box = el('div', 'rc-timers'); document.body.append(box); }
-  const t = { end: Date.now() + sec * 1000, sec, label, key }, pill = el('button', 'rc-timer'), tx = el('span'); pill.type = 'button';
+  const t = { begin: Date.now(), end: Date.now() + sec * 1000, sec, label, key }, pill = el('button', 'rc-timer'), tx = el('span'); pill.type = 'button';
   pill.innerHTML = '<svg class="rc-rand"><rect pathLength="100"/></svg>'; rcRing(pill, t); pill.append(tx);
   const tick = () => {
     const op = Date.now() >= t.end;
@@ -11304,20 +11327,46 @@ function rcTimer(label, sec, key, na) {
     const kaart = key && [...document.querySelectorAll('.rc-sl li')].find(l => l.dataset.t === key), g = kaart && kaart.querySelector('.rc-groot');
     if (g && !op) g.textContent = rcKlok(t);
     const q = g && g.getBoundingClientRect(); pill.classList.toggle('inkaart', !!q && q.height > 0 && q.top > 40 && q.bottom < innerHeight - 10);
-    if (op) { clearInterval(t.iv); t.op = true; pill.classList.add('done'); rcBeep(); if (na) na(); }
+    if (op) { clearInterval(t.iv); t.op = true; if (t.pas) t.pas(); pill.classList.add('done'); rcBeep(); if (na) na(); }
   };
-  t.stop = stil => { clearInterval(t.iv); pill.remove(); const i = RC_TIMERS.indexOf(t); if (i >= 0) RC_TIMERS.splice(i, 1); if (!box.children.length) box.remove(); if (na && !stil) na(); };
+  t.zet = n => {   // een andere duur: wat al voorbij is, telt mee
+    t.sec = n; t.end = t.begin + n * 1000; if (t.end <= Date.now()) { t.begin = Date.now(); t.end = t.begin + n * 1000; }
+    const o = pill.querySelector('.rc-rand'); rcRing(pill, t); o.replaceWith(o.cloneNode(true)); t.pop = false; tick(); if (na) na();
+  };
+  t.stop = stil => { clearInterval(t.iv); if (t.pas) t.pas(); pill.remove(); const i = RC_TIMERS.indexOf(t); if (i >= 0) RC_TIMERS.splice(i, 1); if (!box.children.length) box.remove(); if (na && !stil) na(); };
   pill.title = 'Tik om te stoppen';
   pill.onclick = () => t.stop();
   RC_TIMERS.push(t); box.append(pill); t.iv = setInterval(tick, 500); tick();
   if (!ovStil()) pill.animate([{ opacity: 0, transform: 'translateY(16px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: VEER });
 }
+// kort onderaan: hoelang mag deze stap lopen? Verdwijnt vanzelf; het getal opent het toetsenblok
+function rcPas(t, lo, hi) {
+  if (t.pas) t.pas();
+  const box = $('.rc-timers'); if (!box) return;
+  const min = n => n >= 60 && n % 60 === 0, deel = n => (min(n) ? [n / 60, 'min'] : [n, 'sec']), naam = n => deel(n).join(' ');
+  const e = el('div', 'rc-pas'), rij = el('div'), lb = el('label'), inp = el('input'), een = el('span'); let klok = 0;
+  const weg = () => { clearTimeout(klok); t.pas = null; if (!e.isConnected) return; const f = () => { e.remove(); if (!box.children.length) box.remove(); }; ovStil() || e.classList.contains('open') ? f() : e.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(14px)' }], { duration: 200 }).finished.then(f, f); };
+  const straks = () => { clearTimeout(klok); klok = setTimeout(weg, 7000); };
+  const stel = () => { const [n, u] = deel(t.sec); inp.value = n; inp._eenheid = u; een.textContent = u; rij.querySelectorAll('button').forEach(b => b.classList.toggle('aan', +b.dataset.n === t.sec)); };
+  const zet = n => { buzz(6); t.zet(n); stel(); straks(); };
+  const knop = (tx, f, n) => { const b = el('button', null, tx); b.type = 'button'; if (n) b.dataset.n = n; b.onclick = f; rij.append(b); return b; };
+  if (hi > lo) { knop(naam(lo), () => zet(lo), lo); knop(naam(hi), () => zet(hi), hi); }
+  else { const st = n => (n < 60 ? 10 : n < 1800 ? 60 : 300), s = st(t.sec); knop('− ' + naam(s), () => zet(Math.max(s, t.sec - s))); knop('+ ' + naam(s), () => zet(t.sec + s)); }
+  inp.type = 'number'; inp.min = 1; inp.max = 999; inp.dataset.naam = t.label; inp.setAttribute('aria-label', 'Zelf een duur kiezen'); inp._van = e;
+  if (hi > lo) { inp._hint = 'recept: ' + (deel(lo)[1] === deel(hi)[1] ? deel(lo)[0] : naam(lo)) + '–' + naam(hi); inp._snel = [...new Set([lo, min(lo) && min(hi) ? Math.round((lo + hi) / 120) * 60 : Math.round((lo + hi) / 10) * 5, hi])].map(n => [naam(n), String(deel(n)[0]), deel(n)[1]]); }
+  inp.onchange = () => { const n = Math.round(+inp.value * (inp._eenheid === 'min' ? 60 : 1)); if (n > 0) zet(n); else stel(); };
+  inp.onfocus = () => { clearTimeout(klok); inp.select(); }; inp.onblur = straks; inp.onkeydown = q => { if (q.key === 'Enter') inp.blur(); };
+  inp.addEventListener('cb-open', () => { clearTimeout(klok); e.classList.add('open'); });
+  inp.addEventListener('cb-dicht', weg);
+  lb.append(inp, een); rij.append(lb); e.append(el('p', null, `${t.label}: hoelang laat je dit lopen?`), rij); box.append(e); t.pas = weg; stel(); straks();
+  if (!ovStil()) e.animate([{ opacity: 0, transform: 'translateY(24px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: VEER });
+}
 // tijden in een stap: "10 min", "1 uur", "45 seconden", "1,5 u"
-const RC_TIME = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|tot)\s*(\d+(?:[.,]\d+)?))?\s*(minuutjes|minuutje|minuten|minuut|min\.?|uurtje|uur|uren|u\b|seconden|sec\.?|s\b)(?![a-zà-ÿ])/gi;
+const RC_TIME = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|tot|à|a|of)\s*(\d+(?:[.,]\d+)?))?\s*(minuutjes|minuutje|minuten|minuut|min\.?|uurtje|uur|uren|u\b|seconden|sec\.?|s\b)(?![a-zà-ÿ])/gi;
 function rcStepHtml(t) {
   return mdEsc(t).replace(RC_TIME, (all, a, b, u) => {
-    const n = parseFloat((b || a).replace(',', '.')), s = /^u/i.test(u) ? n * 3600 : /^s/i.test(u) ? n : n * 60;
-    return `<button type="button" class="rc-tm" data-s="${Math.round(s)}">⏱ ${all}</button>`;
+    const sec = x => Math.round(parseFloat(x.replace(',', '.')) * (/^u/i.test(u) ? 3600 : /^s/i.test(u) ? 1 : 60));
+    return `<button type="button" class="rc-tm" data-s="${sec(b || a)}" data-lo="${sec(a)}">⏱ ${all}</button>`;
   });
 }
 function mdEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -11407,10 +11456,12 @@ function rcOpen(r0, after, tegel) {
         }
         li.onclick = e => {
           const tb = e.target.closest('.rc-tm'), was = st.step.has(i), nu = rcLoopt(key);
+          const pas = k => rcPas(rcLoopt(key), +tms[k].dataset.lo, +tms[k].dataset.s);
+          if (nu && !nu.op && e.target.closest('.rc-groot')) { pas(nu.nr || 0); return; }   // op de grote tijd tikken: bijstellen
           if (tms.length && !was && (tb || !nu)) {
             const k = Math.max(0, tms.indexOf(tb));
             rcTimer(`Stap ${i + 1}`, +tms[k].dataset.s, key, () => { if (body.isConnected) draw(); });
-            rcLoopt(key).nr = k; buzz(8); draw(); return;
+            rcLoopt(key).nr = k; buzz(8); draw(); pas(k); return;
           }
           if (nu) nu.stop(true);
           was ? st.step.delete(i) : st.step.add(i); buzz(6); draw();
