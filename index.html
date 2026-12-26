@@ -2656,6 +2656,50 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .kast-ed.zacht .ov-body input.pj-name { font: 500 19px/1.3 var(--sans) !important; }
 .kast-ed.zacht .pj-row { display: flex; align-items: center; gap: 12px; border: 0; background: none; box-shadow: none; padding: 0 0 0 18px; }
 .kast-ed.zacht .pj-row span { flex: none; font: 400 15px var(--sans); color: var(--muted); }
+/* afspraak maken: enkel wat je altijd nodig hebt */
+.ag-ed.zacht .ov-body { gap: 16px; }
+.ag-ed.zacht .ov-body input.pj-name { font: 500 21px/1.3 var(--sans) !important; }
+.ag-ed.zacht .age-kind { margin: 0; max-width: none; }
+.ag-ed.zacht .age-kind button { flex: 1 1 auto; padding: 0 8px; border: 0; background: none; cursor: pointer; }
+.ag-ed.zacht .age-kind button.on { background: var(--paper); }
+.age-wan { display: flex; flex-direction: column; border-radius: 24px; padding: 6px 8px 6px 18px; background: var(--put); box-shadow: var(--in); }
+.age-r { display: flex; align-items: center; gap: 8px; min-height: 48px; flex: none; }
+.age-r[hidden], .age-r > [hidden] { display: none !important; }
+.age-r em { font-style: normal; color: var(--muted); }
+.ag-ed.zacht .age-r .ag-dchip { width: auto; height: 36px; min-height: 0; margin: 0 0 0 -10px; padding: 0 10px; border: 0; border-radius: 18px; background: none; box-shadow: none; outline: none; font: 600 17px var(--sans); color: var(--ink); cursor: pointer; }
+.ov.ag-ed.zacht .ov-body .age-r .ag-dchip { height: 36px !important; min-height: 0 !important; padding: 0 10px !important; white-space: nowrap; flex: none; background: none !important; box-shadow: none !important; outline: none !important; color: var(--ink) !important; }
+.ov.ag-ed.zacht .ov-body .age-r .ag-dchip.on { background: var(--paper) !important; color: #c8372d !important; box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht) !important; }
+.ag-ed.zacht .age-r.meer { gap: 3px; }
+.ov.ag-ed.zacht .ov-body .age-r.meer .ag-dchip { font-size: 15px !important; padding: 0 8px !important; margin-left: 0; }
+.ov.ag-ed.zacht .ov-body .age-r.meer .ag-dchip:first-child { margin-left: -8px; }
+.ag-ed.zacht .age-r .ag-tog { flex: none; white-space: nowrap; }
+.ag-ed.zacht .age-r .ag-dchip.on { background: var(--paper); color: #c8372d; box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); }
+.ag-ed.zacht .age-r .ag-tog { margin: 0 0 0 auto; flex-direction: row-reverse; gap: 9px; }
+.ag-ed.zacht .age-r .ag-tog span { font: 400 14px var(--sans); color: var(--muted); }
+.age-u { border-top: 1px solid rgba(122,99,66,.16); }
+.ag-ed.zacht .age-u input { flex: none; width: auto; min-width: 0; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; outline: none; font: 600 17px var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); }
+.ag-ed.zacht .age-u input:focus { color: #c8372d; }
+.age-u input::-webkit-calendar-picker-indicator { display: none; }
+.age-u small { margin-left: auto; padding-right: 10px; font: 400 14px var(--sans); color: var(--muted); }
+.ag-ed.zacht .age-wan .ag-rcal { flex: none; margin: 0 10px 0 0; padding: 8px 0 4px; border: 0; border-top: 1px solid rgba(122,99,66,.16); border-radius: 0; background: none; box-shadow: none; max-width: none; }
+.ag-rcal[hidden] { display: none !important; }
+.age-tip { margin: 6px 0 4px; text-align: center; font: 400 13px var(--sans); color: var(--muted); }
+.ag-ed.zacht .ag-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ag-ed.zacht .ag-tag { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: none; box-shadow: var(--in); font: 500 14px var(--sans); color: var(--muted); }
+.ag-ed.zacht .ag-tag::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); opacity: .55; }
+.ov.ag-ed.zacht .ov-body .ag-tag { background: none !important; box-shadow: var(--in) !important; border: 0 !important; color: var(--muted) !important; }
+.ov.ag-ed.zacht .ov-body .ag-tag.on { background: var(--paper) !important; color: var(--ink) !important; box-shadow: var(--op) !important; }
+.ag-ed.zacht .ag-tag.on::before { opacity: 1; }
+.age-and { height: 36px; padding: 0 10px; border: 0; background: none; font: 500 14px var(--sans); color: var(--muted); cursor: pointer; }
+.age-x { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-left: -4px; }
+.age-x[hidden], .age-meer[hidden] { display: none; }
+.age-plus { height: 38px; padding: 0 12px; border: 0; border-radius: 19px; background: none; font: 500 15px var(--sans); color: var(--muted); cursor: pointer; }
+.age-plus:active { background: var(--put); box-shadow: var(--in); }
+.age-meer { display: flex; flex-direction: column; gap: 10px; }
+.age-meer .ag-edb { margin: 0; gap: 10px; }
+.age-meer .ov-wide { width: 100%; }
+.ag-ed.zacht .ag-reis .ag-reisl, .ag-ed.zacht .ag-tk .ag-reisl { flex: 0 0 100%; font: 400 13px var(--sans); color: var(--muted); }
+.ag-ed.zacht .ag-reis[hidden], .ag-ed.zacht .ag-tk[hidden], .ag-ed.zacht .kast-note[hidden], .ag-ed.zacht .ov-body > [hidden] { display: none !important; }
 @media (max-height: 520px) { .z-tel b { font-size: 34px; line-height: 38px; } .ov.zacht .z-log .fl-dh { margin-bottom: 8px; } .ov.zacht .z-seg { margin-bottom: 12px; } }
 /* formulier: van en tot naast elkaar */
 .ag-when2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -3783,7 +3827,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-31';
+const APP_VERSION = '2026.12.26-32';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -13494,11 +13538,11 @@ function agEdit(it0, startAt, allDay, endAt) {
     d1.value = dayStr(it.start); t1.value = hm(it.start);
     const endShow = it.allDay ? agAdd(it.end, -1) : it.end;
     d2.value = dayStr(endShow); t2.value = hm(it.end);
-    // van en tot naast elkaar, de uren eronder
-    const r1 = el('div', 'ag-when2'), c1 = el('div', 'ag-wc'), c2 = el('div', 'ag-wc'), r2 = document.createDocumentFragment();
-    c1.append(el('span', null, 'Van'), d1, t1); c2.append(el('span', null, 'Tot'), d2, t2); r1.append(c1, c2);
-    const syncAd = () => { t1.hidden = t2.hidden = hdc.checked; };
-    hdc.onchange = syncAd; syncAd();
+    // één blokje: de dag met 'hele dag' ernaast, de uren eronder; de kalender klapt open als je op de dag tikt
+    const r1 = el('div', 'age-wan'), rd = el('div', 'age-r'), ru = el('div', 'age-r age-u'), pijl = el('em', null, '–'), duurT = el('small');
+    ru.append(t1, el('em', null, '–'), t2, duurT, d1, d2); r1.append(rd, ru);
+    const syncAd = () => { t1.hidden = t2.hidden = ru.hidden = hdc.checked; };
+    hdc.onchange = () => { if (ovStil()) syncAd(); else { t1.hidden = t2.hidden = false; mvKlap(ru, !hdc.checked); } }; syncAd();
     // begin verschuiven = einde schuift mee (zelfde duur)
     let dur = it.end - it.start;
     const startD = () => new Date(d1.value + 'T' + (hdc.checked ? '00:00' : t1.value || '00:00'));
@@ -13514,13 +13558,15 @@ function agEdit(it0, startAt, allDay, endAt) {
     // datums kiezen op een kalendertje: eerste tik = begin, tweede tik = einde (de uren staan eronder)
     d1.hidden = d2.hidden = true;
     const b1 = el('button', 'ag-dchip'), b2 = el('button', 'ag-dchip'); b1.type = b2.type = 'button';
-    c1.insertBefore(b1, t1); c2.insertBefore(b2, t2);
-    const cal = el('div', 'ag-rcal');
+    rd.append(b1, pijl, b2, hd);
+    const cal = el('div', 'ag-rcal'); cal.hidden = true;
+    const duurTxt = () => { const m = Math.round((endD() - startD()) / 6e4); if (!(m > 0)) return ''; const q = Math.floor(m / 1440), u = Math.floor(m / 60) % 24, k = m % 60; return [q && q + (q === 1 ? ' dag' : ' dagen'), u && u + ' u', k && k + ' min'].filter(Boolean).join(' '); };
     let calM = new Date(it.start.getFullYear(), it.start.getMonth(), 1), pickEnd = false;
     const fmtC = ds => { const d = new Date(ds + 'T12:00:00'); return isNaN(d) ? '—' : AG_WD[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' ' + MON3[d.getMonth()]; };
     const drawCal = () => {
       b1.textContent = fmtC(d1.value); b2.textContent = fmtC(d2.value);
-      b1.classList.toggle('on', !pickEnd); b2.classList.toggle('on', pickEnd);
+      const meer = d1.value !== d2.value; b2.hidden = pijl.hidden = !meer; rd.classList.toggle('meer', meer); duurT.textContent = duurTxt();
+      b1.classList.toggle('on', !cal.hidden && !pickEnd); b2.classList.toggle('on', !cal.hidden && pickEnd);
       cal.replaceChildren();
       const hdr = el('div', 'ag-rch'), pv = el('button', null, '‹'), nx = el('button', null, '›'); pv.type = nx.type = 'button';
       pv.onclick = () => { calM = new Date(calM.getFullYear(), calM.getMonth() - 1, 1); drawCal(); };
@@ -13546,64 +13592,68 @@ function agEdit(it0, startAt, allDay, endAt) {
         };
         g.append(b);
       }
-      cal.append(hdr, g);
+      cal.append(hdr, g, el('p', 'age-tip', pickEnd ? 'Tik nog een dag aan als het langer duurt.' : 'Tik de eerste dag aan.'));
     };
-    b1.onclick = () => { pickEnd = false; const d = new Date(d1.value + 'T12:00'); if (!isNaN(d)) calM = new Date(d.getFullYear(), d.getMonth(), 1); drawCal(); };
-    b2.onclick = () => { pickEnd = true; const d = new Date(d2.value + 'T12:00'); if (!isNaN(d)) calM = new Date(d.getFullYear(), d.getMonth(), 1); drawCal(); };
+    const calOpen = eind => { const dicht = !cal.hidden && pickEnd === eind; if (dicht) { mvKlap(cal, false); b1.classList.remove('on'); b2.classList.remove('on'); return true; } if (cal.hidden) { if (document.activeElement) document.activeElement.blur(); cal.hidden = false; requestAnimationFrame(() => mvKlap(cal, true)); } return false; };
+    b1.onclick = () => { if (calOpen(false)) return; pickEnd = false; const d = new Date(d1.value + 'T12:00'); if (!isNaN(d)) calM = new Date(d.getFullYear(), d.getMonth(), 1); drawCal(); };
+    b2.onclick = () => { if (calOpen(true)) return; pickEnd = true; const d = new Date(d2.value + 'T12:00'); if (!isNaN(d)) calM = new Date(d.getFullYear(), d.getMonth(), 1); drawCal(); };
     [t1, t2].forEach(x => x.addEventListener('change', () => drawCal()));
     drawCal();
-    r2.append(cal);
+    r1.append(cal);
     // agenda's als tags
     // soort, zoals in je bujo: o afspraak, • taak, – notitie
-    const kind = el('div', 'ag-kind');
-    const drawKind = () => {
-      kind.replaceChildren();
-      for (const [k, l] of AG_TYPES) {
-        const b = el('button', (it.type || 'o') === k ? 'on' : '', l); b.type = 'button';
-        b.onclick = () => {
-          it.type = k; drawKind();
-          if (ro) {   // herhalend: Google laat je hier niets aanpassen, maar de soort bewaart de app zelf (voor de hele reeks)
-            agSoortSet(it0, k); agSoortApply(); AG.draw(); toast('Soort bewaard voor alle "' + (it0.title || '') + '"');
-          }
-        };
-        kind.append(b);
-      }
-      if (!isNew) {   // geannuleerd: blijft staan, maar doorstreept (enkel deze keer)
-        const x = el('button', 'af' + (it.af ? ' on' : ''), it.af ? '✕ Geannuleerd' : '✕ Annuleren'); x.type = 'button';
-        x.title = it.af ? 'Tik om toch weer door te laten gaan' : 'Doorstrepen: gaat niet door';
-        x.onclick = () => { it.af = !it.af; agAfSet(it0, it.af); agSoortApply(); AG.draw(); drawKind(); toast(it.af ? 'Doorstreept: gaat niet door' : 'Gaat weer door'); };
-        kind.append(x);
-      }
+    const kind = el('div', 'z-seg age-kind'), afBox = el('div'); delete MV.knop.agk;
+    for (const [k, l] of AG_TYPES) {
+      const b = el('button', '', l); b.type = 'button'; b.dataset.k = k;
+      b._kies = b.onclick = () => {
+        if ((it.type || 'o') === k) return;
+        it.type = k; buzz(5); drawKind();
+        if (ro) {   // herhalend: Google laat je hier niets aanpassen, maar de soort bewaart de app zelf (voor de hele reeks)
+          agSoortSet(it0, k); agSoortApply(); AG.draw(); toast('Soort bewaard voor alle "' + (it0.title || '') + '"');
+        }
+      };
+      kind.append(b);
+    }
+    const drawKind = () => { [...kind.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === (it.type || 'o'))); mvKnop(kind, 'agk'); };
+    mvSleep(kind, 'agk');
+    const drawAf = () => {   // geannuleerd: blijft staan, maar doorstreept (enkel deze keer)
+      const x = el('button', 'ov-wide', it.af ? 'Gaat toch weer door' : 'Gaat niet door (doorstrepen)'); x.type = 'button';
+      x.onclick = () => { it.af = !it.af; agAfSet(it0, it.af); agSoortApply(); AG.draw(); drawAf(); toast(it.af ? 'Doorstreept: gaat niet door' : 'Gaat weer door'); };
+      afBox.replaceChildren(x);
     };
+    if (!isNew) drawAf();
     drawKind();
     const tags = el('div', 'ag-tags');
+    let alleT = false;
     const drawTags = () => {
-      tags.replaceChildren(el('span', 'pq-l', 'In'));
-      for (const c of AG.cals.filter(c => !c.hidden || it.cals.includes(c.id))) {
-        const on = it.cals.includes(c.id), b = el('button', 'ag-tag' + (on ? ' on' : ''), '#' + c.name); b.type = 'button';
+      const alle = AG.cals.filter(c => !c.hidden || it.cals.includes(c.id)), toon = alleT ? alle : alle.filter(c => it.cals.includes(c.id));
+      tags.replaceChildren();
+      for (const c of toon) {
+        const on = it.cals.includes(c.id), b = el('button', 'ag-tag' + (on ? ' on' : ''), c.name); b.type = 'button'; b.setAttribute('aria-pressed', on);
         b.style.setProperty('--c', agCalCol(c.id));
         if (c.own === false) b.title = 'Agenda van iemand anders: kan alleen als je er mag in schrijven';
-        b.onclick = () => { if (on && it.cals.length === 1) { toast('Minstens één agenda'); return; } it.cals = on ? it.cals.filter(x => x !== c.id) : it.cals.concat(c.id); drawTags(); };
+        b.onclick = () => { if (!alleT) { alleT = true; drawTags(); return; } if (on && it.cals.length === 1) { toast('Minstens één agenda'); return; } it.cals = on ? it.cals.filter(x => x !== c.id) : it.cals.concat(c.id); drawTags(); };
         tags.append(b);
       }
+      if (alle.length > toon.length || alleT) { const m = el('button', 'age-and', alleT ? 'klaar' : 'andere'); m.type = 'button'; m.onclick = () => { alleT = !alleT; drawTags(); if (alleT) [...tags.children].forEach((c, i) => mvIn(c, -6, 0)); }; tags.append(m); }
     };
     drawTags();
     const loc = inp('pj-client', 'Locatie', it.loc), desc = el('textarea', 'kast-note'); desc.placeholder = 'Notitie'; desc.rows = 3; desc.value = it.desc || '';
-    const hint = el('p', 'pj-calf', it.cals.length > 1 ? `Staat in ${it.cals.length} agenda's in Google, hier één keer. Aanpassen doet ze allemaal mee.` : 'Kies met de tags in welke agenda\'s de afspraak moet komen; in Google wordt ze naar elke agenda gekopieerd.');
+    const hint = el('p', 'pj-calf', it.cals.length > 1 ? `Staat in ${it.cals.length} agenda's in Google. Aanpassen doet ze allemaal mee.` : ''); hint.hidden = it.cals.length < 2;
     // reistijd: preset ervoor (en eventueel erna), met de hand of berekend
     const reis = el('div', 'ag-reis'), bestaand = it0 && !agIsReis(it0) ? agReisVan(it0) : [];
     const rHeen = bestaand.find(x => it0 && +x.end === +it0.start);
     let rMin = rHeen ? Math.round((rHeen.end - rHeen.start) / 60000) : 0, rTerug = !!bestaand.find(x => it0 && +x.start === +it0.end), rMode = ls.get('journal-ag-reismode') || 'DRIVING';
     const reisNu = () => { if (ro) { agReisZet(it0, rMin, rTerug); toast(rMin ? `Reistijd ${rMin} min gezet` : 'Reistijd weg'); } };
     const drawReis = () => {
-      reis.replaceChildren(el('span', 'ag-reisl', '🚗 Reistijd'));
-      for (const m of [0, 15, 30, 45, 60, 90]) {
-        const b = el('button', rMin === m ? 'on' : '', m ? m + ' min' : 'geen'); b.type = 'button';
-        b.onclick = () => { rMin = m; drawReis(); reisNu(); };
+      reis.replaceChildren(el('span', 'ag-reisl', 'Reistijd vooraf, in minuten'));
+      for (const m of [15, 30, 45, 60, 90]) {
+        const b = el('button', rMin === m ? 'on' : '', m); b.type = 'button'; b.setAttribute('aria-label', m + ' minuten');
+        b.onclick = () => { rMin = rMin === m ? 0 : m; drawReis(); reisNu(); };   // nog eens tikken = geen reistijd
         reis.append(b);
       }
       if (rMin && ![0, 15, 30, 45, 60, 90].includes(rMin)) { const b = el('button', 'on', rMin + ' min'); b.type = 'button'; reis.append(b); }
-      const tb = el('button', 'tg' + (rTerug ? ' on' : ''), '↩ ook terug'); tb.type = 'button';
+      const tb = el('button', 'tg' + (rTerug ? ' on' : ''), 'ook terug'); tb.type = 'button'; tb.hidden = !rMin;
       tb.onclick = () => { rTerug = !rTerug; drawReis(); reisNu(); };
       const ms = el('select', 'ag-reism');
       for (const [k, l] of [['DRIVING', 'auto'], ['BICYCLING', 'fiets'], ['WALKING', 'te voet'], ['TRANSIT', 'openbaar vervoer']]) { const o = el('option', null, l); o.value = k; o.selected = k === rMode; ms.append(o); }
@@ -13625,24 +13675,35 @@ function agEdit(it0, startAt, allDay, endAt) {
       reis.replaceChildren(el('span', 'ag-reisl', '🏠 Vertrek'), f, ok); f.focus();
     };
     drawReis();
-    if (agIsReis(it)) reis.hidden = true;
-    body.append(t, kind, hd, r1, r2, tags, hint, agLocBox(loc), reis, desc);
+    // wat je niet altijd nodig hebt, zit achter een knopje; staat er al iets in, dan zie je het gewoon
+    const extra = el('div', 'age-x'), meer = el('div', 'age-meer'); meer.hidden = true;
+    const vak = (naam, blok, vol, start) => {
+      extra.before(blok); if (vol) return;
+      blok.hidden = true;
+      const b = el('button', 'age-plus', naam); b.type = 'button';
+      b.onclick = () => { b.remove(); extra.hidden = !extra.children.length; blok.hidden = false; if (blok.tagName !== 'TEXTAREA') mvKlap(blok, true); else mvIn(blok, 0, -8); if (start) start(); else { const f = blok.matches('input, textarea') ? blok : blok.querySelector('input, textarea'); if (f) f.focus(); } };
+      extra.append(b);
+    };
+    body.append(t, kind, r1, tags, hint, extra, meer);
+    vak('+ Plaats', agLocBox(loc), !!it.loc);
+    if (!agIsReis(it)) vak('+ Reistijd', reis, !!rMin, () => {});
+    vak('+ Notitie', desc, !!(it.desc || '').trim());
     if (ro) { tags.hidden = true; hint.hidden = true; }   // herhalend: de agenda's van de reeks blijven zoals ze zijn
     if (ro) { const sc = el('div', 'ag-scope'); const dr = () => { sc.replaceChildren(el('span', 'pq-l', 'Herhalend ↻')); for (const [k, l] of [['deze', 'Alleen deze keer'], ['reeks', 'Alle keren']]) { const b = el('button', (it.scope || 'deze') === k ? 'on' : '', l); b.type = 'button'; b.onclick = () => { it.scope = k; dr(); }; sc.append(b); } sc.append(el('span', 'ag-scn', (it.scope || 'deze') === 'reeks' ? 'titel, plaats en notitie voor de hele reeks; uren enkel voor deze keer' : 'enkel ' + fmtDay(dayStr(it0.start) + 'T12:00:00'))); }; dr(); body.prepend(sc); } if (false) { save.hidden = true; }
     if (!isNew && it0.title) {   // ook bij herhalende afspraken: uit je bujo laten
-      const weg = agBujoWeg(it0), bw = el('button', 'ov-wide ag-bujoweg', weg ? '↺ Toch tonen in de bujo' : '⊘ Niet tonen in de bujo'); bw.type = 'button';
+      const weg = agBujoWeg(it0), bw = el('button', 'ov-wide ag-bujoweg', weg ? 'Toch tonen in de bujo' : 'Niet tonen in de bujo'); bw.type = 'button';
       bw.title = 'Geldt voor alle afspraken met "' + it0.title + '" in de titel';
       bw.onclick = () => {
         const w = agBujoWoorden();
         agBujoWoorden(weg ? w.filter(x => !normS(it0.title).includes(normS(x))) : w.concat(it0.title.trim()));
         toast(weg ? 'Staat weer in je bujo' : '"' + it0.title.trim() + '" staat niet meer in je bujo'); ov.close(); setTimeout(() => AG.draw(), 250);
       };
-      body.append(bw);
+      meer.append(bw);
     }
     if (!isNew && !agIsReis(it)) {   // 🎫 een ticket of reservatie uit je map koppelen
       const tk = el('div', 'ag-tk');
       const drawTk = async () => {
-        tk.replaceChildren(el('span', 'ag-reisl', '🎫 Ticket'));
+        tk.replaceChildren(el('span', 'ag-reisl', 'Ticket'));
         if (it.ticket) {
           const o = el('button', 'on', it.ticket.replace(TICKET_RE, '')); o.type = 'button'; o.title = 'Openen';
           o.onclick = async () => { try { const r = await ticketFiles(); const f = r && r.files.find(x => x.name === it.ticket); if (f) viewTicket(f); else toast('Dat ticket staat niet meer in je map (gearchiveerd?)'); } catch (e) { toast(e.message); } };
@@ -13662,7 +13723,7 @@ function agEdit(it0, startAt, allDay, endAt) {
         };
         tk.append(k);
       };
-      drawTk(); body.append(tk);
+      drawTk(); vak('+ Ticket', tk, !!it.ticket, () => { const k = tk.querySelector('button:not(.on):not(.x)'); if (k) k.click(); });
     }
     if (!isNew && !agIsReis(it)) {   // ✉ mails uit Gmail koppelen
       const ml = el('div', 'ag-tk ag-ml');
@@ -13678,7 +13739,7 @@ function agEdit(it0, startAt, allDay, endAt) {
       };
       let zoekQ = null;
       const drawMl = () => {
-        ml.replaceChildren(el('span', 'ag-reisl', '✉ Mail'));
+        ml.replaceChildren(el('span', 'ag-reisl', 'Mail'));
         const lijst = it.mails || [];
         lijst.forEach(m => {
           const o = el('button', 'on', m.onderwerp || '(geen onderwerp)'); o.type = 'button'; o.title = (m.van ? m.van + ' · ' : '') + 'Openen in Gmail';
@@ -13732,22 +13793,28 @@ function agEdit(it0, startAt, allDay, endAt) {
           res.append(b);
         });
       };
-      drawMl(); body.append(ml);
+      drawMl(); vak('+ Mail', ml, !!(it.mails || []).length, () => zoek(null));
     }
     if (!isNew && ro) {
       const row = el('div', 'ag-edb');
       const del = el('button', 'ov-del', 'Verwijderen'); del.type = 'button';
       del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = (it.scope || 'deze') === 'reeks' ? 'De hele reeks verwijderen? Tik nog eens' : 'Enkel deze keer verwijderen? Tik nog eens'; return; } ov.close(); agDelete(it0, it.scope || 'deze'); };
-      row.append(del); body.append(row);
+      row.append(del); meer.append(row);
     }
     if (!isNew && !ro) {
       const row = el('div', 'ag-edb');
-      const cp = el('button', 'ov-wide', '⧉ Kopiëren naar een andere dag'); cp.type = 'button';
+      const cp = el('button', 'ov-wide', 'Kopiëren naar een andere dag'); cp.type = 'button';
       cp.onclick = () => { AG.clip = it0; ov.close(); setTimeout(() => { AG.draw(); toast('Tik nu waar de kopie moet komen'); }, 250); };
       const del = el('button', 'ov-del', 'Verwijderen'); del.type = 'button';
       del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = it.cals.length > 1 ? `Uit alle ${it.cals.length} agenda's verwijderen? Tik nog eens` : 'Zeker? Tik nog eens'; return; } ov.close(); agDelete(it0); };
-      row.append(cp, del); body.append(row);
+      row.append(cp, del); meer.append(row);
     }
+    if (!isNew) {
+      meer.prepend(afBox);
+      if (it.af) meer.hidden = false;
+      else { const b = el('button', 'age-plus', 'Meer…'); b.type = 'button'; b.onclick = () => { b.remove(); extra.hidden = !extra.children.length; meer.hidden = false; mvKlap(meer, true); requestAnimationFrame(() => meer.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); }; extra.append(b); }
+    }
+    extra.hidden = !extra.children.length;
     save.onclick = () => {
       const s = startD(), e = endD();
       if (!t.value.trim()) { t.focus(); toast('Geef de afspraak een titel'); return; }
