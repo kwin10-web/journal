@@ -1,0 +1,113 @@
+/* kwintendiddens.be style guide: wat je indrukt steekt uit (--op), wat je invult ligt verzonken (--in). Lamp altijd linksboven.
+   --op en --in hebben evenveel lagen, zodat een knop echt inzakt in plaats van te verspringen. */
+:root{--snel:.14s;--rustig:.28s;--uit:cubic-bezier(.2,.8,.2,1);--veer:cubic-bezier(.3,1.32,.5,1)}
+.k,.k *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+.k{color:var(--ink);font:400 16px/1.45 var(--font-tekst)}
+.k button,.k input,.k select{font:inherit;color:inherit}
+.k button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+.k :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.k svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;display:block;flex:none}
+.k h2,.k h3,.k p{margin:0}.k-titel{font:600 20px/1.3 var(--font-titel)}.k-klein{font-size:13px;color:var(--mut)}
+.k-cijfer{font:200 54px/1 var(--font-titel);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.k-rol{display:inline-grid;overflow:hidden;vertical-align:bottom}.k-rol>span{grid-area:1/1;white-space:nowrap}
+/* knop */
+.k .k-knop{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--r-pil);background:var(--paper);box-shadow:var(--op);font-weight:600;font-size:15px;white-space:nowrap;transition:transform var(--rustig) var(--veer),box-shadow var(--rustig) var(--uit),background-color var(--rustig),opacity .2s}
+.k .k-knop:active:not(:disabled){transform:scale(.97);box-shadow:var(--in);transition-duration:.07s}
+.k .k-knop[aria-pressed=true],.k .k-knop[aria-expanded=true]{background:var(--put);box-shadow:var(--in)}
+.k .k-knop.hoofd{background:var(--ink);color:var(--paper)}.k .k-knop.wis{background:var(--rood-vlak);color:var(--op-rood)}
+.k .k-knop:is(.hoofd,.wis):active{box-shadow:var(--plat)}
+.k .k-knop.stil{background:none;box-shadow:none;color:var(--mut);font-weight:500}.k .k-knop.rond{width:44px;padding:0}
+.k .k-knop:disabled{opacity:.4;box-shadow:var(--plat);cursor:default}
+.k-filter path{transform-origin:12px 12px;transition:transform var(--rustig) var(--uit)}[aria-pressed=true]>.k-filter path:first-child{transform:scaleX(.25)}[aria-pressed=true]>.k-filter path:last-child{transform:scaleX(4)}
+.k-rij{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+/* segment: één blokje dat van keuze naar keuze glijdt */
+.k-seg{position:relative;display:flex;padding:4px;border-radius:var(--r-pil);background:var(--put);box-shadow:var(--in)}
+.k .k-seg button{position:relative;z-index:1;flex:1;min-height:40px;padding:0 14px;border-radius:var(--r-pil);font-size:15px;font-weight:500;color:var(--mut);transition:color .2s}
+.k .k-seg [aria-pressed=true]{color:var(--ink)}.k .k-seg:not(.leeft) [aria-pressed=true],.k-segblok{background:var(--paper);box-shadow:var(--op1)}
+.k-segblok{position:absolute;left:0;top:4px;bottom:4px;border-radius:var(--r-pil);transition:transform var(--rustig) var(--veer),width var(--rustig) var(--uit)}
+/* veld: het label schuift omhoog als je begint te typen */
+.k-veld{position:relative;display:block;border-radius:var(--r-pil);background:var(--put);box-shadow:var(--in);transition:outline-color .2s;outline:1.5px solid transparent;outline-offset:2px}
+.k-veld:focus-within{outline-color:var(--accent)}
+.k .k-veld :is(input,textarea){display:block;width:100%;height:52px;padding:18px 20px 0;border:0;background:none;outline:none;caret-color:var(--accent);-webkit-appearance:none;appearance:none;border-radius:inherit}
+.k-veld>span{position:absolute;left:20px;top:14px;color:var(--mut);pointer-events:none;transform-origin:0 0;transition:transform .2s var(--uit)}
+.k-veld:is(:focus-within,:has(:not(:placeholder-shown):is(input,textarea)))>span{transform:translateY(-8px) scale(.8125)}
+.k-veld.hoog{border-radius:var(--r-vak)}.k .k-veld textarea{height:auto;min-height:84px;padding:24px 20px 12px;font:inherit;color:inherit;resize:none;field-sizing:content}
+.k-veld.zoek{display:flex;align-items:center;padding:0 6px 0 18px;gap:10px;color:var(--mut)}.k .k-veld.zoek input{height:46px;padding:0;color:var(--ink)}.k .k-veld.zoek input::placeholder{color:var(--mut);opacity:1}
+.k input::-webkit-search-cancel-button{display:none}
+.k .k-leeg{flex:none;width:34px;height:34px;display:grid;place-items:center;transition:transform .2s var(--veer),opacity .15s}.k .k-leeg svg{width:16px}.k-veld.zoek:has(:placeholder-shown) .k-leeg{transform:scale(.4);opacity:0;pointer-events:none}
+/* zwevend: groeit uit de knop */
+.k-pop{position:relative;padding:8px;border-radius:var(--r-venster);background:var(--paper);box-shadow:var(--zweef)}
+.k-pop.los{position:absolute;z-index:71}.k-dek{position:fixed;inset:0;z-index:70}.k-dek.donker{background:var(--waas)}
+.k-lijst{position:relative}.k-optblok{position:absolute;left:0;right:0;top:0;height:44px;border-radius:var(--r-pil);background:var(--put);box-shadow:var(--in);transition:transform .22s var(--uit)}
+.k .k-optie{position:relative;display:flex;align-items:center;width:100%;min-height:44px;padding:0 20px 0 16px;border-radius:var(--r-pil);font-size:15px;font-weight:500;text-align:left;white-space:nowrap;transition:background-color .15s}
+.k .k-optie[role=option]{padding-right:40px}.k .k-optie[role=option]::after{content:'';position:absolute;right:16px;width:7px;height:7px;border-radius:50%;background:var(--accent-vlak);transform:scale(0);transition:transform .22s var(--veer)}.k .k-optie[aria-selected=true]::after{transform:none}
+@media(hover:hover){.k .k-optie:not([aria-selected=true]):hover{background:var(--put)}}.k .k-optie:active{background:var(--put)}
+.k .k-optie.wis{color:var(--rood)}
+.k .k-kies{justify-content:space-between;text-align:left;gap:12px;padding-right:14px;overflow:hidden}.k .k-kies svg{width:15px;color:var(--mut);transition:transform var(--rustig) var(--uit)}.k .k-kies[aria-expanded=true] svg{transform:scaleY(-1)}
+/* kalender */
+.k-kal{width:294px;touch-action:pan-y;user-select:none;-webkit-user-select:none}.k-kalkop{display:flex;align-items:center;padding:2px 0 6px 12px}.k-kalkop b{font:600 16px var(--font-titel);margin-right:auto}
+.k .k-kalkop button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--mut)}.k .k-kalkop svg{width:16px}
+.k-week,.k-dagen{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.k-week i{font-style:normal;font-size:13px;color:var(--mut);padding:2px 0 4px}
+.k-raam{position:relative;overflow:hidden;transition:height var(--rustig) var(--uit)}.k-dagen{position:relative}
+.k .k-dagen button{position:relative;height:42px;border-radius:50%;font-size:15px;font-variant-numeric:tabular-nums;transition:color .2s}
+.k .k-dagen .nu{color:var(--accent);font-weight:700}.k .k-dagen [aria-pressed=true]{color:var(--paper);font-weight:600}
+.k-dagblok{position:absolute;left:0;top:0;width:38px;height:38px;border-radius:50%;background:var(--ink);transition:transform var(--rustig) var(--veer)}
+/* schuif: een verzonken kanaal, de waarde zit in het blokje */
+.k-sl{position:relative;height:44px;border-radius:22px;background:var(--put);box-shadow:var(--in);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.k .k-sl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;-webkit-appearance:none;appearance:none;touch-action:pan-y}.k-sl.vast input{cursor:grabbing}
+.k-sl input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--b,60px);height:44px}.k-sl input::-moz-range-thumb{width:var(--b,60px);height:44px;border:0}
+.k-sl-lijn{position:absolute;left:20px;top:20px;height:4px;border-radius:2px;background:var(--accent-vlak)}
+.k-sl-blok{position:absolute;left:4px;top:4px;height:36px;padding:0 15px;border-radius:18px;background:var(--paper);box-shadow:var(--op1);font-weight:600;font-size:15px;line-height:36px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;will-change:transform;transition:color .2s}.k-sl.vast .k-sl-blok{color:var(--accent)}
+.k-sl:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}.k .k-sl input:focus-visible{outline:none}
+.k-sl-naam{display:block;margin-bottom:9px}
+/* schakelaar, vinkje, teller */
+.k-lijn{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px}
+.k .k-schakel{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:50px;height:30px;margin:0;border-radius:15px;background:var(--put);box-shadow:var(--in);cursor:pointer;transition:background-color var(--rustig)}
+.k .k-schakel::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:var(--greep);box-shadow:var(--knopje);transition:left var(--rustig) var(--veer),width .18s var(--uit)}
+.k .k-schakel:active::after{width:29px}.k .k-schakel:checked{background:var(--accent-vlak);box-shadow:var(--in2)}.k .k-schakel:checked::after{left:23px}.k .k-schakel:checked:active::after{left:18px}
+.k .k-vink{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:26px;height:26px;margin:0;border-radius:9px;background:var(--paper);box-shadow:var(--op1);cursor:pointer;transition:background-color .2s,box-shadow .2s,transform var(--rustig) var(--veer)}
+.k .k-vink:active{transform:scale(.9)}.k .k-vink:checked{background:var(--accent-vlak);box-shadow:var(--in2)}
+.k .k-vink::after{content:'';position:absolute;left:6.5px;top:7px;width:13px;height:7px;border:solid var(--op-accent);border-width:0 0 2px 2px;transform:rotate(-45deg);clip-path:inset(-2px 100% -2px -2px);opacity:0;transition:clip-path .22s var(--uit)}
+.k .k-vink:checked::after{clip-path:inset(-2px);opacity:1}
+.k-tel{display:flex;align-items:center;padding:4px;border-radius:var(--r-pil);background:var(--put);box-shadow:var(--in)}
+.k .k-tel button{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--paper);box-shadow:var(--op1);transition:transform var(--rustig) var(--veer),opacity .2s}.k .k-tel button:active{transform:scale(.9)}.k .k-tel button:disabled{opacity:.4}.k .k-tel svg{width:16px}
+.k-tel output{min-width:42px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+/* aftekenlijst: het vakje zakt in, de regel wordt doorstreept */
+.k-af{display:flex;align-items:center;gap:14px;min-height:50px;cursor:pointer}.k-af+.k-af{border-top:1px solid var(--lijn)}
+.k-af>span{background:linear-gradient(currentColor,currentColor) 0 54%/0 1.5px no-repeat;transition:background-size var(--rustig) var(--uit),color var(--rustig)}.k-af:has(:checked)>span{background-size:100% 1.5px;color:var(--mut)}
+.k-af b{font-weight:600;margin-right:6px}
+/* bujo-teken: tikken = volgende teken, vasthouden = wieltje. Regels staan op een puntjesraster van --g */
+.k-bujo{--g:28px;background:radial-gradient(circle,color-mix(in srgb,var(--mut) 45%,transparent) 1px,transparent 1.4px) 0 0/var(--g) var(--g)}
+.k-regel{position:relative;display:flex;min-height:var(--g);line-height:var(--g)}.k-regel.diep{margin-left:var(--g)}
+.k .k-teken{position:relative;flex:none;width:var(--g,28px);height:var(--g,28px);margin-right:4px;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.k .k-teken::before{content:'';position:absolute;inset:0 -4px 0 -16px}
+.k .k-teken svg,.k-wiel svg{width:24px;height:24px;stroke-width:2.6}.k .k-teken .k-ring{position:absolute;inset:0;width:100%;height:100%;stroke:var(--accent-vlak);stroke-width:1.6;overflow:visible}
+.k-ring circle{stroke-dasharray:1;stroke-dashoffset:1;transform:rotate(-90deg);transform-origin:12px 12px;animation:k-ring .9s linear forwards}@keyframes k-ring{to{stroke-dashoffset:0}}
+.k-regel>span{flex:1;overflow-wrap:anywhere}.k-regel>span>span{background:linear-gradient(currentColor,currentColor) 0 54%/0 1.5px no-repeat}
+.k-regel:is([data-k=x],[data-k=c]){color:var(--mut)}.k-regel[data-k=c]>span>span{background-size:100% 1.5px;transition:background-size .4s var(--uit)}
+.k-vonk{position:fixed;z-index:73;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--accent-vlak);pointer-events:none}
+.k-wiel{position:fixed;z-index:72;width:164px;height:200px;overflow:hidden;border-radius:var(--r-venster);background:var(--paper);box-shadow:var(--zweef);pointer-events:none}.k-wiel::after{content:'';position:absolute;inset:0;background:linear-gradient(var(--paper),transparent 30%,transparent 70%,var(--paper))}
+.k-wiel p{display:flex;align-items:center;gap:10px;height:40px;padding-left:16px;font-size:15px;color:var(--mut)}.k-wiel .nu{color:var(--accent);font-weight:600}
+/* cijferblok */
+.k-blok{max-width:460px;margin:0 auto;padding:8px 16px 16px;border-radius:30px 30px 0 0;background:var(--put)}
+.k-greep{height:26px;display:grid;place-items:center;touch-action:none;cursor:grab}.k-greep::before{content:'';width:36px;height:4px;border-radius:2px;background:var(--mut);opacity:.35}
+.k-blad{position:fixed;z-index:71;left:0;right:0;bottom:0}.k-blad .k-blok{box-shadow:var(--zweef);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.k-toon{padding:9px 20px 11px;border-radius:24px;box-shadow:var(--in)}.k-toon div:first-child{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);min-height:19px}
+.k-groot{display:flex;align-items:center;justify-content:center;height:64px;font:300 50px/1 var(--font-titel);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.k-groot b{font-weight:inherit;display:inline-block}.k-groot i{font-style:normal;color:var(--mut);opacity:.45}.k-groot em{font-style:normal;font-size:.55em;color:var(--mut);margin-right:.25em}.k-groot u{text-decoration:none;font-size:.8em;color:var(--mut);margin:0 .06em}
+.k-groot s{width:2px;height:42px;margin:0 3px;border-radius:1px;background:var(--accent-vlak);animation:k-knip 1.1s ease-in-out infinite}@keyframes k-knip{50%{opacity:.1}}
+.k-snel{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;margin-top:8px}.k .k-snel button{min-height:42px;border-radius:var(--r-pil);font-size:15px;font-weight:500;color:var(--mut)}
+.k-toets{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:54px;gap:12px;margin-top:6px}
+.k .k-toets button{border-radius:22px;background:var(--paper);box-shadow:var(--op);font:400 24px var(--font-titel);display:grid;place-items:center;transition:transform var(--rustig) var(--veer),box-shadow var(--rustig) var(--uit),background-color .2s}
+.k .k-toets .hulp{background:none;box-shadow:var(--plat);color:var(--mut);font-size:20px}.k .k-toets .klaar{grid-row:span 2;background:var(--ink);color:var(--paper);font-size:15px;font-weight:600}
+.k .k-toets button:active{transform:scale(.95);box-shadow:var(--in);transition-duration:.05s}.k .k-toets .klaar:active{box-shadow:var(--plat)}.k .k-snel button:active{color:var(--accent)}
+/* venster en melding */
+.k-venster{position:fixed;z-index:71;left:50%;top:50%;width:min(340px,calc(100vw - 32px));translate:-50% -50%;padding:22px;border-radius:var(--r-venster);background:var(--paper);box-shadow:var(--zweef);outline:none}
+.k-venster p{margin:6px 0 20px;color:var(--mut)}.k-venster .k-rij{flex-wrap:nowrap}.k-venster .k-knop{flex:1}
+.k-melding{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:50px;padding:0 20px;border-radius:25px;background:var(--paper);box-shadow:var(--zweef);font-size:15px}
+.k .k-melding button{min-height:44px;margin-right:-12px;padding:0 12px;color:var(--accent);font-weight:600;font-size:15px}
+.k-tijd{position:absolute;left:20px;right:20px;bottom:0;height:2px;border-radius:1px;background:var(--accent-vlak);transform-origin:0 0}
+/* vakje met iets erin */
+.k .k-vak{position:relative;display:block;border-radius:var(--r-vak);background:var(--put);box-shadow:var(--in);aspect-ratio:1}
+.k-ding{position:absolute;inset:6px;border-radius:12px;overflow:hidden;box-shadow:var(--knopje);display:flex;align-items:flex-end;padding:10px;color:#fff;font-weight:600;font-size:13px;transition:transform var(--rustig) var(--veer)}
+.k .k-vak:active .k-ding{transform:scale(.96)}.k-ding.open{z-index:72;cursor:pointer;box-shadow:var(--zweef)}
+@media(prefers-reduced-motion:reduce){.k,.k *,.k *::before,.k *::after,.k-pop,.k-venster{animation:none!important;transition:none!important}}

@@ -4312,7 +4312,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-36';
+const APP_VERSION = '2026.12.27-37';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5668,6 +5668,8 @@ const HK_KAART = {
   },
   'x-mens': () => ['Binnenkort jarig', peopleAll().map(p => ({ p, v: ppJarig(p) })).filter(x => x.v && x.v.over <= 60).sort((a, b) => a.v.over - b.v.over).map(({ p, v }) => ({ l: `${v.d.getDate()} ${MAAND[v.d.getMonth()].slice(0, 3)}`, t: p.name, r: v.over < 2 ? ppOver(v.over) : v.wordt ? 'wordt ' + v.wordt : '', nu: v.over < 2, fn: () => openPeople(p.id) })), 'Niemand jarig de komende twee maanden'],
   'x-kast': () => ['Laatst gekregen', logItems('objects').slice().sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 7).map(o => ({ l: hkKort(o.date || ''), t: o.t || 'Zonder naam', fn: () => openKast() })), 'Nog niets in het kabinet'],
+  // enkel wat al in het geheugen zit: je mails staan nooit op dit toestel
+  'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
   notes: () => ['Laatst genoteerd', hkNoten(true), 'Nog niets genoteerd'],
   journal(j) {
     const p = lastPage(j), n = newPages(j);
@@ -5808,6 +5810,97 @@ function deelOpen(url, naam) {
   const kijk = setInterval(koppel, 120); wek();
   const klaar = () => { if (!weg) $('#view-home').style.visibility = 'hidden'; };   // wat eronder ligt, hoeft niet getekend te worden
   if (rustig) klaar(); else d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' }).finished.then(klaar, klaar);
+}
+/* ---------- Mail: je Gmail in de stijl van de app ----------
+   Het scherm zelf staat in mail/ en draait in een webframe. Het praat met een eigen Google-script (mail/mail-script.gs) met een eigen sleutel.
+   Die link staat enkel in je Drive (data/log-mail.json) en hier in het geheugen, nooit in de app of op dit toestel. Ook mails blijven enkel in het geheugen. */
+const MAIL = { geheugen: {}, link: '', linkP: null, wacht: new Set(), dicht: null };
+const mailNieuw = () => ((MAIL.geheugen.st && MAIL.geheugen.st.m) || []).filter(m => m.nieuw);
+const mailFout = (code, tekst) => Object.assign(new Error(tekst), { code });
+async function mailLog(body) {
+  const url = notesUrl(); if (!url) throw new Error('koppel eerst je Google-script (Instellingen, Fieldnotes)');
+  const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'log=mail&t=' + Date.now(), body ? { method: 'POST', body: JSON.stringify({ log: body }), signal: AbortSignal.timeout(40000) } : { signal: AbortSignal.timeout(40000) });
+  const d = await r.json(); if (!d || d.error) throw new Error('je Google-script antwoordt niet goed');
+  return ((d.items || []).find(x => x.id === 'link') || {}).v || '';
+}
+function mailLink() {
+  if (MAIL.link) return Promise.resolve(MAIL.link);
+  return MAIL.linkP || (MAIL.linkP = mailLog().then(l => (MAIL.link = l)).finally(() => { MAIL.linkP = null; }));
+}
+async function mailRoep(wat, o, link) {
+  const l = link || await mailLink(); if (!l) throw mailFout('link', 'nog niet gekoppeld');
+  const u = new URL(l), k = u.searchParams.get('k'); u.search = '';
+  if (u.origin !== 'https://script.google.com') throw mailFout('link', 'de link klopt niet');
+  const r = await fetch(u.href, { method: 'POST', body: JSON.stringify({ ...o, wat, k }), signal: AbortSignal.timeout(120000), referrerPolicy: 'no-referrer' });   // de sleutel gaat in de inhoud mee, niet in het adres
+  let d; try { d = await r.json(); } catch { throw new Error('je Mail-script antwoordt niet goed'); }
+  if (d.error) throw mailFout(d.error, d.error === 'sleutel' ? 'de sleutel klopt niet' : d.fout || d.error);
+  return d;
+}
+// een mail vertrekt na enkele seconden, zodat je ze nog kan tegenhouden; ook als je Mail intussen sluit
+function mailStuur(pakket, ms) {
+  let weg = false, t, nee;
+  const post = { klaar: new Promise((ja, n) => {
+    nee = n;
+    const gaan = async () => { if (weg) return; weg = true; clearTimeout(t); try { ja(await mailRoep('stuur', await pakket)); } catch (e) { n(e); if (!MAIL.dicht) toast('Je mail is niet verstuurd: ' + e.message, 8000); } finally { MAIL.wacht.delete(post); } };
+    t = setTimeout(gaan, ms);
+  }), annuleer() { if (weg) return false; weg = true; clearTimeout(t); MAIL.wacht.delete(post); nee(new Error('geannuleerd')); return true; } };
+  MAIL.wacht.add(post); return post;
+}
+window.addEventListener('beforeunload', e => { if (MAIL.wacht.size) e.preventDefault(); });   // er vertrekt nog een mail
+async function mailAfspraak({ titel, s, e, heel, po, mail }) {
+  if (!AG.cals.length) await agLijst();
+  const cals = agEigen(), w = agVenster(); if (e > w[1]) w[1] = agAdd(agDay(new Date(+e)), 2); if (s < w[0]) w[0] = agDay(new Date(+s)); if (!cals.length) throw new Error('je agenda is niet bereikbaar');
+  AG.draw = AG.draw || (() => {}); AG.refresh = AG.refresh || (() => {});
+  if (!agGedekt(...w)) await agHaal(...w);
+  AG.range = w; AG.items = agGroup(agUnie(...w));
+  const link = { id: mail.id, onderwerp: mail.s, wie: MAIL.geheugen.wie };
+  await agSave({ title: titel, type: 'o', po, allDay: heel, loc: '', desc: `✉ ${mail.s}: ${agMailUrl(link)}`, cals, ids: {}, groep: '', start: new Date(+s), end: new Date(+e) }, true, true);
+  if (!AG.items.some(it => it.title === titel && +it.start === +s && !it.pending)) throw new Error('de afspraak is niet bewaard');
+  homeKaart();
+}
+const mailApi = {
+  geheugen: MAIL.geheugen, roep: (wat, o) => mailRoep(wat, o), stuur: mailStuur,
+  async koppel(link) { await mailRoep('start', {}, link); await mailLog({ items: [{ id: 'link', v: link, updated: nowIso() }] }); MAIL.link = link; },
+  beeld(aan) { if (aan) ls.set('journal-mail-beeld', '1'); return ls.get('journal-mail-beeld') === '1'; },
+  mensen: () => peopleAll().flatMap(p => (p.email || []).map(a => ({ n: p.name, a }))),
+  async taak(tekst, dag, k) {
+    await wachtNotes(); const r = copyTaskTo(0, { t: tekst }, { day: dayStr(new Date(+dag)) }); if (!r) throw new Error('je fieldnotes zijn nog niet geladen');
+    if (k && k !== '•') { r.objs[0].k = k; saveNotes(); } try { refreshNotePage(r.pg.n); } catch {} homeKaart();
+    return () => { r.pg.lines = r.pg.lines.filter(l => l !== r.objs[0]); r.pg.updated = nowIso(); saveNotes(); try { refreshNotePage(r.pg.n); } catch {} homeKaart(); };
+  },
+  afspraak: mailAfspraak,
+  async dag(d) {
+    const a = agDay(new Date(+d)), b = agAdd(a, 1); if (!AG.cals.length) await agLijst(); if (!agGedekt(a, b)) await agHaal(a, b);
+    return agGroup(agUnie(a, b)).filter(x => x.start < b && x.end > a && !agIsReis(x)).map(x => [x.allDay ? 'dag' : agHM(x.start), x.title]);
+  },
+  dicht: () => closeLayer('mail'), nest() {},
+};
+async function openMail() {
+  if (MAIL.dicht) return;
+  const d = el('dialog', 'deel'), f = el('iframe'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, stil = false;
+  d.setAttribute('aria-label', 'Mail'); f.title = 'Mail'; f.allow = 'clipboard-write'; d.append(f);
+  const ruim = () => {
+    if (weg) return; weg = true; MAIL.dicht = null; mailApi.nest = () => {}; $('#view-home').style.visibility = '';
+    try { f.contentWindow.mailSluit(); } catch {}
+    const af = () => { d.close(); d.remove(); homeExtrasLabels(); homeKaart(); };
+    if (rustig) af(); else d.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
+  };
+  MAIL.dicht = ruim; pushLayer('mail', ruim);
+  // staat er in Mail iets open, dan sluit de terugknop eerst dat
+  mailApi.nest = aan => {
+    if (weg || aan === hasLayer('mail-in')) return;
+    if (aan) pushLayer('mail-in', () => { if (stil) stil = false; else if (!weg) try { f.contentWindow.mailTerug(); } catch {} setTimeout(() => { try { f.contentWindow.mailNest(); } catch {} }, 60); }); else { stil = true; closeLayer('mail-in'); }
+  };
+  d.oncancel = e => { e.preventDefault(); try { if (!hasLayer('mail-in')) closeLayer('mail'); } catch {} }; d.onkeydown = e => e.stopPropagation();
+  document.body.append(d); d.showModal();
+  if (!rustig) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  contactsLoad().catch(() => {}); logLoad('people').catch(() => {});
+  try {
+    // als tekst ophalen en in het frame zetten: zo komt de service worker er niet tussen en werkt het ook in de eerste minuut na een update
+    const r = await fetch('mail/index.html'); if (!r.ok) throw new Error(r.status);
+    const h = (await r.text()).replace('<head>', '<head><base href="mail/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
+    if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); }; f.srcdoc = h;
+  } catch { toast('Mail openen lukt nu niet'); closeLayer('mail'); }
 }
 // de typbalk: met een dag of uur in je agenda, anders in je fieldnotes van vandaag
 function homeTyp() {
@@ -13052,6 +13145,7 @@ async function openA6(y) {
 // ---------- op de boekenplank: kleine dingen naast je fieldnotes ----------
 const HOME_EXTRA = {};
 const homeSub = {
+  mail: () => { const n = mailNieuw().length; return !MAIL.geheugen.klaar ? 'je Gmail' : n ? `${n} nieuw` : 'niets nieuws'; },
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
   proj: () => { const n = pjItems().filter(p => (p.status || 'lopend') === 'lopend').length; return n ? `${n} lopend` : 'notebook'; },
   media: () => { const f = logItems('films').length, g = logItems('games').length; return [f && `${f} film${f === 1 ? '' : 's'}`, g && `${g} game${g === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || 'films en games'; },
@@ -13065,6 +13159,8 @@ function homeExtrasLabels() {
 // recepten: een bord; projecten: drie kolommen
 const REC_SVG = '<circle cx="50" cy="92" r="37" fill="#f3e3c8"/><circle cx="50" cy="92" r="27" fill="#e7cfa6"/><path d="M50 65a27 27 0 0 1 0 54z" fill="#e9b45a"/><circle cx="41" cy="84" r="7" fill="#6f7f4e"/><circle cx="37" cy="102" r="5" fill="#8c3a20"/>';
 const PROJ_SVG = '<path d="M13 112h22v20H13z" fill="#ece5d8"/><path d="M39 92h22v40H39z" fill="#7f95ad"/><path d="M65 66h22v66H65z" fill="#5d7189"/><path d="M65 66h22v22H65z" fill="#e9b45a"/>';
+// mail: een omslag met een zegel
+const MAIL_SVG = '<path fill="#f0e6d2" d="M7 64h93v78H7z"/><path fill="#d9ccb3" d="M7 64h93l-46.500 41z"/><circle fill="#d9651a" cx="53.500" cy="102" r="7.500"/>';
 // de cover van media: vier vlakke vormen (film, game, reeks, boek)
 const MEDIA_SVG = '<path d="M12 58l34 17-34 17z" fill="#f3ebdc"/><path d="M65.500 58h11v11.500H88v11H76.500V92h-11V80.500H54v-11h11.500z" fill="#e9b45a"/><circle cx="29" cy="117" r="17" fill="#d2694a"/><path d="M54 100h15v34H54zM73 100h15v34H73z" fill="#7fa3bd"/>';
 // de cover van het rariteitenkabinet: negen vakjes, met in enkele een abstract voorwerp (geen foto's)
@@ -13080,6 +13176,7 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-mens', 'Contacten', homeSub.mens, '#d9cbb4', '#2b2622', `<circle cx="50" cy="88" r="36" fill="#2b2622"/><g fill="#d9cbb4">${ppGaten(50, 88, 26, 6)}</g><circle cx="50" cy="88" r="12" fill="#b9553a"/>`, () => openPeople());
   fxBoek(track, 'x-rec', 'Recepten', homeSub.rec, '#a4482a', '#f6ead2', REC_SVG, () => openRecipes());
   fxBoek(track, 'x-media', 'Media', homeSub.media, '#223a52', '#f3ebdc', MEDIA_SVG, () => openLogPagina());   // films, series, games en boeken samen
+  fxBoek(track, 'x-mail', 'Mail', homeSub.mail, '#8ea6b0', '#1f2a30', MAIL_SVG, () => openMail());
   fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#3b4a5e', '#ece5d8', PROJ_SVG, () => openProjects());
   for (const n of ['films', 'games', 'objects', 'people']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
@@ -21737,7 +21834,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { mail: mailApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
