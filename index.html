@@ -3118,14 +3118,17 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 .pn-balkbox { display: flex; flex-direction: column; gap: 8px; } .pn-balkbox .pn-balk { flex: none; height: 14px; border-radius: 14px; }
 .pn-onder { display: flex; justify-content: space-between; gap: 12px; font: 400 14px/1.4 var(--sans); color: var(--t-6d6258); } .pn-onder b { font-weight: 600; color: var(--ink); }
 .pn-dot { flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--b-e0d6c5); box-shadow: inset 1px 1px 2px var(--s-rgba_122_99_66_6); }
-.pn-dot.k1 { background: #e39a2d; box-shadow: none; } .pn-dot.k2 { background: #3e6a43; box-shadow: none; }
+.pn-dot.k1 { background: #e39a2d; box-shadow: none; } .pn-dot.k2 { background: #3e6a43; box-shadow: none; } .pn-dot.k3 { background: none; box-shadow: inset 0 0 0 2.5px #3e6a43; }
 .pn-stil { min-height: 40px; padding: 0 8px; border: 0; background: none; font: 500 14px/1.3 var(--sans); color: var(--t-6d6258); cursor: pointer; text-align: left; } .pn-stil.weg { color: var(--t-b3281f); }
 .pn-lijst { padding: 8px 6px 6px; border-radius: 20px; background: var(--put); box-shadow: var(--in); display: flex; flex-direction: column; gap: 4px; }
 .pn-groep { display: flex; flex-direction: column; }
 .pn-gk { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 0; background: none; cursor: pointer; color: var(--t-6d6258); text-align: left; font: 600 14px var(--sans); } .pn-gk b { flex: 1; font: inherit; }
 .pn-tk { border-radius: 15px; color: var(--ink); }
 .pn-tk.op { background: var(--paper); box-shadow: 2px 2px 6px var(--schaduw), -2px -2px 5px var(--licht); }
-.pn-tk.k2 .pn-tr { color: var(--t-6d6258); }
+.pn-tk.k2 .pn-tr, .pn-tk.arch .pn-tr { color: var(--t-6d6258); }
+.pn-tk.uit .pn-tx { text-decoration: line-through; text-decoration-thickness: 1.2px; }
+.pn-ab { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px 0 12px; border: 0; border-radius: 14px; background: none; font: 500 14px var(--sans); color: var(--t-6d6258); text-align: left; cursor: pointer; } .pn-ab b { flex: 1; font: inherit; }
+.pn-ab svg { flex: none; width: 16px; height: 16px; transition: transform .2s; } .pn-ab[aria-expanded="true"] svg { transform: rotate(90deg); }
 .pn-tr { display: flex; align-items: center; min-height: 44px; }
 .pn-tk .ck { flex: none; display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; } .pn-tk .ck svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .pn-tx { flex: 1; min-width: 0; padding: 8px 12px 8px 2px; font: 400 16px/1.35 var(--sans); overflow-wrap: anywhere; cursor: pointer; border-radius: 10px; }
@@ -3164,6 +3167,7 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
   .pn-bord .pn-kol { flex: 1 0 200px; min-width: 200px; max-width: 380px; min-height: 0; padding: 6px 8px; gap: 8px; border-radius: 20px; }
   .pn-bord .pn-kk { cursor: grab; } .pn-kol.sleep { opacity: .65; }
   .pn-tk.pm-kc { display: block; padding: 0; border-radius: 14px; cursor: grab; }
+  .pn-tk.pm-kc.arch:not(#zz) { cursor: default; } .pn-tk.pm-kc.arch:not(#zz, .op) { background: none; box-shadow: none; } .pn-tk.pm-kc.arch .pn-tx { cursor: pointer; }
   .pn-tk.pm-kc .pn-tx { flex: 1; font-size: 15px; cursor: grab; } .pn-bord .pn-nieuw input { padding-left: 12px; }
   .pn-kolplus { margin-top: 5px !important; }
 }
@@ -4291,7 +4295,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-33';
+const APP_VERSION = '2026.12.27-34';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -10487,19 +10491,19 @@ function pjNoteTasks(p) {
   const keys = new Set(pjTerms(p).map(pjKey));
   const out = [];
   for (const pg of notesLive()) pg.lines.forEach((l, i) => {
-    if (l.k !== '•' && l.k !== 'x') return;
+    if (!['•', 'x', 'c'].includes(l.k)) return;
     const pre = pjPrefix(mdStrip(l.t || ''));
     if (!pre || !keys.has(pre)) return;
     const t = mdStrip(l.t).replace(/^[^:]*:\s*/, '');
-    out.push({ id: 'fn:' + pg.id + ':' + pjKey(t).slice(0, 40), t, done: l.k === 'x', pg, i, fn: true });
+    out.push({ id: 'fn:' + pg.id + ':' + pjKey(t).slice(0, 40), t, done: l.k !== '•', cancel: l.k === 'c', pg, i, fn: true });
   });
   return out;
 }
-function pjNoteToggle(nt) {
+function pjNoteZet(nt, k) {
   const pg = S.notes.pages.find(x => x.id === nt.pg.id); if (!pg) return;
-  const l = pg.lines.find(x => (x.k === '•' || x.k === 'x') && pjKey(mdStrip(x.t).replace(/^[^:]*:\s*/, '')).slice(0, 40) === nt.id.split(':').pop());
-  if (!l) return;
-  l.k = l.k === 'x' ? '•' : 'x'; pg.updated = nowIso(); saveNotes();
+  const l = pg.lines.find(x => ['•', 'x', 'c'].includes(x.k) && pjKey(mdStrip(x.t).replace(/^[^:]*:\s*/, '')).slice(0, 40) === nt.id.split(':').pop());
+  if (!l || l.k === k) return;
+  l.k = k; pg.updated = nowIso(); saveNotes();
   if (typeof refreshNotePage === 'function') refreshNotePage(pg.n);
 }
 // alle taken van een project: eigen to-do's + taken uit je fieldnotes
@@ -10510,20 +10514,21 @@ function pjTasks(p) {
 }
 // kanbankolommen: per project aan te passen (⚙ Kolommen). "done" = telt als klaar voor de voortgang.
 const PJ_KCOLS = [{ id: 'todo', t: 'Te doen' }, { id: 'bezig', t: 'Bezig' }, { id: 'klaar', t: 'Klaar', done: true }, { id: 'weg', t: 'Geannuleerd', done: true }];
+// "weg" = een geannuleerd-kolom: telt net als klaar mee in de balk, maar met het teken voor geannuleerd
+const pjWeg = c => !!c.done && (c.weg != null ? !!c.weg : c.id === 'weg');
 const pjCols = p => {
   if (p.kcols && p.kcols.length) return p.kcols;
   try { const s = JSON.parse(ls.get('journal-pj-kcols') || 'null'); if (Array.isArray(s) && s.length) return s; } catch {}
   return PJ_KCOLS;
 };
 function pjKcol(p, x) {   // in welke kolom staat deze taak
-  const cs = pjCols(p), firstDone = (cs.find(c => c.done) || cs[cs.length - 1]).id;
-  let c = x.fn ? (p.fncol || {})[x.id] : x.col;
-  if (!c && x.cancel) c = 'weg';
-  const def = c && cs.find(k => k.id === c);
-  if (def && !(x.fn && !!x.done !== !!def.done)) return def.id;   // in je fieldnotes af- of aangevinkt: dat gaat voor
+  const cs = pjCols(p), firstDone = (cs.find(c => c.done && !pjWeg(c)) || cs.find(c => c.done) || cs[cs.length - 1]).id, wegKol = cs.find(pjWeg);
+  const c = x.fn ? (p.fncol || {})[x.id] : x.col;
+  let def = c && cs.find(k => k.id === c);
+  if (x.cancel && wegKol && !(def && pjWeg(def))) def = wegKol;
+  if (def && !(x.fn && (!!x.done !== !!def.done || (!x.cancel && pjWeg(def))))) return def.id;   // in je fieldnotes af- of aangevinkt: dat gaat voor
   return x.done ? firstDone : (cs.find((k, i) => !pjKind(k, i)) || cs[0]).id;   // nog geen kolom: de eerste "te doen"
 }
-const pjDoneT = (p, x) => !!(pjCols(p).find(c => c.id === pjKcol(p, x)) || {}).done;
 const pjCol = p => p.color || serCol({ id: (pjTags(p)[0] || p.name || p.id) });
 // periode (reis, vakantie): aftellen, dag x/y, of x dagen geleden
 function pjWhen(p) {
@@ -10643,7 +10648,7 @@ function pjTagPick(anchor, cur, onPick) {
 /* --- voortgang: elke kolom telt als te doen (0), bezig (1) of klaar (2). De balk is groen tot wat klaar is,
    met oranje erbovenop voor wat bezig is: 2 van 10 klaar en 1 bezig = groen tot 20%, oranje tot 30%. --- */
 const pjKind = (c, i) => (c.done ? 2 : c.kind != null ? Math.min(1, c.kind) : i === 0 || c.id === 'todo' || /te doen|to.?do|backlog|idee/i.test(c.t) ? 0 : 1);
-const PJ_KINDS = ['te doen', 'bezig', 'klaar'];
+const PJ_KINDS = ['te doen', 'bezig', 'klaar', 'geannuleerd'], pjSoort = (c, i) => (pjWeg(c) ? 3 : pjKind(c, i));
 function pjStand(p) {
   const cs = pjCols(p), n = [0, 0, 0];
   for (const t of pjTasks(p)) { const k = pjKcol(p, t), i = Math.max(0, cs.findIndex(c => c.id === k)); n[pjKind(cs[i], i)]++; }
@@ -10955,30 +10960,34 @@ function pjEdit(p0, after, vak) {
     /* ---- taken en kolommen ---- */
     const own = id => p.todos.find(x => x.id === id);
     const ordOf = t => (p.kord[t.id] != null ? p.kord[t.id] : 1e6);
-    const cols = () => pjCols(p), colOf = t => pjKcol(p, t), isDone = t => pjDoneT(p, t);
+    const cols = () => pjCols(p), colOf = t => pjKcol(p, t);
     // een taak in een kolom zetten; een "klaar"-kolom vinkt hem af (ook in je fieldnotes), een andere zet hem terug open
     const moveTo = (t, c) => {
-      const cd = (cols().find(x => x.id === c) || {}).done;
-      if (t.fn) { p.fncol[t.id] = c; if (!!t.done !== !!cd) pjNoteToggle(t); touch(); return; }
+      const kol = cols().find(x => x.id === c) || {}, cd = kol.done;
+      if (t.fn) { p.fncol[t.id] = c; pjNoteZet(t, pjWeg(kol) ? 'c' : cd ? 'x' : '•'); touch(); return; }
       const o = own(t.id); if (!o) return;
       o.col = c; delete o.cancel;
       if (cd && !o.done) { o.done = true; o.doneAt = nowIso(); } else if (!cd && o.done) { o.done = false; o.doneAt = null; }
       touch();
     };
-    const setDone = (t, done) => { const cs = cols(); moveTo(t, done ? (cs.find(c => c.done) || cs[cs.length - 1]).id : (cs.find((c, i) => !pjKind(c, i)) || cs.find(c => !c.done) || cs[0]).id); };
+    const setDone = (t, done) => { const cs = cols(); moveTo(t, done ? (cs.find(c => c.done && !pjWeg(c)) || cs.find(c => c.done) || cs[cs.length - 1]).id : (cs.find((c, i) => !pjKind(c, i)) || cs.find(c => !c.done) || cs[0]).id); };
     // vóór je een kolom aanpast: dit project krijgt zijn eigen kolommen, met hun soort erbij
-    const eigen = () => { p.kcols = pjCols(p).map((c, i) => ({ ...c, kind: pjKind(c, i) })); return p.kcols; };
+    const eigen = () => { p.kcols = pjCols(p).map((c, i) => ({ ...c, kind: pjKind(c, i), weg: pjWeg(c) })); return p.kcols; };
     // en elke taak onthoudt waar ze nu staat, zodat verschuiven of verwijderen van kolommen niets anders verplaatst
     const vast = () => { const cs = eigen(); pjTasks(p).forEach(t => { const c = colOf(t); if (t.fn) p.fncol[t.id] = c; else own(t.id).col = c; }); return cs; };
-    const archive = items => {
+    // archief: de kaartjes blijven in hun kolom, maar in een dichtgeklapt blokje onderaan; voor de balk verandert er niets
+    const zetArch = (items, aan) => {
       p.farch = p.farch || {};
-      items.forEach(it => { if (it.fn) p.farch[it.id] = true; else { const o = own(it.id); if (o) o.arch = true; } });
-      touch(); buzz(10); toast(items.length === 1 ? '1 taak gearchiveerd' : `${items.length} taken gearchiveerd`); drawTodos();
+      items.forEach(it => { if (it.fn) { if (aan) p.farch[it.id] = true; else delete p.farch[it.id]; } else { const o = own(it.id); if (o) { if (aan) o.arch = true; else delete o.arch; } } });
+      touch();
     };
+    const archive = (items, aan = true) => { zetArch(items, aan); buzz(10); drawTodos(); drawKol(); };
+    // bovenaan een kolom: vóór het eerste kaartje dat er al staat
+    const bovenaan = (id, c) => { p.kord[id] = Math.min(1e6, ...pjTasks(p).filter(x => x.id !== id && colOf(x) === c).map(ordOf)) - 1; };
     const zetKol = (id, n) => { const cs = vast(), i = cs.findIndex(c => c.id === id); if (i < 0) return; cs.splice(n, 0, cs.splice(i, 1)[0]); touch(); drawTodos(); drawKol(); };
     const nieuwKol = () => {
       const cs = vast(), id = 'k' + nUid(), i = cs.findIndex(c => c.done);
-      cs.splice(i < 0 ? cs.length : i, 0, { id, t: 'Nieuwe kolom', kind: 1 }); touch(); drawTodos(); drawKol();
+      cs.splice(i < 0 ? cs.length : i, 0, { id, t: 'Nieuwe kolom', kind: 1, weg: false }); touch(); drawTodos(); drawKol();
       const v = [...body.querySelectorAll(`.pn-kk[data-kol="${id}"] input`)].find(x => x.offsetParent); if (v) { v.focus(); v.select(); }
     };
     const kolMenu = (id, anker) => {
@@ -10988,22 +10997,23 @@ function pjEdit(p0, after, vak) {
       const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); dicht(); anker.focus(); } };
       document.addEventListener('keydown', esc, true);
       const mk = (t, f, cls = '') => { const b = el('button', cls, t); b.type = 'button'; b.onclick = () => { if (f(b) !== false) dicht(); }; m.append(b); return b; };
-      m.append(el('small', null, 'Telt in de balk als'));
+      m.append(el('small', null, 'Deze lijst is'));
       PJ_KINDS.forEach((t, k) => {
-        const b = mk(t, () => { if (c.done && k !== 2 && !cs.some(x => x.done && x.id !== id && x.id !== 'weg')) { toast('Er moet één kolom als klaar tellen'); return; } const d = vast()[i], mee = pjTasks(p).filter(t => colOf(t) === id); d.kind = k; if (k === 2) d.done = true; else delete d.done; mee.forEach(t => moveTo(t, id)); touch(); drawTodos(); drawKol(); }, pjKind(c, i) === k ? 'on' : '');
+        const b = mk(t, () => { if (c.done && !pjWeg(c) && k !== 2 && !cs.some(x => x.done && x.id !== id && !pjWeg(x))) { toast('Er moet één kolom als klaar tellen'); return; } const d = vast()[i], mee = pjTasks(p).filter(t => colOf(t) === id); d.kind = Math.min(2, k); d.weg = k === 3; if (k > 1) d.done = true; else delete d.done; mee.forEach(t => moveTo(t, id)); touch(); drawTodos(); drawKol(); }, pjSoort(c, i) === k ? 'on' : '');
         b.prepend(el('i', 'pn-dot k' + k));
       });
       m.append(el('hr'));
       if (i > 0) mk('Naar links', () => zetKol(id, i - 1));
       if (i < cs.length - 1) mk('Naar rechts', () => zetKol(id, i + 1));
-      const items = pjTasks(p).filter(t => !t.arch && colOf(t) === id);
-      if (c.done && items.length) mk('Taken archiveren', () => archive(items));
+      const items = pjTasks(p).filter(t => colOf(t) === id), los = items.filter(t => !t.arch);
+      if (los.length) mk('Kaartjes archiveren', () => archive(los));
+      if (items.length > los.length) mk('Archief terughalen', () => archive(items.filter(t => t.arch), false));
       mk('Kolommen als standaard', () => { ls.set('journal-pj-kcols', JSON.stringify(eigen())); touch(); toast('Projecten zonder eigen kolommen krijgen nu deze'); });
-      const rest = cs.filter(x => x.id !== id && x.id !== 'weg');
+      const rest = cs.filter(x => x.id !== id && !pjWeg(x));
       if (rest.length && (!c.done || rest.some(x => x.done))) mk('Verwijderen', b => {
         if (items.length && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = items.length === 1 ? 'Zeker? De taak verhuist' : `Zeker? ${items.length} taken verhuizen`; return false; }
-        const k = vast(), alle = pjTasks(p).filter(t => colOf(t) === id), soort = k[i].kind; k.splice(i, 1);
-        const naar = (k.find(x => x.id !== 'weg' && x.kind === soort) || k.find(x => x.id !== 'weg' && !x.done === !c.done) || k[0]).id; alle.forEach(t => moveTo(t, naar)); touch(); drawTodos(); drawKol();
+        const k = vast(), alle = pjTasks(p).filter(t => colOf(t) === id), van = k[i]; k.splice(i, 1);
+        const naar = (k.find(x => x.weg === van.weg && x.kind === van.kind) || k.find(x => !x.weg && !x.done === !van.done) || k[0]).id; alle.forEach(t => moveTo(t, naar)); touch(); drawTodos(); drawKol();
       }, 'weg');
       document.body.append(m);
       const r = anker.getBoundingClientRect(); Object.assign(m.style, { left: clampN(r.right - m.offsetWidth, 8, innerWidth - m.offsetWidth - 8) + 'px', top: clampN(r.bottom + 6, 8, Math.max(8, innerHeight - m.offsetHeight - 8)) + 'px' });
@@ -11017,25 +11027,26 @@ function pjEdit(p0, after, vak) {
       nm.onchange = () => { if (!nm.value.trim()) nm.value = cols()[i].t; drawTodos(); };
       nm.onkeydown = e => { if (e.key === 'Enter') nm.blur(); };
       mb.type = 'button'; mb.innerHTML = PN_MEER; mb.setAttribute('aria-label', `Kolom ${c.t} aanpassen`); mb.onclick = () => kolMenu(c.id, mb);
-      h.append(el('i', 'pn-dot k' + pjKind(c, i)), nm, el('span', null, n), mb);
+      h.append(el('i', 'pn-dot k' + pjSoort(c, i)), nm, el('span', null, n), mb);
       return h;
     };
-    let gekozen = null; const dichtKol = {};
+    let gekozen = null; const dichtKol = {}, archOpen = {};
     const taakEl = (t, c, k, bord) => {
-      const op = gekozen === t.id, d = el('div', 'pn-tk k' + k + (op ? ' op' : '') + (bord ? ' pm-kc' : '')), r = el('div', 'pn-tr'); d.dataset.id = t.id;
-      const dn = k === 2, nu = dn && c.id === 'weg' ? 'c' : dn ? 'x' : k ? '/' : '•', ck = el('button', 'ck');
+      const op = gekozen === t.id, d = el('div', 'pn-tk k' + k + (op ? ' op' : '') + (bord ? ' pm-kc' : '') + (t.arch ? ' arch' : '') + (k === 2 && (pjWeg(c) || t.cancel) ? ' uit' : '')), r = el('div', 'pn-tr'); d.dataset.id = t.id;
+      const dn = k === 2, nu = dn && (pjWeg(c) || t.cancel) ? 'c' : dn ? 'x' : k ? '/' : '•', ck = el('button', 'ck');
       ck.type = 'button'; ck.title = dn ? 'Terug open' : 'Afvinken'; ck.setAttribute('aria-label', ck.title + ': ' + t.t); ck.dataset.tid = t.id;
       ck.innerHTML = nu === '/' ? '<svg viewBox="0 0 24 24" class="bul"><path d="M10 16.5l4-9"/></svg>' : bulSvg(nu);
       const teken = (s, plek) => {
         if (s === nu) return;
         if (t.fn && !['•', 'x'].includes(s)) tekenZet(t.pg.n, t.i, s, true, plek);
-        else if (s === 'c') moveTo(t, 'weg'); else setDone(t, s === 'x');
+        else if (s === 'c') moveTo(t, cols().find(pjWeg).id); else setDone(t, s === 'x');
+        bovenaan(t.id, colOf(pjTasks(p).find(x => x.id === t.id) || t)); if (t.arch) zetArch([t], false);
         buzz(s === 'x' ? 10 : 6); drawTodos();
         const b = tdBox.querySelector(`.ck[data-tid="${CSS.escape(t.id)}"]`);
         if (b) { tekenVloei({}, nu, s, [b]); if (s === 'x') tekenVonk(b); }
       };
       ck.onclick = () => teken(dn ? '•' : 'x');
-      ck._wiel = () => ({ k: nu, keuze: t.fn ? TEKENS : cols().some(x => x.id === 'weg') ? ['•', 'x', 'c'] : ['•', 'x'], kies: teken });
+      ck._wiel = () => ({ k: nu, keuze: t.fn ? TEKENS : cols().some(pjWeg) ? ['•', 'x', 'c'] : ['•', 'x'], kies: teken });
       const tx = el('span', 'pn-tx', t.t); tx.tabIndex = 0; tx.setAttribute('role', 'button'); tx.setAttribute('aria-expanded', op);
       tx.onclick = () => { if (d._dragged) return; gekozen = op ? null : t.id; drawTodos(); };
       tx.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tx.onclick(); } };
@@ -11049,9 +11060,9 @@ function pjEdit(p0, after, vak) {
           tx.replaceWith(ie);
         }
         const naar = el('div', 'pn-chips');
-        cols().forEach((x, i) => { if (x.id === c.id) return; const b = el('button', 'pn-naar', x.t); b.type = 'button'; b.prepend(el('i', 'pn-dot k' + pjKind(x, i))); b.onclick = () => { moveTo(t, x.id); delete p.kord[t.id]; gekozen = null; buzz(8); drawTodos(); }; naar.append(b); });
+        cols().forEach((x, i) => { if (x.id === c.id) return; const b = el('button', 'pn-naar', x.t); b.type = 'button'; b.prepend(el('i', 'pn-dot k' + pjSoort(x, i))); b.onclick = () => { moveTo(t, x.id); bovenaan(t.id, x.id); if (t.arch) zetArch([t], false); gekozen = null; buzz(8); drawTodos(); }; naar.append(b); });
         const ln = (s, f, cls = '') => { const b = el('button', 'pn-stil ' + cls, s); b.type = 'button'; b.onclick = f; naar.append(b); };
-        ln('Archiveren', () => { gekozen = null; archive([t]); });
+        ln(t.arch ? 'Terughalen' : 'Archiveren', () => { gekozen = null; archive([t], !t.arch); });
         if (t.fn) ln('fieldnotes p. ' + pno(NJ, t.pg.n), () => { save(); jumpTo(NJ, t.pg.n); });
         else ln('Verwijderen', () => { own(t.id).del = true; gekozen = null; touch(); drawTodos(); }, 'weg');
         m.append(naar); d.append(m);
@@ -11063,10 +11074,18 @@ function pjEdit(p0, after, vak) {
       f.onsubmit = e => {
         e.preventDefault(); const v = i.value.trim(); if (!v) return;
         const o = { id: nUid(), t: v, done: !!c.done, col: c.id }; if (c.done) o.doneAt = nowIso();
-        p.todos.push(o); touch(); buzz(6); drawTodos();
+        p.todos.push(o); bovenaan(o.id, c.id); touch(); buzz(6); drawTodos();
         const n = tdBox.querySelector(`[data-nieuw="${CSS.escape(c.id)}"]`); if (n) n.focus();
       };
       return f;
+    };
+    // het blokje "Archief" onderaan een kolom
+    const archEl = (c, k, bord, items) => {
+      const h = el('button', 'pn-ab'), open = !!archOpen[c.id]; h.type = 'button'; h.setAttribute('aria-expanded', open);
+      h.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+      h.append(el('b', null, 'Archief'), el('span', null, items.length)); h.setAttribute('aria-label', `Archief van ${c.t}, ${items.length}`);
+      h.onclick = () => { archOpen[c.id] = !open; drawTodos(); };
+      return [h, ...(open ? items.map(t => taakEl(t, c, k, bord)) : [])];
     };
     // een kolom verslepen aan haar kop: ze schuift meteen mee
     const kolSleep = (kop, kol, bord, id) => kop.addEventListener('pointerdown', e => {
@@ -11090,15 +11109,15 @@ function pjEdit(p0, after, vak) {
     const tdBox = el('div', breed ? 'pn-bordbox' : 'pn-lijstbox');
     body.addEventListener('click', e => { if (gekozen && !e.target.closest('.pn-tk, input')) { gekozen = null; drawTodos(); } });   // ernaast tikken = klaar
     const drawTodos = () => {
-      const every = pjTasks(p), all = every.filter(x => !x.arch), nArch = every.length - all.length, cs = cols(), oud = tdBox.querySelector('.pm-kb'), sx = oud ? oud.scrollLeft : 0;
-      const per = id => all.filter(x => colOf(x) === id).sort((a, b) => ordOf(a) - ordOf(b));
+      const every = pjTasks(p), all = every.filter(x => !x.arch), cs = cols(), oud = tdBox.querySelector('.pm-kb'), sx = oud ? oud.scrollLeft : 0;
+      const per = (id, uit = all) => uit.filter(x => colOf(x) === id).sort((a, b) => ordOf(a) - ordOf(b));
       const bak = el('div', breed ? 'pm-kb pn-bord' : 'pn-lijst');
       cs.forEach((c, i) => {
-        const k = pjKind(c, i), items = per(c.id);
-        if (c.id === 'weg' && !items.length) return;   // "Geannuleerd" enkel als er iets in zit
+        const k = pjKind(c, i), items = per(c.id), oudjes = per(c.id, every.filter(x => x.arch)), arch = oudjes.length ? archEl(c, k, breed, oudjes) : [];
+        if (c.id === 'weg' && pjWeg(c) && !items.length && !oudjes.length) return;   // "Geannuleerd" enkel als er iets in zit
         if (breed) {
           const kol = el('div', 'pm-kcol pn-kol'), kk = kolKop(c, i, items.length); kol.dataset.col = c.id;
-          kol.append(kk, ...items.map(t => {
+          kol.append(kk, nieuwTk(c), ...items.map(t => {
             const d = taakEl(t, c, k, true);
             pmDrag(d, el('i'), bak, (to, before) => {
               if (colOf(t) !== to) moveTo(t, to);
@@ -11107,20 +11126,19 @@ function pjEdit(p0, after, vak) {
               touch(); drawTodos();
             });
             return d;
-          }), nieuwTk(c));
+          }), ...arch);
           kolSleep(kk, kol, bak, c.id); bak.append(kol);
         } else {
-          if (!items.length && i) return;
+          if (!items.length && !oudjes.length && i) return;
           const dicht = dichtKol[c.id] ?? k === 2, g = el('div', 'pn-groep'), h = el('button', 'pn-gk'); h.type = 'button'; h.setAttribute('aria-expanded', !dicht);
-          h.append(el('i', 'pn-dot k' + k), el('b', null, c.t), el('span', null, items.length));
+          h.append(el('i', 'pn-dot k' + pjSoort(c, i)), el('b', null, c.t), el('span', null, items.length));
           h.onclick = () => { dichtKol[c.id] = !dicht; drawTodos(); };
-          g.append(h); if (!dicht) g.append(...items.map(t => taakEl(t, c, k, false))); if (!i) g.append(nieuwTk(c));
+          g.append(h); if (!i) g.append(nieuwTk(c)); if (!dicht) g.append(...items.map(t => taakEl(t, c, k, false)), ...arch);
           bak.append(g);
         }
       });
       if (breed) { const pl = el('button', 'z-knop pn-kolplus'); pl.type = 'button'; pl.title = 'Kolom bijmaken'; pl.setAttribute('aria-label', pl.title); pl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'; pl.onclick = nieuwKol; bak.append(pl); }
       tdBox.replaceChildren(bak); if (sx) bak.scrollLeft = sx;
-      if (nArch) { const un = el('button', 'pn-stil', `${nArch} gearchiveerd, terughalen`); un.type = 'button'; un.onclick = () => { p.todos.forEach(o => delete o.arch); p.farch = {}; touch(); drawTodos(); }; tdBox.append(un); }
       drawTop();
     };
     // op gsm pas je de kolommen aan achter ⋮
