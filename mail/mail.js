@@ -29,6 +29,7 @@
     undo: ['M8 5L4 9l4 4', 'M4 9h10a5 5 0 0 1 0 10h-3'],
     vet: ['M8 5h5a3.500 3.500 0 0 1 0 7H8zM8 12h6a3.500 3.500 0 0 1 0 7H8z'],
     lijst: ['M9.500 7H20M9.500 12H20M9.500 17H20', 'M4.500 7h.01M4.500 12h.01M4.500 17h.01'],
+    ververs: ['M19 12a7 7 0 1 1-2.200-5.100L19 9', 'M19 4.500V9h-4.500'],
     pen: ['M5 19l1-4L16 5l3 3L9 18z'],
     mail: ['M3 6h18v12H3z', 'M3 6l9 7 9-7'],
   };
@@ -223,7 +224,7 @@
               const b = deel.find(q => q.id === x.id);
               if (b) verwerk(b, x);
             }
-            for (const b of deel) if (!b.v) Object.assign(b, { v: ['Deze mail kon niet geladen worden.'], oud: '', html: '', woorden: 0, dag: null });
+            for (const b of deel) if (!b.v) Object.assign(b, { mis: true, v: ['Deze mail kon niet geladen worden.'], oud: '', html: '', woorden: 0, dag: null });
           })
           .finally(() => deel.forEach(b => onderweg.delete(b.id)));
       p.catch(() => {});
@@ -346,6 +347,7 @@
         const M = ['in', 'actie', 'opv', 'lijst', 'rest'].flatMap(d => st[DOOS[d]]);
         for (let i = 0; i < M.length; i += 24) await haalTekst(M.slice(i, i + 24));
         straks(() => zij && groepen());
+        return true;
       })()
         .catch(e => {
           laatst = Date.now();
@@ -397,6 +399,40 @@
         } else lijst();
         K.rol(cijfer, rijen().length);
       });
+    }
+  }
+  // alles opnieuw uit Gmail halen; wat je net deed, gaat eerst nog naar Gmail
+  let herlaadt = false;
+  async function herlaad() {
+    if (herlaadt) return;
+    herlaadt = true;
+    const draai = () => app.querySelectorAll('.ververs').forEach(b => b.classList.toggle('draait', herlaadt));
+    draai();
+    try {
+      if (!J.geldig()) await J.inlog();
+      await zetNu();
+      await laadP;
+      const had = new Set(alle().map(m => m.id));
+      D.roep('vergeet');
+      GEH.afz = null;
+      GEH.blad = {};
+      for (const d of ['arch', 'sent']) st[d] = st[d].filter(m => m.id === st.open);
+      for (const m of alle())
+        for (const b of m.msgs)
+          if (b.mis) {
+            delete b.v;
+            delete b.mis;
+          }
+      const [ok] = await Promise.all([laad(), haalLijst()]);
+      if (ok) {
+        const n = st.m.filter(m => !had.has(m.id)).length;
+        meld(n ? (n === 1 ? '1 nieuwe mail' : n + ' nieuwe mails') : 'Alles is bijgewerkt');
+      }
+    } catch (e) {
+      fout(e);
+    } finally {
+      herlaadt = false;
+      draai();
     }
   }
   let zoekT = 0;
@@ -576,6 +612,7 @@
         $('span', 'w'),
         ...(dk && p ? [dk] : []),
         gmail(),
+        knop('rond stil ververs' + (herlaadt ? ' draait' : ''), 'ververs', '', herlaad, 'Mail opnieuw ophalen'),
         knop(
           'rond stil',
           'zoek',
@@ -1031,7 +1068,8 @@
       r.classList.remove('vast');
       for (const q of app.querySelectorAll('.hier,.op')) q.classList.remove('hier', 'op');
       if (e.type !== 'pointerup') return;
-      if (!bewogen) setTimeout(menu, 90); // na de klik die op het loslaten volgt
+      if (!bewogen)
+        setTimeout(menu, 90); // na de klik die op het loslaten volgt
       else if (op) bundel(ms, op._ms);
       else if (n === 'los') losmaken(ms);
       else if (n) naar(n);

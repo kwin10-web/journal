@@ -83,7 +83,7 @@ window.MailGmail = token => {
   const eens = (f, ms) => {
     let p = null,
       t = 0;
-    return () => {
+    const g = () => {
       if (!p || Date.now() - t > ms) {
         t = Date.now();
         p = f();
@@ -91,6 +91,8 @@ window.MailGmail = token => {
       }
       return p;
     };
+    g.vergeet = () => (p = null);
+    return g;
   };
 
   const labels = eens(async () => {
@@ -324,6 +326,8 @@ window.MailGmail = token => {
         b.blad,
       ),
     afzenders: wieSchreef,
+    // bij opnieuw ophalen: ook labels, handtekening en afzenders
+    vergeet: () => [labels, afzender, wieSchreef, importMap].forEach(f => f.vergeet()),
     tekst: async b => ({ msgs: (await samen(b.ids || [], i => haal(ME + 'messages/' + id_(i) + '?format=full', {}, 'json', true))).filter(Boolean).map(tekst) }),
     bijlage: b => bytes(b.msg, String(b.deel)),
     // items: [{ id, naar, nieuw }] ; naar = in, actie, opv, lijst of arch (leeg: enkel gelezen of ongelezen)
