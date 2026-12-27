@@ -2970,10 +2970,10 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
 .ov.ag.mono .ag-ev .ag-tm { font: 400 13px/17px var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
 .ov.ag.mono .ag-ev .ag-tk { height: 17px; } .ov.ag.mono .ag-sym { color: inherit; }
 .ov.ag.mono .ag-ev.kort { padding: 0 7px 0 9px; } .ov.ag.mono .ag-ev.kort b { white-space: nowrap; text-overflow: ellipsis; } .ov.ag.mono .ag-ev.kort .ag-tx { justify-content: center; }
-.ov.ag.mono .ag-ev > .ag-wie { position: absolute; right: 4px; bottom: 4px; } .ov.ag.mono .ag-wie.in { margin-top: 5px; } .ov.ag.mono .ag-ev.kort.sm { padding-right: 24px; } .ov.ag.mono .ag-ev.kort > .ag-wie { bottom: calc(50% - 8.5px); }
-.ov.ag.mono { --vb: color-mix(in srgb, var(--ink) 7%, var(--put)); --vb2: color-mix(in srgb, var(--ink) 12%, var(--put)); --zweef: 6px 12px 34px -8px rgba(60,42,20,.42), inset 1px 1px 0 #fffdf8; } :root[data-nacht] .ov.ag.mono { --zweef: 6px 12px 34px -6px rgba(0,0,0,.7), inset 1px 1px 0 rgba(255,255,255,.1); }
+.ov.ag.mono .ag-ev > .ag-wie { position: absolute; right: 4px; bottom: 4px; } .ov.ag.mono .ag-wie.in { justify-content: flex-end; margin-top: 3px; } .ov.ag.mono .ag-tm:not(.sml) + .ag-wie.in { margin-top: -17px; }   /* hoog kaartje: rechts naast het uur, zodat je het ziet zonder te scrollen */ .ov.ag.mono .ag-ev.kort.sm { padding-right: 24px; } .ov.ag.mono .ag-ev.kort > .ag-wie { bottom: calc(50% - 8.5px); }
+.ov.ag.mono { --vb: color-mix(in srgb, var(--ink) 7%, var(--put)); --vb2: color-mix(in srgb, var(--ink) 12%, var(--put)); --rand: inset 1px 1px 0 #fffdf8; } :root[data-nacht] .ov.ag.mono { --rand: inset 1px 1px 0 rgba(255,255,255,.1); }
 @media (min-width: 600px) { .ov.ag.mono .ag-ev:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op); } }   /* kaarten: op uit de stijlgids; op de smalle gsm-kolommen op1 */
-.ov.ag.mono .ag-ev.ov:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op), var(--zweef); }   /* ligt op een ander kaartje: op + zweef uit de stijlgids, licht linksboven en schaduw rechtsonder */
+.ov.ag.mono .ag-ev.ov:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op1), var(--rand); }   /* ligt op een ander kaartje: laag erop (op1), met een lichtrandje zodat het los blijft; zweef is enkel voor vensters en menu's */
 .ov.ag.mono .ag-ev.vb:not(.po), .ov.ag.mono .ag-chip.vb:not(.po), .ov.ag.mono .ag-ev.af, .ov.ag.mono .ag-chip.af { background: var(--vb); box-shadow: none; color: var(--muted); opacity: 1; }   /* voorbij: plat, maar wel een kaartje, anders zie je niet hoe lang iets duurt */
 .ov.ag.mono .ag-ev.vb b, .ov.ag.mono .ag-ev.af b, .ov.ag.mono .ag-chip.vb, .ov.ag.mono .ag-chip.af { font-weight: 500; } .ov.ag.mono .vb .ag-wie i, .ov.ag.mono .af .ag-wie i { background: var(--muted); }
 .ov.ag.mono .ag-ev.ov.vb:not(.po), .ov.ag.mono .ag-ev.ov.af { background: var(--vb2); box-shadow: 0 0 0 1.5px var(--put); }
@@ -4285,7 +4285,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-29';
+const APP_VERSION = '2026.12.27-30';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
