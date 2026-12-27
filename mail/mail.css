@@ -146,3 +146,9 @@ kbd{font:600 13px var(--font-titel);min-width:22px;line-height:22px;padding:0 5p
 .eronder{flex:none;margin:0 20px 10px!important}
 .koppel{flex:1;overflow-y:auto;width:min(560px,100%);margin:0 auto;padding:8px 24px 100px;display:flex;flex-direction:column;gap:18px}.koppel ol{margin:0;padding-left:22px;display:grid;gap:8px}.koppel .rijtje{display:flex;flex-wrap:wrap;gap:12px}.k .koppel a.k-knop{color:inherit;text-decoration:none}.koppel .hoofd{align-self:flex-start}
 .k .bak>.nog{display:block;margin:6px 0 0 72px}
+/* opvolgen: datum in het rondje, bundels */
+.rij .dd{cursor:pointer;transition:box-shadow var(--rustig) var(--uit)}.rond.geen svg{width:20px;height:20px;color:var(--mut)}@media(hover:hover){.rij .dd:hover{box-shadow:var(--op1)}}
+.bundel>.rij .rond{box-shadow:var(--in),4px 4px 0 -1px var(--paper),5px 5px 0 -1px var(--lijn)}.bundel>.rij .wie svg{flex:none;width:18px;height:18px;color:var(--mut);transition:transform var(--rustig) var(--uit)}.bundel>.rij[aria-expanded=true] .wie svg{transform:rotate(180deg)}
+.leden{margin:0 0 6px 34px;border-left:1px solid var(--lijn)}.veeg.op>.rij{background:var(--put)!important;box-shadow:var(--in);border-radius:var(--r-vak)}.veeg.op>.rij .rond{background:var(--accent-vlak);color:var(--op-accent)}.veeg.op>.rij .rond :is(small,svg){color:inherit}.rij.vast{opacity:.45}
+.rij{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.kiesd>b{display:block;padding:6px 12px 8px;font:600 15px var(--font-titel)}.kiesd .k-lijst{margin-top:4px}.k .nodig{align-self:flex-start;margin:0 0 14px}
+.gsm .bundel{background:none}
