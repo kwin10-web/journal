@@ -3810,7 +3810,15 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
       </div>
       </details>
       <details class="set-card set-more">
-        <summary class="set-h">Onderhoud</summary>
+        <summary class="set-h" id="set-onderhoud">Onderhoud</summary>
+        <h3 class="set-h">Reservekopie <button type="button" class="set-i" data-info="Je Google-script zet elke week een kopie van al je gegevens in de map “journal.app reservekopie” in je Drive. De laatste 17 weken blijven staan, en van elk journal de laatste 3 pdf's. Een oudere pdf terugzetten: kopieer hem in Drive naar remarkable-import en geef hem zijn gewone naam, zonder de datum." aria-label="Uitleg">i</button></h3>
+        <p class="muted small" id="set-kopie-info"></p>
+        <div class="set-actions row">
+          <button type="button" id="set-kopie-nu" hidden>Nu een kopie maken</button>
+          <button type="button" id="set-kopie-terug" hidden>Terugzetten…</button>
+          <button type="button" id="set-kopie-script" hidden>Google-script kopiëren</button>
+        </div>
+        <h3 class="set-h">Op dit toestel</h3>
         <div class="set-actions">
           <button type="button" id="set-icon">Icoon van huidige cover downloaden</button>
           <button type="button" id="set-export">Tags exporteren (.json)</button>
@@ -3988,6 +3996,15 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
       <button type="button" id="mig-drop">Alles weggooien</button>
       <button type="button" class="ghost" id="mig-back">Niet scheuren</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="kopiedlg">
+  <form method="dialog" class="settings">
+    <h2>Kopie terugzetten</h2>
+    <p class="muted small">Alles wordt weer zoals op die dag. Wat je daarna maakte, blijft staan. Eerst maak ik een kopie van hoe het nu is, zodat je terug kunt.</p>
+    <div id="kopie-list" class="torn-list"></div>
+    <button class="primary">Sluiten</button>
   </form>
 </dialog>
 
@@ -4291,7 +4308,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-33';
+const APP_VERSION = '2026.12.27-34';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6467,6 +6484,7 @@ function verwerk() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
+    if (reservekopie()) return;   // één keer per week; de rest is 10 minuten later aan de beurt
     const root = journalMap();
     verwerkImport(root);
     const data = root.getFoldersByName('data').next();
@@ -6593,7 +6611,139 @@ function bron(wat, p, body) {
     f.moveTo(arch);
     return { ok: true };
   }
+  if (wat === 'kopies') return kopieStand();
+  if (wat === 'kopienu') {
+    var kl = LockService.getScriptLock(); kl.waitLock(20000);
+    try { reservekopie(true); } finally { kl.releaseLock(); }
+    return kopieStand();
+  }
+  if (wat === 'terugzetten') return terugzetten(String((body && body.naam) || ''));
   return { error: 'onbekend' };
+}
+
+/* --- Reservekopie: elke week een kopie van je gegevens in een aparte map in je Drive, naast journal.app (niet erin).
+   Loopt mee met "verwerk", dus ook als de app nooit opengaat. De gewone bestanden worden enkel gelezen.
+   JJJJ-MM-DD/    = al je gegevens van die dag (de laatste 17 blijven staan, ongeveer vier maanden)
+   journals/      = je pdf's: een nieuwe kopie zodra er een nieuwe versie is, de laatste 3 per journal
+   afbeeldingen/  = je foto's en covers, enkel wat erbij komt --- */
+var KOPIE_NAAM = 'journal.app reservekopie', KOPIE_DAGEN = 7, KOPIE_HOUDEN = 17, KOPIE_PDFS = 3;
+var KOPIE_DAG = /^\d{4}-\d{2}-\d{2}$/, KOPIE_VOOR = /^voor terugzetten \d{4}-\d{2}-\d{2} \d{4}$/;
+function kopieBestand(n) { return /^(journal-data|fieldnotes|ocr|cv|log-[a-z]{2,20})\.json$/.test(n) && !/^log-w[a-z]{17}\.json$/.test(n); }   // log-w… = vinkjes van de widget, die zitten al in je fieldnotes
+function subMap(map, naam) { var it = map.getFoldersByName(naam); return it.hasNext() ? it.next() : map.createFolder(naam); }
+function kopieMap() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('KOPIE_MAP');
+  if (id) { try { var m = DriveApp.getFolderById(id); if (!m.isTrashed()) return m; } catch (x) {} }
+  var it = DriveApp.getFoldersByName(KOPIE_NAAM), map = null;
+  while (it.hasNext() && !map) { var f = it.next(); if (!f.isTrashed()) map = f; }
+  map = map || DriveApp.createFolder(KOPIE_NAAM);
+  props.setProperty('KOPIE_MAP', map.getId());
+  return map;
+}
+function kopieMappen(map) {   // de kopieën, nieuwste eerst
+  var out = [], it = map.getFolders();
+  while (it.hasNext()) { var f = it.next(), n = f.getName(); if (KOPIE_DAG.test(n) || KOPIE_VOOR.test(n)) out.push({ naam: n, map: f, dag: n.match(/\d{4}-\d{2}-\d{2}( \d{4})?/)[0], voor: KOPIE_VOOR.test(n) }); }
+  return out.sort(function (a, b) { return a.dag < b.dag ? 1 : -1; });
+}
+function kopieGegevens(root, naam, opnieuw) {   // eerst onder een andere naam, zodat een halve kopie nooit voor een hele doorgaat
+  var er = root.getFoldersByName(naam), oude = er.hasNext() ? er.next() : null;
+  if (oude && !opnieuw) return;
+  var doel = subMap(root, 'bezig met ' + naam), it = journalMap().getFoldersByName('data').next().getFiles();
+  while (it.hasNext()) {
+    var f = it.next(), n = f.getName();
+    if (kopieBestand(n) && !doel.getFilesByName(n).hasNext()) f.makeCopy(n, doel);
+  }
+  if (!doel.getFiles().hasNext()) throw new Error('niets om te kopiëren');
+  if (oude) oude.setTrashed(true);
+  doel.setName(naam);
+}
+function perNaam(map) { var o = {}, it = map.getFiles(); while (it.hasNext()) { var f = it.next(), n = f.getName(), t = f.getLastUpdated().getTime(); if (!o[n] || o[n].t < t) o[n] = { f: f, t: t }; } return o; }
+function kopieGrootte(map) { var n = 0, it = map.getFiles(); while (it.hasNext()) n += it.next().getSize(); return n; }
+// de kopie van deze week. Geeft true als er gewerkt is; is ze niet op tijd klaar, dan gaat ze 10 minuten later verder
+function reservekopie(nu) {
+  var props = PropertiesService.getScriptProperties(), start = Date.now(), laatst = +props.getProperty('KOPIE_LAATST') || 0;
+  if (!nu && (start - laatst < KOPIE_DAGEN * 864e5 || start < (+props.getProperty('KOPIE_NIET_VOOR') || 0))) return false;
+  props.setProperty('KOPIE_NIET_VOOR', String(start + 3600e3));   // valt het script stil, dan pas over een uur opnieuw
+  try {
+    var root = kopieMap(), dag = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), klaar = true;
+    var tijd = function () { return Date.now() - start < 4 * 60 * 1000; };
+    kopieGegevens(root, dag, nu);
+    var pmap = subMap(root, 'journals'), pk = perNaam(pmap);
+    bron('lijst', {}).files.forEach(function (p) {
+      var basis = p.name.replace(/\.pdf$/i, '') + ' · ', eigen = Object.keys(pk).filter(function (n) { return n.indexOf(basis) === 0; }).sort();
+      if (eigen.some(function (n) { return pk[n].t >= Date.parse(p.modifiedTime); })) return;
+      if (!tijd()) { klaar = false; return; }
+      DriveApp.getFileById(p.id).makeCopy(basis + dag + '.pdf', pmap);
+      eigen.slice(0, Math.max(0, eigen.length - KOPIE_PDFS + 1)).forEach(function (n) { pk[n].f.setTrashed(true); });
+    });
+    var bron2 = perNaam(subMap(journalMap().getFoldersByName('data').next(), 'afbeeldingen')), amap = subMap(root, 'afbeeldingen'), ak = perNaam(amap);
+    Object.keys(bron2).forEach(function (n) {
+      if (ak[n] && ak[n].t >= bron2[n].t) return;
+      if (!tijd()) { klaar = false; return; }
+      bron2[n].f.makeCopy(n, amap);
+      if (ak[n]) ak[n].f.setTrashed(true);
+    });
+    if (!klaar) { props.deleteProperty('KOPIE_NIET_VOOR'); return true; }
+    // oude kopieën opruimen, behalve als de nieuwe veel kleiner is dan de vorige (dan is er misschien iets weg)
+    var alle = kopieMappen(root), dagen = alle.filter(function (k) { return !k.voor; }), voor = alle.filter(function (k) { return k.voor; });
+    var klein = dagen.length > 1 && kopieGrootte(dagen[0].map) < kopieGrootte(dagen[1].map) / 2;
+    if (!klein) dagen.slice(KOPIE_HOUDEN).concat(voor.slice(5)).forEach(function (k) { k.map.setTrashed(true); });
+    props.setProperty('KOPIE_KLEIN', klein ? '1' : '');
+    props.setProperty('KOPIE_LAATST', String(Date.now()));
+    props.deleteProperty('KOPIE_FOUT');
+    props.deleteProperty('KOPIE_NIET_VOOR');
+  } catch (x) {
+    props.setProperty('KOPIE_FOUT', String(x.message || x).slice(0, 200));
+    props.setProperty('KOPIE_NIET_VOOR', String(Date.now() + 6 * 3600e3));
+    if (nu || Date.now() - laatst > 2 * KOPIE_DAGEN * 864e5) throw x;   // al twee weken geen kopie: Google mailt je dat het script faalt
+  }
+  return true;
+}
+function kopieStand() {
+  var props = PropertiesService.getScriptProperties(), root = kopieMap();
+  return { map: root.getUrl(), laatst: +props.getProperty('KOPIE_LAATST') || 0, fout: props.getProperty('KOPIE_FOUT') || '', klein: !!props.getProperty('KOPIE_KLEIN'),
+    kopies: kopieMappen(root).map(function (k) { return { naam: k.naam, dag: k.dag, voor: k.voor }; }) };
+}
+// Terugzetten: alles uit de kopie wint, wat je daarna maakte blijft staan. Een teruggezet item krijgt de datum van nu,
+// anders zou een ander toestel er meteen weer zijn eigen (nieuwere) versie over zetten.
+function terugItems(nu, oud, key) {
+  var m = {}, t = new Date().toISOString(), zonder = function (x) { var y = JSON.parse(JSON.stringify(x)); delete y.updated; return JSON.stringify(y); };
+  (nu || []).forEach(function (x) { m[key(x)] = x; });
+  return (oud || []).filter(function (x) { var c = m[key(x)]; return !c || zonder(c) !== zonder(x); }).map(function (x) { x.updated = t; return x; });
+}
+function terugVelden(nu, oud) {
+  var isO = function (o) { return !!o && typeof o === 'object' && !Array.isArray(o); };
+  Object.keys(oud).forEach(function (k) { if (isO(nu[k]) && isO(oud[k])) terugVelden(nu[k], oud[k]); else nu[k] = oud[k]; });
+  return nu;
+}
+function terugzetten(naam) {
+  if (!KOPIE_DAG.test(naam) && !KOPIE_VOOR.test(naam)) return { error: 'kopie' };
+  var root = kopieMap(), it = root.getFoldersByName(naam);
+  if (!it.hasNext()) return { error: 'kopie' };
+  var van = it.next(), data = journalMap().getFoldersByName('data').next(), start = Date.now(), lees = function (f) { return JSON.parse(f.getBlob().getDataAsString() || 'null'); };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var oud = [], fs = van.getFiles();   // eerst alles lezen: is er iets stuk aan de kopie, dan verandert er niets
+    while (fs.hasNext()) { var f = fs.next(), n = f.getName(); if (kopieBestand(n) && n !== 'log-instellingen.json') oud.push({ n: n, d: lees(f) }); }   // instellingen (met je app-slot) blijven zoals ze zijn
+    if (!oud.length) return { error: 'leeg' };
+    var voor = 'voor terugzetten ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HHmm');
+    kopieGegevens(root, voor);
+    oud.forEach(function (o) {
+      if (!o.d) return;
+      var fi = data.getFilesByName(o.n), f = fi.hasNext() ? fi.next() : null, nu = null, nieuw;
+      if (f) { try { nu = lees(f); } catch (x) {} }   // het gewone bestand is stuk: dan komt de kopie in de plaats
+      if (o.n === 'fieldnotes.json') { nieuw = mergeNotes(nu || {}, { pages: terugItems(nu && nu.pages, o.d.pages, function (x) { return x.id; }), next: o.d.next }); nieuw.updated = new Date().toISOString(); }
+      else if (/^log-/.test(o.n)) {
+        var ki = function (x) { return x.id; }, kp = function (x) { return x.j + '|' + x.p; }, plus = function (a, b, k) { var weg = {}; b.forEach(function (x) { weg[k(x)] = 1; }); return (a || []).filter(function (x) { return !weg[k(x)]; }).concat(b); };
+        nu = nu || {};
+        nieuw = { version: 1, items: plus(nu.items, terugItems(nu.items, o.d.items, ki), ki), pages: plus(nu.pages, terugItems(nu.pages, o.d.pages, kp), kp) };
+      } else nieuw = terugVelden(nu || {}, o.d);
+      var s = o.n === 'journal-data.json' || o.n === 'cv.json' ? JSON.stringify(nieuw, null, 2) : JSON.stringify(nieuw);
+      if (f) f.setContent(s); else data.createFile(o.n, s, 'application/json');
+    });
+    var am = subMap(data, 'afbeeldingen'), ak = perNaam(am), ao = perNaam(subMap(root, 'afbeeldingen')), rest = 0;   // enkel foto's die er niet meer zijn
+    Object.keys(ao).forEach(function (n) { if (ak[n]) return; if (Date.now() - start > 4 * 60 * 1000) rest++; else ao[n].f.makeCopy(n, am); });
+    return { ok: true, voor: voor, rest: rest };
+  } finally { lock.releaseLock(); }
 }
 
 /* --- Uitgaven: de app op kwintendiddens.be/uitgaven leest en vult je Google Sheet "uitgaven (JAAR)".
@@ -20193,6 +20343,75 @@ function openTorn() {
   d.showModal();
 }
 
+/* --- reservekopie: het werk gebeurt in je Google-script, de app toont enkel de stand en vraagt om terug te zetten --- */
+async function kopieVraag(wat, body) {
+  const url = notesUrl();
+  if (!url) throw new Error('geen scriptlink');
+  const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'bron=' + wat + '&t=' + Date.now(), { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(body ? 360000 : 60000) });
+  const d = await r.json();
+  if (d && d.error) throw Object.assign(new Error(d.fout || d.error), { oud: d.error === 'onbekend' });
+  return d;
+}
+const kopieDag = k => { const [d, u] = k.dag.split(' '); return new Date(d + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (u ? ` om ${u.slice(0, 2)}:${u.slice(2)}` : ''); };
+let KOPIE = null, kopieBezig = false;
+function kopieToon(d) {
+  KOPIE = d;
+  const echt = d.kopies.filter(k => !k.voor), dagen = d.laatst ? Math.floor((Date.now() - d.laatst) / 864e5) : 0;
+  $('#set-kopie-info').textContent = (echt.length ? `Laatste kopie: ${kopieDag(echt[0])} · ${echt.length} bewaard` : 'Nog geen kopie')
+    + (dagen > 9 ? ` · al ${dagen} dagen geen nieuwe` : '') + (d.fout ? ` · laatste poging mislukt: ${d.fout}` : '')
+    + (d.klein ? ' · let op: deze kopie is veel kleiner dan de vorige, de oude blijven daarom allemaal staan' : '');
+  $('#set-kopie-nu').hidden = false; $('#set-kopie-terug').hidden = !d.kopies.length; $('#set-kopie-script').hidden = true;
+}
+async function kopieStand() {
+  if (kopieBezig) return;
+  const info = $('#set-kopie-info');
+  if (!notesUrl()) { info.textContent = 'Koppel eerst je Google-script, bij Koppelingen.'; return; }
+  if (!KOPIE) info.textContent = 'Even kijken…';
+  try { kopieToon(await kopieVraag('kopies')); }
+  catch (e) {
+    $('#set-kopie-script').hidden = !e.oud;
+    info.textContent = e.oud ? 'Je Google-script maakt nog geen kopieën. Kopieer het nieuwe script, plak het in script.google.com en kies Implementeren → Implementaties beheren → Nieuwe versie.' : `Ik kan de kopieën nu niet bekijken: ${netErr(e)}`;
+  }
+}
+async function kopieNu() {
+  if (kopieBezig) return;
+  kopieBezig = true;
+  const b = $('#set-kopie-nu'); b.disabled = true; b.textContent = 'Bezig met kopiëren…';
+  try { if (!await allesInDrive()) toast('Nog niet alles van dit toestel staat in Drive. Ik kopieer wat er al staat.', 4000); kopieToon(await kopieVraag('kopienu', {})); toast('Kopie gemaakt'); }
+  catch (e) { toast('De kopie is niet gelukt: ' + netErr(e), 5000); }
+  finally { kopieBezig = false; b.disabled = false; b.textContent = 'Nu een kopie maken'; }
+}
+function openKopies() {
+  const list = $('#kopie-list');
+  list.replaceChildren();
+  for (const k of KOPIE.kopies) {
+    const row = el('div', 'torn-row'), txt = el('div'), b = el('button', null, 'Terugzetten');
+    txt.append(el('b', null, kopieDag(k)));
+    if (k.voor) txt.append(el('span', 'muted small', 'net voor je terugzette'));
+    b.type = 'button';
+    b.onclick = () => kopieTerug(k, b);
+    row.append(txt, b);
+    list.append(row);
+  }
+  $('#kopiedlg').showModal();
+}
+async function kopieTerug(k, b) {
+  if (kopieBezig || !await confirmBox('Deze kopie terugzetten?', `Je gegevens worden weer zoals op ${kopieDag(k)}. Wat je daarna maakte, blijft staan.`, 'Terugzetten')) return;
+  kopieBezig = true;
+  const knoppen = [...$('#kopie-list').querySelectorAll('button')];
+  knoppen.forEach(x => { x.disabled = true; });
+  b.textContent = 'Bezig…';
+  try {
+    if (!await allesInDrive()) throw new Error('niet alles van dit toestel staat in Drive. Probeer het opnieuw met internet');   // anders zou dit toestel straks weer oude wijzigingen doorsturen
+    const d = await kopieVraag('terugzetten', { naam: k.naam });
+    toast(d.rest ? `Teruggezet, nog ${d.rest} foto's niet. Zet dezelfde kopie nog eens terug.` : 'Teruggezet. De app opent opnieuw.', 4000);
+    setTimeout(() => location.reload(), d.rest ? 4000 : 1200);
+  } catch (e) {
+    toast('Terugzetten is niet gelukt: ' + netErr(e), 6000);
+    kopieBezig = false; b.textContent = 'Terugzetten'; knoppen.forEach(x => { x.disabled = false; });
+  }
+}
+
 /* --- instellingen --- */
 function updateNotesSettings() {
   const live = notesLive().length, torn = S.notes.pages.filter(p => p.torn && p.lines.length).length;
@@ -20722,6 +20941,10 @@ function bindUI() {
     catch { download(new Blob([ocrScript()], { type: 'text/plain' }), 'ocr-script.gs'); }
     if (S.source && S.source.writeScript) { try { await S.source.writeScript(ocrScript()); } catch {} }
   };
+  $('#set-kopie-script').onclick = () => $('#set-ocr-script').click();
+  $('#set-kopie-nu').onclick = kopieNu;
+  $('#set-kopie-terug').onclick = openKopies;
+  $('#set-onderhoud').parentElement.addEventListener('toggle', e => { if (e.target.open) kopieStand(); });
   $('#set-tickets-off').onclick = async () => {
     await idb.del('kv', 'tickets-handle');
     for (const k of await idb.keys('pdfs')) if (String(k).startsWith('ticket:')) await idb.del('pdfs', k);
