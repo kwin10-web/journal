@@ -1422,15 +1422,13 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .fx b { position: absolute; left: 12%; right: 8%; top: 10%; font: 600 clamp(17px, calc(var(--cw) * .13), 34px)/1.05 var(--serif); text-align: left; letter-spacing: .01em; }
 .fx em { position: absolute; left: 12%; top: 26%; font: 600 clamp(12px, calc(var(--cw) * .065), 17px) var(--sans); font-style: normal; opacity: .8; }
 .c-item .cover .ph { color: rgba(255,255,255,.7); }
-/* de kast: een notenhouten zetkast met verzonken papieren vakjes, waarin je nieuwste voorwerpen liggen */
-.kc { background: #5b3823 center / cover; }
-.kc b { top: 8.5%; color: #f6e7cc; text-shadow: 0 1px 1px rgba(30,14,5,.6); }
-.kc-g { position: absolute; left: 12.5%; right: 7%; bottom: 5.5%; aspect-ratio: 4 / 5; display: grid; grid-template: repeat(5, 1fr) / repeat(4, 1fr); gap: 3.2% 4%; }
-.kc-v { position: relative; min-width: 0; min-height: 0; border-radius: calc(var(--cw) * .022); background: #e4d9c6; overflow: hidden; box-shadow: 0 1px 0 rgba(255,226,186,.32), 0 -1px 0 rgba(30,14,5,.5); }
-.kc-v::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 2px 3px 5px rgba(50,28,10,.62), inset -1px -1px 2px rgba(255,250,238,.45); }
-.kc-v i { position: absolute; inset: 0; background: var(--tint, none) center / cover; display: grid; place-items: center; font: 400 calc(var(--cw) * .1)/1 var(--serif); font-style: normal; color: rgba(255,255,255,.55); }
+/* rariteitenkabinet: effen bruin, een strak raster van drie op drie met je nieuwste voorwerpen */
+.kc b { left: 11%; right: 0; top: 9%; font-size: calc(var(--cw) * .086); white-space: nowrap; letter-spacing: 0; }
+.kc-g { position: absolute; left: 11%; right: 11%; bottom: 7.75%; aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 2.6%; }
+.kc-v { position: relative; min-width: 0; min-height: 0; background: rgba(243,233,216,.1); overflow: hidden; }
+.kc-v i { position: absolute; inset: 0; background: center / cover; display: grid; place-items: center; font: 400 calc(var(--cw) * .1)/1 var(--serif); font-style: normal; color: rgba(243,233,216,.6); }
 .kc-v i.in { animation: kcIn .5s ease-out both; animation-delay: calc(var(--n) * 45ms); }
-@keyframes kcIn { from { opacity: 0; transform: scale(.8); } }
+@keyframes kcIn { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .kc-v i.in { animation: none; } }
 .c-year { font-size: 13px; color: rgba(255,255,255,.75); letter-spacing: .06em; }
 .c-item { position: relative; }
@@ -3827,7 +3825,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.26-32';
+const APP_VERSION = '2026.12.27-1';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6047,7 +6045,7 @@ function zoekOveral(q) {
   kijk('Recepten', logItems('recipes'), nm, x => openRecipes(x.id));
   kijk('Films', logItems('films'), nm, () => openLogPagina('film'));
   kijk('Games', logItems('games'), nm, () => openLogPagina('game'));
-  kijk('De kast', logItems('objects'), nm, () => openKast());
+  kijk('Rariteitenkabinet', logItems('objects'), nm, () => openKast());
   return uit;
 }
 async function openSearch() {
@@ -10803,7 +10801,7 @@ function ppRow(pp, redraw) {
   const badges = el('div', 'pp-badges');
   if (ideas.length) badges.append(el('span', 'idea', `${ideas.length} idee${ideas.length === 1 ? '' : 'ën'}`));
   if (given.length) badges.append(el('span', null, `${given.length}× gegeven`));
-  const o = objsFrom(pp).length; if (o) badges.append(el('span', 'kast', `${o} in de kast`));
+  const o = objsFrom(pp).length; if (o) badges.append(el('span', 'kast', `${o} in het kabinet`));
   if (pp.own && pp.own.hidden) badges.append(el('span', null, 'verborgen'));
   const low = el('div', 'pp-wl');
   const c = pp.c || {};
@@ -11135,7 +11133,7 @@ const ZET_SPANS = [[2, 2], [1, 1], [1, 2], [1, 1], [2, 1], [1, 1], [1, 1], [2, 2
 async function openKast(personId) {
   await Promise.all([logLocal('objects'), logLocal('people'), contactsLoad(false, true)]);
   let who = personId || '', zoek = '', open = false, eerst = true; delete MV.tel.kast;
-  ovOpen('kast-ov zacht', 'De kast', ov => {
+  ovOpen('kast-ov zacht', 'Rariteitenkabinet', ov => {
     const add = el('button', 'ov-btn', '+ Object'); add.type = 'button';
     add.onclick = () => kastEdit(null, who, draw);
     ov._act.append(add);
@@ -11157,15 +11155,15 @@ async function openKast(personId) {
       fl.replaceChildren();
       const a = chip('Alles · ' + objs.length, !who); a.onclick = () => { who = ''; draw(); }; fl.append(a);
       for (const [id, n] of [...people].sort((x, y) => y[1] - x[1])) {
-        const pp = ppl.find(x => x.id === id), nm = pp ? pp.name : '?';
-        const b = chip(`${nm.split(' ')[0]} · ${n}`, who === id); b.onclick = () => { who = who === id ? '' : id; draw(); }; fl.append(b);
+        const pp = ppl.find(x => x.id === id), nm = pp ? wieKort(pp) : '?';
+        const b = chip(`${nm} · ${n}`, who === id); b.onclick = () => { who = who === id ? '' : id; draw(); }; fl.append(b);
       }
       const nq = normS(zoek.trim());
       const past = o => !nq || normS([o.t, o.voor, o.note, o.fromName, ...kastWie(o).flatMap(id => { const pp = ppl.find(p => p.id === id); return pp ? ppAlias(pp) : []; })].filter(Boolean).join(' | ')).includes(nq);
       const sel = objs.filter(o => (!who || kastWie(o).includes(who)) && past(o)).sort((x, y) => ((y.date || '') > (x.date || '') ? 1 : -1));
       fi.classList.toggle('iets', !!who);
       const gt = el('b'), ts = el('span', null, sel.length === 1 ? 'voorwerp' : 'voorwerpen'), wp = who && ppl.find(x => x.id === who); mvTel(gt, sel.length, 'kast');
-      ts.append(el('small', null, nq ? 'gevonden' : wp ? 'van ' + wp.name.split(' ')[0] : people.size ? `van ${people.size} ${people.size === 1 ? 'persoon' : 'mensen'}` : 'in je kast')); tel.replaceChildren(gt, ts);
+      ts.append(el('small', null, nq ? 'gevonden' : wp ? 'van ' + wieKort(wp) : people.size ? `van ${people.size} ${people.size === 1 ? 'persoon' : 'mensen'}` : 'in je kabinet')); tel.replaceChildren(gt, ts);
       const cols = innerWidth < 600 ? 4 : 6;
       grid.style.setProperty('--cols', cols);
       grid.replaceChildren();
@@ -11199,6 +11197,9 @@ async function openKast(personId) {
     ov._onClose = () => { ro.disconnect(); kastCover(); };
   });
 }
+// "❤️ Dorien" -> "Dorien": de voornaam zonder emoji (de naam in je contacten blijft zoals hij is)
+const voornaam = n => (String(n || '').replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0f\u20e3]/gu, ' ').trim() || String(n || '').trim()).split(/\s+/)[0];
+const wieKort = pp => voornaam([pp.name, ...ppAlias(pp)].find(a => /\p{L}/u.test(a || '')) || pp.name);   // enkel een hartje als naam: dan een bijnaam met letters
 function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
   const b = el('button', 'zet-cell obj'); b.type = 'button';
   b.style.gridColumn = 'span ' + w; b.style.gridRow = 'span ' + h;
@@ -11208,10 +11209,10 @@ function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
   if (o.img && imgCache.has(o.img)) foto(imgCache.get(o.img)); else if (o.img) imgGet(o.img).then(foto);   // al geladen: meteen tonen, dan kan ze ook terugkrimpen
   else ph.append(el('em', null, (o.t || '?').trim().charAt(0).toUpperCase()));
   const nImg = kastImgs(o).length;
-  const names = o.fromName && !(o.from || []).length && !wieIdx().has(normS(o.fromName)) ? [] : kastWie(o).map(id => (ppl.find(p => p.id === id) || {}).name).filter(Boolean);   // "Lisa en Tom" blijft zo staan
+  const wie = o.fromName && !(o.from || []).length && !wieIdx().has(normS(o.fromName)) ? [] : kastWie(o).map(id => ppl.find(p => p.id === id)).filter(pp => pp && pp.name), names = wie.map(pp => pp.name);   // "Lisa en Tom" blijft zo staan
   const tag = el('div', 'zet-tag');
   tag.append(el('b', null, o.t || 'zonder naam'));
-  const sub = [names.length ? names.map(n => n.split(' ')[0]).join(', ') : o.fromName, o.date && w > 1 ? o.date.slice(0, 4) : ''].filter(Boolean).join(' · ');
+  const sub = [names.length ? wie.map(wieKort).join(', ') : o.fromName, o.date && w > 1 ? o.date.slice(0, 4) : ''].filter(Boolean).join(' · ');
   if (sub) tag.append(el('span', null, sub));
   b.title = [o.t, names.join(', ') || o.fromName, o.date, nImg > 1 ? nImg + ' foto\'s' : ''].filter(Boolean).join(' · ');
   b.append(ph, tag); if (nImg > 1) b.append(el('i', 'zet-n', nImg));
@@ -11225,7 +11226,7 @@ function kastEdit(o0, who, after, tegel) {
   let dirty = isNew, closed = false, gone = false;
   const imgs = kastImgs(o);
   const im0 = tegel && tegel() && tegel().querySelector('img');
-  ovOpen('kast-ed zacht', isNew ? 'Nieuw in de kast' : (o.t || 'Object'), ov => {
+  ovOpen('kast-ed zacht', isNew ? 'Nieuw in het kabinet' : (o.t || 'Object'), ov => {
     ov._onClose = () => { closed = true; wieRest(); if (dirty && (o.t || o.img)) { logPut('objects', o); } if (after) { if (tegel) after(); else setTimeout(after, 60); } };
     const body = ov._body;
     // foto's: tik of veeg om het object om te draaien (voorkant, achterkant, andere aanzichten)
@@ -11348,7 +11349,7 @@ function kastEdit(o0, who, after, tegel) {
     dRow.append(el('span', null, 'Gekregen op'), dIn);
     const occ = inp('pj-client', 'Gelegenheid (verjaardag, Kerst…)', o.voor || ''); occ.oninput = () => { o.voor = occ.value; dirty = true; };
     const note = el('textarea', 'kast-note'); note.placeholder = 'Notitie'; note.value = o.note || ''; note.rows = 3; note.oninput = () => { o.note = note.value; dirty = true; };
-    const del = el('button', 'ov-del', 'Uit de kast halen'); del.type = 'button'; del.hidden = isNew;
+    const del = el('button', 'ov-del', 'Uit het kabinet halen'); del.type = 'button'; del.hidden = isNew;
     del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Zeker? Tik nog eens'; return; } logDel('objects', o.id); dirty = false; gone = true; ov.close(); };
     body.append(file, stage, strip, acts, t, whoBox, wi, sug, dRow, occ, note, del);
     if (isNew) setTimeout(() => t.focus(), 250);
@@ -11430,21 +11431,7 @@ function homeExtrasLabels() {
   for (const [k, f] of [['x-kast', homeSub.kast], ['x-films', homeSub.films], ['x-games', homeSub.games], ['x-proj', homeSub.proj], ['x-rec', homeSub.rec]]) { const s = $(`.c-item[data-key="${k}"] .c-year`); if (s) s.textContent = f(); }
   if (HOME_EXTRA[S.homeKey] && !$('#view-home').hidden) updateHomeTitle();
 }
-// de cover van de kast: vakjes in verschillende maten (rij / kolom / hoogte / breedte), de grootste eerst gevuld
-const KC_VAK = ['1/1/span 2/span 2', '3/2/span 2/span 2', '1/3/span 2/span 1', '3/4/span 2/span 1', '5/1/span 1/span 2', '1/4/span 1/span 1', '3/1/span 1/span 1', '5/3/span 1/span 1', '2/4/span 1/span 1', '4/1/span 1/span 1', '5/4/span 1/span 1'];
-let houtUrlC = null;
-function houtUrl() {   // notenhout: nerven die zacht golven
-  if (houtUrlC) return houtUrlC;
-  const w = 300, h = 426, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, w, h); let z = 7; const rnd = () => (z = (z * 16807) % 2147483647) / 2147483647;
-  g.addColorStop(0, '#70472d'); g.addColorStop(.5, '#5f3a24'); g.addColorStop(1, '#4d2e1c'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-  for (let i = 0; i < 130; i++) {
-    const x0 = rnd() * w, a = 2 + rnd() * 5, p = rnd() * 6;
-    x.strokeStyle = rnd() < .62 ? `rgba(38,18,7,${.06 + rnd() * .17})` : `rgba(214,158,104,${.04 + rnd() * .1})`; x.lineWidth = .5 + rnd() * 1.7;
-    x.beginPath(); for (let y = 0; y <= h; y += 12) x.lineTo(x0 + Math.sin(y / 95 + p + x0 / 70) * a, y); x.stroke();
-  }
-  return (houtUrlC = c.toDataURL('image/jpeg', .85));
-}
+const KC_N = 9;   // vakjes op de cover van het rariteitenkabinet
 // je nieuwste voorwerpen in de vakjes. De verkleinde foto's blijven bewaard, zodat ze er de volgende keer meteen liggen
 let kcFoto = null, kcBezig = false, kcNog = false;
 async function kastCover() {
@@ -11453,14 +11440,14 @@ async function kastCover() {
   try {
     await logLocal('objects');
     if (!kcFoto) kcFoto = await idb.get('kv', 'kast-cover').catch(() => null) || {};
-    const objs = logItems('objects').slice().sort((a, b) => ((b.date || '') > (a.date || '') ? 1 : -1)).sort((a, b) => !!b.img - !!a.img).slice(0, KC_VAK.length);
+    const objs = logItems('objects').slice().sort((a, b) => ((b.date || '') > (a.date || '') ? 1 : -1)).sort((a, b) => !!b.img - !!a.img).slice(0, KC_N);
     homeExtrasLabels();
     const leg = () => $$('.c-item[data-key="x-kast"] .kc-g').forEach(g => [...g.children].forEach((v, i) => {
       const o = objs[i], f = o && o.img && kcFoto[o.img], sl = o ? o.id + '|' + (o.img || o.t) + '|' + !!f : '';
       if ((v.dataset.o || '') === sl) return;
       v.dataset.o = sl; v.replaceChildren(); if (!o) return;
       const p = el('i', 'in', f || o.img ? '' : (o.t || '?').trim().charAt(0).toUpperCase()); p.style.setProperty('--n', i);
-      if (f) p.style.backgroundImage = `url(${f})`; else p.style.setProperty('--tint', `hsl(${rcTint({ name: o.t || o.id })} 34% 44%)`);
+      if (f) p.style.backgroundImage = `url(${f})`;
       v.append(p);
     }));
     leg();
@@ -11482,8 +11469,8 @@ function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
   if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
-  const kb = fxBoek(track, 'x-kast', 'De kast', homeSub.kast(), '#4a2c1b', '#f6e7cc', '', () => openKast());
-  kb.querySelectorAll('.cover').forEach(c => { c.classList.add('kc'); c.style.backgroundImage = `url(${houtUrl()})`; const g = el('div', 'kc-g'); g.innerHTML = KC_VAK.map(v => `<div class="kc-v" style="grid-area:${v}"></div>`).join(''); c.append(g); });
+  const kb = fxBoek(track, 'x-kast', 'Rariteitenkabinet', homeSub.kast(), '#4a2e20', '#f3e9d8', '', () => openKast());
+  kb.querySelectorAll('.cover').forEach(c => { c.classList.add('kc'); const g = el('div', 'kc-g'); g.innerHTML = '<div class="kc-v"></div>'.repeat(KC_N); c.append(g); });
   kastCover();
   fxBoek(track, 'x-mens', 'Mensen', homeSub.mens(), '#d9cbb4', '#2b2622', '<circle cx="36" cy="92" r="13" fill="#b9553a"/><path d="M12 142a24 27 0 0 1 48 0z" fill="#b9553a"/><circle cx="68" cy="84" r="14" fill="#2f4f6f"/><path d="M42 142a26 32 0 0 1 52 0z" fill="#2f4f6f"/>', () => openPeople());
   // projecten: een A5-notebook zoals je journals
