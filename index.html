@@ -1776,6 +1776,23 @@ input.kast-zoek { width: 100%; flex: none; border: 1px solid var(--line); border
 .kast-th.on { outline: 2px solid var(--ink); outline-offset: 1px; }
 .kast-th.plus { border: 1px dashed #b9ad9c; font: 400 24px var(--sans); color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .kast-card { transition-duration: .01s; } }
+.kast-groot { padding: 0; border: 0; cursor: pointer; position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(28,20,12,.5); color: #fff; }
+.kast-groot[hidden] { display: none; }
+.kast-groot svg, .fg button svg { width: 20px; height: 20px; }
+/* een foto op volledig scherm: knijpen, slepen, scrollen */
+dialog.fg { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border-radius: 0; background: none; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+dialog.fg::backdrop { background: none; }
+.fg-bg { position: absolute; inset: 0; background: #14100c; }
+.fg-im { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; cursor: zoom-in; -webkit-user-drag: none; -webkit-touch-callout: none; }
+.fg.in .fg-im { cursor: grab; }
+.fg button { position: absolute; width: 44px; height: 44px; padding: 0; border: 0; cursor: pointer; border-radius: 50%; display: grid; place-items: center; background: rgba(60,52,44,.72); color: #fff; }
+.fg button:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
+.fg button[hidden] { display: none; }
+.fg-x { right: 14px; top: calc(14px + env(safe-area-inset-top)); }
+.fg-v, .fg-n { top: calc(50% - 22px); }
+.fg-v { left: 14px; } .fg-n { right: 14px; }
+.fg-tel { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); text-align: center; color: rgba(255,255,255,.8); font: 13px var(--sans); pointer-events: none; }
+@media (pointer: coarse) { .fg-v, .fg-n { display: none !important; } }
 .kast-note { flex: none; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fffdf9; padding: 10px 12px; resize: vertical; }
 /* het A6-boekje */
 .ov.a6 { background: #3a3530; }
@@ -4070,7 +4087,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-9';
+const APP_VERSION = '2026.12.27-10';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -9575,7 +9592,7 @@ function ovRefresh(ov, names, contacts) {
     // niet hertekenen terwijl je typt of een kaartje open hebt; dan bij het sluiten
     const go = () => { if (ov.isConnected && ov._redraw) ov._redraw(); };
     if (!ov.isConnected) return;
-    const busy = () => document.querySelector('body > .fc.big') || ovTop() !== ov || (document.activeElement && ov.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
+    const busy = () => document.querySelector('body > .fc.big, dialog.fg') || ovTop() !== ov || (document.activeElement && ov.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
     const wait = () => { if (!ov.isConnected) return; if (busy()) setTimeout(wait, 1500); else go(); };
     wait();
   });
@@ -9616,10 +9633,11 @@ const ovZicht = r => r && r.width > 4 && r.top + r.height > 60 && r.top < innerH
 function ovKnijp(ov) {
   let g = null;
   const afst = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
-  ov.addEventListener('touchstart', e => { g = e.touches.length === 2 && !e.target.closest('.fl-door, .fc') && !ov.classList.contains('rc-ed') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) ? { d: afst(e), k: 1 } : null; if (g && e.cancelable) e.preventDefault(); }, { passive: false });
+  ov.addEventListener('touchstart', e => { g = e.touches.length === 2 && !e.target.closest('.fl-door, .fc') && !ov.classList.contains('rc-ed') && (!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) || (ov._open && e.target.closest('.kast-card'))) ? { d: afst(e), k: 1 } : null; if (g && e.cancelable) e.preventDefault(); }, { passive: false });
   ov.addEventListener('touchmove', e => {
     if (!g || e.touches.length !== 2) return;
     if (e.cancelable) e.preventDefault();
+    if (ov._open && afst(e) / g.d > 1.08 && ov._open(e)) { g = null; ov.style.transform = ov.style.borderRadius = ''; return; }   // open knijpen op een foto: volledig scherm
     g.k = clampN(afst(e) / g.d, .5, 1); const k = 1 - (1 - g.k) * .5;
     ov.style.transform = `scale(${k.toFixed(3)})`; ov.style.borderRadius = Math.min(28, (1 - k) * 160).toFixed(0) + 'px';
   }, { passive: false });
@@ -11891,6 +11909,13 @@ async function openKast(personId) {
       mvSchuif(grid, '.zet-cell.obj', oud, eerst); eerst = false;
     };
     ov._redraw = draw;
+    // een foto in een vakje open knijpen: meteen op volledig scherm
+    ov._open = e => {
+      const c = [...e.touches].map(t => t.target.closest && t.target.closest('.zet-cell.obj')).find(Boolean), o = c && logItems('objects').find(x => x.id === c.dataset.rid), im = c && c.querySelector('.zet-ph img');
+      if (!o || !im) return false;
+      fotoGroot({ ids: kastImgs(o), i: 0, src: im.src, van: () => c.isConnected ? c.querySelector('.zet-ph') : null, touches: e.touches });
+      return true;
+    };
     draw();
     ovRefresh(ov, ['objects', 'people'], true);
     const ro = new ResizeObserver(() => { const w = grid.clientWidth, cols = +grid.style.getPropertyValue('--cols') || 4; if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 10) / cols).toFixed(1) + 'px'); });
@@ -11920,6 +11945,121 @@ function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
   b.onclick = () => kastEdit(o, null, redraw, () => { const c = document.querySelector(`.kast-ov [data-rid="${CSS.escape(o.id)}"]`); return c && c.querySelector('.zet-ph'); });
   return b;
 }
+/* een foto op volledig scherm. Knijpen of scrollen zoomt, slepen schuift, dubbeltik zoomt in en uit.
+   Niet ingezoomd: opzij vegen = volgende foto, naar beneden vegen = sluiten.
+   q: ids, i (welke foto), src (al geladen), van() = waar ze uit groeit, touches = een knijpbeweging die al bezig is, na(i) bij het sluiten */
+function fotoGroot(q) {
+  if (hasLayer('foto')) return;
+  const { ids, van } = q, dl = el('dialog', 'fg'), bg = el('div', 'fg-bg'), im = el('img', 'fg-im'), tel = el('div', 'fg-tel');
+  dl.tabIndex = -1; dl.setAttribute('aria-label', 'Foto op volledig scherm'); im.alt = ''; im.draggable = false;
+  const knop = (c, naam, d, fn) => { const b = el('button', c); b.type = 'button'; b.setAttribute('aria-label', naam); b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; b.onclick = fn; return b; };
+  const vor = knop('fg-v', 'Vorige foto', 'M15 5l-7 7 7 7', () => wissel(-1)), vol = knop('fg-n', 'Volgende foto', 'M9 5l7 7-7 7', () => wissel(1)), x = knop('fg-x', 'Sluiten', 'M6 6l12 12M18 6L6 18', () => sluit());
+  dl.append(bg, im, vor, vol, tel, x); document.body.append(dl);
+  let i = q.i || 0, W = innerWidth, H = innerHeight, F = { w: 1, h: 1 }, p = { z: 1, x: 0, y: 0 }, max = 4, dicht = false, weg = false, bezig = 0, dim = 1;
+  // p: zoom, en hoeveel het midden van de foto naast het midden van het scherm ligt
+  const css = p => `translate(${(W / 2 + p.x - F.w * p.z / 2).toFixed(2)}px,${(H / 2 + p.y - F.h * p.z / 2).toFixed(2)}px) scale(${p.z.toFixed(4)})`;
+  const zet = (n, ms) => {
+    const v = getComputedStyle(im).transform; p = n; im.getAnimations().forEach(a => a.cancel()); im.style.transform = css(p); dl.classList.toggle('in', p.z > 1.01);
+    if (ms && !ovStil()) return im.animate([{ transform: v }, { transform: css(p) }], { duration: ms, easing: ZACHT }).finished.catch(() => {});
+    return Promise.resolve();
+  };
+  const licht = (v, ms) => { const o = getComputedStyle(bg).opacity; dim = v; bg.getAnimations().forEach(a => a.cancel()); bg.style.opacity = v; if (ms && !ovStil()) bg.animate([{ opacity: o }, { opacity: v }], { duration: ms }); };
+  const maat = () => {
+    W = innerWidth; H = innerHeight; const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1, s = Math.min(W / nw, H / nh);
+    F = { w: nw * s, h: nh * s }; max = Math.max(4, 2 / s); im.style.width = F.w + 'px'; im.style.height = F.h + 'px';
+  };
+  const binnen = n => { const z = clampN(n.z, 1, max), mx = Math.max(0, (F.w * z - W) / 2), my = Math.max(0, (F.h * z - H) / 2); return { z, x: clampN(n.x, -mx, mx), y: clampN(n.y, -my, my) }; };
+  const rond = (z, cx, cy, o = p) => { const k = z / o.z; return { z, x: cx - W / 2 - (cx - W / 2 - o.x) * k, y: cy - H / 2 - (cy - H / 2 - o.y) * k }; };   // zoomen rond een punt
+  const teken = () => { vor.hidden = vol.hidden = ids.length < 2; tel.textContent = ids.length > 1 ? `${i + 1} van ${ids.length}` : ''; };
+  const laad = async src => { im.src = src; try { await im.decode(); } catch {} };
+  const uit = () => { const e = van && van(), r = e && e.getBoundingClientRect(); return r && r.width > 4 && r.bottom > 0 && r.top < H ? { z: Math.max(r.width / F.w, r.height / F.h), x: r.left + r.width / 2 - W / 2, y: r.top + r.height / 2 - H / 2 } : null; };
+  const wissel = async d => {
+    if (dicht || bezig || ids.length < 2) return;
+    bezig = 1; const n = (i + d + ids.length) % ids.length;
+    const [src] = await Promise.all([imgGet(ids[n]), zet({ z: 1, x: -d * (W / 2 + F.w / 2 + 20), y: 0 }, 180)]);
+    if (dicht) return;
+    if (!src) { toast('Deze foto kon niet geladen worden.', 3000); await zet({ z: 1, x: 0, y: 0 }, 180); bezig = 0; return; }
+    await laad(src); if (dicht) return;
+    i = n; maat(); teken(); zet({ z: 1, x: d * (W / 2 + F.w / 2 + 20), y: 0 }); await zet({ z: 1, x: 0, y: 0 }, 220); bezig = 0;
+  };
+  const sluit = () => { if (!dicht && !weg) { weg = true; closeLayer('foto'); } };
+  // ---- vingers en muis ----
+  let g = null, tik = null;
+  const af = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+  const grijp = t => {   // begin van een beweging, of een vinger erbij of eraf
+    const nu = getComputedStyle(im).transform; if (im.getAnimations().length && nu !== 'none') { const m = new DOMMatrix(nu); zet({ z: m.a, x: m.e + F.w * m.a / 2 - W / 2, y: m.f + F.h * m.a / 2 - H / 2 }); }
+    g = t.length > 1 ? { n: 2, d: af(t[0], t[1]), cx: (t[0].clientX + t[1].clientX) / 2, cy: (t[0].clientY + t[1].clientY) / 2, o: p, tegel: g && g.tegel } : { n: 1, sx: t[0].clientX, sy: t[0].clientY, o: p, as: '', na2: g && g.n === 2, tegel: g && g.tegel };
+  };
+  const beweeg = t => {
+    if (!g || bezig) return;
+    if (Math.min(2, t.length) !== g.n) { grijp(t); return; }
+    if (g.n === 2) {
+      let z = g.o.z * af(t[0], t[1]) / g.d; if (z > max) z = max * (z / max) ** .3;
+      const cx = (t[0].clientX + t[1].clientX) / 2, cy = (t[0].clientY + t[1].clientY) / 2, n = rond(z, g.cx, g.cy, g.o);
+      zet({ z, x: n.x + cx - g.cx, y: n.y + cy - g.cy }); g.k = z / g.o.z;
+      if (!g.tegel) licht(clampN(z, .35, 1)); return;
+    }
+    const dx = t[0].clientX - g.sx, dy = t[0].clientY - g.sy;
+    if (!g.as) { if (Math.hypot(dx, dy) < 7) return; g.as = g.o.z > 1.01 || g.na2 ? 'vrij' : Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; }
+    if (g.as === 'vrij') { const m = { z: g.o.z, x: g.o.x + dx, y: g.o.y + dy }, b = binnen(m); zet({ z: m.z, x: b.x + (m.x - b.x) * .3, y: b.y + (m.y - b.y) * .3 }); }
+    else if (g.as === 'x') zet({ z: 1, x: ids.length > 1 ? dx : dx * .2, y: 0 });
+    else { const d = Math.max(0, dy); zet({ z: 1 - Math.min(.25, d / 1600), x: dx * .6, y: d }); licht(1 - Math.min(.7, d / 420)); }
+  };
+  const los = (cx, cy) => {
+    const e = g; g = null; if (!e || bezig || dicht) return;
+    if (e.n === 1 && !e.as && !e.na2) {   // een tik: twee keer = in- of uitzoomen, naast de foto = sluiten
+      const nu = performance.now();
+      if (tik && nu - tik.t < 320 && Math.hypot(cx - tik.x, cy - tik.y) < 40) { tik = null; zet(p.z > 1.05 ? { z: 1, x: 0, y: 0 } : binnen(rond(2.5, cx, cy)), 240); return; }
+      tik = { t: nu, x: cx, y: cy };
+      const r = im.getBoundingClientRect(); if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) sluit();
+      return;
+    }
+    if (e.n === 1 && e.as === 'x' && ids.length > 1 && Math.abs(p.x) > 50) { wissel(p.x < 0 ? 1 : -1); return; }
+    if (e.as === 'y' && p.y > 90) { sluit(); return; }
+    if (e.tegel ? p.z < e.tegel : p.z < .75) { sluit(); return; }   // weer dichtgeknepen
+    zet(e.tegel && p.z < 1.5 ? { z: 1, x: 0, y: 0 } : binnen(p), 240); if (dim < 1) licht(1, 200);   // net open geknepen: eerst de hele foto
+  };
+  // op window: een knijpbeweging die in het kabinet begon, loopt hier gewoon door
+  const stop = new AbortController(), op = { capture: true, passive: false, signal: stop.signal };
+  const opKnop = e => e.target.closest && e.target.closest('.fg button');
+  window.addEventListener('touchstart', e => { if (opKnop(e) || dicht) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (!bezig || g) grijp(e.touches); }, op);
+  window.addEventListener('touchmove', e => { if (!g) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); beweeg(e.touches); }, op);
+  window.addEventListener('touchend', e => { if (!g) return; e.stopPropagation(); if (e.touches.length) grijp(e.touches); else { const t = e.changedTouches[0]; los(t.clientX, t.clientY); } }, op);
+  window.addEventListener('touchcancel', e => { if (!g) return; e.stopPropagation(); g.na2 = true; g.as = g.as || 'vrij'; if (!e.touches.length) { g = null; zet(binnen(p), 200); licht(1, 200); } }, op);
+  dl.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.pointerType !== 'mouse' || e.button || opKnop(e)) return; if (bezig) return; dl.setPointerCapture(e.pointerId); grijp([e]); });
+  dl.addEventListener('pointermove', e => { e.stopPropagation(); if (e.pointerType === 'mouse' && g) beweeg([e]); });
+  dl.addEventListener('pointerup', e => { e.stopPropagation(); if (e.pointerType === 'mouse') los(e.clientX, e.clientY); });
+  dl.addEventListener('pointercancel', e => { if (e.pointerType === 'mouse' && g) { g = null; zet(binnen(p), 200); licht(1, 200); } });
+  dl.addEventListener('wheel', e => { e.preventDefault(); e.stopPropagation(); if (bezig || g) return; const dy = e.deltaY * (e.deltaMode ? 30 : 1); zet(binnen(rond(clampN(p.z * Math.exp(-clampN(dy, -120, 120) * (e.ctrlKey ? .012 : .0022)), 1, max), e.clientX, e.clientY))); }, { passive: false });
+  dl.addEventListener('keydown', e => {
+    e.stopPropagation(); const k = e.key, stap = z => zet(binnen(rond(clampN(z, 1, max), W / 2, H / 2)), 180);
+    if (k === 'Escape') sluit(); else if (k === 'ArrowRight') wissel(1); else if (k === 'ArrowLeft') wissel(-1);
+    else if (k === '+' || k === '=') stap(p.z * 1.5); else if (k === '-') stap(p.z / 1.5); else if (k === '0') stap(1); else return;
+    e.preventDefault();
+  });
+  dl.addEventListener('cancel', e => { e.preventDefault(); sluit(); }); dl.addEventListener('close', sluit);   // terugknop van Android
+  window.addEventListener('resize', () => { maat(); zet(binnen(p)); }, { signal: stop.signal });
+  pushLayer('foto', () => {
+    dicht = true; stop.abort(); g = null; dl.style.pointerEvents = 'none';
+    const r = i === (q.i || 0) ? uit() : null;   // dezelfde foto: krimpt terug naar haar plaats
+    [vor, vol, x, tel].forEach(b => { b.style.display = 'none'; });
+    licht(0, 220);
+    const klaar = () => { dl.close(); dl.remove(); if (q.na) q.na(i); };
+    if (ovStil()) return klaar();
+    im.animate([{ opacity: 1 }, { opacity: r ? 1 : 0, offset: .75 }, { opacity: 0 }], { duration: 240, fill: 'forwards' });
+    im.animate([{ transform: getComputedStyle(im).transform }, { transform: css(r || { z: p.z * .92, x: p.x, y: p.y }) }], { duration: 230, easing: ZACHT, fill: 'forwards' });
+    setTimeout(klaar, 235);
+  });
+  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) document.activeElement.blur();   // anders springt het toetsenbord na het sluiten weer open
+  teken(); dl.showModal(); dl.focus();
+  if (q.touches) g = { n: 0 };
+  bezig = 1; licht(0); licht(1, 220);
+  laad(q.src).then(() => {
+    bezig = 0; if (dicht) return;
+    maat(); zet(uit() || { z: .9, x: 0, y: 0 });
+    if (g) { g = { tegel: p.z }; grijp(q.touches); } else zet({ z: 1, x: 0, y: 0 }, 260);
+  });
+}
 function kastEdit(o0, who, after, tegel) {
   const isNew = !o0;
   const o = o0 ? JSON.parse(JSON.stringify(o0)) : { id: 'o' + nUid(), t: '', from: who ? [who] : [], date: dayStr(new Date()), created: nowIso() };
@@ -11934,6 +12074,16 @@ function kastEdit(o0, who, after, tegel) {
     const stage = el('div', 'kast-stage'), card = el('button', 'kast-card'); card.type = 'button';
     const faces = [el('span', 'kast-face'), el('span', 'kast-face back')], leeg = el('span', 'kast-leeg', '📷 Foto\'s kiezen of nemen');
     card.append(...faces, leeg); stage.append(card);
+    const grootB = el('button', 'kast-groot'); grootB.type = 'button'; grootB.title = 'Volledig scherm'; grootB.setAttribute('aria-label', 'Foto op volledig scherm');
+    grootB.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
+    stage.append(grootB);
+    const groot = touches => {
+      const src = imgs[cur] && imgCache.get(imgs[cur]); if (!src) return false;
+      fotoGroot({ ids: imgs.slice(), i: cur, src, van: () => stage.isConnected ? stage : null, touches, na: i => { if (i !== cur) go(i, i < cur ? -1 : 1); } });
+      return true;
+    };
+    grootB.onclick = () => groot();
+    ov._open = e => [...e.touches].some(t => t.target.closest && t.target.closest('.kast-card')) && groot(e.touches);
     // het vak neemt de vorm van je foto aan
     const vorm = q => { if (q > 0) { q = clampN(q, .6, 1.7); stage.style.aspectRatio = q.toFixed(3); stage.style.width = `min(100%, ${Math.round(Math.min(340, 400 * q))}px)`; } };
     if (im0 && im0.naturalWidth) vorm(im0.naturalWidth / im0.naturalHeight);
@@ -11950,8 +12100,8 @@ function kastEdit(o0, who, after, tegel) {
     const drawStrip = () => {
       strip.replaceChildren(); acts.replaceChildren();
       leeg.hidden = !!imgs.length; card.classList.toggle('leeg', !imgs.length);
-      card.setAttribute('aria-label', imgs.length > 1 ? `Foto ${cur + 1} van ${imgs.length}, tik om te draaien` : imgs.length ? 'Foto' : 'Foto\'s kiezen of nemen');
-      strip.hidden = acts.hidden = !imgs.length;
+      card.setAttribute('aria-label', imgs.length > 1 ? `Foto ${cur + 1} van ${imgs.length}, tik om te draaien` : imgs.length ? 'Foto op volledig scherm' : 'Foto\'s kiezen of nemen');
+      strip.hidden = acts.hidden = grootB.hidden = !imgs.length;
       if (!imgs.length) return;
       imgs.forEach((id, i) => {
         const b = el('button', 'kast-th' + (i === cur ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', 'Foto ' + (i + 1));
@@ -11975,10 +12125,10 @@ function kastEdit(o0, who, after, tegel) {
     const step = d => { if (imgs.length > 1) go((cur + d + imgs.length) % imgs.length, d); };
     const pick = i => { swap = i; file.multiple = i < 0; file.value = ''; file.click(); };
     let sx = null, sy = 0, veeg = false;
-    card.onpointerdown = e => { sx = e.clientX; sy = e.clientY; veeg = false; };
+    card.onpointerdown = e => { if (!e.isPrimary) { sx = null; return; } sx = e.clientX; sy = e.clientY; veeg = false; };
     card.onpointerup = e => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) { veeg = true; step(dx < 0 ? 1 : -1); } };
     card.onpointercancel = () => { sx = null; };
-    card.onclick = () => { if (veeg) { veeg = false; return; } if (!imgs.length) pick(-1); else step(1); };
+    card.onclick = () => { if (veeg) { veeg = false; return; } if (!imgs.length) pick(-1); else if (imgs.length > 1) step(1); else groot(); };
     ov.addEventListener('keydown', e => { if (e.target.closest('input, textarea')) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); });
     file.onchange = async () => {
       const at = swap; let first = -1, fout = 0;
