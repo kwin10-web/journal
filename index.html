@@ -1361,7 +1361,7 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 @media (pointer: fine) { .carousel { cursor: grab; } }
 .carousel.dragging { scroll-snap-type: none; cursor: grabbing; }
 .carousel { touch-action: pan-x; isolation: isolate; }   /* de volgorde van de boeken blijft binnen de plank */
-.carousel.knijp { scroll-snap-type: none; }
+.carousel.knijp, .carousel.wiel { scroll-snap-type: none; }
 .c-sch { position: absolute; inset: 0; z-index: 2; background: #14110e; opacity: 0; pointer-events: none; }
 /* achterkant met dezelfde cover: zichtbaar in de waaier, rechts van het midden */
 .c-item .cover.achter { position: absolute; inset: 0; display: none; transform-origin: 50% 50%; transform: translateZ(calc(var(--t) / -2)) rotateY(180deg); border-radius: 6px 1px 1px 6px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
@@ -4206,7 +4206,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-14';
+const APP_VERSION = '2026.12.27-15';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5811,6 +5811,41 @@ function plankKnijpen(car) {
     e.stopPropagation(); e.preventDefault();
     plankStart(it ? it.dataset.key : null); plankNaar(1);
   }, true);
+}
+// pc: scrollen, waar je muis ook staat op het beginscherm. Een muiswiel gaat per tik één boek verder;
+// een trackpad schuift mee met je vingers en komt daarna tot rust op een boek.
+function plankWiel(vlak, car) {
+  let g = null, rust = 0;
+  const midden = it => it.offsetLeft + it.offsetWidth / 2 - car.clientWidth / 2;
+  const dichtst = (its, x) => its.reduce((b, it, i) => (Math.abs(midden(it) - x) < Math.abs(midden(its[b]) - x) ? i : b), 0);
+  const klaar = () => {
+    const w = g, its = $$('.c-item', car); g = null;
+    if (!w || w.tik || !its.length) return;
+    const x = car.scrollLeft, weg = x - w.x0, ri = Math.sign(weg);
+    let i = dichtst(its, x);
+    if (i === w.i0 && Math.abs(weg) > its[i].offsetWidth * 0.12) i = clampN(i + ri, 0, its.length - 1);   // een kort veegje is ook een boek verder
+    car.classList.remove('wiel');
+    scrollToBook(its[i].dataset.key, true);
+  };
+  vlak.addEventListener('wheel', e => {
+    if (e.ctrlKey || PLANK.anker) return;
+    const its = $$('.c-item', car); if (!its.length) return;
+    e.preventDefault();
+    const d = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 100 : 1);
+    if (!d) return;
+    if (!g) {   // een muiswiel begint met een grote stap, een trackpad met kleine
+      const i = dichtst(its, car.scrollLeft);
+      g = { tik: e.deltaMode !== 0 || Math.abs(d) >= 60, i, i0: i, x0: car.scrollLeft, som: 0 };
+      if (!g.tik) car.classList.add('wiel');
+    }
+    if (g.tik) {
+      if (Math.sign(d) !== Math.sign(g.som)) g.som = 0;
+      g.som += d;
+      const n = g.eerste ? Math.trunc(g.som / 100) : Math.sign(d); g.eerste = true;
+      if (n) { g.som -= n * 100; if (Math.sign(g.som) !== Math.sign(d)) g.som = 0; g.i = clampN(g.i + n, 0, its.length - 1); scrollToBook(its[g.i].dataset.key, true); }
+    } else car.scrollLeft += d;
+    clearTimeout(rust); rust = setTimeout(klaar, g.tik ? 400 : 140);
+  }, { passive: false });
 }
 function updateCarousel() {
   const c = $('#carousel');
@@ -20120,10 +20155,7 @@ function bindUI() {
   $('#c-note').onclick = () => { ls.set('journal-filter', ''); renderHome(); };
   const car = $('#carousel');
   car.addEventListener('scroll', () => requestAnimationFrame(updateCarousel), { passive: true });
-  // muiswiel (pc): verticaal scrollen schuift de boeken opzij
-  car.addEventListener('wheel', e => {
-    if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); car.scrollLeft += e.deltaY; }
-  }, { passive: false });
+  plankWiel($('#view-home'), car);
   window.addEventListener('resize', () => { if (!$('#view-home').hidden && PLANK.k < 1) plankZet(PLANK.k); if (!$('#view-home').hidden && S.homeKey) scrollToBook(S.homeKey, false); });
   // slepen met de muis (pc) schuift de tijdlijn; loslaten = naar het dichtstbijzijnde boek
   let cd = null, dragged = false;
