@@ -4312,7 +4312,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-35';
+const APP_VERSION = '2026.12.27-36';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6422,6 +6422,47 @@ function agendaApp(wat, p, body) {
     (p.cals || '').split(',').filter(Boolean).forEach(id => { const c = kal(id); if (c) c.getEvents(van, tot, { search: p.q || '' }).slice(0, 300).forEach(ev => out.push(evOut(c, ev))); });
     return { events: out };
   }
+  // één keer uit een herhalende reeks: het exemplaar dat op 'orig' begint
+  const exemplaar = (c, id, orig) => {
+    const o = new Date(orig), lijst = c.getEvents(new Date(+o - 36e5 * 24), new Date(+o + 36e5 * 24));
+    return lijst.filter(ev => ev.getId() === id).sort((a, b) => Math.abs(a.getStartTime() - o) - Math.abs(b.getStartTime() - o))[0] || null;
+  };
+  if (wat === 'mails') {   // mails zoeken om aan een afspraak te hangen (enkel lezen, er wordt niets verstuurd of veranderd)
+    try {
+      const th = GmailApp.search(String(p.q || '').slice(0, 300), 0, Math.min(30, +p.n || 15)), uit = [];
+      th.forEach(function (t) {
+        const ms = t.getMessages(), l = ms[ms.length - 1];
+        uit.push({ id: t.getId(), onderwerp: t.getFirstMessageSubject(), van: l.getFrom(), datum: t.getLastMessageDate().toISOString(),
+          stuk: (ms.length > 1 ? ms.length + ' mails · ' : '') + l.getPlainBody().replace(/\s+/g, ' ').slice(0, 140) });
+      });
+      return { mails: uit, wie: Session.getEffectiveUser().getEmail() };
+    } catch (x) { return { error: 'gmail', fout: String(x.message || x).slice(0, 160) }; }
+  }
+  if (wat === 'save' && body.ev && body.ev.rec) {   // herhalende afspraak: enkel deze keer (scope 'deze') of de hele reeks ('reeks')
+    const e = body.ev, ids = {}, fouten = [], s = new Date(e.start), en = new Date(e.end);
+    Object.keys(e.ids || {}).forEach(cid => {
+      try {
+        const c = kal(cid); if (!c) { fouten.push({ cal: cid, fout: 'agenda niet gevonden' }); return; }
+        const ev = exemplaar(c, e.ids[cid], e.orig || e.start); if (!ev) { fouten.push({ cal: cid, fout: 'die keer niet gevonden' }); return; }
+        if (e.scope === 'reeks') {
+          const r = ev.getEventSeries(); r.setTitle(e.title); r.setLocation(e.loc || ''); r.setDescription(e.desc || '');
+          if (e.type) r.setTag('jtype', e.type); else if (r.getTag('jtype')) r.deleteTag('jtype');
+          if (+ev.getStartTime() !== +s || +ev.getEndTime() !== +en) { if (e.allDay) ev.setAllDayDates(s, en); else ev.setTime(s, en); }   // uren: enkel deze keer
+        } else {
+          ev.setTitle(e.title); ev.setLocation(e.loc || ''); ev.setDescription(e.desc || '');
+          if (e.allDay) ev.setAllDayDates(s, en); else ev.setTime(s, en);
+        }
+        if (e.groep) ev.setTag('jgroep', e.groep);
+        ids[cid] = ev.getId();
+      } catch (x) { fouten.push({ cal: cid, fout: String(x.message || x).slice(0, 120) }); }
+    });
+    return { groep: e.groep || '', ids: ids, fouten: fouten };
+  }
+  if (wat === 'del' && body.ev && body.ev.rec) {
+    const e = body.ev;
+    Object.keys(e.ids || {}).forEach(cid => { try { const c = kal(cid), ev = c && exemplaar(c, e.ids[cid], e.orig); if (!ev) return; if (e.scope === 'reeks') ev.getEventSeries().deleteEventSeries(); else ev.deleteEvent(); } catch (x) {} });
+    return { ok: true };
+  }
   if (wat === 'save') {   // body.ev: { groep, title, start, end, allDay, loc, desc, cals: [id], ids: { calId: eventId } }
     const e = body.ev || {}, groep = e.groep || Utilities.getUuid().slice(0, 12), ids = {}, oud = e.ids || {};
     const s = new Date(e.start), en = new Date(e.end);
@@ -6893,6 +6934,9 @@ function cvBewaar(cv) {
   if (b.f) b.f.setContent(s); else b.map.createFile('cv.json', s, 'application/json');
   return { ok: true };
 }
+
+// één keer uitvoeren in de editor: Google vraagt dan toestemming om je mails te lezen (voor ✉ mails bij je afspraken)
+function gmailToestemming() { Logger.log(GmailApp.search('in:inbox', 0, 1).length + ' mail gevonden: het werkt'); }
 `;
 async function loadOcr() {
   try {
