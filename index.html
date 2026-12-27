@@ -2221,7 +2221,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 }
 /* doorlopende balkjes */
 .ag-allday { position: relative; }
-.ag-adfg { position: absolute; top: 3px; left: 46px; right: 0; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-auto-rows: 20px; row-gap: 2px; pointer-events: none; }
+.ag-adfg { position: absolute; top: 3px; left: 46px; right: var(--sb, 0px); display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-auto-rows: 20px; row-gap: 2px; pointer-events: none; }
 .ag-adfg > *, .ag-mfg > * { pointer-events: auto; }
 .ag-span { margin: 0 3px; border-radius: 5px; min-width: 0; line-height: 16px; }
 .ag-span.cut-l { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
@@ -2969,12 +2969,12 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
 .ov.ag.mono .ag-ev .ag-tk { height: 17px; } .ov.ag.mono .ag-sym { color: inherit; }
 .ov.ag.mono .ag-ev.kort { padding: 0 7px 0 9px; } .ov.ag.mono .ag-ev.kort b { white-space: nowrap; text-overflow: ellipsis; } .ov.ag.mono .ag-ev.kort .ag-tx { justify-content: center; }
 .ov.ag.mono .ag-ev > .ag-wie { position: absolute; right: 4px; bottom: 4px; } .ov.ag.mono .ag-wie.in { margin-top: 5px; } .ov.ag.mono .ag-ev.kort.sm { padding-right: 24px; } .ov.ag.mono .ag-ev.kort > .ag-wie { bottom: calc(50% - 8.5px); }
-.ov.ag.mono { --zweef: 6px 12px 34px -8px rgba(60,42,20,.42), inset 1px 1px 0 #fffdf8; } :root[data-nacht] .ov.ag.mono { --zweef: 6px 12px 34px -6px rgba(0,0,0,.7), inset 1px 1px 0 rgba(255,255,255,.1); }
+.ov.ag.mono { --vb: color-mix(in srgb, var(--ink) 7%, var(--put)); --vb2: color-mix(in srgb, var(--ink) 12%, var(--put)); --zweef: 6px 12px 34px -8px rgba(60,42,20,.42), inset 1px 1px 0 #fffdf8; } :root[data-nacht] .ov.ag.mono { --zweef: 6px 12px 34px -6px rgba(0,0,0,.7), inset 1px 1px 0 rgba(255,255,255,.1); }
 @media (min-width: 600px) { .ov.ag.mono .ag-ev:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op); } }   /* kaarten: op uit de stijlgids; op de smalle gsm-kolommen op1 */
 .ov.ag.mono .ag-ev.ov:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op), var(--zweef); }   /* ligt op een ander kaartje: op + zweef uit de stijlgids, licht linksboven en schaduw rechtsonder */
-.ov.ag.mono .ag-ev.vb:not(.po), .ov.ag.mono .ag-chip.vb:not(.po), .ov.ag.mono .ag-ev.af, .ov.ag.mono .ag-chip.af { background: none; box-shadow: none; color: var(--muted); opacity: 1; }
+.ov.ag.mono .ag-ev.vb:not(.po), .ov.ag.mono .ag-chip.vb:not(.po), .ov.ag.mono .ag-ev.af, .ov.ag.mono .ag-chip.af { background: var(--vb); box-shadow: none; color: var(--muted); opacity: 1; }   /* voorbij: plat, maar wel een kaartje, anders zie je niet hoe lang iets duurt */
 .ov.ag.mono .ag-ev.vb b, .ov.ag.mono .ag-ev.af b, .ov.ag.mono .ag-chip.vb, .ov.ag.mono .ag-chip.af { font-weight: 500; } .ov.ag.mono .vb .ag-wie i, .ov.ag.mono .af .ag-wie i { background: var(--muted); }
-.ov.ag.mono .ag-ev.ov.vb, .ov.ag.mono .ag-ev.ov.af { background: var(--put); box-shadow: none; }
+.ov.ag.mono .ag-ev.ov.vb:not(.po), .ov.ag.mono .ag-ev.ov.af { background: var(--vb2); box-shadow: 0 0 0 1.5px var(--put); }
 .ov.ag.mono .ag-ev.po, .ov.ag.mono .ag-chip.po { background: none; border: 1.5px dashed var(--muted); box-shadow: none; color: var(--ink); } .ov.ag.mono .ag-ev.po b { font-style: italic; font-weight: 400; }
 .ov.ag.mono .ag-ev.reis { background: repeating-linear-gradient(135deg, var(--put) 0 6px, color-mix(in srgb, var(--ink) 7%, var(--put)) 6px 12px); box-shadow: none; color: var(--muted); } .ov.ag.mono .ag-ev.reis b { color: inherit; }
 .ov.ag.mono .ag-chip { display: flex; align-items: center; gap: 0; padding: 0 5px 0 9px; } .ov.ag.mono .ag-chip .ag-wie { margin-left: auto; padding-left: 4px; }
@@ -4275,7 +4275,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-26';
+const APP_VERSION = '2026.12.27-27';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -13618,7 +13618,7 @@ const agCalCol = id => agMono() ? AG_INKT[Math.max(0, AG.cals.filter(c => !c.hid
 const agLetter = c => (String(c.name || '').match(/\p{L}/u) || ['?'])[0].toUpperCase();
 const agRond = c => { if (!c || !c.name || c.primary) return ''; const k = (agKl().rond || {})[c.id], aan = k != null ? k : !/#holiday@|#contacts@/.test(c.id) && !/feestdag|holiday|verjaardag|birthday/i.test(c.name); return aan ? agLetter(c) : ''; };
 function agWie(it) {
-  const L = it.cals.map(agCal).filter(agRond); if (!L.length) return null;
+  const L = it.cals.map(agCal).filter(agRond); if (!L.length || agIsReis(it)) return null;   // reistijd: het rondje staat al op de afspraak zelf
   const w = el('div', 'ag-wie'); L.forEach(c => { const i = el('i', null, agLetter(c)); i.title = c.name.trim(); w.append(i); });
   return w;
 }
@@ -14396,6 +14396,7 @@ function agTimeGrid(main, n, keep) {
     allday.append(fg);
   }
   scroll.append(grid);
+  requestAnimationFrame(() => { const sb = scroll.offsetWidth - scroll.clientWidth; head.style.paddingRight = allday.style.paddingRight = sb + 'px'; allday.style.setProperty('--sb', sb + 'px'); });   // de schuifbalk neemt plaats: dagen boven en uren onder even breed
   main.append(head, allday, ...(n === 1 ? agTaken(dayStr(days[0])) : []), scroll);
   AG.cols = cols;
   grid.style.setProperty('--agh', AG_H + 'px');
