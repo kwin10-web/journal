@@ -3442,9 +3442,23 @@ p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
 .h-typ span { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px var(--sans); color: var(--acc); }
 .h-typ .h-knop { width: 38px; height: 38px; transition: transform .2s cubic-bezier(.3,1.35,.5,1), opacity .15s; } .h-typ .h-knop svg { width: 18px; height: 18px; }
 .h-typ:has(:placeholder-shown) .h-knop { opacity: 0; pointer-events: none; transform: scale(.4); }
-.h-menu hr { height: 1px; margin: 8px 16px; border: 0; background: var(--line); }
-.h-menu p { margin: 0; padding: 2px 18px 4px; font: 13px var(--sans); color: var(--stil); }
-.h-menu { min-width: 200px; }
+#h-paneel { position: fixed; inset: 0 auto 0 0; box-sizing: border-box; width: min(300px, 84vw); max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0 28px 28px 0; background: var(--paper); color: var(--ink); box-shadow: 14px 0 40px -8px rgba(40,28,12,.45); outline: none; }
+#h-paneel[open] { animation: hpIn .26s cubic-bezier(.2,.85,.25,1); }
+#h-paneel.dicht { transform: translateX(-105%); transition: transform .18s ease-in; }
+#h-paneel::backdrop { background: rgba(48,36,22,.42); transition: opacity .18s; animation: hpWaas .26s; } #h-paneel.dicht::backdrop { opacity: 0; }
+:root[data-nacht] #h-paneel::backdrop { background: rgba(0,0,0,.55); }
+@keyframes hpIn { from { transform: translateX(-100%); } } @keyframes hpWaas { from { opacity: 0; } }
+.hp-in { display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; padding: calc(22px + var(--safe-top)) 14px calc(16px + var(--safe-bot)); }
+.hp-in h2 { margin: 0 14px 16px; font: 600 20px/1.3 var(--titel); }
+.hp-in nav { display: grid; gap: 4px; margin-bottom: 16px; }
+.hp-in :is(a, button) { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 24px; background: none; color: var(--ink); font: 500 16px var(--sans); text-align: left; text-decoration: none; cursor: pointer; }
+.hp-in svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--stil); }
+.hp-in > button { margin-top: auto; }
+.hp-in :is(a, button):active { background: var(--put); }
+@media (hover: hover) { .hp-in :is(a, button):hover { background: var(--put); } }
+.hp-in .hier { background: var(--put); box-shadow: var(--in); color: var(--acc); font-weight: 600; } .hp-in .hier svg { color: inherit; }
+.hp-in :is(a, button):focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { #h-paneel[open], #h-paneel::backdrop { animation: none; } }
 @media (min-width: 700px) { .h-rijen { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; } .h-onder { width: min(860px, calc(100% - 48px)); } }
 @media (min-width: 900px) { #view-home { --cw: min(22vw, 300px, calc((100dvh - 392px) * .705)); padding: 0; } #view-home .home-top { padding: 16px 24px 0; } .h-onder { margin-bottom: 20px; } }
 @media (min-width: 1100px) { .h-onder { width: min(1180px, calc(100% - 64px)); } .h-rijen { grid-template-columns: repeat(3, 1fr); } .h-typ { width: min(620px, 100%); align-self: center; } }
@@ -3533,8 +3547,7 @@ p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
 <!-- ============ Home ============ -->
 <section id="view-home" class="view" hidden>
   <header class="home-top">
-    <button class="h-knop" id="btn-menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <button class="h-knop h-enkel" id="c-note" hidden><span></span><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="h-knop" id="btn-menu" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button class="h-knop h-enkel" id="btn-install" hidden>Installeren</button>
     <button class="h-knop op" id="btn-search" aria-label="Zoeken" title="Zoeken (/)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/></svg></button>
   </header>
@@ -3542,7 +3555,7 @@ p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
   <div class="c-head">
     <h1 id="c-title"></h1>
     <p id="c-sub"></p>
-    <p id="c-empty" hidden>Geen journals met dit label.</p>
+    <p id="c-empty" hidden>Nog geen journals.</p>
   </div>
   <div class="h-onder">
     <div class="h-plek"><section class="h-kaart" id="h-kaart" aria-label="Overzicht" hidden></section></div>
@@ -3550,6 +3563,9 @@ p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
   </div>
 </section>
 
+
+<!-- het zijpaneel van het beginscherm -->
+<dialog id="h-paneel" aria-label="Menu"></dialog>
 
 <!-- ============ Lezer ============ -->
 <section id="view-reader" class="view" hidden>
@@ -4214,7 +4230,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-17';
+const APP_VERSION = '2026.12.27-18';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5418,10 +5434,6 @@ function allLabels() {
   S.journals.forEach(j => labelsOf(j).forEach(l => set.add(l)));
   return [...set].sort((a, b) => a.localeCompare(b));
 }
-function homeFilter() {
-  const f = ls.get('journal-filter') || '';
-  return f && allLabels().includes(f) ? f : '';
-}
 // datum van een journal: zelf ingesteld (settings.created), anders 1 januari van het jaar
 const createdOf = j => settingsOf(j).created || (j.year ? `${j.year}-01-01` : '');
 // chronologisch (oud → nieuw); zonder datum achteraan
@@ -5430,10 +5442,9 @@ function byDate(a, b) {
   if (x !== y) return !x ? 1 : !y ? -1 : x < y ? -1 : 1;
   return a.name.localeCompare(b.name);
 }
-// tijdlijn: nieuwste vooraan, eventueel enkel één label
+// tijdlijn: nieuwste vooraan
 function homeBooks() {
-  const f = homeFilter();
-  return S.journals.slice().sort(byDate).reverse().filter(j => !f || labelsOf(j).includes(f));
+  return S.journals.slice().sort(byDate).reverse();
 }
 const selectedBook = () => (S.homeKey === NJ.key ? NJ : S.journals.find(j => j.key === S.homeKey) || null);
 
@@ -5632,18 +5643,41 @@ async function homeAgendaKlaar() {
   if (c && !AG.cals.length) AG.cals = c;
   homeKaart();
 }
-// het menu linksboven: collections, instellingen, en welke journals je toont
+// het zijpaneel achter de drie streepjes: de andere delen van kwintendiddens.be, en de instellingen
+const HP_DELEN = [
+  ['', 'Journal', '<path d="M7 4h10a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16"/>'],
+  ['/uitgaven/', 'Uitgaven', '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M15.500 13.500h1"/>'],
+  ['/', 'Portfolio', '<path d="M4 5h16v14H4zM4 15l5-4 4 3 3-2 4 3M15.500 9h.01"/>'],
+  ['/edit/', 'Portfolio bewerken', '<path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500l3.500 3.500"/>'],
+  ['/klok/', 'Klok', '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>'],
+];
 function homeMenu() {
-  const m = el('div', 'z-opt h-menu'), f = homeFilter(), L = allLabels(); let P;
-  const knop = (t, fn, aan) => { const b = el('button', aan ? 'on' : null, t); b.type = 'button'; if (aan != null) b.setAttribute('aria-pressed', String(aan)); b.onclick = () => { P.dicht(); fn(); }; m.append(b); };
-  knop('Collections', () => setTimeout(openIndexSheet, 0)); knop('Instellingen', () => setTimeout(openJournalSettings, 0));
-  if (L.length) {
-    m.append(el('hr'), el('p', null, 'Toon'));
-    const kies = l => { ls.set('journal-filter', l); renderHome(); };
-    knop('Alle journals', () => kies(''), !f); for (const l of L) knop(l, () => kies(l), f === l);
+  const d = $('#h-paneel'), knop = $('#btn-menu'); if (d.open) return;
+  let weg = false, x0 = null;
+  const ruim = () => {   // ook de terugknop komt hier
+    if (weg) return; weg = true; knop.setAttribute('aria-expanded', 'false');
+    const af = () => { d.classList.remove('dicht'); d.close(); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { af(); return; }
+    d.classList.add('dicht'); setTimeout(af, 180);
+  };
+  const dicht = () => { if (!weg && !closeLayer('paneel')) ruim(); };
+  const icoon = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+  const lijst = el('nav'); lijst.setAttribute('aria-label', 'Delen van kwintendiddens.be');
+  for (const [url, naam, p] of HP_DELEN) {
+    const a = el(url ? 'a' : 'button', url ? null : 'hier'); a.innerHTML = icoon(p); a.append(el('span', null, naam));
+    if (url) a.href = url; else { a.type = 'button'; a.setAttribute('aria-current', 'page'); a.onclick = dicht; }
+    lijst.append(a);
   }
-  P = zPop($('#btn-menu'), m);
+  const inst = el('button'); inst.type = 'button'; inst.innerHTML = '<svg aria-hidden="true"><use href="#i-gear"/></svg>'; inst.append(el('span', null, 'Instellingen'));
+  inst.onclick = () => { dicht(); setTimeout(openJournalSettings, 260); };
+  const vak = el('div', 'hp-in'); vak.append(el('h2', null, 'kwintendiddens.be'), lijst, inst); d.replaceChildren(vak);
+  d.oncancel = e => { e.preventDefault(); dicht(); };
+  d.onclick = e => { if (e.target === d) dicht(); };   // naast het paneel
+  d.ontouchstart = e => { x0 = e.touches[0].clientX; };
+  d.ontouchmove = e => { if (x0 != null && x0 - e.touches[0].clientX > 60) { x0 = null; dicht(); } };   // naar links wegvegen
+  d.showModal(); knop.setAttribute('aria-expanded', 'true'); pushLayer('paneel', ruim);
 }
+window.addEventListener('pageshow', e => { if (e.persisted && $('#h-paneel').open) closeLayer('paneel'); });   // terug van een ander deel
 // de typbalk: met een dag of uur in je agenda, anders in je fieldnotes van vandaag
 function homeTyp() {
   const f = $('#h-typ'), i = $('input', f), naar = $('span', f);
@@ -5713,11 +5747,6 @@ function renderHome() {
     };
     track.append(b);
   }
-  const f = homeFilter();
-  const note = $('#c-note');
-  note.hidden = !f;
-  note.firstElementChild.textContent = f;
-  note.setAttribute('aria-label', `Enkel ${f}, tik om alles te tonen`);
   $('#c-empty').hidden = books.length > 0;
   requestAnimationFrame(updateCarousel);
   // standaard het journal van dit jaar in het midden
@@ -6692,6 +6721,9 @@ async function openSearch() {
           : 'Zoekt in je collections en bladwijzers. Voor zoeken in je handschrift: zie Instellingen → Zoeken in je handschrift.';
       });
       res.append(st);
+      // zonder zoekwoord: al je collections, meest gebruikt eerst
+      const cs = tagCounts(null).filter(([t, n]) => n > 0 && t !== BOOKMARK).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      if (cs.length) { const c = el('div', 'chips flat'); for (const [t, n] of cs) c.append(tagChip(t, n, () => { d.close(); openThread(t); })); res.append(el('h4', 'sr-j', 'Collections'), c); }
       return;
     }
     const rest = zoekOveral(q);
@@ -7746,37 +7778,6 @@ function toggleLabel(j, l) {
   if (a.length) d.settings.labels = a; else delete d.settings.labels;
   saveData();
 }
-function openIndexSheet() {
-  homeSheet('Collections over alle journals', body => {
-    // meest gebruikt eerst (aantal pagina's over alle journals), daarna alfabetisch
-    const counts = tagCounts(null).filter(([t, n]) => n > 0 && t !== BOOKMARK)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    if (!counts.length) { const p = el('p', 'muted small', 'Nog geen collections.'); p.append(el('span', 'hint', ' Open een journal en kies Collections in het menu (⋮) om een onderwerp aan pagina\'s te koppelen.')); body.append(p); return; }
-    const norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const open = t => { const d = $('#hsheet'); d.onclose = null; d.close(); openThread(t); };
-    const search = el('input', 'coll-search');
-    search.type = 'search';
-    search.placeholder = 'Zoek een collection…';
-    search.autocomplete = 'off';
-    const chips = el('div', 'chips flat');
-    const none = el('p', 'muted small', 'Geen collections gevonden.');
-    const draw = () => {
-      const q = norm(search.value.trim());
-      chips.innerHTML = '';
-      const hits = counts.filter(([t]) => !q || norm(t).includes(q));
-      for (const [t, n] of hits) chips.append(tagChip(t, n, () => open(t)));
-      none.hidden = hits.length > 0;
-      return hits;
-    };
-    search.oninput = draw;
-    // Enter = de eerste treffer openen
-    search.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const h = draw(); if (h.length) open(h[0][0]); } };
-    body.append(search, chips, none);
-    draw();
-    if (matchMedia('(pointer: fine)').matches) setTimeout(() => search.focus(), 30);
-  });
-}
-
 // een onderwerp lezen over je journals heen: start in het gekozen journal (of het nieuwste met dat onderwerp)
 function openThread(t) {
   const has = j => pagesWithAll(j, [t]).length > 0;
@@ -20254,7 +20255,6 @@ function bindUI() {
     else if (!$('#view-reader').hidden && S.current && !isNotes(S.current)) { $('#r-title').textContent = titleOf(S.current); if (d._flapDirty) buildBook(visiblePages()[0] || 1); }
     d._flapDirty = false;
   });
-  $('#c-note').onclick = () => { ls.set('journal-filter', ''); renderHome(); };
   const car = $('#carousel');
   car.addEventListener('scroll', () => requestAnimationFrame(updateCarousel), { passive: true });
   plankWiel($('#view-home'), car);
