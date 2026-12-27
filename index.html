@@ -3445,7 +3445,9 @@ button.pk-sub { margin-top: 22px; } button.pk-sub:not(:disabled) { cursor: point
 .c-item .cover.achter { border-radius: 8px 2px 2px 8px; }
 .c-spine { font-family: var(--titel); letter-spacing: 0; background-image: linear-gradient(rgba(0,0,0,.13), rgba(0,0,0,.13)); }
 .c-spine::after, .c-vloer { display: none; }
-.c-blad { inset: 1px 2px 1px 3px; border-radius: 0 6px 6px 0; background: #f6f1e7; box-shadow: 10px 12px 24px -6px var(--schaduw), 4px 5px 9px -2px var(--schaduw); }
+:root { --blad: #f6f1e7; }   /* het papier in een boekje op de plank, ook 's nachts */
+.ov-blad { position: absolute; inset: 0; z-index: 99; background: var(--blad); opacity: 0; }
+.c-blad { inset: 1px 2px 1px 3px; border-radius: 0 6px 6px 0; background: var(--blad); box-shadow: 10px 12px 24px -6px var(--schaduw), 4px 5px 9px -2px var(--schaduw); }
 .carousel.ruggen .c-blad { box-shadow: none; }
 .fx b { left: 13%; right: 4%; top: 9%; font: 600 calc(var(--cw) * .105)/1.1 var(--titel); letter-spacing: -.01em; white-space: nowrap; }
 .fx b.lang { font-size: calc(var(--cw) * .083); }
@@ -10148,6 +10150,28 @@ function mvLand(pane) {
   if (nu - l.t0 > 420) { MV.land = null; return; }
   n.slice(0, 6).forEach(e => { e.animate([{ transform: 'scale(.55)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: VEER }).currentTime = nu - l.t0; });
 }
+// terug naar het beginscherm: het scherm wordt weer een blad papier, krimpt in zijn boekje op de plank en de kaft klapt dicht.
+// Enkel transform en opacity, zodat het ook op de gsm vlot loopt; tikken kan intussen al.
+const OV_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast' };
+function ovNaarBoek(ov, key) {
+  if (!key || ovStil() || $('#view-home').hidden || document.querySelector('dialog[open]') || $$('body > .ov').some(o => o !== ov && !o._weg)) return false;
+  const b = $(`.c-item[data-key="${CSS.escape(key)}"]`), blad = b && b.querySelector('.c-blad'), cv = b && b.querySelector('.cover');
+  if (!blad) return false;
+  const d = blad.getBoundingClientRect(), v = ov.getBoundingClientRect(), W = ov.offsetWidth, H = ov.offsetHeight, x = d.left + d.width / 2;
+  if (d.width < 30 || x < 0 || x > innerWidth) return false;   // het boekje ligt niet in beeld
+  const stand = q => `translate(${q.left}px,${q.top}px) scale(${q.width / W},${q.height / H})`, z = 'translateZ(calc(var(--t) / 2)) rotateY(';
+  const vel = el('i', 'ov-blad'); ov.append(vel);
+  Object.assign(ov.style, { transformOrigin: '0 0', transform: 'none', borderRadius: '24px', willChange: 'transform, opacity' });
+  const o = { duration: 360, fill: 'forwards' };
+  vel.animate([{ opacity: 0 }, { opacity: .25, offset: .3 }, { opacity: 1, offset: .72 }, { opacity: 1 }], o);
+  ov.animate([{ opacity: 1 }, { opacity: 1, offset: .84 }, { opacity: 0, offset: .84 }, { opacity: 0 }], o);   // geland: het papier van het boekje zelf neemt het over
+  ov.animate([{ transform: stand(v) }, { transform: stand(d), offset: .82 }, { transform: stand(d) }], { ...o, easing: 'cubic-bezier(.45,.05,.35,1)' }).finished.then(() => ov.remove(), () => ov.remove());
+  const kaft = { duration: 660 }, sch = cv.querySelector('.c-sch');
+  cv.animate([{ transform: z + '-125deg)' }, { transform: z + '-125deg)', offset: .2, easing: 'cubic-bezier(.5,0,.9,.7)' }, { transform: z + '-90deg)', offset: .46, easing: 'cubic-bezier(.2,.3,.7,.9)' }, { transform: z + '0deg)', offset: .76, easing: 'ease-out' }, { transform: z + '-8deg)', offset: .87, easing: 'ease-in' }, { transform: z + '0deg)' }], kaft);
+  if (sch) { const c = 'var(--rug)'; sch.animate([{ background: c, opacity: 1 }, { background: c, opacity: 1, offset: .46 }, { background: c, opacity: 0, offset: .46 }, { background: c, opacity: 0 }], kaft); }   // de binnenkant van de kaft is effen
+  b.animate([{ transform: 'none' }, { transform: 'scale(.975)' }, { transform: 'none' }], { duration: 180, delay: 490, easing: 'ease-out' });
+  return true;
+}
 // opt.tegel(): de tegel waaruit dit scherm groeit; opt.doel: waar de foto op de pagina staat
 function ovOpen(cls, title, build, opt) {
   const name = 'ov' + (++ovN);
@@ -10164,6 +10188,7 @@ function ovOpen(cls, title, build, opt) {
   const tegel = opt && opt.tegel && !ovStil() ? opt.tegel : null, t0 = tegel && tegel();
   if (!t0) ov.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,.8,.3,1)' });
   pushLayer(name, () => {
+    ov._weg = true; ov.style.pointerEvents = 'none'; if (ov.contains(document.activeElement)) document.activeElement.blur();
     const d = tegel && ov.querySelector(opt.doel), dr = d && ovRect(d, opt.rond ? 500 : 24);
     if (ov._onClose) ov._onClose();
     const t1 = tegel && tegel(), tr = t1 && ovRect(t1, opt.rond ? 500 : 20);
@@ -10173,6 +10198,7 @@ function ovOpen(cls, title, build, opt) {
       ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 230, fill: 'forwards' }).finished.then(() => ov.remove());
       return;
     }
+    if (ovNaarBoek(ov, OV_BOEK[cls.split(' ')[0]])) return;
     const nu = ov._krimp;
     ov.animate(nu ? [{ opacity: 1, transform: nu }, { opacity: 0, transform: nu + ' scale(.85)' }] : [{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px)' }], { duration: 180, fill: 'forwards' }).finished.then(() => ov.remove());
   });
@@ -10189,7 +10215,7 @@ function ovOpen(cls, title, build, opt) {
   }
   return ov;
 }
-const ovTop = () => { const a = $$('body > .ov'); return a[a.length - 1] || null; };
+const ovTop = () => { const a = $$('body > .ov').filter(o => !o._weg); return a[a.length - 1] || null; };
 // toetsen op de boekenplank of in de lezer niet laten doorlopen zolang er een scherm open is
 window.addEventListener('keydown', e => {
   const o = ovTop();
