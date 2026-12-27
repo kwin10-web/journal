@@ -3325,7 +3325,13 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 .pd-hoek.wis { left: max(14px, calc(50vw - 200px)); } .pd-hoek.dicht { right: max(14px, calc(50vw - 200px)); }
 /* de kaart van één persoon */
 .ppk .ov-body { max-width: 560px; width: 100%; margin: 0 auto; padding: 4px 16px calc(40px + var(--safe-bot)); gap: 0; }
-.pk-held { width: 190px; margin: 0 auto; }
+.pk-held { display: block; flex: none; width: 190px; margin: 0 auto; padding: 0; border: 0; cursor: pointer; }
+.pk-cam { position: absolute; right: 6%; bottom: 6%; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: 0 2px 6px var(--s-rgba_80_60_35_3); }
+.pk-cam svg { width: 21px; height: 21px; }
+/* een foto boven een gezicht: dat gezicht komt naar voren, de rest gaat even opzij */
+.sleept .pk-p { opacity: .55; } .pk-p { transition: transform .16s cubic-bezier(.3,1.35,.5,1), opacity .2s; }
+.sleept .pk-p.drop { opacity: 1; transform: scale(1.08); }
+.pk-p.drop .pk-put, .pk-held.drop { outline: 3px solid var(--t-c8372d); outline-offset: 2px; }
 .pk-held .pk-foto { inset: 10px; font-size: 68px; }
 .pk-naam { margin: 14px 0 18px; text-align: center; }
 .pk-naam h3 { margin: 0; font: 700 26px/1.15 var(--serif); overflow-wrap: anywhere; }
@@ -4208,7 +4214,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-16';
+const APP_VERSION = '2026.12.27-17';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -11375,6 +11381,7 @@ async function openPeople(focusId) {
     sq.oninput = () => { q = sq.value; draw(); };
     const tegel = id => box.querySelector(`[data-rid="${CSS.escape(id)}"]`);
     const kaart = (pp, uit) => ppCard(pp, null, draw, { tegel: () => { const t = uit && uit.isConnected ? uit : tegel(pp.id); return t && t.querySelector('.pk-foto'); } });
+    ppFotoDrop(ov, e => { const el = e.target.closest && e.target.closest('.pk-p'), pp = el && peopleAll().find(x => x.id === el.dataset.rid); return pp ? { el, pp } : null; }, () => draw());
     // de draaischijf onderaan
     let belAan = false;
     const rond = (cls, lab, d) => { const b = el('button', 'z-knop ' + cls); b.type = 'button'; b.setAttribute('aria-label', lab); b.title = lab; b.innerHTML = d; return b; };
@@ -11829,6 +11836,54 @@ function giftKCard(it, board, redraw, volgende) {
   return c;
 }
 // een kaart in de stapel (zoals Google Wallet): enkel de bovenrand is te zien, de onderste helemaal
+// ---------- een eigen foto voor een contact: op het gezicht laten vallen (pc), of op het gezicht in de kaart tikken (gsm) ----------
+async function ppFotoSnij(file) {   // vierkant; van een staande foto het bovenste stuk, daar zit meestal het gezicht
+  const bm = await smallBitmap(file, 1400), z = Math.min(bm.width, bm.height), n = Math.min(600, z), c = document.createElement('canvas');
+  c.width = c.height = n; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
+  x.drawImage(bm, (bm.width - z) / 2, (bm.height - z) * .25, z, z, 0, 0, n, n); bm.close && bm.close();
+  return canvasData(c, 0.85);
+}
+function ppFotoBewaar(pp, id) {   // geeft de vorige eigen foto terug
+  const x = logItems('people').find(y => y.id === pp.id), o = x ? JSON.parse(JSON.stringify(x)) : { id: pp.id, gifts: [], created: nowIso() }, oud = o.foto || '';
+  if (id) o.foto = id; else delete o.foto;
+  if (!o.name && !pp.c) o.name = pp.name;
+  logPut('people', o); return oud;
+}
+async function ppFotoZet(pp, bron, na) {
+  let file = bron;
+  if (typeof bron === 'string') {   // een foto uit een webpagina: enkel een adres
+    try { const r = await fetch(bron, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) }); if (!r.ok) throw 0; file = await r.blob(); }
+    catch { toast('Die website geeft de foto niet door. Bewaar ze eerst op je pc en sleep dan het bestand', 5000); return; }
+  }
+  let d; try { d = await ppFotoSnij(file); } catch { toast('Deze foto kan niet geopend worden. Probeer een jpg of png', 4000); return; }
+  const id = 'o' + nUid(); await imgPut(id, d);
+  const oud = ppFotoBewaar(pp, id); buzz(12); na();
+  undoBar(`Nieuwe foto voor ${pp.name.split(' ')[0]}`, () => { ppFotoBewaar(pp, oud); na(); });
+}
+const ppFotoWeg = (pp, na) => { const oud = ppFotoBewaar(pp, ''); na(); undoBar('Eigen foto weggehaald', () => { ppFotoBewaar(pp, oud); na(); }); };
+const isFoto = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|avif|heic)$/i.test(f.name || '');
+// wat er gesleept of geplakt wordt: een fotobestand, of het adres van een foto uit een webpagina
+function ppFotoUit(dt) {
+  const f = [...(dt.files || [])].find(isFoto); if (f) return f;
+  const h = dt.getData('text/html'), src = h && (new DOMParser().parseFromString(h, 'text/html').querySelector('img') || {}).src, u = src || (dt.getData('text/uri-list') || '').split('\n').find(x => x && x[0] !== '#') || '';
+  return /^(https?:|data:image\/)/.test(u.trim()) ? u.trim() : null;
+}
+// waar(e) geeft { el, pp } van het gezicht onder de muis
+function ppFotoDrop(ov, waar, na) {
+  let op = null, t = 0;
+  const licht = e => { if (op === e) return; if (op) op.classList.remove('drop'); op = e; if (op) op.classList.add('drop'); };
+  const stop = () => { clearTimeout(t); licht(null); ov.classList.remove('sleept'); };
+  ov.addEventListener('dragover', e => {
+    if (![...e.dataTransfer.types].some(x => x === 'Files' || x === 'text/uri-list' || x === 'text/html')) return;
+    e.preventDefault(); const w = waar(e); e.dataTransfer.dropEffect = w ? 'copy' : 'none'; ov.classList.add('sleept'); licht(w && w.el);
+    clearTimeout(t); t = setTimeout(stop, 400);   // dragover blijft komen zolang je sleept
+  });
+  ov.addEventListener('drop', e => {
+    e.preventDefault(); const w = waar(e); stop(); if (!w) return;
+    const b = ppFotoUit(e.dataTransfer); if (!b) { toast('Dat is geen foto'); return; }
+    ppFotoZet(w.pp, b, na);
+  });
+}
 function ppTegel(pp, merk, m) {
   const r = el('button', 'pk-p'); r.type = 'button'; r.dataset.rid = pp.id; r.setAttribute('aria-label', pp.name);
   const put = el('div', 'pk-put'), j = ppJarig(pp); put.append(ppGezicht(pp)); if (j && j.over <= 30) put.append(ppRing(j));
@@ -11855,6 +11910,8 @@ function ppCard(pp, fromEl, redraw, opts = {}) {
       const oud = ov.querySelector('.pk-menu'); if (oud) { oud.remove(); return; }
       const m = el('div', 'pk-menu'), knop = (t, fn) => { const b = el('button', null, t); b.type = 'button'; b.onclick = () => { m.remove(); fn(); }; m.append(b); };
       knop('Aanpassen', pas);
+      knop('Foto kiezen', kiesFoto);
+      if (own.foto) knop('Foto weghalen', () => { bewaar(); ppFotoWeg(pp, fotoNa); });
       knop(own.hidden ? 'Terug tonen' : 'Verbergen', () => { if (own.hidden) delete own.hidden; else own.hidden = true; dirty = true; toast(own.hidden ? `${pp.name} staat nu bij Verborgen` : `${pp.name} staat weer in je contacten`); ov.close(); });
       ov.append(m);
       const uit = e => { if (!m.isConnected || !(m.contains(e.target) || meer.contains(e.target))) { m.remove(); document.removeEventListener('pointerdown', uit, true); } };
@@ -11865,10 +11922,18 @@ function ppCard(pp, fromEl, redraw, opts = {}) {
       ovOpen('ppe zacht', 'Aanpassen', e2 => { ppEdit(pp, own, e2._body, id => { if (id) pp = { ...pp, id }; e2.close(); }); e2._onClose = () => { if (!weg) nieuw(); }; });
     };
     // na aanpassen, samenvoegen of verversen: de nieuwste gegevens tonen
+    const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true; ov.append(file);
+    const kiesFoto = () => { file.value = ''; file.click(); }, fotoNa = () => { if (weg) { if (redraw) redraw(); return; } const x = logItems('people').find(y => y.id === pp.id); if (x && x.foto) own.foto = x.foto; else delete own.foto; nieuw(); };
+    file.onchange = () => { if (file.files[0]) { bewaar(); ppFotoZet(pp, file.files[0], fotoNa); } };
+    ppFotoDrop(ov, () => ({ el: ov.querySelector('.pk-held'), pp }), fotoNa);
+    ov.addEventListener('drop', bewaar, true);
+    const plak = e => { if (weg || !ov.isConnected) { document.removeEventListener('paste', plak); return; } if (ovTop() !== ov) return; const f = [...((e.clipboardData || {}).files || [])].find(isFoto); if (f) { e.preventDefault(); bewaar(); ppFotoZet(pp, f, fotoNa); } };
+    document.addEventListener('paste', plak);
     const nieuw = () => { bewaar(); const n = peopleAll().find(x => x.id === pp.id); if (!n) { ov.close(); return; } pp = n; own = pplOwn(pp); own.gifts = own.gifts || []; draw(); };
     const draw = () => {
       const c = pp.c || {}, j = ppJarig(pp), m = ppMentions(pp);
-      const held = el('div', 'pk-put pk-held'); held.append(ppGezicht(pp, 'pk-doel')); if (j && j.over <= 30) held.append(ppRing(j));
+      const held = el('button', 'pk-put pk-held'); held.type = 'button'; held.title = 'Foto kiezen'; held.setAttribute('aria-label', 'Foto kiezen voor ' + pp.name); held.onclick = kiesFoto; held.append(ppGezicht(pp, 'pk-doel'));
+      if (!(own.foto || c.foto)) { const k = el('span', 'pk-cam'); k.innerHTML = ppIco('<path d="M4 8h4l1.500-2.500h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.200"/>'); held.append(k); } if (j && j.over <= 30) held.append(ppRing(j));
       const nm = el('div', 'pk-naam'); nm.append(el('h3', null, pp.name));
       const sub = [(c.nick || []).length ? '“' + c.nick.join('”, “') + '”' : '', (c.werk || [])[0], m.n ? `${m.n}× in je journals` : ''].filter(Boolean).join(' · '); if (sub) nm.append(el('p', null, sub));
       const acts = el('div', 'pk-acties'), kaal = t => t.replace(/[^\d+]/g, '');
@@ -11970,6 +12035,7 @@ function ppMerge(into, from) {
   a.gifts = [...(a.gifts || []), ...(b.gifts || []).filter(g => !g.del)];
   a.keys = [...new Set([...(a.keys || []), ...(b.keys || []), from.name, ...((from.c && from.c.nick) || [])].filter(k => k && normS(k) !== normS(into.name)))];
   if (!a.name && !into.c) a.name = into.name;
+  if (!a.foto && b.foto) a.foto = b.foto;
   logPut('people', a);
   if (from.c) { b.hidden = true; b.gifts = []; b.mergedInto = into.id; logPut('people', b); }
   else { b.del = true; logPut('people', b); }
