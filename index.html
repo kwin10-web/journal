@@ -3551,7 +3551,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 .ha-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -16px; padding: calc(12px + var(--safe-top)) 16px 14px; background: linear-gradient(var(--paper) 82%, transparent); }
 .ha-top .h-typ { flex: 1; min-width: 0; width: auto; cursor: text; } .ha-top .h-typ svg { flex: none; width: 19px; height: 19px; fill: none; stroke: var(--stil); stroke-width: 1.8; stroke-linecap: round; }
 .ha-boeken { display: grid; grid-template-columns: repeat(var(--kol, 3), var(--cel)); justify-content: center; gap: 22px 20px; margin: 10px auto 0; }
-.ha-boek { display: flex; flex-direction: column; gap: 9px; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.ha-boek { position: relative; display: flex; flex-direction: column; gap: 9px; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
 .ha-kaft { --cw: var(--cel); display: block; width: var(--cel); transition: transform .18s cubic-bezier(.3,1.35,.5,1); }
 .ha-kaft .cover { width: 100%; }
 .ha-boek.smal .ha-kaft { --cw: calc(var(--cel) * .743); width: var(--cw); } .ha-boek.smal .cover { aspect-ratio: 110 / 210; }
@@ -4357,7 +4357,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-45';
+const APP_VERSION = '2026.12.27-46';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6073,7 +6073,7 @@ function scrollToBook(key, smooth) {
 
 /* ---------- het overzicht: nog verder uitzoomen dan de waaier toont al je boeken recht van voren, met een zoekveld ----------
    Als grid of als lijst. Typen filtert de boeken en zet eronder waar het gevonden is. */
-const ALLES = { open: false, na: null, naar: 1, stil: 0 };
+const ALLES = { open: false, na: null, naar: 1, stil: 0, spat: 0 };
 const allesVorm = () => (ls.get('journal-alles') === 'lijst' ? 'lijst' : 'grid');
 function allesBoeken() {   // eerst waar je in schrijft, dan de rest zoals op de plank
   const extra = $$('#c-track .c-item').map(b => b.dataset.key).filter(k => HOME_EXTRA[k]);
@@ -6117,7 +6117,7 @@ function allesMaat() {
 function allesSchuif(fn) {
   const bs = $$('#h-alles .ha-boek'), van = new Map(bs.filter(b => !b.hidden).map(b => [b, $('.ha-kaft', b).getBoundingClientRect()]));
   fn(); allesMaat();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (performance.now() < ALLES.spat || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const naar = bs.filter(b => !b.hidden).map(b => ({ b, k: $('.ha-kaft', b), r: $('.ha-kaft', b).getBoundingClientRect() }));
   for (const { b, k, r } of naar) {
     const o = van.get(b);
@@ -6151,19 +6151,40 @@ function allesWissel(vorm) {
   kn.title = lijst ? 'Toon als grid' : 'Toon als lijst'; kn.setAttribute('aria-label', kn.title);
   $('path', kn).setAttribute('d', lijst ? 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z' : 'M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01');
 }
+// de stapel in het midden van het scherm: voor elk boek de verplaatsing daarheen, een beetje slordig gelegd
+function allesStapel() {
+  const ha = $('#h-alles'), B = ($('#c-track .c-book') || {}).offsetWidth || 200, mx = innerWidth / 2, my = innerHeight * .47;
+  return $$('.ha-boek:not([hidden])', ha).map((b, i) => {
+    const k = $('.ha-kaft', b), r = k.getBoundingClientRect(), dx = mx - r.left - r.width / 2, dy = my - r.top - r.height / 2, s = B * .8 / r.width, d = (i * 47 % 13) - 6;
+    return { b, k, r, s, dx, dy, ver: Math.hypot(dx, dy), t: `translate(${(dx + d * .7).toFixed(1)}px, ${(dy + (i * 29 % 9) - 4).toFixed(1)}px) rotate(${d}deg) scale(${s.toFixed(3)})` };
+  }).filter(o => o.r.top < innerHeight * 1.4);
+}
+// openen: de boeken op de plank schuiven samen tot één stapel, en die spat open tot het grid
+function allesSpat(van, y) {
+  const st = allesStapel(), verst = Math.max(1, ...st.map(o => o.ver)), t1 = 230, ms = 760;
+  ALLES.spat = performance.now() + ms + 60;
+  st.forEach(({ b, k, r, s, t, ver }, i) => {
+    const x0 = clampN(van.get(b.dataset.key), -80, innerWidth + 80) - r.left - r.width / 2, los = (t1 + 50 + 60 * (1 - ver / verst)) / ms;   // wat het verst moet, vertrekt eerst
+    k.animate([
+      { transform: `translate(${x0.toFixed(1)}px, ${(y - r.top - r.height / 2).toFixed(1)}px) rotate(0deg) scale(${s.toFixed(3)})`, easing: 'cubic-bezier(.5,0,.3,1)' },
+      { transform: t, offset: t1 / ms }, { transform: t, offset: los, easing: 'cubic-bezier(.18,1.32,.4,1)' }, { transform: 'translate(0px, 0px) rotate(0deg) scale(1)' }], { duration: ms });
+    $('.ha-tekst', b).animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: ms });
+    b.style.zIndex = st.length - i;
+  });
+  setTimeout(() => $$('#h-alles .ha-boek').forEach(b => { b.style.zIndex = ''; }), ms);
+}
 function allesOpen(typen) {
   const ha = $('#h-alles'), inp = $('input', ha);
   if (ALLES.open) { inp.focus(); return; }
   const van = new Map($$('#c-track .c-item').map(it => { const r = it.getBoundingClientRect(); return [it.dataset.key, r.left + r.width / 2]; })), cr = $('#carousel').getBoundingClientRect(), y = cr.top + cr.height / 2;
-  Object.assign(ALLES, { open: true, na: null, naar: 1 });
+  Object.assign(ALLES, { open: true, na: null, naar: 1, spat: performance.now() + 800 });   // zolang de stapel beweegt, schuift er niets anders
   inp.value = ''; allesWissel(allesVorm()); ha.hidden = false; allesTeken();
   for (const e of $('#view-home').children) if (e !== ha) e.inert = true;
   pushLayer('alles', allesWeg);
   if (typen || matchMedia('(pointer: fine)').matches) inp.focus();
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {   // de boeken schuiven van de plank naar hun plaats
-    ha.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
-    const bs = $$('.ha-boek', ha).map(b => ({ b, r: b.getBoundingClientRect() })).filter(o => o.r.top < innerHeight);
-    for (const { b, r } of bs) b.animate([{ transform: `translate(${(clampN(van.get(b.dataset.key), 0, innerWidth) - r.left - r.width / 2).toFixed(0)}px, ${(y - r.top - r.height / 2).toFixed(0)}px) scale(1.15)`, opacity: 0 }, { opacity: 1, offset: .5 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    ha.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 });
+    allesSpat(van, y);
   }
   zoekLaden().then(() => { if (ALLES.open) allesZoek(); }).catch(() => {});
 }
@@ -6176,7 +6197,13 @@ function allesWeg() {   // ook de terugknop komt hier
   const klaar = () => { if (ALLES.open) return; ha.hidden = true; $('.ha-boeken', ha).innerHTML = ''; $('.ha-res', ha).innerHTML = ''; };
   if (!na && PLANK.k !== naar) { plankStart(); plankNaar(naar); }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) klaar();
-  else ha.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { klaar(); a.cancel(); }, klaar);
+  else {
+    if (!na) for (const { b, k, t } of allesStapel()) {   // terug naar de plank: eerst weer één stapel
+      k.animate([{ transform: 'translate(0px, 0px) rotate(0deg) scale(1)' }, { transform: t }], { duration: 230, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+      $('.ha-tekst', b).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
+    }
+    ha.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: na ? 0 : 170, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { klaar(); a.cancel(); }, klaar);
+  }
   if (na) na();
 }
 // een boek gekozen: de kaft vliegt naar het midden van de plank en gaat daar open zoals anders
