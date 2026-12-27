@@ -2593,6 +2593,89 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .rc-one .rc-tm { background: var(--paper); color: #c8372d; border-radius: 12px; padding: 2px 9px; box-shadow: 2px 2px 5px var(--schaduw), -1px -1px 4px var(--licht); }
 .rc-one .rc-ft { border-top: 0; } .rc-one .rc-ft h4 { font: 600 13px var(--sans); text-transform: none; letter-spacing: 0; }
 @media (min-width: 761px) { .rc-one .rc-hd.foto { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 24px; align-items: end; } .rc-one .rc-img { aspect-ratio: 1; } }
+/* pc: de recepten gebruiken de breedte van het scherm */
+@media (min-width: 900px) {
+  .ov.rc .ov-body, .ov.rc-one .ov-body { padding-left: max(28px, calc(50vw - 700px)); padding-right: max(28px, calc(50vw - 700px)); }
+  .ov.rc .ov-body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: start; align-items: center; gap: 14px 20px; }
+  .ov.rc .ov-body > .z-kop { display: contents; } .ov.rc .z-tel, .ov.rc .z-filt, .ov.rc .ov-body > .pj-q { grid-row: 1; }
+  .ov.rc .ov-body > .pj-q { grid-column: 2; justify-self: end; width: min(420px, 100%); }
+  .ov.rc .z-filt { grid-column: 3; }
+  .ov.rc .z-flt, .ov.rc .rc-index { grid-column: 1 / -1; }
+  .ov.zacht .rc-index { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 20px; }
+  .rc-tt b { font-size: 19px; } .rc-tt small { font-size: 13px; }
+  .rc-one .rc-page { max-width: none; }
+  .rc-one .rc-ing { max-height: calc(100vh - 100px); overflow-y: auto; }
+  .ov.rc-ed .ov-body { padding-left: max(28px, calc(50vw - 520px)); padding-right: max(28px, calc(50vw - 520px)); }
+  .rc-ed .rc-form { max-width: none; } .rc-twee { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; } .rc-twee .rc-ta { min-height: 340px; }
+}
+/* tablet: de bereiding begint meteen bovenaan, naast de foto */
+@media (min-width: 761px) {
+  .rc-one .rc-page { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 20px 28px; align-items: start; }
+  .rc-one .rc-cols { display: contents; }
+  .rc-one .rc-hd, .rc-one .rc-hd.foto { grid-area: 1 / 1; display: block; } .rc-one .rc-ing { grid-area: 2 / 1; top: 0; } .rc-one .rc-steps { grid-area: 1 / 2 / 3 / 3; }
+  .rc-one .rc-ft { grid-column: 1 / -1; } .rc-one .rc-img { aspect-ratio: 3 / 2; }
+}
+/* heel breed: foto en bron | ingrediënten | bereiding, zoals een opengeslagen kookboek */
+@media (min-width: 1200px) {
+  .rc-one .rc-page { grid-template-columns: 280px 340px minmax(0, 1fr); gap: 24px 32px; } .rc-one .rc-img { aspect-ratio: 1; }
+  .rc-one .rc-ing { grid-area: 1 / 2 / 3 / 3; } .rc-one .rc-steps { grid-area: 1 / 3 / 3 / 4; }
+  .rc-one .rc-ft { grid-area: 2 / 1; grid-template-columns: minmax(0, 1fr); padding: 0 4px; }
+  .rc-one .rc-st { font-size: 18px; } .rc-one .rc-sl li.cur .rc-st { font-size: 20px; }
+}
+.rc-twee > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ov.zacht .ov-btn.rc-kk { color: #c8372d; }
+/* de kookstand: één stap tegelijk, leesbaar van op een meter (iPad of laptop op het aanrecht) */
+.ov.rc-kook .ov-body { position: relative; overflow: hidden; padding: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); gap: 0; }
+.rk-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px clamp(16px, 3vw, 40px) calc(clamp(14px, 2.4vh, 28px) + var(--safe-bot)); touch-action: pan-y; }
+.rk-tel { display: flex; align-items: center; gap: 14px; flex: none; font: 500 15px var(--sans); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rk-bal { flex: 1; display: flex; }
+.rk-bal button { flex: 1; min-width: 0; height: 40px; padding: 0 2px; border: 0; background: none; cursor: pointer; }
+.rk-bal button::before { content: ''; display: block; height: 8px; border-radius: 4px; background: var(--put); box-shadow: var(--in); }
+.rk-bal .af::before { background: #b9ab95; box-shadow: none; } .rk-bal .nu::before { background: #c8372d; box-shadow: none; }
+.rk-stap { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.rk-in { margin: auto 0; display: flex; flex-direction: column; gap: clamp(14px, 3vh, 32px); padding: 10px 0; }
+.rk-tx { margin: 0; max-width: 26em; font: 400 32px/1.32 var(--serif); color: var(--ink); overflow-wrap: break-word; }
+.rk-tx b { font-weight: 600; color: #c8372d; }
+.rk-nodig { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.rk-nodig span { padding: 8px 14px; border-radius: 18px; background: var(--put); font: 400 17px/1.3 var(--sans); }
+.rk-nodig b { font-weight: 700; }
+.rk-klok { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.rk-klok .rc-groot { flex: none; margin: 0 8px 0 0; font-size: clamp(64px, 11vw, 120px); line-height: 1; } .rk-klok.op .rc-groot { color: #c8372d; font-weight: 300; }
+.rk-klok button, .rk-voet button, .rk-eind button { height: 56px; padding: 0 26px; border: 0; border-radius: 28px; background: var(--paper); box-shadow: var(--op); font: 600 18px var(--sans); color: var(--ink); cursor: pointer; }
+.rk-klok button:active, .rk-voet button:active, .rk-eind button:active { box-shadow: var(--in); }
+.rk-klok .start { color: #c8372d; }
+.rk-voet { flex: none; display: flex; justify-content: space-between; gap: 16px; }
+.rk-voet button { height: clamp(64px, 11vh, 96px); border-radius: 32px; font-size: clamp(18px, 2vw, 24px); }
+.rk-voet .vor { flex: 0 1 30%; color: var(--muted); } .rk-voet .vol { flex: 0 1 38%; color: #c8372d; } .rk-voet .vor:disabled { visibility: hidden; }
+.rk-eind { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; } .rk-eind > b { font: 400 clamp(40px, 7vw, 72px)/1.1 var(--serif); }
+.rk-eind div { display: flex; flex-wrap: wrap; gap: 14px; } .rk-eind button:disabled { color: var(--muted); box-shadow: var(--in); }
+.rk-ing { display: flex; flex-direction: column; min-height: 0; background: var(--put); }
+.rk-ih { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px 10px; font: 500 15px var(--sans); }
+.rk-por { display: flex; align-items: center; } .rk-por button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--op); font: 400 24px/1 var(--sans); color: var(--ink); cursor: pointer; }
+.rk-por b { min-width: 46px; text-align: center; font: 300 28px var(--sans); font-variant-numeric: tabular-nums; }
+.rk-il { flex: 1; min-height: 0; margin: 0; padding: 4px 12px calc(16px + var(--safe-bot)); overflow-y: auto; list-style: none; }
+.rk-il li button { display: flex; gap: .5em; align-items: baseline; width: 100%; min-height: 46px; padding: 10px 12px; border: 0; border-radius: 16px; background: none; font: 400 18px/1.3 var(--sans); color: var(--muted); text-align: left; cursor: pointer; }
+.rk-il li b { flex: none; font-weight: 700; } .rk-il li.nu button { background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); }
+.rk-il li + li.nu { margin-top: 4px; } .rk-il li.af button { text-decoration: line-through; opacity: .6; } .rk-il li.kop { padding: 14px 12px 4px; font: 600 14px var(--sans); color: var(--muted); }
+.rk-waas { position: absolute; inset: 0; z-index: 2; border: 0; padding: 0; background: rgba(50,38,22,.35); }
+body:has(> .rc-kook) .rc-timers { bottom: calc(clamp(14px, 2.4vh, 28px) + clamp(64px, 11vh, 96px) + 12px + var(--safe-bot)); }
+body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px; }
+@media (min-width: 900px) {
+  .ov.rc-kook .ov-body { grid-template-columns: clamp(290px, 29vw, 420px) minmax(0, 1fr); }
+  .rk-ing { margin: 4px 0 16px 16px; border-radius: 24px; box-shadow: var(--in); } .rk-nodig, .rk-waas, .rc-kook .rk-toon { display: none !important; }
+  .rk-il li button { font-size: clamp(18px, 1.55vw, 22px); }
+  body:has(> .rc-kook) .rc-timers { left: calc(50% + clamp(145px, 14.5vw, 210px)); }
+}
+@media (max-width: 899px) {
+  .rk-ing { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; max-height: 82%; border-radius: 28px 28px 0 0; box-shadow: 0 -10px 34px rgba(60,45,25,.3); transform: translateY(105%); visibility: hidden; transition: transform .28s cubic-bezier(.3,.8,.3,1), visibility .28s; }
+  body:has(> .rc-kook.ing) .rc-timers { visibility: hidden; }
+  .rc-kook.ing .rk-ing { transform: none; visibility: visible; } .rc-kook:not(.ing) .rk-waas { display: none; }
+}
+@media (min-width: 600px) and (max-width: 899px) { .rk-nodig span { font-size: 22px; padding: 10px 18px; border-radius: 22px; } .rk-il li button { font-size: 22px; } }
+@media (max-width: 480px) { .rk-klok { gap: 12px 10px; } .rk-klok .rc-groot { font-size: 58px; margin-right: 2px; } .rk-klok button { padding: 0 16px; font-size: 16px; } }
+.ov.rc-kook { outline: none; }
+@media (max-height: 520px) { .rk-voet button { height: 52px; } .rk-main { padding-top: 4px; } }
+@media (prefers-reduced-motion: reduce) { .rk-ing { transition: none; } }
 /* bewerken */
 .rc-ed .rc-imp { background: none; padding: 0; }
 .ov.rc-ed .rc-form .pj-name, .ov.rc-ed .rc-form .pj-new, .ov.rc-ed .rc-form .rc-ta { border: 0; border-radius: 18px; padding: 11px 16px; background: var(--put); box-shadow: var(--in); outline: none; font: 400 16px/1.45 var(--sans) !important; }
@@ -3966,7 +4049,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-6';
+const APP_VERSION = '2026.12.27-7';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -12277,6 +12360,8 @@ async function rcWake(on) {
     if (!on && RC_WAKE.lock) { await RC_WAKE.lock.release(); RC_WAKE.lock = null; }
   } catch {}
 }
+// het toestel laat het slot los zodra je even naar iets anders kijkt: opnieuw vragen als je terugkomt
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('body > .ov.rc-one')) rcWake(true); });
 const RC_TIMERS = [];
 function rcBeep() {
   try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, a.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + t + .28); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .3); }); } catch {}
@@ -12295,7 +12380,7 @@ function rcTimer(label, sec, key, na) {
     const op = Date.now() >= t.end;
     tx.textContent = op ? `${label}: klaar!` : `${label} · ${rcKlok(t)}`;
     // de grote tijd staat in de kaart van de stap; het knopje onderaan komt enkel als je die kaart niet ziet
-    const kaart = key && [...document.querySelectorAll('.rc-sl li')].find(l => l.dataset.t === key), g = kaart && kaart.querySelector('.rc-groot');
+    const kaart = key && [...(ovTop() || document).querySelectorAll('[data-t]')].find(l => l.dataset.t === key), g = kaart && kaart.querySelector('.rc-groot');
     if (g && !op) g.textContent = rcKlok(t);
     const q = g && g.getBoundingClientRect(); pill.classList.toggle('inkaart', !!q && q.height > 0 && q.top > 40 && q.bottom < innerHeight - 10);
     if (op) { clearInterval(t.iv); t.op = true; if (t.pas) t.pas(); pill.classList.add('done'); rcBeep(); if (na) na(); }
@@ -12305,9 +12390,9 @@ function rcTimer(label, sec, key, na) {
     const o = pill.querySelector('.rc-rand'); rcRing(pill, t); o.replaceWith(o.cloneNode(true)); t.pop = false; tick(); if (na) na();
   };
   t.stop = stil => { clearInterval(t.iv); if (t.pas) t.pas(); pill.remove(); const i = RC_TIMERS.indexOf(t); if (i >= 0) RC_TIMERS.splice(i, 1); if (!box.children.length) box.remove(); if (na && !stil) na(); };
-  pill.title = 'Tik om te stoppen';
-  pill.onclick = () => t.stop();
-  RC_TIMERS.push(t); box.append(pill); t.iv = setInterval(tick, 500); tick();
+  pill.title = RC_NAAR ? 'Naar deze stap' : 'Tik om te stoppen';
+  pill.onclick = () => { if (!t.op && RC_NAAR && RC_NAAR(key)) return; t.stop(); };   // in de kookstand: terug naar die stap
+  t.tik = tick; RC_TIMERS.push(t); box.append(pill); t.iv = setInterval(tick, 500); tick();
   if (!ovStil()) pill.animate([{ opacity: 0, transform: 'translateY(16px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: VEER });
 }
 // kort onderaan: hoelang mag deze stap lopen? Verdwijnt vanzelf; het getal opent het toetsenblok
@@ -12346,14 +12431,17 @@ function rcOpen(r0, after, tegel) {
   let r = r0, por = r.porties || 2;
   const st = { ing: new Set(), step: new Set() }; let por0 = null; delete MV.knop.por;
   ovOpen('rc-one zacht', r.name || 'Recept', ov => {
-    const ed = el('button', 'ov-btn', 'Bewerken'); ed.type = 'button';
+    const ed = el('button', 'z-knop'); ed.type = 'button'; ed.title = 'Bewerken'; ed.setAttribute('aria-label', 'Bewerken');
+    ed.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg>';
     ed.onclick = () => rcEdit(r, nr => { r = nr; ov._h.textContent = r.name; draw(); after && after(); });
-    ov._act.append(ed);
+    const kk = el('button', 'ov-btn rc-kk', 'Koken'); kk.type = 'button'; kk.title = 'Eén stap tegelijk, groot in beeld';
+    kk.onclick = () => rcKook(r, st, () => por, n => { por = n; }, () => { if (body.isConnected) draw(); });
+    ov._act.append(kk, ed);
     rcWake(true);
     ov._onClose = () => { rcWake(false); after && after(); };
     const body = ov._body;
     const draw = () => {
-      body.replaceChildren();
+      body.replaceChildren(); kk.hidden = !(r.steps || []).some(s => s.trim());
       const page = el('article', 'rc-page');
       // kop: foto, tags, laatst gemaakt
       const hd = el('header', 'rc-hd');
@@ -12469,6 +12557,105 @@ function rcOpen(r0, after, tegel) {
     draw();
   }, tegel && { tegel, doel: r.img ? '.rc-img' : '.ov-body' });
 }
+// ---------- de kookstand ----------
+// welke ingrediënten horen bij deze stap? Woorden uit het ingrediënt die (ongeveer) in de stap staan
+const RC_STOP = new Set('verse vers rode rood gele geel groene groen witte wit zwarte zwart grote groot kleine klein fijne fijn droge gedroogde halve hele rijpe extra vierge zoete scherpe gehakte gehakt gesneden geraspte teentje teentjes teen tenen blik blikken blikje pak pakje kop koppen eetlepel eetlepels theelepel theelepels snuf snufje scheut scheutje takje takjes handvol bosje stuk stuks plakken plakjes gram voor met van een het naar smaak goede beetje'.split(' '));
+const rcStam = w => (/^ei(eren|tjes)?$/.test(w) ? 'ei' : /^ui(en|tjes?)?$/.test(w) ? 'ui' : w.replace(/(tjes?|jes?|en|e)$/, '').replace(/(e[lrnm])s$/, '$1').replace(/(.)\1/g, '$1'));
+const rcWoorden = t => normS(t).split(/[^a-z]+/).filter(Boolean);
+function rcNodig(stap, ingr) {
+  const st = rcWoorden(stap).map(rcStam), uit = new Set();
+  ingr.forEach((l, i) => {
+    if (!l.trim() || rcIsHead(l)) return;
+    const ws = rcWoorden(rcParse(l).rest.replace(/\(.*?\)|,.*$/g, '')).filter(w => !RC_STOP.has(w)).map(rcStam).filter(w => w.length > 2 || w === 'ei' || w === 'ui');
+    if (ws.some(w => st.some(x => x === w || (x.length >= 4 && w.endsWith(x))))) uit.add(i);   // "olie" in de stap hoort bij "olijfolie"
+  });
+  return uit;
+}
+let RC_NAAR = null;   // open kookstand: spring naar de stap van een kookwekker
+function rcKook(r, st, por, zetPor, klaar) {
+  const steps = r.steps.filter(s => s.trim()), ingr = r.ingr || [], n = steps.length;
+  let i = steps.findIndex((_, k) => !st.step.has(k)); if (i < 0) { st.step.clear(); i = 0; }
+  ovOpen('rc-kook zacht', r.name || 'Recept', ov => {
+    const knop = (cls, t, f) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = f; return b; };
+    const sleutel = k => r.id + '|' + k;
+    const zij = el('aside', 'rk-ing'), kop = el('div', 'rk-ih'), pr = el('div', 'rk-por'), pn = el('b'), il = el('ul', 'rk-il');
+    const min = knop('', '−', () => { if (por() > 1) { zetPor(por() - 1); buzz(5); teken(); } }), plus = knop('', '+', () => { zetPor(por() + 1); buzz(5); teken(); });
+    min.setAttribute('aria-label', 'Een portie minder'); plus.setAttribute('aria-label', 'Een portie meer');
+    pr.append(min, pn, plus); kop.append(el('span', null, 'Porties'), pr); zij.append(kop, il);
+    const waas = knop('rk-waas', '', () => open(false)); waas.setAttribute('aria-label', 'Ingrediënten sluiten');
+    const toon = knop('ov-btn rk-toon', 'Ingrediënten', () => open(!ov.classList.contains('ing')));
+    const open = aan => { ov.classList.toggle('ing', aan); toon.setAttribute('aria-expanded', String(aan)); };
+    if (ingr.length) ov._act.append(toon);
+    const main = el('div', 'rk-main'), tel = el('div', 'rk-tel'), telt = el('span'), bal = el('div', 'rk-bal'), vak = el('div', 'rk-stap'), voet = el('div', 'rk-voet');
+    steps.forEach((_, k) => { const b = knop('', '', () => naar(k)); b.setAttribute('aria-label', 'Stap ' + (k + 1)); bal.append(b); });
+    const vor = knop('vor', 'Vorige', () => naar(i - 1)), vol = knop('vol', 'Volgende', () => (i >= n ? ov.close() : naar(i + 1)));
+    tel.append(telt, bal); voet.append(vor, vol); main.append(tel, vak, voet); ov._body.append(zij, main, waas);
+    // alles voor de huidige stap is klaar, zo klopt de gewone receptpagina ook als je teruggaat
+    const naar = k => {
+      k = clampN(k, 0, n); if (k === i) return;
+      const t = rcLoopt(sleutel(i)); if (t && t.op) t.stop(true);   // een wekker die nog loopt, loopt gewoon door
+      const kant = Math.sign(k - i); i = k; steps.forEach((_, x) => (x < i ? st.step.add(x) : st.step.delete(x)));
+      buzz(6); teken(); vak.scrollTop = 0;
+      if (!ovStil()) vak.firstChild.animate([{ opacity: 0, transform: `translateX(${kant * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: ZACHT });
+    };
+    // zo groot als het past
+    const past = () => {
+      const tx = vak.querySelector('.rk-tx'); if (!tx) return;
+      let g = Math.round(Math.min(56, Math.max(26, vak.clientWidth * .062)));
+      do tx.style.fontSize = g + 'px'; while (vak.scrollHeight > vak.clientHeight + 1 && (g -= 2) >= 22);
+    };
+    const teken = () => {
+      if (!ov.isConnected) return;
+      const f = por() / (r.porties || 2), nodig = i < n ? rcNodig(steps[i], ingr) : new Set();
+      telt.textContent = i < n ? `Stap ${i + 1} van ${n}` : 'Klaar'; vor.disabled = !i; vol.textContent = i < n - 1 ? 'Volgende' : i < n ? 'Klaar' : 'Sluiten';
+      [...bal.children].forEach((b, k) => { b.className = k < i ? 'af' : k === i ? 'nu' : ''; });
+      pn.textContent = por(); min.disabled = por() <= 1;
+      const sc = il.scrollTop; il.replaceChildren();
+      ingr.forEach((l, k) => {
+        if (!l.trim()) return;
+        if (rcIsHead(l)) { il.append(el('li', 'kop', l.replace(/^#\s*/, '').replace(/:\s*$/, ''))); return; }
+        const s = rcScaled(l, f), li = el('li', (nodig.has(k) ? 'nu ' : '') + (st.ing.has(k) ? 'af' : '')), b = knop('', '', () => { st.ing.has(k) ? st.ing.delete(k) : st.ing.add(k); b.setAttribute('aria-pressed', String(li.classList.toggle('af'))); buzz(5); });
+        b.setAttribute('aria-pressed', String(st.ing.has(k))); if (s.q) b.append(el('b', null, s.q)); b.append(el('span', null, s.rest)); li.append(b); il.append(li);
+      });
+      il.scrollTop = sc;
+      const eerst = il.querySelector('.nu'), a = eerst && eerst.getBoundingClientRect(), q = il.getBoundingClientRect();
+      if (a && (a.top < q.top || a.bottom > q.bottom)) il.scrollTop += a.top - q.top - 12;
+      const bin = el('div', 'rk-in'); vak.replaceChildren(bin); delete vak.dataset.t;
+      if (i >= n) {
+        const e = el('div', 'rk-eind'), rij = el('div'); e.append(el('b', null, 'Smakelijk!'), rij);
+        const mk = knop('', 'Noteer: vandaag gemaakt', () => { rcMade(r); mk.disabled = true; mk.textContent = 'Genoteerd in je fieldnotes'; }); rij.append(mk); bin.append(e); return;
+      }
+      const key = sleutel(i), t = rcLoopt(key), hulp = el('div'); vak.dataset.t = key; hulp.innerHTML = rcStepHtml(steps[i]);
+      const tms = [...hulp.querySelectorAll('.rc-tm')].map(b => { const naam = b.textContent.replace(/^⏱\s*/, ''); b.replaceWith(el('b', null, naam)); return { naam, s: +b.dataset.s, lo: +b.dataset.lo }; });
+      const tx = el('p', 'rk-tx'); tx.append(...hulp.childNodes); bin.append(tx);
+      if (nodig.size) { const nd = el('div', 'rk-nodig'); nodig.forEach(k => { const s = rcScaled(ingr[k], f), e = el('span'); if (s.q) e.append(el('b', null, s.q), ' '); e.append(s.rest); nd.append(e); }); bin.append(nd); }
+      if (tms.length) {
+        const kl = el('div', 'rk-klok' + (t && t.op ? ' op' : ''));
+        if (t) {
+          kl.append(el('div', 'rc-groot', t.op ? 'Klaar!' : rcKlok(t)));
+          if (!t.op) kl.append(knop('', 'Bijstellen', () => rcPas(t, tms[t.nr || 0].lo, tms[t.nr || 0].s)));
+          kl.append(knop('', 'Stop', () => t.stop()));
+        } else tms.forEach((m, x) => kl.append(knop('start', 'Wekker ' + m.naam, () => { rcTimer(`Stap ${i + 1}`, m.s, key, () => { klaar(); teken(); }); const w = rcLoopt(key); w.nr = x; buzz(8); teken(); w.tik(); })));
+        bin.append(kl);
+      }
+      past();
+    };
+    RC_NAAR = key => { const k = steps.findIndex((_, x) => sleutel(x) === key); if (k < 0) return false; open(false); naar(k); return true; };
+    // laptop: pijltjes en spatie; iPad en gsm: vegen
+    const toets = e => {
+      const op = e.target.closest && e.target.closest('button');
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !op)) { e.preventDefault(); naar(i + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); naar(i - 1); }
+    };
+    ov._onKey = toets; ov.addEventListener('keydown', toets);
+    let p = null;
+    main.addEventListener('touchstart', e => { p = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+    main.addEventListener('touchend', e => { if (!p) return; const dx = e.changedTouches[0].clientX - p[0], dy = e.changedTouches[0].clientY - p[1]; p = null; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) naar(i + (dx < 0 ? 1 : -1)); });
+    const ro = new ResizeObserver(past); ro.observe(vak);
+    ov._onClose = () => { ro.disconnect(); RC_NAAR = null; klaar(); };
+    ov._redraw = teken; teken(); ov.tabIndex = -1; ov.focus({ preventScroll: true });
+  });
+}
 // boodschappen: op de pagina "Boodschappenlijst" in je fieldnotes (komt er zo nodig bij, vooraan), per recept een kopje met taken eronder
 function rcShop(r, por, items) {
   let pg = notesLive().find(p => /^\s*boodschappen(lijst)?\s*$/i.test(p.ti || ''));
@@ -12528,8 +12715,7 @@ function rcEdit(r0, after) {
       fb.disabled = false; fb.textContent = '📷 Foto';
     };
     const nm = inp('pj-name rc-nm', 'Naam van het gerecht', r.name || '');
-    const tl = el('div', 'rc-tagsed'), ti = inp('pj-new', '+ tag (bv. hoofdgerecht, Enter)'), dl = el('datalist'); dl.id = 'rc-dl' + nUid(); ti.setAttribute('list', dl.id);
-    rcTagsAll().forEach(([t]) => { const o = el('option'); o.value = t; dl.append(o); });
+    const tl = el('div', 'rc-tagsed'), ti = inp('pj-new', '+ tag (bv. hoofdgerecht, Enter)');
     const drawT = () => { tl.replaceChildren(); (r.tags || []).forEach(t => { const b = chip(t + ' ×', true); b.onclick = () => { r.tags = r.tags.filter(x => x !== t); drawT(); }; tl.append(b); }); const sug = rcTagsAll().map(x => x[0]).filter(t => !(r.tags || []).includes(t)).slice(0, 8); sug.forEach(t => { const b = chip('+ ' + t, false, 'add'); b.onclick = () => { r.tags = [...(r.tags || []), t]; drawT(); }; tl.append(b); }); };
     ti.onkeydown = e => { if (e.key === 'Enter' && ti.value.trim()) { e.preventDefault(); r.tags = [...new Set([...(r.tags || []), ...ti.value.split(',').map(x => x.trim()).filter(Boolean)])]; ti.value = ''; drawT(); } };
     drawT();
@@ -12544,8 +12730,10 @@ function rcEdit(r0, after) {
     const nt = el('textarea', 'rc-ta'); nt.rows = 2; nt.value = r.note || ''; nt.placeholder = 'Notitie (bv. minder zout, lekker met parmezaan)';
     const ky = inp('pj-name', 'Ook herkennen aan (in je journal), met komma: bv. spaghetti, bolo', (r.keys || []).join(', '));
     if (isNew && !r.keys) nm.addEventListener('change', () => { if (!ky.value.trim() && nm.value.trim().split(/\s+/).length > 1) ky.value = nm.value.trim().split(/\s+/)[0].toLowerCase(); });
-    f.append(imp, pasteBox, lab('Naam', nm), el('h5', null, 'Tags'), tl, ti, dl, row, el('h5', null, 'Ingrediënten'), ig, el('p', 'rc-note', 'Een lijn die eindigt op ":" wordt een tussenkopje. De hoeveelheden rekent de app om voor het aantal porties.'),
-      el('h5', null, 'Stappen'), sp, el('p', 'rc-note', 'Tijden zoals "10 min" worden een kookwekker die je met één tik start.'), el('h5', null, 'Onderaan'), lab('Foto', im), lab('Bron', br), nt, lab('In je journal', ky));
+    const twee = el('div', 'rc-twee'), t1 = el('div'), t2 = el('div'); twee.append(t1, t2);
+    t1.append(el('h5', null, 'Ingrediënten'), ig, el('p', 'rc-note', 'Een lijn die eindigt op ":" wordt een tussenkopje. De hoeveelheden rekent de app om voor het aantal porties.'));
+    t2.append(el('h5', null, 'Stappen'), sp, el('p', 'rc-note', 'Tijden zoals "10 min" worden een kookwekker die je met één tik start.'));
+    f.append(imp, pasteBox, lab('Naam', nm), el('h5', null, 'Tags'), tl, ti, row, twee, el('h5', null, 'Onderaan'), lab('Foto', im), lab('Bron', br), nt, lab('In je journal', ky));
     if (!isNew) { const del = el('button', 'ov-wide danger', 'Recept verwijderen'); del.type = 'button'; let sure = false; del.onclick = () => { if (!sure) { sure = true; del.textContent = 'Zeker? Tik nog eens'; return; } logDel(RC_LOG, r.id); toast('Recept verwijderd'); ov.close(); setTimeout(() => { const o = $('body > .ov.rc-one'); if (o) { o._onClose = () => { rcWake(false); const ix = $('body > .ov.rc'); ix && ix._redraw && ix._redraw(); }; o.close(); } }, 380); }; f.append(del); }
     body.append(f);
     ib.onclick = async () => {
