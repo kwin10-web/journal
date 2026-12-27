@@ -36,6 +36,13 @@ self.addEventListener('fetch', e => {
     }
     if (u.searchParams.has('u')) return;   // controle op updates: altijd rechtstreeks
     const key = u.origin + u.pathname;
+    if (/\/kaft\/[\w-]+\.webp$/.test(u.pathname)) {   // de kaften veranderen niet: eerst van je toestel, zodat de plank meteen klaar is
+      e.respondWith(caches.match(key).then(r => r || fetch(req).then(n => {
+        if (n.ok) { const c = n.clone(); caches.open(C).then(x => x.put(key, c)); }
+        return n;
+      })));
+      return;
+    }
     e.respondWith(fetch(req).then(r => {
       if (r.ok) { const c = r.clone(); caches.open(C).then(x => x.put(key, c)); }
       return r;

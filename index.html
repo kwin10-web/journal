@@ -1465,13 +1465,8 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .ov-groei img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (prefers-reduced-motion: reduce) { .ov-top { transition: none; } .r-pop { animation: none; } }
 /* boekjes voor de rest van de app: agenda, media, mensen, de kast */
-.fx { color: var(--fi, #fff); background: var(--fb, #444); }
-.fx svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fx b { position: absolute; left: 12%; right: 8%; top: 10%; font: 600 clamp(17px, calc(var(--cw) * .13), 34px)/1.05 var(--serif); text-align: left; letter-spacing: .01em; }
-.fx em { position: absolute; left: 12%; top: 26%; font: 600 clamp(12px, calc(var(--cw) * .065), 17px) var(--sans); font-style: normal; opacity: .8; }
+.fx { color: var(--fi, #fff); background: var(--fb, #444) center / 100% 100% no-repeat; }
 .c-item .cover .ph { color: rgba(255,255,255,.7); }
-/* rariteitenkabinet: de titel is lang, dus iets kleiner dan op de andere boekjes */
-.kc b { right: 0; font-size: calc(var(--cw) * .086); white-space: nowrap; letter-spacing: 0; }
 .c-item { position: relative; }
 .c-new { position: absolute; top: -8px; right: -8px; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 13px;
   background: var(--acc); color: var(--paper); font: 700 13px/26px var(--sans); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
@@ -3467,9 +3462,8 @@ button.pk-sub { margin-top: 22px; } button.pk-sub:not(:disabled) { cursor: point
 .ov-blad { position: absolute; inset: 0; z-index: 99; background: var(--blad); opacity: 0; }
 .c-blad { inset: 1px 2px 1px 3px; border-radius: 0 6px 6px 0; background: var(--blad); box-shadow: 10px 12px 24px -6px var(--schaduw), 4px 5px 9px -2px var(--schaduw); }
 .carousel.ruggen .c-blad { box-shadow: none; }
-.fx b { left: 13%; right: 4%; top: 9%; font: 600 calc(var(--cw) * .105)/1.1 var(--titel); letter-spacing: -.01em; white-space: nowrap; }
-.fx b.lang { font-size: calc(var(--cw) * .083); }
-.fx em { left: 13%; top: 18.5%; font: 500 calc(var(--cw) * .062)/1.2 var(--titel); opacity: .85; }
+.fx b { position: absolute; left: 13%; right: 0; top: 7.7%; font: 600 calc(var(--cw) * .086)/1.1 var(--titel); letter-spacing: -.01em; text-align: left; white-space: nowrap; }
+.fx b.lang { font-size: calc(var(--cw) * .074); }
 .c-new { top: -6px; right: -6px; width: 15px; min-width: 0; height: 15px; padding: 0; border-radius: 50%; background: var(--acc-vlak); font-size: 0; box-shadow: 0 0 0 3px var(--paper); }
 .c-head { flex: none; min-height: 52px; padding: 0 20px; text-align: center; }
 .c-head h1 { margin: 0; font: 600 20px/1.3 var(--titel); }
@@ -3586,7 +3580,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 .lijst .ha-boeken { grid-template-columns: minmax(0, 1fr); gap: 2px; max-width: 720px; }
 .lijst .ha-boek { flex-direction: row; align-items: center; gap: 16px; padding: 7px 12px; border-radius: 14px; } .lijst .ha-boek:active { background: var(--put); }
 @media (hover: hover) { .lijst .ha-boek:hover { background: var(--put); } .lijst .ha-boek:hover .ha-kaft { transform: none; } }
-.lijst .ha-kaft { --cel: 34px; flex: none; } .lijst .smal .ha-kaft { margin-right: calc(34px * .257); } .lijst .ha-kaft .cover { border-radius: 0 3px 3px 0; box-shadow: 2px 3px 6px -1px var(--schaduw); } .lijst .fx :is(b, em) { display: none; } .lijst .ph { font-size: 10px; }
+.lijst .ha-kaft { --cel: 34px; flex: none; } .lijst .smal .ha-kaft { margin-right: calc(34px * .257); } .lijst .ha-kaft .cover { border-radius: 0 3px 3px 0; box-shadow: 2px 3px 6px -1px var(--schaduw); } .lijst .fx b { display: none; } .lijst .ph { font-size: 10px; }
 .lijst .ha-tekst { flex: 1; display: flex; align-items: baseline; gap: 12px; } .lijst .ha-tekst b { flex: 1; font-size: 16px; font-weight: 500; } .lijst .ha-tekst small { flex: none; max-width: 55%; margin: 0; }
 .ha-vlieg { position: fixed; z-index: 60; transform-origin: 0 0; pointer-events: none; } .ha-vlieg .cover { width: 100%; height: 100%; aspect-ratio: auto; }
 @media (min-width: 900px) { #h-alles { padding: 0 24px 32px; } .ha-top { margin: 0 -24px; padding: 16px 24px 18px; justify-content: flex-end; } .ha-top .h-typ { flex: 0 1 560px; margin: 0 auto; } .ha-top::before { content: ''; width: 100px; flex: none; } .ha-boeken { gap: 30px 28px; } }
@@ -4374,7 +4368,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-47';
+const APP_VERSION = '2026.12.27-48';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5557,6 +5551,7 @@ function showView(name) {
 
 function coverEl(j, cls = '') {
   const c = el('div', 'cover ' + cls);
+  if (isNotes(j)) c.style.backgroundColor = '#e9d3ae';   // de kleur van het papier, tot de kaft getekend is
   const ph = el('div', 'ph', j.year || '');
   const img = el('img');
   img.alt = titleOf(j);
@@ -5621,7 +5616,7 @@ function bookEl(cv, j, rug) {
   const n = pageCountCached(j) || (isNotes(j) ? 20 : 200);
   w.style.setProperty('--t', Math.round(isNotes(j) ? Math.max(8, Math.min(12, 6 + n * 0.08)) : Math.max(12, Math.min(22, n * 0.08))) + 'px');
   const sp = el('span', 'c-spine', rug || (isNotes(j) ? 'Fieldnotes' : titleOf(j)));
-  if (isNotes(j)) { sp.style.background = '#c09868'; sp.style.color = '#2f2114'; }
+  if (isNotes(j)) { sp.style.background = '#e9d3ae'; sp.style.color = '#26221e'; }
   // de rug in de kleur van de cover (geproefd zodra de afbeelding er is), met leesbare letters
   const img = cv.querySelector('img');
   if (img && !isNotes(j)) {
@@ -13677,35 +13672,26 @@ const homeSub = {
 function homeExtrasLabels() {
   if (HOME_EXTRA[S.homeKey] && !$('#view-home').hidden) updateHomeTitle();
 }
-// recepten: een bord; projecten: drie kolommen
-const REC_SVG = '<circle cx="50" cy="92" r="37" fill="#f3e3c8"/><circle cx="50" cy="92" r="27" fill="#e7cfa6"/><path d="M50 65a27 27 0 0 1 0 54z" fill="#e9b45a"/><circle cx="41" cy="84" r="7" fill="#6f7f4e"/><circle cx="37" cy="102" r="5" fill="#8c3a20"/>';
-const PROJ_SVG = '<path d="M13 112h22v20H13z" fill="#ece5d8"/><path d="M39 92h22v40H39z" fill="#7f95ad"/><path d="M65 66h22v66H65z" fill="#5d7189"/><path d="M65 66h22v22H65z" fill="#e9b45a"/>';
-// mail: een omslag met een zegel
-const MAIL_SVG = '<path fill="#f0e6d2" d="M7 64h93v78H7z"/><path fill="#d9ccb3" d="M7 64h93l-46.500 41z"/><circle fill="#d9651a" cx="53.500" cy="102" r="7.500"/>';
-// de cover van media: vier vlakke vormen (film, game, reeks, boek)
-const MEDIA_SVG = '<path d="M12 58l34 17-34 17z" fill="#f3ebdc"/><path d="M65.500 58h11v11.500H88v11H76.500V92h-11V80.500H54v-11h11.500z" fill="#e9b45a"/><circle cx="29" cy="117" r="17" fill="#d2694a"/><path d="M54 100h15v34H54zM73 100h15v34H73z" fill="#7fa3bd"/>';
-// de cover van het rariteitenkabinet: negen vakjes, met in enkele een abstract voorwerp (geen foto's)
-const KC_SVG = [12, 38, 64].flatMap(y => [12, 38, 64].map(x => `<path d="M${x} ${y + 44}h24v24h-24z" fill="#f3e9d8" opacity=".09"/>`)).join('')
-  + '<circle cx="24" cy="68" r="12" fill="#f3e9d8"/><path d="M64 80V68a12 12 0 0 1 24 0v12z" fill="#b9553a"/><path d="M38 106a24 24 0 0 1 24-24v24z" fill="#e9b45a"/><path d="M12 132l12-24 12 24z" fill="#5f86a3"/><path d="M64 120a12 12 0 0 0 24 0z" fill="#f3e9d8"/>';
+// de kaften van uitgesneden papier: kaft/<naam>.webp. Nieuwe tekening = nieuwe bestandsnaam, want sw.js bewaart ze voorgoed
+const kaftUrl = n => `kaft/${n}.webp`;
 function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
   if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
   idb.del('kv', 'kast-cover');   // verkleinde foto's van de vorige cover opruimen
-  const kb = fxBoek(track, 'x-kast', 'Rariteitenkabinet', homeSub.kast, '#4a2e20', '#f3e9d8', KC_SVG, () => openKast());
-  kb.querySelectorAll('.cover').forEach(c => c.classList.add('kc'));
-  fxBoek(track, 'x-mens', 'Contacten', homeSub.mens, '#d9cbb4', '#2b2622', `<circle cx="50" cy="88" r="36" fill="#2b2622"/><g fill="#d9cbb4">${ppGaten(50, 88, 26, 6)}</g><circle cx="50" cy="88" r="12" fill="#b9553a"/>`, () => openPeople());
-  fxBoek(track, 'x-rec', 'Recepten', homeSub.rec, '#a4482a', '#f6ead2', REC_SVG, () => openRecipes());
-  fxBoek(track, 'x-media', 'Media', homeSub.media, '#223a52', '#f3ebdc', MEDIA_SVG, () => openLogPagina());   // films, series, games en boeken samen
-  fxBoek(track, 'x-mail', 'Mail', homeSub.mail, '#8ea6b0', '#1f2a30', MAIL_SVG, () => openMail());
-  fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#3b4a5e', '#ece5d8', PROJ_SVG, () => openProjects());
+  fxBoek(track, 'x-kast', 'Rariteitenkabinet', homeSub.kast, '#8d4a63', '#fbf4e6', () => openKast());
+  fxBoek(track, 'x-mens', 'Contacten', homeSub.mens, '#a9cdb8', '#26221e', () => openPeople());
+  fxBoek(track, 'x-rec', 'Recepten', homeSub.rec, '#f0b49a', '#26221e', () => openRecipes());
+  fxBoek(track, 'x-media', 'Media', homeSub.media, '#5f86ad', '#fbf4e6', () => openLogPagina());   // films, series, games en boeken samen
+  fxBoek(track, 'x-mail', 'Mail', homeSub.mail, '#dcebee', '#26221e', () => openMail());
+  fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#b5b8dd', '#26221e', () => openProjects());
   for (const n of ['films', 'games', 'objects', 'people']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
 }
-// een boekje met een getekende kaft
-function fxBoek(track, key, title, sub, bg, fg, svg, open) {
+// een boekje met een kaft van papier; tot de afbeelding er is, zie je de kleur van het papier
+function fxBoek(track, key, title, sub, bg, fg, open) {
   const cv = el('div', 'cover fx'); cv.style.setProperty('--fb', bg); cv.style.setProperty('--fi', fg);
-  cv.innerHTML = `<svg viewBox="0 0 100 142" preserveAspectRatio="xMidYMax slice">${svg}</svg>`;
+  cv.style.backgroundImage = `url(${kaftUrl(key.slice(2))})`;
   cv.append(el('b', title.length > 12 ? 'lang' : null, title));
   const b = el('button', 'book c-item'); b.dataset.key = key; b.title = title;
   b.style.setProperty('--rug', bg);
@@ -13717,11 +13703,7 @@ function fxBoek(track, key, title, sub, bg, fg, svg, open) {
   return b;
 }
 function homeAgenda(track) {
-  const d = new Date(), y = d.getFullYear(), m = d.getMonth(), off = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
-  let g = '';
-  for (let i = 1; i <= n; i++) { const k = i + off - 1, x = 13 + (k % 7) * 10.9, yy = 68 + Math.floor(k / 7) * 11.5; g += `<rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="8.6" height="8.6" rx="1.5" fill="${i === d.getDate() ? '#fff7ea' : i < d.getDate() ? '#d9570f' : '#ffa468'}"/>`; }
-  const b = fxBoek(track, 'x-agenda', 'Agenda', () => fmtDayL(dayStr(new Date())), '#f26a1b', '#2b1408', g, () => openAgenda());
-  b.querySelectorAll('.cover').forEach(c => c.append(el('em', null, `${d.getDate()} ${MAAND[m]}`)));
+  fxBoek(track, 'x-agenda', 'Agenda', () => fmtDayL(dayStr(new Date())), '#f7a45a', '#26221e', () => openAgenda());
 }
 // de map Media in het groot, zoals de agenda: films, series, games en boeken achter één schuifje
 let logHost = null;
@@ -19188,18 +19170,18 @@ function kraftCanvas(w, h) {   // bruin karton: vlekjes, vezeltjes en een zachte
 }
 let kraftUrlC = null;   // als achtergrond voor de binnenkant van de kaft (index)
 const kraftUrl = () => kraftUrlC || (kraftUrlC = kraftCanvas(440, Math.round(440 * NOTE_H / NOTE_W)).toDataURL('image/jpeg', 0.85));
-function notesCoverCanvas(w) {   // vlak karton met de titel en een puntjesraster, zoals de andere boekjes op de plank
-  const h = Math.round(w * NOTE_H / NOTE_W), u = w / 100, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d');
-  x.fillStyle = '#c09868'; x.fillRect(0, 0, w, h);
-  x.fillStyle = '#2f2114'; x.textBaseline = 'top'; x.font = `600 ${13 * u}px Montserrat, sans-serif`;
-  x.fillText('Fieldnotes', 13 * u, 9.5 * h / 100);
-  x.globalAlpha = .5;
-  for (let i = 0; i < 63; i++) { x.beginPath(); x.arc((15 + (i % 9) * 9) * u, h - (70 - Math.floor(i / 9) * 9) * u, .9 * u, 0, 7); x.fill(); }
+async function notesCoverCanvas(w) {   // uitgesneden papier met een potlood, zoals de andere boekjes op de plank
+  const h = Math.round(w * NOTE_H / NOTE_W), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'), im = new Image();
+  im.src = kaftUrl('fieldnotes');
+  await im.decode();
+  x.drawImage(im, 0, 0, w, h);
+  x.fillStyle = '#26221e'; x.textBaseline = 'alphabetic'; x.font = `600 ${.1156 * w}px Montserrat, sans-serif`;
+  x.fillText('Fieldnotes', .175 * w, .134 * h);
   return c;
 }
 const canvasBlob = c => new Promise(r => c.toBlob(b => { c.width = c.height = 0; r(b); }, 'image/jpeg', 0.88));
-const notesKey = (p, w, kind) => (kind === 'cover' ? `notes13|cover|${w}` : `notes14|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}`);
+const notesKey = (p, w, kind) => (kind === 'cover' ? `notes15|cover|${w}` : `notes14|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}`);
 // plaatjes van fieldnotes-pagina's: eerst uit het geheugen, dan uit de cache op het toestel (blijft tussen sessies),
 // en anders één voor één tekenen in stille momenten, zodat het openen van het boekje niet hapert
 const NQ = { q: [], busy: false, wait: new Map() };
@@ -19220,7 +19202,7 @@ function notesPump() {
   const step = async () => {
     const it = NQ.q.shift();
     try {
-      const b = await canvasBlob(it.kind === 'cover' ? (await document.fonts.load('600 20px Montserrat').catch(() => {}), notesCoverCanvas(it.w)) : noteCanvas(it.p, it.w));
+      const b = await canvasBlob(it.kind === 'cover' ? (await document.fonts.load('600 20px Montserrat').catch(() => {}), await notesCoverCanvas(it.w)) : noteCanvas(it.p, it.w));
       idb.set('pages', it.key, b).catch(() => {});
       NQ.wait.delete(it.key);
       it.res(remember(it.key, b, it.kind === 'cover' ? 'cover' : 'thumb'));
