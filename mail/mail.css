@@ -152,3 +152,4 @@ kbd{font:600 13px var(--font-titel);min-width:22px;line-height:22px;padding:0 5p
 .leden{margin:0 0 6px 34px;border-left:1px solid var(--lijn)}.veeg.op>.rij{background:var(--put)!important;box-shadow:var(--in);border-radius:var(--r-vak)}.veeg.op>.rij .rond{background:var(--accent-vlak);color:var(--op-accent)}.veeg.op>.rij .rond :is(small,svg){color:inherit}.rij.vast{opacity:.45}
 .rij{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.kiesd>b{display:block;padding:6px 12px 8px;font:600 15px var(--font-titel)}.kiesd .k-lijst{margin-top:4px}.k .nodig{align-self:flex-start;margin:0 0 14px}
 .gsm .bundel{background:none}
+.draait svg{animation:draai .9s linear infinite}@keyframes draai{to{transform:rotate(360deg)}}.gsm .kop .ververs{margin-right:-8px}
