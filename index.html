@@ -3224,6 +3224,8 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 .notedlg .ne-pinbtn.on { background: var(--put); color: var(--rood); box-shadow: var(--in); }
 .notedlg .ne-tools { border-radius: 22px; padding: 4px 6px; }
 .notedlg .ne-tools button { color: var(--ink); }
+.notedlg .ne-tools button { width: 46px; height: 44px; border-radius: 22px; display: grid; place-items: center; }
+.notedlg .ne-tools button > svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .notedlg .ne-tools button.on { background: var(--put); color: var(--rood); box-shadow: var(--in); }
 .notedlg .ne-tools .sep { background: rgba(122,99,66,.28); }
 .notedlg .ne-sugg .chip { min-height: 36px; border-radius: 18px; background: var(--paper); box-shadow: 0 4px 12px var(--s-rgba_0_0_0_3); }
@@ -3872,20 +3874,17 @@ p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
     <div class="ne-sugg chips" id="ne-sugg" hidden></div>
     <div class="ne-bar" id="ne-bar">
       <div class="ne-tools">
-        <button type="button" id="ne-undo" title="Ongedaan maken (Ctrl+Z)">↶</button>
-        <button type="button" id="ne-redo" title="Opnieuw (Ctrl+Shift+Z)">↷</button>
+        <button type="button" id="ne-undo" title="Ongedaan maken (Ctrl+Z)" aria-label="Ongedaan maken"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4.5 12H15a5 5 0 0 1 0 10h-2"/></svg></button>
+        <button type="button" id="ne-redo" title="Opnieuw (Ctrl+Shift+Z)" aria-label="Opnieuw"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M19.5 12H9a5 5 0 0 0 0 10h2"/></svg></button>
         <i class="sep"></i>
         <button type="button" class="weg" data-k="•" title="Taak (of typ * of • en een spatie)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg></button>
         <button type="button" class="weg" data-k="-" title="Notitie (of typ - en een spatie)"><svg viewBox="0 0 24 24" class="bul"><path d="M8.6 12h6.8"/></svg></button>
         <button type="button" class="weg" data-k="o" title="Afspraak (of typ o en een spatie)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="4.6"/></svg></button>
-        <button type="button" data-k="p" title="Project (of typ ^ en een spatie)"><svg viewBox="0 0 24 24" class="bul"><path d="M12 6.6l4.8 8.4H7.2z"/></svg></button>
-        <i class="sep"></i>
-        <button type="button" id="ne-out" title="Minder inspringen (Shift+Tab)">⇤</button>
-        <button type="button" id="ne-in" title="Inspringen (Tab)">⇥</button>
+        <button type="button" id="ne-out" title="Minder inspringen (Shift+Tab)" aria-label="Minder inspringen"><svg viewBox="0 0 24 24"><path d="M4 5v14"/><path d="M20 12H8.5"/><path d="M13 7l-5 5 5 5"/></svg></button>
+        <button type="button" id="ne-in" title="Inspringen (Tab)" aria-label="Inspringen"><svg viewBox="0 0 24 24"><path d="M20 5v14"/><path d="M4 12h11.5"/><path d="M11 7l5 5-5 5"/></svg></button>
         <button type="button" class="weg" id="ne-mv" title="Taak verplaatsen naar… (kies de pagina)">↦</button>
         <button type="button" class="weg" id="ne-clean" title="Afgevinkte taken nu verwijderen" hidden>🗑</button>
         <button type="button" class="weg" id="ne-hide" title="Regel verbergen / tonen ">◌</button>
-        <button type="button" id="ne-upd" title="Opruimen: verborgen regels weg, completed / migrated / cancelled onderaan">↻</button>
         <i class="sep weg"></i>
         <button type="button" class="weg" id="ne-b" title="Vet (Ctrl+B)"><b>B</b></button>
         <button type="button" class="weg" id="ne-i" title="Cursief (Ctrl+I)"><i>I</i></button>
@@ -4232,7 +4231,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-22';
+const APP_VERSION = '2026.12.27-24';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -17987,12 +17986,14 @@ const todoSoort = l => (l.k === 'x' ? 'x' : l.k === '>' || l.k === '<' ? 'm' : l
 function todoSecties(lines) {   // index -> soort, voor elke regel die in een sectie onderaan valt; starts: index waar een kopje komt
   const in_ = new Map(), starts = new Map();
   let cur = '';
-  lines.forEach((l, i) => {   // enkel regels die je met ↻ opruimde (af), niet meteen bij het afvinken
+  lines.forEach((l, i) => {   // enkel regels die vroeger met ↻ opgeruimd zijn (af); nu blijft alles staan waar je het schreef
     if (!(l.i > 0)) { const s = l.af ? todoSoort(l) : ''; if (s !== cur) { cur = s; if (s) starts.set(i, s); } }
     if (cur) in_.set(i, cur);
   });
   return { in_, starts };
 }
+// een regel die je uit zo'n samengevouwen stuk sleept, hoort daar niet meer bij
+const afLos = (lines, plek, blok) => { if (!(plek > 0 && lines[plek - 1].af)) blok.forEach(l => { delete l.af; }); };
 function todoKop(lbl, n, open) {
   const tg = el('button', 'nt-aftg' + (open ? ' open' : ''));
   tg.type = 'button'; tg.title = open ? 'Inklappen' : 'Openklappen';
@@ -18616,7 +18617,7 @@ function boekSleep(p) {
       const doel = na ? +na.dataset.i : voor ? +voor.dataset.i + 1 : 0;
       if (doel === i || doel === i + mee.size) return;
       const over = pg2.lines.filter((_, j) => !mee.has(j)), plek = doel - [...mee].filter(j => j < doel).length;
-      over.splice(plek, 0, ...blok); pg2.lines = over;
+      afLos(over, plek, blok); over.splice(plek, 0, ...blok); pg2.lines = over;
     }
     pg2.updated = nowIso(); saveNotes(); refreshNotePage(n); buzz(10);
   } };
@@ -19248,18 +19249,6 @@ function openNoteEditor(n, at) {
       });
     }
     else if (b.id === 'ne-hide') { syncAll(); if (lines[i]) { lines[i].hid = lines[i].hid ? 0 : 1; draw(i, 0); record('struct'); } }
-    else if (b.id === 'ne-upd') {
-      syncAll();
-      let weg = 0;
-      for (let j = lines.length - 1; j >= 0; j--) if (lines[j].hid) { if (lines[j].ev) ed.mute.add(lines[j].ev); lines.splice(j, 1); weg++; }
-      const sorted = todoSorteer(lines.filter(l => l.t || l.tm));
-      lines.splice(0, lines.length, ...sorted);
-      let s = '';
-      lines.forEach(l => { if (!(l.i > 0)) s = todoSoort(l); if (s) l.af = 1; else delete l.af; });   // vanaf nu onder hun kopje
-      if (!lines.length) lines.push({ k: '•', t: '', i: 0, tm: '' });
-      draw(Math.min(i, lines.length - 1), 0); record('struct'); buzz(10);
-      toast(weg ? `${weg} verborgen regel${weg === 1 ? '' : 's'} weg · rest gebundeld onderaan` : 'Completed, migrated en cancelled staan nu onderaan');
-    }
     else if (b.id === 'ne-clean') {
       syncAll();
       const weg = todoKlaarWeg(lines, true);
@@ -19486,6 +19475,7 @@ function openNoteEditor(n, at) {
   const moveTo = (i, gap, pos) => {   // gap = plaats tussen de overige regels
     const j = blockEnd(i), block = lines.splice(i, j - i);
     gap = Math.max(0, Math.min(lines.length, gap));
+    afLos(lines, gap, block);
     lines.splice(gap, 0, ...block);
     draw(gap, pos);
   };
@@ -19552,7 +19542,7 @@ function openNoteEditor(n, at) {
       moving.forEach(r => { r.classList.remove('dragging', 'naar-weg'); r.style.transform = ''; });
       if (ev.type === 'pointerup' && weg.op) {   // met de deeltaken eronder
         for (let q = i; q < j; q++) lines[q].hid = toon ? 0 : 1;
-        hertek(); buzz(10); toast(toon ? 'Weer zichtbaar' : 'Verborgen · ↻ haalt het weg', 2200);
+        hertek(); buzz(10); toast(toon ? 'Weer zichtbaar' : 'Verborgen', 2200);
       } else if (ev.type === 'pointerup' && gap !== i) moveTo(i, gap);
       setTimeout(() => { LP_KLIK = false; }, 50);
     };
@@ -19773,25 +19763,6 @@ function todoKlaarWeg(lines, alles, soort = 'x') {
 const AF_OPEN = new Set();   // "pagina-id:x" / "pagina-id:c": secties die je openklapte
 // per pagina: afgevinkte taken onderaan, samengevouwen onder "Afgewerkt" (verwijderen met 🗑). Standaard enkel op je TODO-pagina; elders aan te zetten in de editor.
 const opruimOp = p => !!p;   // overal opruimen
-// afgevinkte taken (met wat eronder hangt) onderaan, open taken bovenaan; volgorde verder ongewijzigd
-function todoSorteer(lines) {
-  const groepen = [];
-  lines.forEach(l => { if (!(l.i > 0) || !groepen.length) groepen.push([l]); else groepen[groepen.length - 1].push(l); });
-  const soort = g => ({ x: 1, m: 2, c: 3 }[todoSoort(g[0])] || 0);   // open, completed, migrated, cancelled
-  return [0, 1, 2, 3].flatMap(s => groepen.filter(g => soort(g) === s)).flat();
-}
-function todoOpruimen() {
-  return;   // niets vanzelf: opruimen doe je zelf met ↻
-  let n = 0, veranderd = false;
-  for (const pg of notesLive().filter(opruimOp)) {
-    const voor = JSON.stringify(pg.lines), weg = new Set();
-    pg.lines = todoSorteer(pg.lines);
-    if (JSON.stringify(pg.lines) === voor) continue;
-    pg.updated = nowIso(); veranderd = true; n += weg.size;
-  }
-  if (veranderd) saveNotes();
-  return n;
-}
 const todoPage = () => notesLive().find(isTodo) || null;
 function askMigrate(pg, idx) {
   return new Promise(res => {
@@ -20044,7 +20015,6 @@ async function start(src) {
   const agVroeg = new URLSearchParams(location.search).get('open') === 'agenda';   // rechtstreeks naar de agenda: niet wachten op je journals
   if (agVroeg) agVoorladen();
   settingsSync();
-  setTimeout(() => { try { todoOpruimen(); } catch {} }, 4000);   // gisteren afgevinkt op je TODO-pagina: weg
   // vertrouwd toestel: meteen openen met wat hier staat, Drive leest op de achtergrond mee (zie ververs)
   const wacht = src.via === 'script' ? await idb.get('kv', 'data-wacht') : null;   // nog niet in Drive geraakt
   let snel = null;
@@ -20839,7 +20809,7 @@ async function settingsSync() {
   if (seed) logSave('instellingen');
   if (changed) applyHints();   // agenda-kleuren en filters gelden vanaf de volgende keer dat de agenda tekent
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.source) { settingsSync(); try { todoOpruimen(); } catch {} } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.source) settingsSync(); });
 
 /* --- zonder internet: rood icoontje rechtsboven; wat niet bewaard kon worden, gaat mee zodra je weer online bent --- */
 function netShow() {
