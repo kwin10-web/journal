@@ -4373,7 +4373,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-50';
+const APP_VERSION = '2026.12.28-1';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -12260,7 +12260,7 @@ function peopleAll() {
 }
 const pplOwn = pp => pp.own ? JSON.parse(JSON.stringify(pp.own)) : { id: pp.id, gifts: [], created: nowIso() };
 const pplGifts = pp => ((pp.own && pp.own.gifts) || []).filter(g => !g.del);
-const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('');
+const initials = n => String(n || '?').split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).slice(0, 2).map(x => x[0].toUpperCase()).join('') || '?';   // een emoji voor de naam telt niet mee
 const fotoEl = (pp, cls = 'pp-foto') => {
   const f = el('div', cls); f.style.setProperty('--c', serCol({ id: pp.id }));
   f.append(el('span', null, initials(pp.name)));
@@ -12274,7 +12274,7 @@ const fotoEl = (pp, cls = 'pp-foto') => {
 // namen waarop we iemand zoeken in je journals: voornaam, bijnamen en wat je zelf toevoegde
 function ppNames(pp, own) {
   const c = pp.c || {}, o = own || pp.own || {};
-  const first = (c.first || String(pp.name || '').split(/\s+/)[0] || '').trim();
+  const first = (c.first || voornaam(pp.name) || '').trim();
   return [...new Set([first, ...(c.nick || []), ...(o.keys || [])].filter(x => x && x.length >= 2))];
 }
 // hoe vaak en wanneer laatst vernoemd: één index over al je tekst (per woord), zodat ook honderden contacten snel gaan
@@ -12447,7 +12447,7 @@ async function openPeople(focusId) {
     const hart = l => {
       const h = schijf._hart, een = reeks.length && l.length === 1 ? l[0].pp : null;
       wis.classList.toggle('uit', !reeks.length); h.classList.toggle('raak', !!een); h.replaceChildren();
-      if (een) { const f = ppGezicht(een); h.append(f, el('em', null, een.name.split(' ')[0])); if (!ovStil()) f.animate([{ transform: 'scale(.3)' }, { transform: 'none' }], { duration: 380, easing: VEER }); }
+      if (een) { const f = ppGezicht(een); h.append(f, el('em', null, wieKort(een))); if (!ovStil()) f.animate([{ transform: 'scale(.3)' }, { transform: 'none' }], { duration: 380, easing: VEER }); }
       else if (reeks.length) h.append(el('b', null, l.length), el('span', null, 'mensen'));
       else h.append(el('span', null, 'Draai de eerste letter'));
       h.setAttribute('aria-label', een ? een.name + ' openen' : 'Resultaat'); h.onclick = een ? () => kaart(een, h) : null;
@@ -12484,7 +12484,7 @@ async function openPeople(focusId) {
       // wie is er eerst jarig? Een tik opent die kaart
       let jr = null;
       if (only === 'alle') for (const pp of all) { if (pp.own && pp.own.hidden) continue; const j = ppJarig(pp); if (j && j.over <= 60 && (!jr || j.over < jr.j.over)) jr = { pp, j }; }
-      if (jr) { const b = el('button', 'pk-jarig'); b.type = 'button'; b.append(el('b', null, jr.pp.name.split(' ')[0]), ` jarig ${ppOver(jr.j.over)}`); b.onclick = () => kaart(jr.pp); ts.append(b); }
+      if (jr) { const b = el('button', 'pk-jarig'); b.type = 'button'; b.append(el('b', null, wieKort(jr.pp)), ` jarig ${ppOver(jr.j.over)}`); b.onclick = () => kaart(jr.pp); ts.append(b); }
       else ts.append(el('small', null, { cadeau: 'met cadeaus', vernoemd: 'vernoemd', verborgen: 'verborgen' }[only] || 'in je contacten'));
       tel.replaceChildren(gt, ts);
       let L0 = ''; const f = document.createDocumentFragment();
@@ -12906,7 +12906,7 @@ async function ppFotoZet(pp, bron, na) {
   let d; try { d = await ppFotoSnij(file); } catch { toast('Deze foto kan niet geopend worden. Probeer een jpg of png', 4000); return; }
   const id = 'o' + nUid(); await imgPut(id, d);
   const oud = ppFotoBewaar(pp, id); buzz(12); na();
-  undoBar(`Nieuwe foto voor ${pp.name.split(' ')[0]}`, () => { ppFotoBewaar(pp, oud); na(); });
+  undoBar(`Nieuwe foto voor ${wieKort(pp)}`, () => { ppFotoBewaar(pp, oud); na(); });
 }
 const ppFotoWeg = (pp, na) => { const oud = ppFotoBewaar(pp, ''); na(); undoBar('Eigen foto weggehaald', () => { ppFotoBewaar(pp, oud); na(); }); };
 const isFoto = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|avif|heic)$/i.test(f.name || '');
@@ -12936,7 +12936,7 @@ function ppTegel(pp, merk, m) {
   const r = el('button', 'pk-p'); r.type = 'button'; r.dataset.rid = pp.id; r.setAttribute('aria-label', pp.name);
   const put = el('div', 'pk-put'), j = ppJarig(pp); put.append(ppGezicht(pp)); if (j && j.over <= 30) put.append(ppRing(j));
   if (pplGifts(pp).some(g => g.k !== 'x')) { const s = el('span', 'pk-strik'); s.innerHTML = PP_STRIK; put.append(s); }
-  const k = pp.name.indexOf(' '), vn = k > 0 ? pp.name.slice(0, k) : pp.name, an = k > 0 ? pp.name.slice(k + 1) : '';
+  const k = pp.name.indexOf(' ', Math.max(0, pp.name.search(/\p{L}/u))), vn = k > 0 ? pp.name.slice(0, k) : pp.name, an = k > 0 ? pp.name.slice(k + 1) : '';
   const deel = (tag, t, o) => { const e = el(tag), a = clampN(merk[0] - o, 0, t.length), b = clampN(merk[0] + merk[1] - o, 0, t.length); if (b > a) e.append(t.slice(0, a), el('mark', null, t.slice(a, b)), t.slice(b)); else e.textContent = t; return e; };
   r.append(put, deel('b', vn, 0));
   if (m) r.append(el('span', null, m.n ? m.n + '× vernoemd' : an));
@@ -13012,7 +13012,7 @@ function ppCard(pp, fromEl, redraw, opts = {}) {
       }
       function cadeaus(b) {
         const g = own.gifts.filter(x => !x.del).sort((x, y) => GIFT_K.indexOf(x.k) - GIFT_K.indexOf(y.k) || ((y.datum || '') > (x.datum || '') ? 1 : -1));
-        const vn = pp.name.split(' ')[0], y = String(new Date().getFullYear()), geg = g.filter(x => x.k === 'x'), som = l => l.reduce((a, x) => a + (+x.bedrag || 0), 0), tot = som(geg), ty = som(geg.filter(x => (x.datum || '').startsWith(y)));
+        const vn = wieKort(pp), y = String(new Date().getFullYear()), geg = g.filter(x => x.k === 'x'), som = l => l.reduce((a, x) => a + (+x.bedrag || 0), 0), tot = som(geg), ty = som(geg.filter(x => (x.datum || '').startsWith(y)));
         b.replaceChildren(el('p', 'pk-sub', 'Voor ' + vn + (geg.length ? ` · ${geg.length}× gegeven${tot ? `, € ${tot.toFixed(0)}` : ''}${ty && ty !== tot ? ` (dit jaar € ${ty.toFixed(0)})` : ''}` : '')));
         for (const x of g) {
           const r = el('div', 'pk-kado' + (x.k === 'x' ? ' weg' : '')), bl = el('button', 'z-knop'); bl.type = 'button'; bl.innerHTML = giftBul(x.k); bl.dataset.gift = x.id;
@@ -13183,7 +13183,7 @@ function ppJournal(pp, own) {
     const body = ov._body;
     const nmBox = el('div', 'pq-row'), incBox = el('div', 'pq-row'), excBox = el('div', 'pq-row'), modeBox = el('div', 'ov-seg'), res = el('div', 'pq-res'), cnt = el('p', 'pq-cnt');
     const kw = inp('pq-in', 'woord toevoegen, Enter (− ervoor = mag niet)');
-    const zq = inp('pq-in pq-zoek', 'Zoek in de log van ' + pp.name.split(' ')[0] + '…'); zq.type = 'search';
+    const zq = inp('pq-in pq-zoek', 'Zoek in de log van ' + wieKort(pp) + '…'); zq.type = 'search';
     let zoek = '';
     zq.oninput = () => { zoek = normS(zq.value.trim()); draw(); };
     const draw = () => {
