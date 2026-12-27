@@ -13,16 +13,28 @@
  "theme_color": "#1d1b18",
  "icons": [
   {
-   "src": "icon-192.png",
+   "src": "app-192.png",
    "sizes": "192x192",
    "type": "image/png",
-   "purpose": "any maskable"
+   "purpose": "any"
   },
   {
-   "src": "icon-512.png",
+   "src": "app-512.png",
    "sizes": "512x512",
    "type": "image/png",
-   "purpose": "any maskable"
+   "purpose": "any"
+  },
+  {
+   "src": "app-vol-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "app-vol-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
   }
  ],
  "shortcuts": [
@@ -32,8 +44,16 @@
    "url": "./?open=vandaag",
    "icons": [
     {
-     "src": "icon-192.png",
-     "sizes": "192x192"
+     "src": "snel-vandaag.png",
+     "sizes": "96x96",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "snel-vandaag-vol.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "maskable"
     }
    ]
   },
@@ -43,8 +63,16 @@
    "url": "./?open=agenda",
    "icons": [
     {
-     "src": "icon-192.png",
-     "sizes": "192x192"
+     "src": "snel-agenda.png",
+     "sizes": "96x96",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "snel-agenda-vol.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "maskable"
     }
    ]
   },
@@ -54,8 +82,16 @@
    "url": "./?open=fieldnotes",
    "icons": [
     {
-     "src": "icon-192.png",
-     "sizes": "192x192"
+     "src": "snel-fieldnotes.png",
+     "sizes": "96x96",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "snel-fieldnotes-vol.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "maskable"
     }
    ]
   },
@@ -65,8 +101,16 @@
    "url": "./?open=projecten",
    "icons": [
     {
-     "src": "icon-192.png",
-     "sizes": "192x192"
+     "src": "snel-projecten.png",
+     "sizes": "96x96",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "snel-projecten-vol.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "maskable"
     }
    ]
   }
