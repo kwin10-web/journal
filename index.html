@@ -2288,6 +2288,19 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-tkr { display: flex; align-items: center; min-height: 34px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font: 14px/20px var(--sans); }
 .ag-tkr.gepakt { background: rgba(43,36,28,.07); border-radius: 8px; }
 .ag-tkr button { flex: none; width: 34px; height: 34px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: var(--ink); } .ag-tkr svg { width: 20px; height: 20px; }
+/* fieldnote bij een afspraak */
+.ag-fni { width: 1em; height: 1em; margin-left: 5px; vertical-align: -.12em; opacity: .6; }
+.ag-fnv { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ag-fnkop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ov .ag-fnkop button { border: 0; background: none; box-shadow: none; cursor: pointer; min-height: 40px; color: var(--ink); }
+.ov .ag-fnkop .nm { font: 600 16px var(--sans); padding: 0; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ov .ag-fnkop .x { flex: none; width: 40px; padding: 0; font-size: 20px; color: var(--muted); }
+.ag-fnr { display: flex; align-items: flex-start; min-height: 40px; font: 16px/24px var(--sans); } .ag-fnr:has(button) { cursor: pointer; }
+.ov .ag-fnr > button, .ag-fnr > i { flex: none; width: 34px; height: 40px; margin-left: -7px; border: 0; background: none; box-shadow: none; padding: 0; display: grid; place-items: center; color: inherit; cursor: inherit; } .ag-fnr svg { width: 20px; height: 20px; }
+.ag-fnr > span { padding: 8px 0; min-width: 0; overflow-wrap: anywhere; } .ag-fnr.done { color: var(--muted); } .ag-fnr.done > span { text-decoration: line-through; }
+.ag-fnr svg.bul { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ag-fnk2 { display: flex; flex-wrap: wrap; gap: 8px; }
+.ov .ag-fnk2 button { height: 36px; max-width: 100%; padding: 0 14px; border: 0; border-radius: 18px; background: var(--paper); box-shadow: var(--op); font: 500 14px var(--sans); color: var(--ink); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov.zacht .ov-body .ag-fnv input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; box-shadow: var(--in); outline: none; font: 400 16px var(--sans); color: var(--ink); }
 /* monochroom */
 .ov.ag.mono .ag-ev:not(.po), .ov.ag.mono .ag-chip:not(.po) { background: #fffdf9; color: #2b241c; border-left: 3px solid var(--c); box-shadow: 1px 2px 5px var(--schaduw); }
 /* fieldnotes naast de agenda */
@@ -4086,7 +4099,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-11';
+const APP_VERSION = '2026.12.27-13';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -13062,9 +13075,93 @@ function agMailsSet(it, mails) {
   }
   logSave('agsoort'); it.mails = m;
 }
+// een fieldnote aan een afspraak hangen (bv. het boodschappenlijstje); zelfde opslag, we bewaren het vaste id van de pagina
+const agFnKey = (cal, id, it) => 'fn|' + cal + '|' + id + (it.rec ? '|' + dayStr(it.start) : '');
+function agFnGet(it) {
+  const L = logOf('agsoort').items;
+  for (const [cal, id] of Object.entries(it.ids || {})) { const x = L.find(y => y.id === agFnKey(cal, id, it) && !y.del); if (x && x.fn) return x.fn; }
+  return null;
+}
+function agFnSet(it, fn) {
+  const L = logOf('agsoort'), now = new Date().toISOString();
+  for (const [cal, id] of Object.entries(it.ids || {})) {
+    const k = agFnKey(cal, id, it), x = L.items.find(y => y.id === k);
+    if (x) Object.assign(x, { fn: fn || '', updated: now, del: !fn }); else if (fn) L.items.push({ id: k, fn, updated: now });
+  }
+  logSave('agsoort'); it.fn = fn || null;
+}
+const agFnPg = id => (id && S.notes.pages.find(p => p.id === id && !p.torn)) || null;
+const AG_FNI = '<svg class="ag-fni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="met fieldnote"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>';
+function agFnTeken(b, it) { if (agFnPg(it.fn)) b.insertAdjacentHTML('beforeend', AG_FNI); }
+// een regel van de gekoppelde pagina: tik op het teken = afvinken (en terug). De regel opzoeken via de pagina: na een sync zijn het andere objecten
+function agFnRegel(id, l, i, na) {
+  const taak = l.k === '•' || l.k === 'x', r = el('div', 'ag-fnr' + (l.k === 'x' ? ' done' : '')), t = el('span');
+  r.style.paddingLeft = (l.i || 0) * 18 + 'px';
+  const b = el(taak ? 'button' : 'i'); if (l.k) b.innerHTML = bulSvg(l.k);
+  t.innerHTML = noteHtml(l.t || '');
+  if (taak) {
+    b.type = 'button'; b.setAttribute('aria-pressed', String(l.k === 'x')); b.setAttribute('aria-label', 'Afvinken: ' + mdStrip(l.t || ''));
+    r.onclick = e => {
+      if (e.target.closest('a')) return;
+      const P = agFnPg(id); if (!P) { na(); return; }
+      const x = P.lines[i] && P.lines[i].t === l.t ? P.lines[i] : P.lines.find(y => y.t === l.t && (y.k === '•' || y.k === 'x'));
+      if (x) { x.k = x.k === 'x' ? '•' : 'x'; agFnKlaar(P); buzz(8); }
+      na();
+    };
+  }
+  r.append(b, t); return r;
+}
+function agFnKlaar(P) { P.updated = nowIso(); saveNotes(); try { refreshNotePage(P.n); } catch {} if (AG.fnRedraw) AG.fnRedraw(); }
+// het vak in de afspraak: nog niets gekoppeld = kiezen, anders het lijstje zelf met een regel om iets bij te schrijven
+function agFnVak(titel, id0, koppel) {
+  const box = el('div', 'ag-fnv'); let id = id0;
+  const zet = nieuw => { id = nieuw; koppel(id); teken(); };
+  const maak = ti => {
+    const pg = { id: nUid(), n: S.notes.next, created: nowIso(), updated: nowIso(), ti, lines: [] };
+    S.notes.pages.push(pg); pg.ord = ordNieuw(pg); S.notes.next = pg.n + 1; saveNotes(); registerProjects(pg);
+    if (isNotes(S.current)) rebuildNotes(pg.n);
+    zet(pg.id); const i = box.querySelector('input'); if (i) i.focus();
+  };
+  const kies = () => {
+    const ti = titel().trim(), w = normS(ti).split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 3), zoek = el('input'), lijst = el('div', 'ag-fnk2');
+    const lp = p => p.ti || fmtDayL(pageDay(p)), pages = notesLive().slice().sort((a, b) => ((b.updated || '') > (a.updated || '') ? 1 : -1));
+    const score = p => { const n = normS(p.ti || ''); return n ? w.filter(x => n.includes(x)).length : 0; };
+    const vul = () => {
+      const q = normS(zoek.value.trim()), naam = zoek.value.trim() || ti || 'Lijstje';
+      const uit = q ? pages.filter(p => normS(lp(p)).includes(q)) : pages.filter(p => p.ti).sort((a, b) => score(b) - score(a));
+      lijst.replaceChildren();
+      const nw = el('button', 'nieuw', '+ ' + naam); nw.type = 'button'; nw.title = 'Nieuwe fieldnote'; nw.onclick = () => maak(naam);
+      if (!pages.some(p => normS(p.ti || '') === normS(naam))) lijst.append(nw);   // bestaat al onder die naam: gewoon die kiezen
+      uit.slice(0, q ? 8 : 5).forEach(p => { const b = el('button', '', lp(p)); b.type = 'button'; b.onclick = () => zet(p.id); if (!q && score(p) && nw.parentNode) nw.before(b); else lijst.append(b); });
+    };
+    zoek.type = 'text'; zoek.placeholder = 'Zoek een pagina of typ een nieuwe naam'; zoek.setAttribute('aria-label', 'Fieldnote zoeken'); zoek.oninput = vul;
+    zoek.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); } };
+    box.replaceChildren(el('span', 'ag-reisl', 'Fieldnote'), lijst, zoek); vul();
+  };
+  const teken = () => {
+    const pg = agFnPg(id); if (!pg) { kies(); return; }
+    const kop = el('div', 'ag-fnkop'), nm = el('button', 'nm', (pg.ti || fmtDayL(pageDay(pg))) + ' ›'), x = el('button', 'x', '×'), L = el('div', 'ag-fnlijst');
+    nm.type = x.type = 'button'; nm.title = 'Openen in je fieldnotes'; x.title = 'Loskoppelen (de fieldnote zelf blijft)'; x.setAttribute('aria-label', x.title);
+    nm.onclick = () => { $('#notedlg').addEventListener('close', () => setTimeout(() => { if (box.isConnected) teken(); if (AG.fnRedraw) AG.fnRedraw(); }, 120), { once: true }); openNoteEditor(pg.n); };
+    x.onclick = () => zet(null);
+    kop.append(nm, x);
+    pg.lines.forEach((l, i) => { if (!l.hid && mdStrip(l.t || '').trim()) L.append(agFnRegel(pg.id, l, i, teken)); });
+    const bij = el('input'); bij.type = 'text'; bij.placeholder = 'Nog iets…'; bij.enterKeyHint = 'done'; bij.autocomplete = 'off'; bij.setAttribute('aria-label', 'Regel toevoegen aan ' + (pg.ti || 'je fieldnote'));
+    const erbij = () => {
+      const v = bij.value.trim(), P = agFnPg(id); if (!v || !P) return false;
+      while (P.lines.length && !P.lines[P.lines.length - 1].t && !P.lines[P.lines.length - 1].tm) P.lines.pop();
+      P.lines.push({ k: '•', t: v }); agFnKlaar(P); teken(); return true;
+    };
+    bij.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (erbij()) box.querySelector('input').focus(); } };
+    box._klaar = () => { if (bij.isConnected) erbij(); };   // Bewaren getikt terwijl er nog iets in het vakje staat
+    box.replaceChildren(kop, L, bij);
+  };
+  box._titel = () => { const i = box.querySelector('input'); if (!agFnPg(id) && !(i && i.value)) teken(); };   // de titel veranderde: voorstellen opnieuw
+  teken(); return box;
+}
 const agMailUrl = m => 'https://mail.google.com/mail/' + (m.wie ? '?authuser=' + encodeURIComponent(m.wie) : 'u/0/') + '#all/' + m.id;
 // na een wijziging: soort en status opnieuw op alle getoonde items zetten (zodat het symbool overal meteen klopt)
-function agSoortApply() { for (const x of AG.items) { const s = agSoortGet(x); if (s) x.type = s; x.af = agAfGet(x); x.ticket = agTicketGet(x); x.mails = agMailsGet(x); } }
+function agSoortApply() { for (const x of AG.items) { const s = agSoortGet(x); if (s) x.type = s; x.af = agAfGet(x); x.ticket = agTicketGet(x); x.mails = agMailsGet(x); x.fn = agFnGet(x); } }
 function agSoortSet(it, type) {
   const L = logOf('agsoort'), now = new Date().toISOString();
   for (const [cal, id] of Object.entries(it.ids || {})) {
@@ -13186,7 +13283,7 @@ function agGroup(evs) {
     if (e.rec) it.rec = true;
   }
   const order = id => { const i = AG.cals.findIndex(c => c.id === id); return i < 0 ? 99 : i; };
-  for (const it of all) { it.cals.sort((a, b) => order(a) - order(b)); const s = agSoortGet(it); if (s) it.type = s; it.af = agAfGet(it); it.ticket = agTicketGet(it); it.mails = agMailsGet(it); }
+  for (const it of all) { it.cals.sort((a, b) => order(a) - order(b)); const s = agSoortGet(it); if (s) it.type = s; it.af = agAfGet(it); it.ticket = agTicketGet(it); it.mails = agMailsGet(it); it.fn = agFnGet(it); }
   return all.sort((a, b) => a.start - b.start || b.end - a.end);
 }
 // wat al opgehaald is blijft in stukken (van|tot) bewaard, ook op je toestel; agUnie legt ze samen
@@ -13968,6 +14065,7 @@ function agBlock(it) {
   else { const t = el('b'); t.append(el('em', 'ag-sym', agSym(it)), document.createTextNode((it.ticket ? '🎫 ' : '') + (it.mails ? '✉ ' : '') + (it.title || '(zonder titel)'))); b.append(t, el('span', 'ag-tm', agHM(it.start) + ' – ' + agHM(it.end) + (it.loc ? ' · ' + it.loc.split(',')[0] : ''))); }
   b.title = `${it.title || '(zonder titel)'}\n${agHM(it.start)} – ${agHM(it.end)}` + (it.loc ? '\n' + it.loc : '');
   if (it.cals.length > 1) { const dots = el('div', 'ag-dots'); it.cals.forEach(c => { const i = el('i'); i.style.background = agCalCol(c); i.title = agCal(c).name; dots.append(i); }); b.append(dots); }
+  agFnTeken(b.querySelector('b'), it);
   if (!it.rec) b.append(el('i', 'ag-rs'));
   agDraggable(b, it, 'tijd');
   return b;
@@ -13977,6 +14075,7 @@ function agChip(it, withTime) {
   const b = el('div', 'ag-chip' + (it.allDay ? ' ad' : '') + (it.po ? ' po' : '') + (it.af ? ' af' : ''));
   b.style.setProperty('--c', agColor(it));
   b.textContent = agIsReis(it) ? `🚗 vertrek ${agHM(it.start)}` : agSym(it) + '\u00a0' + (withTime && !it.allDay ? `(${agHM(it.start)})\u00a0` : '') + (it.title || '(zonder titel)');
+  agFnTeken(b, it);
   if (it.cals.length > 1) b.title = it.cals.map(c => agCal(c).name).join(', ');
   agDraggable(b, it, 'dag');
   return b;
@@ -14160,6 +14259,8 @@ async function agSave(it, isCopy, quiet) {
     }
     tmp.groep = d.groep; tmp.ids = d.ids || {}; tmp.cals = Object.keys(tmp.ids); tmp.key = 'g:' + d.groep; delete tmp.pending;
     if (agSoortGet(tmp) !== (tmp.type || 'o')) agSoortSet(tmp, tmp.type || 'o');
+    if (isCopy && !it.po) tmp.fn = null;   // een kopie begint zonder lijstje
+    else if (tmp.fn && agFnGet(tmp) !== tmp.fn) agFnSet(tmp, tmp.fn);   // nieuw, of verhuisd naar een andere agenda: de fieldnote gaat mee
     agMemPatch();
     if (!mis.length && !quiet) toast(isCopy ? `Kopie gemaakt${tmp.cals.length > 1 ? ' in ' + tmp.cals.length + ' agenda\'s' : ''}` : 'Bewaard in Google Agenda');
   } catch (e) { toast('Bewaren lukt niet: ' + e.message, 5000); AG.refresh(true); return; }
@@ -14749,6 +14850,7 @@ function agEdit(it0, startAt, allDay, endAt) {
     };
     drawReis();
     // wat je niet altijd nodig hebt, zit achter een knopje; staat er al iets in, dan zie je het gewoon
+    let fnv = null;
     const extra = el('div', 'age-x'), meer = el('div', 'age-meer'); meer.hidden = true;
     const vak = (naam, blok, vol, start) => {
       extra.before(blok); if (vol) return;
@@ -14758,6 +14860,10 @@ function agEdit(it0, startAt, allDay, endAt) {
       extra.append(b);
     };
     body.append(t, kind, r1, tags, hint, extra, meer);
+    if (!agIsReis(it)) {   // een fieldnote erbij, bv. je boodschappenlijstje
+      const vol = !!agFnPg(it.fn), fv = agFnVak(() => t.value, it.fn, id => { it.fn = id; if (it0) { agFnSet(it0, id); agSoortApply(); AG.draw(); } });
+      fnv = fv; t.addEventListener('input', fv._titel); vak('+ Fieldnote', fv, vol, fv._titel); if (vol) r1.after(fv);
+    }
     vak('+ Plaats', agLocBox(loc), !!it.loc);
     if (!agIsReis(it)) vak('+ Reistijd', reis, !!rMin, () => {});
     vak('+ Notitie', desc, !!(it.desc || '').trim());
@@ -14892,6 +14998,7 @@ function agEdit(it0, startAt, allDay, endAt) {
       const s = startD(), e = endD();
       if (!t.value.trim()) { t.focus(); toast('Geef de afspraak een titel'); return; }
       if (isNaN(s) || isNaN(e) || e <= s) { toast('Het einde moet na het begin liggen'); return; }
+      if (fnv && fnv._klaar) fnv._klaar();
       ov.close();
       const nieuw = { ...it, title: t.value.trim(), start: s, end: e, allDay: hdc.checked, loc: loc.value.trim(), desc: desc.value, orig: it0 ? it0.start : null };
       agSave(nieuw);
