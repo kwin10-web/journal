@@ -2773,9 +2773,9 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
 .kast-ov.zacht .zet-cell.obj { transition: transform .16s cubic-bezier(.3,1.35,.5,1); }
 .kast-ov.zacht .zet-cell.obj:active { transform: scale(.96); }
 .kast-ov.zacht .zet-tag { left: 6px; right: 6px; bottom: 6px; max-width: none; padding: 22px 9px 7px; border-radius: 0 0 13px 13px; transform: none; box-shadow: none; text-align: left; align-items: flex-start; background: linear-gradient(transparent, rgba(28,20,12,.72)); }
-.kast-ov.zacht .zet-tag b { font: 600 14px/1.25 var(--sans); color: #fff; max-width: 100%; }
+.kast-ov.zacht .zet-tag b { font: 600 14px/1.25 var(--sans); color: #fff; max-width: 100%; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .kast-ov.zacht .zet-tag span { font: 400 12px/1.3 var(--sans); color: rgba(255,255,255,.85); max-width: 100%; }
-.kast-ov.zacht .zet-cell.smal .zet-tag b { font-size: 12px; line-height: 1.2; white-space: normal; hyphens: auto; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.kast-ov.zacht .zet-cell.smal .zet-tag b { font-size: 12px; line-height: 1.2; white-space: normal; hyphens: auto; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .kast-ov.zacht .zet-cell.smal .zet-tag { padding: 20px 7px 6px; }
 .kast-ov.zacht .zet-cell.smal .zet-tag span { font-size: 11px; }
 .kast-ov.zacht .zet-cell.klein .zet-tag { padding: 14px 6px 5px; }
@@ -4368,7 +4368,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-48';
+const APP_VERSION = '2026.12.27-49';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5725,7 +5725,7 @@ const HK_KAART = {
       ...logItems('films').slice().sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 2).map(x => rij('films', '', 'film', x, hkKort(x.date || '')))].sort((a, b) => (a.dag < b.dag ? 1 : a.dag > b.dag ? -1 : 0)), 'Nog niets gelogd'];
   },
   'x-mens': () => ['Binnenkort jarig', peopleAll().map(p => ({ p, v: ppJarig(p) })).filter(x => x.v && x.v.over <= 60).sort((a, b) => a.v.over - b.v.over).map(({ p, v }) => ({ l: `${v.d.getDate()} ${MAAND[v.d.getMonth()].slice(0, 3)}`, t: p.name, r: v.over < 2 ? ppOver(v.over) : v.wordt ? 'wordt ' + v.wordt : '', nu: v.over < 2, fn: () => openPeople(p.id) })), 'Niemand jarig de komende twee maanden'],
-  'x-kast': () => ['Laatst gekregen', logItems('objects').slice().sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 7).map(o => ({ l: hkKort(o.date || ''), t: o.t || 'Zonder naam', fn: () => openKast() })), 'Nog niets in het kabinet'],
+  'x-kast': () => ['Laatst gekregen', logItems('objects').slice().sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 7).map(o => ({ l: hkKort(o.date || ''), t: kastTitel(o, 'Zonder naam'), fn: () => openKast() })), 'Nog niets in het kabinet'],
   // enkel wat al in het geheugen zit: je mails staan nooit op dit toestel
   'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
   notes: () => ['Laatst genoteerd', hkNoten(true), 'Nog niets genoteerd'],
@@ -7473,7 +7473,7 @@ function zoekOveral(q) {
   kijk('x-rec', 'Recepten', logItems('recipes'), nm, x => openRecipes(x.id));
   kijk('x-media', 'Films', logItems('films'), nm, () => openLogPagina('films'));
   kijk('x-media', 'Games', logItems('games'), nm, () => openLogPagina('games'));
-  kijk('x-kast', 'Rariteitenkabinet', logItems('objects'), nm, () => openKast());
+  kijk('x-kast', 'Rariteitenkabinet', logItems('objects'), o => kastTitel(o), () => openKast());
   return uit;
 }
 // al je collections, meest gebruikt eerst
@@ -13000,7 +13000,7 @@ function ppCard(pp, fromEl, redraw, opts = {}) {
         for (const o of objs.slice(0, 11)) {
           const v = el('button', 'pk-vak'), p = el('div'); v.type = 'button'; v.dataset.oid = o.id; p.style.setProperty('--tint', `hsl(${rcTint({ name: o.t || o.id })} 36% 42%)`);
           if (o.img) { const im = el('img'); im.alt = ''; if (imgCache.has(o.img)) im.src = imgCache.get(o.img); else imgGet(o.img).then(d => { if (d) im.src = d; }); p.append(im); } else p.append(el('em', null, (o.t || '?').trim().charAt(0).toUpperCase()));
-          p.append(el('b', null, o.t || 'zonder naam')); v.append(p); vak.append(v);
+          p.append(el('b', null, kastTitel(o, 'zonder naam'))); v.append(p); vak.append(v);
           v.onclick = () => { bewaar(); kastEdit(o, null, opnieuw, () => { const q = b.querySelector(`[data-oid="${CSS.escape(o.id)}"]`); return q && q.firstChild; }); };
         }
         const plus = el('button', 'pk-vak plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Iets van ' + vn + ' toevoegen'); plus.onclick = () => { bewaar(); kastEdit(null, pp.id, opnieuw); }; vak.append(plus);
@@ -13234,6 +13234,8 @@ async function kastFoto(file) {
   return canvasData(c, 0.82);
 }
 // een object heeft één of meer foto's: o.img is de voorste (die in het vakje), o.imgs de hele reeks als er meer zijn
+// het jaar komt vanzelf achter de titel, "Glas (2026)". Enkel bij het tonen, en niet als dat jaar of een jaar tussen haakjes er al staat
+const kastTitel = (o, leeg = '') => { const t = (o.t || '').trim(), j = /^\d{4}/.exec(o.date || ''); return !t ? leeg : j && !t.includes(j[0]) && !/\((19|20)\d\d\)/.test(t) ? `${t} (${j[0]})` : t; };
 const kastImgs = o => (o.imgs && o.imgs.length ? o.imgs.slice() : o.img ? [o.img] : []);
 // de kast als houten zetkast: vakjes in verschillende maten, donkere achterwand, papieren etiketjes
 const ZET_SPANS = [[2, 2], [1, 1], [1, 2], [1, 1], [2, 1], [1, 1], [1, 1], [2, 2], [1, 2], [1, 1], [1, 1], [2, 1]];
@@ -13268,7 +13270,7 @@ async function openKast(personId) {
         const b = chip(`${nm} · ${n}`, who === id); b.onclick = () => { who = who === id ? '' : id; draw(); }; fl.append(b);
       }
       const nq = normS(zoek.trim());
-      const past = o => !nq || normS([o.t, o.voor, o.note, o.fromName, ...kastWie(o).flatMap(id => { const pp = ppl.find(p => p.id === id); return pp ? ppAlias(pp) : []; })].filter(Boolean).join(' | ')).includes(nq);
+      const past = o => !nq || normS([kastTitel(o), o.voor, o.note, o.fromName, ...kastWie(o).flatMap(id => { const pp = ppl.find(p => p.id === id); return pp ? ppAlias(pp) : []; })].filter(Boolean).join(' | ')).includes(nq);
       const sel = objs.filter(o => (!who || kastWie(o).includes(who)) && past(o)).sort((x, y) => ((y.date || '') > (x.date || '') ? 1 : -1));
       fi.classList.toggle('iets', !!who);
       const gt = el('b'), ts = el('span', null, sel.length === 1 ? 'voorwerp' : 'voorwerpen'), wp = who && ppl.find(x => x.id === who); mvTel(gt, sel.length, 'kast');
@@ -13328,10 +13330,10 @@ function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
   const nImg = kastImgs(o).length;
   const wie = o.fromName && !(o.from || []).length && !wieIdx().has(normS(o.fromName)) ? [] : kastWie(o).map(id => ppl.find(p => p.id === id)).filter(pp => pp && pp.name), names = wie.map(pp => pp.name);   // "Lisa en Tom" blijft zo staan
   const tag = el('div', 'zet-tag');
-  tag.append(el('b', null, o.t || 'zonder naam'));
-  const sub = [names.length ? wie.map(wieKort).join(', ') : o.fromName, o.date && w > 1 ? o.date.slice(0, 4) : ''].filter(Boolean).join(' · ');
+  tag.append(el('b', null, kastTitel(o, 'zonder naam')));
+  const sub = names.length ? wie.map(wieKort).join(', ') : o.fromName;
   if (sub) tag.append(el('span', null, sub));
-  b.title = [o.t, names.join(', ') || o.fromName, o.date, nImg > 1 ? nImg + ' foto\'s' : ''].filter(Boolean).join(' · ');
+  b.title = [kastTitel(o), names.join(', ') || o.fromName, o.date, nImg > 1 ? nImg + ' foto\'s' : ''].filter(Boolean).join(' · ');
   b.append(ph, tag); if (nImg > 1) b.append(el('i', 'zet-n', nImg));
   b.onclick = () => kastEdit(o, null, redraw, () => { const c = document.querySelector(`.kast-ov [data-rid="${CSS.escape(o.id)}"]`); return c && c.querySelector('.zet-ph'); });
   return b;
@@ -13458,7 +13460,7 @@ function kastEdit(o0, who, after, tegel) {
   let dirty = isNew, closed = false, gone = false;
   const imgs = kastImgs(o);
   const im0 = tegel && tegel() && tegel().querySelector('img');
-  ovOpen('kast-ed zacht', isNew ? 'Nieuw in het kabinet' : (o.t || 'Object'), ov => {
+  ovOpen('kast-ed zacht', isNew ? 'Nieuw in het kabinet' : kastTitel(o, 'Object'), ov => {
     ov._onClose = () => { closed = true; wieRest(); if (dirty && (o.t || o.img)) { logPut('objects', o); } if (after) { if (tegel) after(); else setTimeout(after, 60); } };
     const body = ov._body;
     // foto's: tik of veeg om het object om te draaien (voorkant, achterkant, andere aanzichten)
