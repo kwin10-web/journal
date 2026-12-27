@@ -3968,7 +3968,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-3';
+const APP_VERSION = '2026.12.27-5';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4378,6 +4378,11 @@ class DriveSource {
       if (!raw) throw e;
       S.offlineStart = true;
     }
+    return this.maakJournals(raw);
+  }
+  // de lijst van de vorige keer, zonder op Drive te wachten (enkel op een vertrouwd toestel staat ze er)
+  async listCached() { const raw = await idb.get('kv', 'drive-list'); return raw && raw.length ? this.maakJournals(raw) : null; }
+  maakJournals(raw) {
     return raw.map(f => {
       const modified = Date.parse(f.modifiedTime);
       return {
@@ -4438,8 +4443,8 @@ class DriveSource {
   }
   // Drive bewaart zelf ook eerdere versies van dit bestand (versiegeschiedenis).
   async readData() {
-    try { const d = await this.readDataLive(); idb.set('kv', 'drive-data', d); return d; }
-    catch { return (await idb.get('kv', 'drive-data')) || null; }   // zonder internet: de vorige versie
+    try { const d = await this.readDataLive(); this.dataOud = false; idb.set('kv', 'drive-data', d); return d; }
+    catch { this.dataOud = true; return (await idb.get('kv', 'drive-data')) || null; }   // zonder internet: de vorige versie
   }
   async readDataLive() {
     {
@@ -4513,8 +4518,9 @@ class ScriptDrive extends DriveSource {
   async listFiles() {
     const d = await this.call({ bron: 'lijst' });
     if (!Array.isArray(d.files)) throw new Error('je Google-script is nog de oude versie (implementeer de nieuwe)');
-    return d.files.map(f => ({ ...f, thumbnailLink: 'duim:' + f.id }));   // cover via het script, zonder de hele PDF
+    return d.files;   // covers via het script, zonder de hele PDF: zie maakJournals
   }
+  maakJournals(raw) { return super.maakJournals(raw.map(f => ({ ...f, thumbnailLink: 'duim:' + f.id }))); }
   async thumb(link) {
     const d = await this.call({ bron: 'duim', id: link.slice(5), w: COVER_W });
     if (!d.b64) throw new Error('duim');
@@ -4747,17 +4753,72 @@ function migrateData() {
   return changed;
 }
 
+/* Drive is de bron. Op een vertrouwd toestel opent de app met de gegevens van de vorige keer en komt de nieuwste versie
+   uit Drive er enkele tellen later bij. Daarom wordt er nooit iets naar Drive geschreven voor die nieuwste versie gelezen is:
+   eerst samenvoegen (DV.basis = wat we het laatst van Drive kenden, S.data = wat hier staat), dan pas bewaren. */
+const DV = { vers: true, basis: null, nr: 0, bezig: null };
+const kopie = o => JSON.parse(JSON.stringify(o));
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const leegX = o => o && typeof o === 'object' && (Array.isArray(o) ? !o.length : Object.values(o).every(leegX));
+// Wat hier veranderde sinds `basis` blijft, al de rest wordt `nieuw`. Past `hier` ter plaatse aan (open vensters houden er verwijzingen naar).
+function voegSamen(hier, basis, nieuw) {
+  basis = isObj(basis) ? basis : {};
+  const gelijk = (a, b) => JSON.stringify(a) === JSON.stringify(b), heeft = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  for (const k of new Set([...Object.keys(hier), ...Object.keys(nieuw)])) {
+    const inH = heeft(hier, k), inB = heeft(basis, k), inN = heeft(nieuw, k);
+    if (!inH) { if (!inB || !gelijk(basis[k], nieuw[k])) hier[k] = nieuw[k]; continue; }   // hier gewist blijft gewist, tenzij het elders nog veranderde
+    if (!inN) { if (inB && gelijk(hier[k], basis[k])) delete hier[k]; continue; }           // elders gewist
+    if (isObj(hier[k]) && isObj(nieuw[k])) voegSamen(hier[k], basis[k], nieuw[k]);
+    else if (inB ? gelijk(hier[k], basis[k]) : leegX(hier[k])) hier[k] = nieuw[k];
+  }
+  return hier;
+}
 let saveT = null, saving = Promise.resolve();
+const wachtBewaar = () => S.source.via === 'script' && idb.set('kv', 'data-wacht', { basis: DV.basis, data: S.data });   // sluit je de app voor het in Drive staat, dan gaat het de volgende keer mee
 function saveData() {
   PLACE_MEMO.clear(); KNOWN_PLACES = null;
   clearTimeout(saveT);
   idb.set('kv', 'data-backup', S.data);
-  saveT = setTimeout(() => {
+  DV.nr++; S.dataPending = true;
+  wachtBewaar();
+  saveT = setTimeout(schrijfData, 700);
+}
+function schrijfData() {
+  saving = saving.then(async () => {
+    if (!S.dataPending) return;
+    if (!DV.vers && !await leesVers()) throw new Error('Drive antwoordt niet');
     S.data.updated = new Date().toISOString();
     S.data.app = 'journal.app';
-    saving = saving.then(() => S.source.writeData(S.data)).then(() => { S.dataPending = false; })
-      .catch(e => { S.dataPending = true; toast(navigator.onLine ? 'Opslaan mislukt: ' + e.message : 'Geen internet: bewaard op dit toestel, wordt later doorgestuurd'); });
-  }, 700);
+    const nr = DV.nr, stuur = kopie(S.data);
+    await S.source.writeData(stuur);
+    DV.basis = stuur;
+    if (nr === DV.nr) { S.dataPending = false; await idb.del('kv', 'data-wacht'); } else wachtBewaar();
+  }).catch(e => {
+    DV.vers = !(S.source && S.source.readDataLive);   // onzeker wat er nu in Drive staat: eerst opnieuw lezen
+    toast(navigator.onLine ? 'Nog niet in Drive (' + e.message + '): bewaard op dit toestel' : 'Geen internet: bewaard op dit toestel, wordt later doorgestuurd');
+  });
+  return saving;
+}
+// de nieuwste gegevens uit Drive samenvoegen met wat hier staat; false = Drive niet bereikt
+function leesVers() {
+  if (!DV.bezig) DV.bezig = (async () => {
+    let d;
+    try { d = await S.source.readDataLive(); } catch { return false; }
+    const voor = JSON.stringify(S.data);
+    if (d) {
+      const n = normalizeData(d);
+      idb.set('kv', 'drive-data', d);
+      voegSamen(S.data, DV.basis, n);
+      DV.basis = kopie(n);
+    }
+    DV.vers = true;
+    if (migrateData()) S.needSave = true;
+    PLACE_MEMO.clear(); KNOWN_PLACES = null;
+    assignDataKeys();
+    DV.anders = JSON.stringify(S.data) !== voor;
+    return true;
+  })().finally(() => { DV.bezig = null; });
+  return DV.bezig;
 }
 
 /* ================================================================ PDF & RENDERING */
@@ -18888,22 +18949,37 @@ async function start(src) {
   if (src.kind === 'drive' && !src.via) src.prepare().catch(() => {});   // klaar om de aanmelding stil te vernieuwen
   settingsSync();
   setTimeout(() => { try { todoOpruimen(); } catch {} }, 4000);   // gisteren afgevinkt op je TODO-pagina: weg
-  progress.start('Journals zoeken…');
+  // vertrouwd toestel: meteen openen met wat hier staat, Drive leest op de achtergrond mee (zie ververs)
+  const wacht = src.via === 'script' ? await idb.get('kv', 'data-wacht') : null;   // nog niet in Drive geraakt
+  let snel = null;
+  if (src.via === 'script') {
+    const [lijst, data] = await Promise.all([src.listCached(), idb.get('kv', 'drive-data')]);
+    if (lijst && data) snel = { lijst, data };
+  }
+  if (!snel) progress.start('Journals zoeken…');
   try {
-    S.journals = dedupe(await src.listJournals());
-    S.data = normalizeData(await src.readData());
+    if (snel) { S.journals = dedupe(snel.lijst); S.data = normalizeData(snel.data); DV.vers = false; }
+    else {
+      const lijst = src.listJournals(), data = src.via === 'script' ? src.readData() : null;   // het script kan beide tegelijk
+      if (data) data.catch(() => {});
+      S.journals = dedupe(await lijst);
+      S.data = normalizeData(await (data || src.readData()));
+      DV.vers = !src.dataOud;
+    }
     PLACE_MEMO.clear(); KNOWN_PLACES = null;
-    if (migrateData()) S.needSave = true;
+    if (migrateData() && !snel) S.needSave = true;
+    DV.basis = kopie(S.data);
+    if (wacht && wacht.data) { S.data = voegSamen(normalizeData(wacht.data), wacht.basis, S.data); S.needSave = true; }
     await loadOcr();
     loadNotes();
     assignDataKeys();
     if (autoPlaces()) S.needSave = true;
   } catch (e) {
-    progress.end();
+    if (!snel) progress.end();
     showSetup('Kon de journals niet inlezen: ' + e.message);
     return;
   }
-  progress.end();
+  if (!snel) progress.end();
   if (!S.journals.length) {
     showSetup(src.kind === 'folder'
       ? `Geen PDF's gevonden in “${src.handle.name}”. Kies de map waar je journal-PDF's in staan.`
@@ -18911,8 +18987,9 @@ async function start(src) {
     return;
   }
   goHome();
-  if (S.needSave) { S.needSave = false; saveData(); }
-  cleanupCache();
+  openTijd(!!snel);
+  if (snel) ververs();
+  else { if (S.needSave) { S.needSave = false; saveData(); } cleanupCache(); }
   const cur = pickCurrent(S.journals);
   if (cur) setTimeout(() => { if (!S.current) prefetchThumbs(cur); }, 2500);
   setTimeout(() => { if (!S.current) checkNewPages(); }, 1200);
@@ -18927,6 +19004,56 @@ async function start(src) {
       else if (q === 'fieldnotes') setTimeout(() => { const pg = agFnPage(dayStr(new Date())); jumpTo(NJ, pg ? pg.n : 1); }, 50); } }
   clearInterval(S.ocrTimer);
   S.ocrTimer = setInterval(() => loadOcr().then(() => { if (autoPlaces()) { saveData(); if (S.flip && S.flip.doorOpen()) renderDoor(); } }), 5 * 60 * 1000);
+}
+
+// Na een snelle start: de lijst en de gegevens uit Drive ophalen en bijwerken wat veranderd is.
+async function ververs() {
+  const src = S.source, lees = saving = saving.then(leesVers);   // na een lopende bewaring, anders lezen we de versie van net ervoor
+  const [ok, lijst] = await Promise.all([lees, src.listFiles().catch(() => null)]);
+  if (S.source !== src) return;
+  if (ok && (S.needSave || S.dataPending)) { S.needSave = false; saveData(); }
+  if (!ok && navigator.onLine) toast('Drive antwoordt niet: je ziet wat op dit toestel bewaard is');
+  if (lijst && lijst.length) {
+    idb.set('kv', 'drive-list', lijst.map(({ id, name, size, modifiedTime }) => ({ id, name, size, modifiedTime })));
+    const nieuw = dedupe(src.maakJournals(lijst)), sleutel = l => l.map(j => j.key + j.name).join('\n');
+    if (sleutel(nieuw) !== sleutel(S.journals)) S.lijstKlaar = nieuw;
+  }
+  if (!S.lijstKlaar && lijst) cleanupCache();
+  plankBij();
+}
+// de plank pas hertekenen als je er rustig voor staat: niet onder een open boek, venster of vinger
+function plankBij() {
+  clearTimeout(plankBij.t);
+  if (!S.lijstKlaar && !DV.anders) return;
+  if (S.current || $('#view-home').hidden || document.querySelector('dialog[open], .ov') || Date.now() - (plankBij.tik || 0) < 1500) { plankBij.t = setTimeout(plankBij, 1500); return; }
+  const nieuw = S.lijstKlaar;
+  if (nieuw) {
+    const thuis = S.journals.find(j => j.key === S.homeKey), zelfde = thuis && nieuw.find(j => jkey(j) === jkey(thuis));
+    S.journals = nieuw; S.lijstKlaar = null;
+    assignDataKeys();
+    if (zelfde) S.homeKey = zelfde.key;   // nieuwe export van hetzelfde journal: blijf erbij staan
+    cleanupCache();
+  }
+  DV.anders = false;
+  renderHome();
+  if (nieuw) checkNewPages();
+}
+for (const x of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(x, () => { plankBij.tik = Date.now(); }, { capture: true, passive: true });
+// hoe snel opent de app hier? De laatste 20 keer, enkel op dit toestel (te zien onderaan in Instellingen)
+function openTijd(snel) {
+  if (openTijd.klaar) return;
+  openTijd.klaar = true;
+  requestAnimationFrame(() => setTimeout(() => {
+    if (document.hidden) return;
+    let l = []; try { l = JSON.parse(ls.get('journal-opentijd')) || []; } catch {}
+    ls.set('journal-opentijd', JSON.stringify([...l, [Math.round(performance.now()), snel ? 1 : 0]].slice(-20)));
+  }, 0));
+}
+function openTijdTekst() {
+  let l = []; try { l = JSON.parse(ls.get('journal-opentijd')) || []; } catch {}
+  if (!l.length) return '';
+  const s = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s', m = l.map(x => x[0]).sort((a, b) => a - b);
+  return `Openen: ${s(l[l.length - 1][0])} (meestal ${s(m[m.length >> 1])})`;
 }
 
 // Lezer sluiten: terug naar de collectie als je daar vandaan kwam, anders naar de boekenplank.
@@ -19279,6 +19406,7 @@ function bindUI() {
     if (!S.source) return;
     if (Date.now() - hiddenAt < 3 * 60 * 1000) return;   // even weg (foto kiezen, bericht lezen): niets herladen
     await new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
+    if (S.source.readDataLive) { ververs(); loadOcr(); return; }
     const d = await S.source.readData().catch(() => null);
     if (d) { S.data = normalizeData(d); if (migrateData()) saveData(); assignDataKeys(); }
     loadOcr().then(() => { if (autoPlaces()) saveData(); });
@@ -19997,7 +20125,7 @@ async function openSettings() {
     const est = await navigator.storage.estimate();
     info = `Cache op dit toestel: ${(est.usage / 1048576).toFixed(0)} MB`;
   } catch {}
-  $('#set-cache-info').textContent = info;
+  $('#set-cache-info').textContent = [info, openTijdTekst()].filter(Boolean).join(' · ');
 }
 
 // het app-slot (wachtwoord, pincode) bestaat niet meer: je Google-account is je slot
@@ -20025,7 +20153,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
