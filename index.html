@@ -2969,8 +2969,8 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
 .ov.ag.mono .ag-ev .ag-tk { height: 17px; } .ov.ag.mono .ag-sym { color: inherit; }
 .ov.ag.mono .ag-ev.kort { padding: 0 7px 0 9px; } .ov.ag.mono .ag-ev.kort b { white-space: nowrap; text-overflow: ellipsis; } .ov.ag.mono .ag-ev.kort .ag-tx { justify-content: center; }
 .ov.ag.mono .ag-ev > .ag-wie { position: absolute; right: 4px; bottom: 4px; } .ov.ag.mono .ag-wie.in { margin-top: 5px; } .ov.ag.mono .ag-ev.kort.sm { padding-right: 24px; } .ov.ag.mono .ag-ev.kort > .ag-wie { bottom: calc(50% - 8.5px); }
-.ov.ag.mono { --zweef: 0 1px 2px rgba(70,50,20,.16), 0 7px 16px -2px rgba(70,50,20,.34), 0 0 0 .5px rgba(70,50,20,.10); } :root[data-nacht] .ov.ag.mono { --zweef: 0 1px 2px rgba(0,0,0,.5), 0 8px 18px -2px rgba(0,0,0,.7), 0 0 0 .5px rgba(255,255,255,.10); }
-.ov.ag.mono .ag-ev.ov { box-shadow: var(--zweef); } :root[data-nacht] .ov.ag.mono .ag-ev.ov { background: color-mix(in srgb, var(--ink) 7%, var(--paper)); }   /* ligt op een ander kaartje: zweeft er duidelijk boven */
+.ov.ag.mono { --zweef: 6px 12px 34px -8px rgba(60,42,20,.42), inset 1px 1px 0 #fffdf8; } :root[data-nacht] .ov.ag.mono { --zweef: 6px 12px 34px -6px rgba(0,0,0,.7), inset 1px 1px 0 rgba(255,255,255,.1); }
+.ov.ag.mono .ag-ev.ov { box-shadow: var(--op), var(--zweef); }   /* ligt op een ander kaartje: op + zweef uit de stijlgids, licht linksboven en schaduw rechtsonder */
 .ov.ag.mono .ag-ev.vb:not(.po), .ov.ag.mono .ag-chip.vb:not(.po), .ov.ag.mono .ag-ev.af, .ov.ag.mono .ag-chip.af { background: none; box-shadow: none; color: var(--muted); opacity: 1; }
 .ov.ag.mono .ag-ev.vb b, .ov.ag.mono .ag-ev.af b, .ov.ag.mono .ag-chip.vb, .ov.ag.mono .ag-chip.af { font-weight: 500; } .ov.ag.mono .vb .ag-wie i, .ov.ag.mono .af .ag-wie i { background: var(--muted); }
 .ov.ag.mono .ag-ev.ov.vb, .ov.ag.mono .ag-ev.ov.af { background: var(--put); box-shadow: none; }
@@ -14341,7 +14341,7 @@ function agTimeGrid(main, n, keep) {
         const s = Math.max(it.start, d), e = Math.min(it.end, agAdd(d, 1)), h0 = (s - d) / 36e5, hh = (e - s) / 36e5;
         const b = agBlock(it, { dag: n === 1, smal, h: Math.max(18, hh * AG_H - 2) });
         Object.assign(b.style, { top: `calc(var(--agh) * ${h0})`, height: `max(18px, calc(var(--agh) * ${hh} - 2px))`,
-          left: `calc(${ind}px + (100% - ${ind}px) * ${li / w} + 1px)`, width: `calc((100% - ${ind}px) / ${w} - 3px)`, zIndex: 2 + g.depth });
+          left: `calc(${ind}px + (100% - ${ind}px) * ${li / w} + 1px)`, width: `calc((100% - ${ind}px) / ${w} - ${g.depth && !smal && agMono() ? 9 : 3}px)`, zIndex: 2 + g.depth });
         if (g.depth) b.classList.add('ov');
         if (hh * AG_H < 34) b.classList.add('kort');
         col.append(b);
