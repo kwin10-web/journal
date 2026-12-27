@@ -4368,7 +4368,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-48';
+const APP_VERSION = '2026.12.27-49';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -7296,20 +7296,57 @@ function finRijen(sh, tz) {
   return { kop: kop, rijen: rijen, saldo: saldo };
 }
 /* het tabblad "overzicht": per blok (uitgaven, grote aankopen, vaste kosten, inkomsten, rekeningen) een bedrag per maand.
-   Enkel lezen. Kolom C is het totaal, D de naam, E tot P jan tot dec; een blok begint met zijn naam in C en een lege D. */
+   Kolom C is het totaal, D de naam, E tot P jan tot dec; een blok begint met zijn naam in C en een lege D. */
 function finOverzicht(ss) {
   var sh = ss.getSheets().filter(function (s) { return s.getName().trim().toLowerCase() === 'overzicht'; })[0];
   if (!sh) throw new Error('tabblad overzicht niet gevonden');
   var v = sh.getRange(1, 3, sh.getLastRow(), 14).getValues(), blokken = [], blok = null;
   var getal = function (x) { return typeof x === 'number' ? Math.round(x * 100) / 100 : null; };
-  v.forEach(function (r) {
+  v.forEach(function (r, i) {
     var kop = typeof r[0] === 'string' ? r[0].trim() : '', naam = String(r[1]), m = r.slice(2).map(getal);
-    if (kop && !naam.trim()) { blok = { naam: kop, rijen: [] }; blokken.push(blok); return; }
+    if (kop && !naam.trim()) { blok = { naam: kop, rij: i + 1, rijen: [] }; blokken.push(blok); return; }
     if (!blok || !naam.trim()) return;
     if (getal(r[0]) === null && m.every(function (n) { return n === null; })) return;   // geen bedragen, bijvoorbeeld een rekeningnummer
-    blok.rijen.push({ naam: naam, totaal: getal(r[0]) || 0, m: m });
+    blok.rijen.push({ rij: i + 1, naam: naam, totaal: getal(r[0]) || 0, m: m });
   });
   return { gid: sh.getSheetId(), blokken: blokken.filter(function (b) { return b.rijen.length; }) };
+}
+/* aanpassen in het tabblad "overzicht": enkel de regels onder "vaste kosten" en het beginbedrag van een spaarrekening.
+   De rest van dat tabblad zijn formules, daar komt dit niet aan. */
+function finOverzichtZet(ss, wat, b) {
+  var o = finOverzicht(ss), sh = ss.getSheets().filter(function (s) { return s.getSheetId() === o.gid; })[0], rij = +b.rij || 0;
+  var blok = o.blokken.filter(function (x) { return (wat === 'beginbedrag' ? /^rekening/i : /^vaste/i).test(x.naam); })[0];
+  if (!blok) throw new Error('blok niet gevonden in overzicht');
+  var nu = blok.rijen.filter(function (r) { return r.rij === rij; })[0], cent = function (n) { return Math.round((+n || 0) * 100); };
+  if (rij) {   // enkel als de regel nog is wat de app denkt
+    var was = b.was || {}, m0 = was.m || [];
+    if (!nu || nu.naam !== String(was.naam) || cent(nu.totaal) !== cent(was.totaal) || nu.m.some(function (n, i) { return cent(n) !== cent(m0[i]); })) return { error: 'veranderd' };
+  }
+  if (wat === 'beginbedrag') {
+    if (!rij || !/spaar/i.test(nu.naam) || typeof b.bedrag !== 'number' || !isFinite(b.bedrag)) throw new Error('beginbedrag ongeldig');
+    // in centen, zodat het klopt met een komma of een punt in je landinstelling
+    sh.getRange(rij, 3).setFormula('=SUM(E' + rij + ':P' + rij + ')+' + '(' + cent(b.bedrag) + ')/100');
+  } else if (wat === 'vastwis') {
+    if (!rij) throw new Error('rij ongeldig');
+    if (blok.rijen.length === 1) sh.getRange(rij, 3, 1, 14).clearContent(); else sh.deleteRow(rij);
+  } else {
+    var naam = String(b.naam || '').slice(0, 100), m = b.m;
+    if (!naam.trim() || /^[=+]/.test(naam) || !Array.isArray(m) || m.length !== 12 || m.some(function (n) { return n !== null && (typeof n !== 'number' || !isFinite(n)); })) throw new Error('naam of bedragen ongeldig');
+    m = m.map(function (n) { return n ? Math.round(n * 100) / 100 : ''; });
+    if (!rij) {   // nieuw: onder de laatste regel, en er blijft altijd een lege regel voor het volgende blok
+      var laatste = blok.rijen[blok.rijen.length - 1].rij, onder = sh.getRange(laatste + 1, 3, 2, 14).getValues();
+      var leeg = onder.every(function (r) { return r.every(function (c) { return c === ''; }); });
+      rij = laatste + 1;
+      if (!leeg) sh.insertRowBefore(rij);
+      sh.getRange(laatste, 3, 1, 14).copyTo(sh.getRange(rij, 3, 1, 14), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+    }
+    sh.getRange(rij, 4).setValue(naam);
+    // enkel de maanden die echt veranderen
+    m.forEach(function (n, i) { if (!nu || cent(nu.m[i]) !== cent(n)) sh.getRange(rij, 5 + i).setValue(n); });
+    sh.getRange(rij, 3).setFormula('=SUM(E' + rij + ':P' + rij + ')');
+  }
+  SpreadsheetApp.flush();
+  return finOverzicht(ss);
 }
 function finWaarden(b) {
   var d = String(b.datum || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -7343,13 +7380,15 @@ function fin(wat, p, body) {
     return { jaar: jaar, url: ss.getUrl(), tabs: tabs, cats: cats || sorteer(catTel), status: status || sorteer(statTel),
              catTel: catTel, statTel: statTel, wies: Object.keys(wies).map(function (w) { return wies[w]; }) };
   }
-  if (wat === 'overzicht') { var o = finOverzicht(ss); o.jaar = jaar; o.url = ss.getUrl(); return o; }
+  var over = function (o) { if (!o.error) { o.jaar = jaar; o.url = ss.getUrl(); } return o; };
+  if (wat === 'overzicht') return over(finOverzicht(ss));
   if (wat === 'tab') {
     var sh = tab(p.tab), r = finRijen(sh, tz);
     return { tab: sh.getName(), gid: sh.getSheetId(), rijen: r.rijen, saldo: r.saldo };
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
+    if (wat === 'vast' || wat === 'vastwis' || wat === 'beginbedrag') return over(finOverzichtZet(ss, wat, body));
     if (wat === 'nieuw') {
       var sh = tab(body.tab), kop = finKop(sh), last = Math.max(sh.getLastRow(), kop);
       var v = sh.getRange(kop + 1, 2, Math.max(1, last - kop), 3).getValues(), rij = kop + 1;
