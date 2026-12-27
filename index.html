@@ -3547,6 +3547,8 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 /* het overzicht: al je boeken recht van voren, als grid of als lijst */
 #view-home { position: relative; }
 #h-alles { position: absolute; inset: 0; z-index: 8; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 0 16px calc(28px + var(--safe-bot)); background: var(--paper); touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#h-alles.wacht { background: none; } .wacht :is(.ha-boeken, .ha-res, .ha-niets) { visibility: hidden; } .wacht .ha-top { background: none; animation: hpWaas .2s; }
+#view-home > :is(.home-top, .c-head, .h-onder) { transition: opacity .2s; } #view-home.alles-in > :is(.home-top, .c-head, .h-onder) { opacity: 0; } #view-home.alles-dek .carousel { visibility: hidden; }
 #h-alles[hidden], .ha-boek[hidden], .ha-niets[hidden] { display: none; }
 .ha-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -16px; padding: calc(12px + var(--safe-top)) 16px 14px; background: linear-gradient(var(--paper) 82%, transparent); }
 .ha-top .h-typ { flex: 1; min-width: 0; width: auto; cursor: text; } .ha-top .h-typ svg { flex: none; width: 19px; height: 19px; fill: none; stroke: var(--stil); stroke-width: 1.8; stroke-linecap: round; }
@@ -6022,7 +6024,7 @@ function renderHome() {
   const books = homeBooks();
   const track = $('#c-track');
   track.innerHTML = '';
-  cancelAnimationFrame(PLANK.raf); PLANK.k = 1; PLANK.anker = null; track.style.padding = ''; $('#carousel').classList.remove('ruggen', 'knijp');
+  cancelAnimationFrame(PLANK.raf); allesRust(); PLANK.k = 1; PLANK.anker = null; track.style.padding = ''; $('#carousel').classList.remove('ruggen', 'knijp');
   if (!logNet.projects) logLoad('projects').then(homeExtrasLabels);
   homeExtras(track);   // de kast, mensen, recepten, media en projecten
   {   // fieldnotes: een smal boekje (traveler's notebook) tussen je projecten en je agenda
@@ -6073,7 +6075,7 @@ function scrollToBook(key, smooth) {
 
 /* ---------- het overzicht: nog verder uitzoomen dan de waaier toont al je boeken recht van voren, met een zoekveld ----------
    Als grid of als lijst. Typen filtert de boeken en zet eronder waar het gevonden is. */
-const ALLES = { open: false, na: null, naar: 1, stil: 0, spat: 0 };
+const ALLES = { open: false, na: null, naar: 1, stil: 0, spat: 0, raf: 0 };
 const allesVorm = () => (ls.get('journal-alles') === 'lijst' ? 'lijst' : 'grid');
 function allesBoeken() {   // eerst waar je in schrijft, dan de rest zoals op de plank
   const extra = $$('#c-track .c-item').map(b => b.dataset.key).filter(k => HOME_EXTRA[k]);
@@ -6151,67 +6153,104 @@ function allesWissel(vorm) {
   kn.title = lijst ? 'Toon als grid' : 'Toon als lijst'; kn.setAttribute('aria-label', kn.title);
   $('path', kn).setAttribute('d', lijst ? 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z' : 'M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01');
 }
-// de stapel in het midden van het scherm: voor elk boek de verplaatsing daarheen, een beetje slordig gelegd
-function allesStapel() {
-  const ha = $('#h-alles'), B = ($('#c-track .c-book') || {}).offsetWidth || 200, mx = innerWidth / 2, my = innerHeight * .47;
-  return $$('.ha-boek:not([hidden])', ha).map((b, i) => {
-    const k = $('.ha-kaft', b), r = k.getBoundingClientRect(), dx = mx - r.left - r.width / 2, dy = my - r.top - r.height / 2, s = B * .8 / r.width, d = (i * 47 % 13) - 6;
-    return { b, k, r, s, dx, dy, ver: Math.hypot(dx, dy), t: `translate(${(dx + d * .7).toFixed(1)}px, ${(dy + (i * 29 % 9) - 4).toFixed(1)}px) rotate(${d}deg) scale(${s.toFixed(3)})` };
-  }).filter(o => o.r.top < innerHeight * 1.4);
+const allesKalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// de plank zelf bewegen, stap na stap: { v: dichtvouwen, d: draaien, k: waaier of covers }
+function allesStap(stappen, klaar) {
+  cancelAnimationFrame(ALLES.raf);
+  const s = stappen.shift(); if (!s) { klaar(); return; }
+  const [doel, ms] = s, van = { v: PLANK.vouw, d: PLANK.draai, k: PLANK.k }, tot = { ...van, ...doel };
+  let t0 = 0;
+  const beeld = t => {
+    t0 = t0 || t - 8;   // de klok start pas bij het eerste beeld: opbouwen mag geen sprong geven
+    const q = clampN((t - t0) / ms, 0, 1), e = q < .5 ? 4 * q ** 3 : 1 - (2 - 2 * q) ** 3 / 2;
+    PLANK.vouw = lerp(van.v, tot.v, e); PLANK.draai = lerp(van.d, tot.d, e);
+    if (van.k !== tot.k) plankZet(q === 1 ? tot.k : lerp(van.k, tot.k, e)); else updateCarousel();
+    if (q < 1) ALLES.raf = requestAnimationFrame(beeld); else allesStap(stappen, klaar);
+  };
+  ALLES.raf = requestAnimationFrame(beeld);
 }
-// openen: de boeken op de plank schuiven samen tot één stapel, en die spat open tot het grid
-function allesSpat(van, y) {
-  const st = allesStapel(), verst = Math.max(1, ...st.map(o => o.ver)), t1 = 230, ms = 760;
-  ALLES.spat = performance.now() + ms + 60;
-  st.forEach(({ b, k, r, s, t, ver }, i) => {
-    const x0 = clampN(van.get(b.dataset.key), -80, innerWidth + 80) - r.left - r.width / 2, los = (t1 + 50 + 60 * (1 - ver / verst)) / ms;   // wat het verst moet, vertrekt eerst
-    k.animate([
-      { transform: `translate(${x0.toFixed(1)}px, ${(y - r.top - r.height / 2).toFixed(1)}px) rotate(0deg) scale(${s.toFixed(3)})`, easing: 'cubic-bezier(.5,0,.3,1)' },
-      { transform: t, offset: t1 / ms }, { transform: t, offset: los, easing: 'cubic-bezier(.18,1.32,.4,1)' }, { transform: 'translate(0px, 0px) rotate(0deg) scale(1)' }], { duration: ms });
-    $('.ha-tekst', b).animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: ms });
-    b.style.zIndex = st.length - i;
-  });
-  setTimeout(() => $$('#h-alles .ha-boek').forEach(b => { b.style.zIndex = ''; }), ms);
+// het overzicht ligt er: de plank eronder is niet meer te zien
+function allesDek() { $('#h-alles').classList.remove('wacht'); $('#view-home').classList.add('alles-in', 'alles-dek'); }
+// de plank weer gewoon, zonder beweging
+function allesRust() {
+  cancelAnimationFrame(ALLES.raf); PLANK.vouw = PLANK.draai = 0;
+  if (ALLES.open) { allesDek(); return; }
+  $('#view-home').classList.remove('alles-in', 'alles-dek');
+}
+// waar elke kaft in de gedraaide stapel ligt
+const allesStapel = () => new Map($$('#c-track .c-item').map((it, i) => [it.dataset.key, { i, r: it.querySelector('.cover').getBoundingClientRect() }]));
+const allesVan = (o, r) => `translate(${(o.r.left - r.left).toFixed(1)}px, ${(o.r.top - r.top).toFixed(1)}px) scale(${(o.r.width / r.width).toFixed(4)})`;
+function allesKaften(st) {   // de boeken in beeld, met hun plaats in de stapel
+  return $$('#h-alles .ha-boek:not([hidden])').map(b => { const k = $('.ha-kaft', b); return { b, k, r: k.getBoundingClientRect(), o: st.get(b.dataset.key) }; }).filter(x => x.o && x.r.top < innerHeight * 1.5);
+}
+// de stapel klapt open tot het grid (of de lijst)
+function allesKlapOpen() {
+  const st = allesStapel(), l = allesKaften(st), ms = 520, mx = innerWidth / 2, my = innerHeight / 2, ver = x => Math.hypot(x.r.left + x.r.width / 2 - mx, x.r.top + x.r.height / 2 - my), verst = Math.max(1, ...l.map(ver));
+  allesDek(); ALLES.spat = performance.now() + ms + 110;
+  for (const x of l) {
+    x.b.style.zIndex = 1 + x.o.i;
+    x.k.animate([{ transformOrigin: '0 0', transform: allesVan(x.o, x.r) }, { transformOrigin: '0 0', transform: 'translate(0px, 0px) scale(1)' }], { duration: ms, delay: 90 * (1 - ver(x) / verst), easing: 'cubic-bezier(.2,1.18,.35,1)', fill: 'backwards' });   // wat het verst moet, vertrekt eerst
+    $('.ha-tekst', x.b).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: ms * .6, fill: 'backwards' });
+  }
+  $('.ha-res').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: ms * .6, fill: 'backwards' });
+  setTimeout(() => { for (const x of l) x.b.style.zIndex = ''; }, ms + 100);
 }
 function allesOpen(typen) {
-  const ha = $('#h-alles'), inp = $('input', ha);
+  const ha = $('#h-alles'), inp = $('input', ha), kalm = allesKalm();
   if (ALLES.open) { inp.focus(); return; }
-  const van = new Map($$('#c-track .c-item').map(it => { const r = it.getBoundingClientRect(); return [it.dataset.key, r.left + r.width / 2]; })), cr = $('#carousel').getBoundingClientRect(), y = cr.top + cr.height / 2;
-  Object.assign(ALLES, { open: true, na: null, naar: 1, spat: performance.now() + 800 });   // zolang de stapel beweegt, schuift er niets anders
-  inp.value = ''; allesWissel(allesVorm()); ha.hidden = false; allesTeken();
+  Object.assign(ALLES, { open: true, na: null, naar: 1, spat: Infinity });   // zolang de stapel beweegt, schuift er niets anders
+  ha.getAnimations().forEach(a => a.cancel());
+  inp.value = ''; allesWissel(allesVorm()); ha.classList.add('wacht'); ha.hidden = false; allesTeken();
+  $('#view-home').classList.add('alles-in');
   for (const e of $('#view-home').children) if (e !== ha) e.inert = true;
   pushLayer('alles', allesWeg);
-  if (typen || matchMedia('(pointer: fine)').matches) inp.focus();
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    ha.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 });
-    allesSpat(van, y);
+  if (typen || matchMedia('(pointer: fine)').matches) inp.focus({ preventScroll: true });
+  plankStart();
+  if (kalm) { ALLES.spat = 0; plankZet(PLANK.k < .97 ? .5 : 1); allesDek(); }
+  else {   // de waaier klapt dicht, de stapel draait haar voorkant naar je toe en klapt open. Vanaf de covers is draaien niet nodig
+    const waaier = PLANK.k < .97;
+    if (!waaier) PLANK.draai = 1; else if (!PLANK.vouw) PLANK.draai = 0;
+    allesStap(waaier ? [[{ v: 1, k: .5 }, 300], [{ d: 1 }, 340]] : [[{ v: 1 }, 280]], allesKlapOpen);
   }
   zoekLaden().then(() => { if (ALLES.open) allesZoek(); }).catch(() => {});
 }
 const allesDicht = na => { ALLES.na = na || null; closeLayer('alles'); };
 function allesWeg() {   // ook de terugknop komt hier
-  const ha = $('#h-alles'), { na, naar } = ALLES;
+  const ha = $('#h-alles'), { na, naar } = ALLES, onderweg = ha.classList.contains('wacht');
   Object.assign(ALLES, { open: false, na: null, stil: performance.now() + 450 });
   $('input', ha).blur();
   for (const e of $('#view-home').children) e.inert = false;
-  const klaar = () => { if (ALLES.open) return; ha.hidden = true; $('.ha-boeken', ha).innerHTML = ''; $('.ha-res', ha).innerHTML = ''; };
-  if (!na && PLANK.k !== naar) { plankStart(); plankNaar(naar); }
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) klaar();
-  else {
-    if (!na) for (const { b, k, t } of allesStapel()) {   // terug naar de plank: eerst weer één stapel
-      k.animate([{ transform: 'translate(0px, 0px) rotate(0deg) scale(1)' }, { transform: t }], { duration: 230, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
-      $('.ha-tekst', b).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
-    }
-    ha.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: na ? 0 : 170, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { klaar(); a.cancel(); }, klaar);
+  const leeg = () => { ha.hidden = true; $('.ha-boeken', ha).innerHTML = ''; $('.ha-res', ha).innerHTML = ''; };
+  const los = () => { PLANK.anker = null; $('#carousel').classList.remove('knijp'); };
+  if (na || allesKalm()) {
+    allesRust(); if (!na) plankZet(naar); los();
+    if (allesKalm()) leeg(); else ha.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { if (!ALLES.open) leeg(); a.cancel(); }, () => {});
+    if (na) na();
+    return;
   }
-  if (na) na();
+  // terug: het grid klapt dicht tot de stapel, en de plank vouwt weer open (naar de waaier draait ze eerst terug)
+  const open = () => {
+    if (ALLES.open) return;
+    leeg(); $('#view-home').classList.remove('alles-in', 'alles-dek');
+    allesStap(naar === 1 ? [[{ v: 0, k: 1 }, 340]] : [[{ d: 0 }, 280], [{ v: 0 }, 300]], () => { PLANK.vouw = PLANK.draai = 0; los(); updateCarousel(); });
+  };
+  if (onderweg) { cancelAnimationFrame(ALLES.raf); open(); return; }
+  cancelAnimationFrame(ALLES.raf); plankStart(); PLANK.vouw = PLANK.draai = 1; plankZet(naar);
+  const l = allesKaften(allesStapel()), o = { duration: 250, easing: 'cubic-bezier(.5,0,.25,1)', fill: 'forwards' };
+  for (const x of l) {
+    x.b.style.zIndex = 1 + x.o.i;
+    x.k.animate([{ transformOrigin: '0 0', transform: 'translate(0px, 0px) scale(1)' }, { transformOrigin: '0 0', transform: allesVan(x.o, x.r) }], o);
+    $('.ha-tekst', x.b).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
+  }
+  for (const e of [$('.ha-res', ha), $('.ha-top', ha)]) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }).finished.then(a => setTimeout(() => a.cancel(), 150), () => {});
+  setTimeout(open, 250);
 }
 // een boek gekozen: de kaft vliegt naar het midden van de plank en gaat daar open zoals anders
 function allesKies(b) {
   const key = b.dataset.key, cv = $('.cover', b), r = cv.getBoundingClientRect();
   allesDicht(() => {
     const it = $(`#c-track .c-item[data-key="${CSS.escape(key)}"]`); if (!it) return;
-    cancelAnimationFrame(PLANK.raf); PLANK.anker = null; plankZet(1); $('#carousel').classList.remove('knijp'); scrollToBook(key, false);
+    plankZet(1); $('#carousel').classList.remove('knijp'); scrollToBook(key, false);
     const bk = it.querySelector('.c-book'), d = bk.querySelector('.cover').getBoundingClientRect();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { it.click(); return; }
     const vl = el('div', 'ha-vlieg'); vl.style.cssText = `left:${d.left}px;top:${d.top}px;width:${d.width}px;height:${d.height}px;--cw:${d.width}px`; vl.append(cv);
@@ -6263,7 +6302,7 @@ const PLANK_HOEK = 40;
 const PLANK_MIN = 0.3;   // zo ver geeft de waaier mee voor het overzicht opengaat
 const WAAIER = 0.42;   // plaats per boek in de waaier, in breedtes van een gewoon boek
 const plankMix = (rug, waaier, cover, k) => (k < 0.5 ? lerp(rug, waaier, k * 2) : lerp(waaier, cover, k * 2 - 1));
-const PLANK = { k: 1, anker: null, raf: 0 };
+const PLANK = { k: 1, anker: null, raf: 0, vouw: 0, draai: 0 };   // vouw: 1 = alle boeken tegen elkaar; draai: 0 = je ziet de ruggen, 1 = de voorkant van de stapel
 function plankZet(k) {
   const c = $('#carousel'), track = $('#c-track'), its = $$('.c-item', c);
   PLANK.k = k;
@@ -6320,7 +6359,7 @@ function plankKnijpen(car) {
     if (!g || e.touches.length > 1) return;
     const v = g.van, k = PLANK.k, dk = k - v; g = null;
     buzz(5);
-    if (v === 0.5 && dk < -0.07) { allesOpen(); plankNaar(0.5); return; }
+    if (v === 0.5 && dk < -0.07) { allesOpen(); return; }
     plankNaar(Math.abs(dk) < 0.07 ? v : clampN(v + Math.sign(dk) * 0.5, 0.5, 1));
   };
   car.addEventListener('touchend', los);
@@ -6334,7 +6373,7 @@ function plankKnijpen(car) {
     if (!PLANK.anker) { wv = Math.round(PLANK.k * 2) / 2; plankStart(); }
     plankZet(plankPerk(wv, PLANK.k - e.deltaY * 0.005));
     clearTimeout(t);
-    if (wv === 0.5 && PLANK.k < 0.36) { allesOpen(); plankNaar(0.5); return; }
+    if (wv === 0.5 && PLANK.k < 0.36) { allesOpen(); return; }
     t = setTimeout(() => plankNaar(Math.round(PLANK.k * 2) / 2), 160);
   }, { passive: false });
   // tik op een boek in de waaier of op een rug: dat boek komt naar het midden en de plank gaat weer open
@@ -6388,13 +6427,15 @@ function updateCarousel() {
   const m = $$('.c-item', c).map(it => ({ it, w: it.offsetWidth, x: it.offsetLeft + it.offsetWidth / 2 - mid }));   // eerst alles meten, dan pas tekenen
   const k = PLANK.k, boeken = m.map(o => { const bk = o.it.querySelector('.c-book'); return bk ? { bk, bw: bk.offsetWidth, bh: bk.offsetHeight, sch: bk._sch } : null; });
   const H = Math.max(1, ...boeken.map(b => (b ? b.bh : 0)));
+  const vw = PLANK.vouw, tw = (1 - PLANK.draai) * Math.PI / 2, dikte = boeken.map(b => (b && vw ? parseFloat(b.bk.style.getPropertyValue('--t')) || 12 : 0));   // de dichte stapel
+  let laag = -dikte.reduce((a, b) => a + b, 0) / 2;
   m.forEach(({ it, w, x }, i) => {
     if (Math.abs(x) < bestD) { bestD = Math.abs(x); best = it; }
     const d = Math.max(-1, Math.min(1, x / w)), f = Math.abs(d), b = boeken[i];
     it.classList.toggle('center', f < 0.35);
     if (!b) return;
-    const { bk, bw, bh } = b;
-    const buiten = Math.abs(x) > W / 2 + bw * 1.6;
+    const { bk, bw, bh } = b, o = laag + dikte[i] / 2; laag += dikte[i];
+    const buiten = Math.abs(x) * (1 - vw) > W / 2 + bw * 1.6;
     bk.style.visibility = buiten ? 'hidden' : '';
     if (buiten) return;
     // covers: elk boek apart, recht in het midden en 40 graden opzij
@@ -6404,15 +6445,16 @@ function updateCarousel() {
     // enkel de ruggen: hetzelfde wiel, maar kleiner, zodat ook een korte rij zichtbaar rond loopt
     const R = H / lerp(1 / 1.45, 1 / 3.6, Math.min(1, k * 2)), diep = 1.55 * H, draai = clampN(x / R, -1.5, 1.5);
     const wx = R * Math.sin(draai), wz = R * (Math.cos(draai) - 1), wh = 90 + draai * 180 / Math.PI;
-    const A = plankMix(bw / 2 - x, bw / 2 - x, bw / 2 + pc, k), X = plankMix(wx, wx, 0, k), Z = plankMix(wz, wz, 0, k);
-    const hoek = plankMix(wh, wh, hc, k);
-    if (b.sch) b.sch.forEach(e => { e.style.opacity = plankMix(0, Math.min(0.45, 0.02 + Math.abs(draai) * 0.5), 0.1 * f, k).toFixed(3); });
+    // elke stand (waaier of covers) kan dichtvouwen tot één stapel, die om haar eigen midden draait
+    const A = lerp(plankMix(bw / 2 - x, bw / 2 - x, bw / 2 + pc, k), bw / 2 - x, vw), X = lerp(plankMix(wx, wx, 0, k), o * Math.sin(tw) - bw / 2 * Math.cos(tw), vw), Z = lerp(plankMix(wz, wz, 0, k), o * Math.cos(tw) + bw / 2 * (Math.sin(tw) - 1), vw);
+    const hoek = lerp(plankMix(wh, wh, hc, k), tw * 180 / Math.PI, vw), verte = lerp(plankMix(diep, diep, 3200, k), diep, vw);
+    if (b.sch) b.sch.forEach(e => { e.style.opacity = (plankMix(0, Math.min(0.45, 0.02 + Math.abs(draai) * 0.5), 0.1 * f, k) * (1 - vw)).toFixed(3); });
     bk.style.transformOrigin = `0 ${(bh - H / 2).toFixed(1)}px`;   // zelfde ooghoogte voor elk formaat
-    bk.style.transform = `translateX(${A.toFixed(1)}px) perspective(${Math.round(plankMix(diep, diep, 3200, k))}px) translate3d(${X.toFixed(1)}px, 0, ${Z.toFixed(1)}px) rotateY(${hoek.toFixed(1)}deg)`;
+    bk.style.transform = `translateX(${A.toFixed(1)}px) perspective(${Math.round(verte)}px) translate3d(${X.toFixed(1)}px, 0, ${Z.toFixed(1)}px) rotateY(${hoek.toFixed(1)}deg)`;
   });
   // wie dichter bij het midden staat, ligt bovenop
-  const bi = m.findIndex(o => o.it === best);
-  m.forEach(({ it }, i) => { const z = String(100 - Math.abs(i - bi)); if (it.style.zIndex !== z) it.style.zIndex = z; });
+  const bi = vw > .5 ? (m.length - 1) / 2 : m.findIndex(o => o.it === best);
+  m.forEach(({ it }, i) => { const z = String(vw && PLANK.draai ? 100 + i : 100 - Math.round(Math.abs(i - bi))); if (it.style.zIndex !== z) it.style.zIndex = z; });
   if (!PLANK.anker && best && best.dataset.key !== S.homeKey) { S.homeKey = best.dataset.key; updateHomeTitle(); }
 }
 
