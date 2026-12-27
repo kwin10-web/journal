@@ -3968,7 +3968,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-2';
+const APP_VERSION = '2026.12.27-3';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6493,6 +6493,7 @@ function zPop(anker, inhoud, cls = '') {
     if (n && kn.length) { e.preventDefault(); e.stopPropagation(); kn[(i + n + kn.length) % kn.length].focus(); }
   };
   dek.onclick = e => { e.stopPropagation(); dicht(); };
+  pop.addEventListener('keydown', e => e.stopPropagation());   // anders opent Enter ook het boek op de plank erachter
   window.addEventListener('resize', dicht); window.addEventListener('keydown', toets, true);
   pushLayer('zpop', ruim);
   return { pop, dicht, plaats };
