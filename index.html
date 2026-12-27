@@ -3979,12 +3979,17 @@ async function vertrouw(aan) {
     else {
       mijn(L).forEach(k => { if (k !== 'journal-vertrouwd') { S2.setItem(k, L.getItem(k)); L.removeItem(k); } });
       L.setItem('journal-vertrouwd', '0');
-      await new Promise(r => { const q = indexedDB.deleteDatabase('journal-app'); q.onsuccess = q.onerror = q.onblocked = r; });
-      for (const k of await caches.keys()) await caches.delete(k);
+      await wisOpslag();
     }
   } catch {}
   location.reload();
 }   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
+// alles van je journals op dit toestel weg: eerst leegmaken (een open databank laat zich niet altijd meteen verwijderen)
+async function wisOpslag() {
+  for (const s of ['kv', 'pages', 'pdfs']) await idb.clear(s);
+  await new Promise(r => { const q = indexedDB.deleteDatabase('journal-app'); q.onsuccess = q.onerror = q.onblocked = r; });
+  for (const k of await caches.keys()) await caches.delete(k);
+}
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
@@ -4774,7 +4779,7 @@ function voegSamen(hier, basis, nieuw) {
   return hier;
 }
 let saveT = null, saving = Promise.resolve();
-const wachtBewaar = () => S.source.via === 'script' && idb.set('kv', 'data-wacht', { basis: DV.basis, data: S.data });   // sluit je de app voor het in Drive staat, dan gaat het de volgende keer mee
+const wachtBewaar = () => S.source && S.source.via === 'script' && idb.set('kv', 'data-wacht', { basis: DV.basis, data: S.data });   // sluit je de app voor het in Drive staat, dan gaat het de volgende keer mee
 function saveData() {
   PLACE_MEMO.clear(); KNOWN_PLACES = null;
   clearTimeout(saveT);
@@ -8978,6 +8983,39 @@ function logSave(n) {
       if (d && !d.error) { logAbsorb(n, d); idb.set('kv', 'log:' + n, logOf(n)); }
     } catch { toast('Filmlog niet bewaard in Drive (geen verbinding); hij staat wel op dit toestel.', 4000); }
   }, 900);
+}
+// staat alles wat dit toestel bewaart ook in Drive? Stuurt eerst door wat nog wacht (voor het afmelden)
+async function allesInDrive() {
+  const url = notesUrl();
+  if (!url || !navigator.onLine) return false;
+  const vraag = async (n, body) => {
+    const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'log=' + n + '&t=' + Date.now(), body ? { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(30000) } : { signal: AbortSignal.timeout(30000) });
+    const d = await r.json();
+    if (!d || d.error || !Array.isArray(d.items)) throw new Error('log');
+    return d;
+  };
+  try {
+    clearTimeout(saveT);
+    if (S.dataPending) await schrijfData();
+    clearTimeout(notesT);
+    await syncNotes(S.notesDirty);
+    if (S.dataPending || S.notesDirty || S.notesErr) return false;
+    const keys = (await idb.keys('kv')).map(String);
+    await Promise.all(keys.filter(k => k.startsWith('log:')).map(async k => {
+      const n = k.slice(4);
+      clearTimeout(logPushT[n]);
+      await logLocal(n);
+      const d = await vraag(n), srv = JSON.stringify({ i: d.items, p: d.pages });
+      logAbsorb(n, d);
+      const L = logOf(n);
+      if (JSON.stringify({ i: L.items, p: L.pages }) !== srv) await vraag(n, { log: L });
+    }));
+    for (const k of keys.filter(k => k.startsWith('imgwait:'))) {
+      const id = k.slice(8), data = await idb.get('kv', k) ? await idb.get('kv', 'img:' + id) : null;
+      if (data && !await imgSend(id, data)) return false;
+    }
+    return true;
+  } catch { return false; }
 }
 // afbeeldingen (covers): lokaal in de browser, en via het script in je Drive
 const imgCache = new Map();
@@ -19417,9 +19455,12 @@ function bindUI() {
 
   // instellingen
   $('#set-change').onclick = async () => {   // afmelden: je scriptlink van dit toestel halen
-    if (!await confirmBox('Afmelden?', 'Je meldt je op dit toestel daarna opnieuw aan met Google.', 'Afmelden')) return;
-    ['journal-notes-url', 'journal-koppeling', 'journal-gtoken'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
-    NOTES_MEM = ''; await idb.del('kv', 'source');
+    if (!await confirmBox('Afmelden?', 'Je journals en gegevens worden van dit toestel gewist. In je Google Drive blijft alles staan. Daarna meld je je opnieuw aan met Google.', 'Afmelden')) return;
+    toast('Kijken of alles in Drive staat…', 30000);
+    if (!await allesInDrive() && !await confirmBox('Nog niet alles in Drive', 'Ik kon niet nagaan of je laatste wijzigingen in Drive staan. Wis je toch, dan kunnen die weg zijn.', 'Toch wissen')) return;
+    S.source = null; NOTES_MEM = '';   // niets meer bewaren terwijl we wissen
+    try { Object.keys(localStorage).filter(k => k.startsWith('journal-') && k !== 'journal-vertrouwd').forEach(k => localStorage.removeItem(k)); } catch {}
+    await wisOpslag();
     $('#settings').close(); location.reload();
   };
   $('#set-tickets').onclick = pickTickets;
