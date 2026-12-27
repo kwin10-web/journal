@@ -288,7 +288,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .sr-txt { font-size: 13px; color: var(--t-5b544c); margin-top: 4px; line-height: 1.45; }
 .sr-txt mark { background: var(--b-f6dc8f); color: inherit; border-radius: 2px; }
 /* portefeuille met tickets (zoals Google Wallet) */
-#tickets.wallet { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(34,32,30,.97); color: #fff; }
+#tickets.wallet { width: 100vw; height: 100dvh; border-radius: 0; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(34,32,30,.97); color: #fff; }
 #tickets.wallet[open] { display: flex; flex-direction: column; }
 #tickets.wallet::backdrop { background: transparent; }
 .w-head { display: flex; align-items: center; gap: 10px; padding: calc(10px + var(--safe-top)) 10px 6px 20px; }
@@ -312,7 +312,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .w-empty { text-align: center; color: rgba(255,255,255,.75); padding: 40px 20px; }
 .w-empty button { margin-top: 14px; }
 .w-hint { text-align: center; color: rgba(255,255,255,.5); font-size: 13px; margin: 16px 0 0; }
-#tview { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--b-2c2a27); color: var(--d-fff); }
+#tview { width: 100vw; height: 100dvh; border-radius: 0; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--b-2c2a27); color: var(--d-fff); }
 #tview[open] { display: flex; flex-direction: column; }
 .tv-head { display: flex; align-items: center; gap: 10px; padding: calc(8px + var(--safe-top)) 10px 8px 16px; }
 .tv-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px var(--sans); }
@@ -1577,6 +1577,7 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 
 /* ================================================================ extra's: projecten, mensen, kast, A6 */
 .ov { position: fixed; inset: 0; z-index: 40; background: var(--paper); display: flex; flex-direction: column; overflow: hidden; }
+.ov:focus { outline: 0; }   /* het hele scherm krijgt de focus voor de toetsen: geen zwart randje errond */
 .ov-top { display: flex; align-items: center; gap: 8px; padding: calc(10px + var(--safe-top)) 12px 10px; border-bottom: 1px solid var(--line); background: var(--paper); }
 .ov-top h2 { flex: 1; margin: 0; font: 700 20px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-back, .ov-icon { width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; flex: none; }
@@ -3502,7 +3503,7 @@ p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
 .hp-in nav { display: grid; gap: 4px; margin-bottom: 16px; }
 .hp-in :is(a, button) { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 24px; background: none; color: var(--ink); font: 500 16px var(--sans); text-align: left; text-decoration: none; cursor: pointer; }
 .hp-in svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--stil); }
-.hp-in > button { margin-top: auto; }
+.hp-in > button { margin-top: auto; } .hp-in > button ~ button { margin-top: 4px; }
 .hp-in :is(a, button):active { background: var(--put); }
 @media (hover: hover) { .hp-in :is(a, button):hover { background: var(--put); } }
 .hp-in .hier { background: var(--put); box-shadow: var(--in); color: var(--acc); font-weight: 600; } .hp-in .hier svg { color: inherit; }
@@ -4275,7 +4276,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-27';
+const APP_VERSION = '2026.12.27-28';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5714,7 +5715,16 @@ function homeMenu() {
   }
   const inst = el('button'); inst.type = 'button'; inst.innerHTML = '<svg aria-hidden="true"><use href="#i-gear"/></svg>'; inst.append(el('span', null, 'Instellingen'));
   inst.onclick = () => { dicht(); setTimeout(openJournalSettings, 260); };
-  const vak = el('div', 'hp-in'); vak.append(el('h2', null, 'kwintendiddens.be'), lijst, inst); d.replaceChildren(vak);
+  const vak = el('div', 'hp-in'); vak.append(el('h2', null, 'kwintendiddens.be'), lijst);
+  // volledig scherm aan of uit; niet in de geïnstalleerde app (die is het al) en niet waar de browser het niet kan (iPhone)
+  if (document.fullscreenEnabled && (document.fullscreenElement || !matchMedia('(display-mode: fullscreen)').matches)) {
+    const vs = el('button', 'hp-vs'), aan = !!document.fullscreenElement; vs.type = 'button';
+    vs.innerHTML = icoon(aan ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');
+    vs.append(el('span', null, aan ? 'Volledig scherm sluiten' : 'Volledig scherm'));
+    vs.onclick = () => { (aan ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}); dicht(); };
+    vak.append(vs);
+  }
+  vak.append(inst); d.replaceChildren(vak);
   d.oncancel = e => { e.preventDefault(); dicht(); };
   d.onclick = e => { if (e.target === d) dicht(); };   // naast het paneel
   d.ontouchstart = e => { x0 = e.touches[0].clientX; };
@@ -12336,7 +12346,7 @@ async function openKast(personId) {
       fi.classList.toggle('iets', !!who);
       const gt = el('b'), ts = el('span', null, sel.length === 1 ? 'voorwerp' : 'voorwerpen'), wp = who && ppl.find(x => x.id === who); mvTel(gt, sel.length, 'kast');
       ts.append(el('small', null, nq ? 'gevonden' : wp ? 'van ' + wieKort(wp) : people.size ? `van ${people.size} ${people.size === 1 ? 'persoon' : 'mensen'}` : 'in je kabinet')); tel.replaceChildren(gt, ts);
-      const cols = innerWidth < 600 ? 4 : 6;
+      const cols = kastKolommen();
       grid.style.setProperty('--cols', cols);
       grid.replaceChildren();
       let area = 0;
@@ -12371,7 +12381,7 @@ async function openKast(personId) {
     };
     draw();
     ovRefresh(ov, ['objects', 'people'], true);
-    const ro = new ResizeObserver(() => { const w = grid.clientWidth, cols = +grid.style.getPropertyValue('--cols') || 4; if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 10) / cols).toFixed(1) + 'px'); });
+    const ro = new ResizeObserver(() => { const w = grid.clientWidth, cols = +grid.style.getPropertyValue('--cols') || 4; if (w && cols !== kastKolommen()) { draw(); return; } if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 10) / cols).toFixed(1) + 'px'); });
     ro.observe(grid);
     ov._onClose = () => { ro.disconnect(); homeExtrasLabels(); };
   });
@@ -12379,6 +12389,7 @@ async function openKast(personId) {
 // "❤️ Dorien" -> "Dorien": de voornaam zonder emoji (de naam in je contacten blijft zoals hij is)
 const voornaam = n => (String(n || '').replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0f\u20e3]/gu, ' ').trim() || String(n || '').trim()).split(/\s+/)[0];
 const wieKort = pp => voornaam([pp.name, ...ppAlias(pp)].find(a => /\p{L}/u.test(a || '')) || pp.name);   // enkel een hartje als naam: dan een bijnaam met letters
+const kastKolommen = () => (innerWidth < 600 ? 4 : 6);   // na draaien of volledig scherm opnieuw verdeeld
 function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
   const b = el('button', 'zet-cell obj'); b.type = 'button';
   b.style.gridColumn = 'span ' + w; b.style.gridRow = 'span ' + h;
