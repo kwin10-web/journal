@@ -3488,9 +3488,23 @@ button.pk-sub { margin-top: 22px; } button.pk-sub:not(:disabled) { cursor: point
 .h-rij:active { background: var(--put); }
 @media (hover: hover) { .h-rij:hover { background: var(--put); } }
 body:has(#view-home:not([hidden])):not(:has(> .ov)) .toast { bottom: calc(78px + var(--safe-bot)); }
+#botsing { width: min(720px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 48px); box-sizing: border-box; padding: 24px; border: 0; border-radius: 26px; background: var(--paper); color: var(--ink); box-shadow: var(--zweef); font: 15px/1.45 var(--sans); }
+#botsing[open] { display: flex; flex-direction: column; gap: 14px; }
+#botsing::backdrop { background: rgba(20,18,16,.4); }
+#botsing h2 { margin: 0; font: 600 20px/1.3 var(--titel); }
+#botsing > p { margin: -8px 0 0; font-size: 14px; color: var(--stil); }
+.bt-twee { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; overflow: auto; }
+.bt-vak { padding: 14px 16px; border-radius: 18px; background: var(--put); overflow-wrap: anywhere; }
+.bt-vak h3 { margin: 0 0 8px; font: 400 13px/1.4 var(--sans); color: var(--stil); }
+.bt-vak p { margin: 0 0 4px; }
+.bt-vak p.anders { color: var(--acc); font-weight: 600; }
+.bt-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.bt-acts button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--paper); color: var(--ink); box-shadow: var(--op); font: 600 14px var(--sans); cursor: pointer; }
+.bt-acts button.primary { color: var(--acc); }
+@media (max-width: 600px) { #botsing { padding: 20px 16px; } .bt-twee { grid-template-columns: 1fr; } .bt-acts button { flex: 1 1 auto; } }
 p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
 .h-l { flex: none; min-width: 44px; font-size: 13px; color: var(--stil); font-variant-numeric: tabular-nums; }
-.h-rij.nu .h-l { color: var(--acc); font-weight: 600; }
+.h-rij.nu .h-l, .h-rij.let .h-r { color: var(--acc); font-weight: 600; }
 .h-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h-t > span { background: linear-gradient(currentColor, currentColor) 0 54% / 0 1.5px no-repeat; transition: background-size .3s cubic-bezier(.3,.8,.3,1), color .3s; }
 .h-rij.af .h-t > span { background-size: 100% 1.5px; color: var(--stil); }
@@ -4080,6 +4094,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
   </form>
 </dialog>
 
+<dialog id="botsing" aria-label="Twee versies"></dialog>
 <dialog id="confirm">
   <form method="dialog" class="settings">
     <h2 id="cf-title"></h2>
@@ -4359,7 +4374,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-46';
+const APP_VERSION = '2026.12.27-47';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5188,10 +5203,11 @@ function schrijfData() {
     const nr = DV.nr, stuur = kopie(S.data);
     await S.source.writeData(stuur);
     DV.basis = stuur;
-    if (nr === DV.nr) { S.dataPending = false; await idb.del('kv', 'data-wacht'); } else wachtBewaar();
+    if (nr === DV.nr) { S.dataPending = false; await idb.del('kv', 'data-wacht'); if (S.dataFout) { S.dataFout = false; homeKaart(); } } else wachtBewaar();
   }).catch(e => {
     DV.vers = !(S.source && S.source.readDataLive);   // onzeker wat er nu in Drive staat: eerst opnieuw lezen
-    toast(navigator.onLine ? 'Nog niet in Drive (' + e.message + '): bewaard op dit toestel' : 'Geen internet: bewaard op dit toestel, wordt later doorgestuurd');
+    S.dataFout = true; homeKaart();
+    toast(window.GAST ? 'Nog niet in Drive: laat dit venster open tot het gelukt is' : navigator.onLine ? 'Nog niet in Drive (' + e.message + '): bewaard op dit toestel' : 'Geen internet: bewaard op dit toestel, wordt later doorgestuurd');
   });
   return saving;
 }
@@ -5737,11 +5753,11 @@ function hkTeken() {
   const mist = (HK_LOG[soort] || []).filter(n => !logLoaded[n] && !HK.geladen.has(n));
   if (mist.length) { mist.forEach(n => HK.geladen.add(n)); Promise.all(mist.map(n => logLocal(n))).then(() => homeKaart()).catch(() => {}); }
   const nieuw = HK.id !== id, H = c.offsetHeight; if (nieuw) HK.open = false; HK.id = id;
-  const [kop, r, leeg] = HK_KAART[soort](j), alle = r.filter(Boolean), n0 = hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
+  const [kop, r, leeg] = HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
   if (rest <= 0) HK.open = false;
   c.hidden = false; c.classList.toggle('open', HK.open);
   for (const x of alle.slice(0, HK.open ? 7 : n0)) {
-    const b = el('button', 'h-rij' + (x.nu ? ' nu' : '')), t = el('span', 'h-t'); b.type = 'button'; t.append(el('span', null, x.t));
+    const b = el('button', 'h-rij' + (x.nu ? ' nu' : '') + (x.let ? ' let' : '')), t = el('span', 'h-t'); b.type = 'button'; t.append(el('span', null, x.t));
     if (x.taak) {
       let af = false; const s = el('span', 'h-b', '•'); s.setAttribute('aria-hidden', 'true'); b.append(s, t); b.setAttribute('aria-pressed', 'false');
       b.onclick = () => { if (!x.taak(!af)) return; af = !af; b.classList.toggle('af', af); b.setAttribute('aria-pressed', String(af)); s.textContent = af ? '×' : '•'; };
@@ -5913,7 +5929,7 @@ function mailStuur(pakket, ms) {
   }), annuleer() { if (weg) return false; weg = true; clearTimeout(t); MAIL.wacht.delete(post); nee(new Error('geannuleerd')); return true; } };
   MAIL.wacht.add(post); return post;
 }
-window.addEventListener('beforeunload', e => { if (MAIL.wacht.size) e.preventDefault(); });   // er vertrekt nog een mail
+window.addEventListener('beforeunload', e => { if (MAIL.wacht.size || (window.GAST && nogTeDoen().length)) { stuurNu(); e.preventDefault(); } });   // er vertrekt nog een mail, of op een niet-vertrouwd toestel staat er nog iets niet in Drive
 async function mailAfspraak({ titel, s, e, heel, po, mail }) {
   if (!AG.cals.length) await agLijst();
   const cals = agEigen(), w = agVenster(); if (e > w[1]) w[1] = agAdd(agDay(new Date(+e)), 2); if (s < w[0]) w[0] = agDay(new Date(+s)); if (!cals.length) throw new Error('je agenda is niet bereikbaar');
@@ -6622,8 +6638,8 @@ function notities(e, body) {
   if (!k || !e || !e.parameter || e.parameter.k !== k) return out({ error: 'sleutel' });
   if (e.parameter.cv === 'bewaar') { try { return out(cvBewaar(body && body.cv)); } catch (x) { return out({ error: 'cv', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.cal) return out({ events: agenda(e.parameter.cal) });
-  if (e.parameter.log) return out(logboek(e.parameter.log, body && body.log));
-  if (e.parameter.img) return out(afbeelding(e.parameter.img, body && body.img));
+  if (e.parameter.log) return out(body && body.log ? metSlot(() => logboek(e.parameter.log, body.log)) : logboek(e.parameter.log, null));
+  if (e.parameter.img) return out(body && body.img ? metSlot(() => afbeelding(e.parameter.img, body.img)) : afbeelding(e.parameter.img, null));
   if (e.parameter.zoek) return out(zoek(e.parameter.zoek, e.parameter.q || '', e.parameter.id || ''));
   if (e.parameter.recept) return out(receptOphalen(e.parameter.recept));
   if (e.parameter.receptfoto) { try { return out({ tekst: herken(Utilities.newBlob(Utilities.base64Decode((body && body.foto) || ''), 'image/jpeg', 'recept.jpg')) }); } catch (x) { return out({ error: 'foto', fout: String(x.message || x).slice(0, 150) }); } }
@@ -6632,11 +6648,39 @@ function notities(e, body) {
   if (e.parameter.agenda) return out(agendaApp(e.parameter.agenda, e.parameter, body || {}));
   if (e.parameter.bron) { try { return out(bron(e.parameter.bron, e.parameter, body || {})); } catch (x) { return out({ error: 'bron-fout', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.fin) { try { return out(fin(e.parameter.fin, e.parameter, body || {})); } catch (x) { return out({ error: 'fin-fout', fout: String(x.message || x).slice(0, 200) }); } }
+  return out(body && body.pages ? metSlot(() => fieldnotes(body)) : fieldnotes(null));
+}
+// lezen, samenvoegen en bewaren in één beweging: twee toestellen tegelijk wachten op elkaar, anders wist de ene wat de andere net schreef
+function metSlot(fn) {
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+// lang werk (tekst herkennen, reservekopie) houdt het slot niet bezet, enkel dit merkje: anders kan je intussen niets bewaren
+function langWerk(fn) {
+  const props = PropertiesService.getScriptProperties();
+  if (!metSlot(() => { if (langBezig()) return false; props.setProperty('LANG_BEZIG', String(Date.now())); return true; })) return false;
+  try { fn(); } finally { props.deleteProperty('LANG_BEZIG'); }
+  return true;
+}
+function langBezig() { return Date.now() - (+PropertiesService.getScriptProperties().getProperty('LANG_BEZIG') || 0) < 7 * 60 * 1000; }   // Google stopt een script zelf na 6 minuten
+// wat de app gaat overschrijven zonder het gezien te hebben: basis = per id de versies die dat toestel al kende
+function botsingen(hier, inkomend, basis) {
+  const m = {}, uit = [];
+  (hier || []).forEach(x => { if (x && x.id) m[x.id] = x; });
+  (inkomend || []).forEach(x => {
+    const o = x && m[x.id], b = o && basis && basis[x.id];
+    if (b && (x.updated || '') > (o.updated || '') && b.indexOf(o.updated || '') < 0) uit.push(o);
+  });
+  return uit;
+}
+function fieldnotes(body) {
   const data = journalMap().getFoldersByName('data').next();
   const it = data.getFilesByName('fieldnotes.json');
   const f = it.hasNext() ? it.next() : null;
+  let botst = [];
   let doc = f ? JSON.parse(f.getBlob().getDataAsString() || '{}') : { version: 1, pages: [], next: 1 };
   if (body && body.pages) {
+    botst = botsingen(doc.pages, body.pages, body.basis);
     const merged = mergeNotes(doc, body);
     // pas uitgescheurd: een kopie als tekstbestand in de prullenbak van je Drive (Drive wist ze zelf na 30 dagen)
     merged.pages.forEach(p => {
@@ -6655,7 +6699,7 @@ function notities(e, body) {
     }
     doc = merged;
   }
-  return out(doc);
+  return botst.length ? Object.assign({}, doc, { botst: botst }) : doc;
 }
 // logboeken (bv. je filmlog): data/log-<naam>.json; per film/item wint de laatste wijziging
 function logboek(naam, inkomend) {
@@ -6665,6 +6709,7 @@ function logboek(naam, inkomend) {
   let doc = f ? JSON.parse(f.getBlob().getDataAsString() || '{}') : {};
   doc = { version: 1, items: doc.items || [], pages: doc.pages || [] };
   if (inkomend) {
+    const botst = botsingen(doc.items, inkomend.items, inkomend.basis);
     const merge = (a, b, key) => {
       const m = {};
       [].concat(a || [], b || []).forEach(x => { const k = key(x); if (!m[k] || (x.updated || '') > (m[k].updated || '')) m[k] = x; });
@@ -6675,7 +6720,7 @@ function logboek(naam, inkomend) {
       const t = JSON.stringify(nieuw);
       if (f) f.setContent(t); else data.createFile(file, t, 'application/json');
     }
-    doc = nieuw;
+    doc = botst.length ? Object.assign({}, nieuw, { botst: botst }) : nieuw;
   }
   return doc;
 }
@@ -6932,51 +6977,48 @@ function journalMap() {
   try { return DriveApp.getFolderById(JOURNAL_MAP_ID); } catch (e) { return DriveApp.getFoldersByName(JOURNAL_MAP_NAAM).next(); }
 }
 
-function verwerk() {
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(1000)) return;
-  try {
-    if (reservekopie()) return;   // één keer per week; de rest is 10 minuten later aan de beurt
-    const root = journalMap();
-    verwerkImport(root);
-    const data = root.getFoldersByName('data').next();
-    const inIt = data.getFoldersByName('ocr-in');
-    const inMap = inIt.hasNext() ? inIt.next() : data.createFolder('ocr-in');
-    const it = data.getFilesByName('ocr.json');
-    const ocrFile = it.hasNext() ? it.next() : null;
-    const ocr = ocrFile ? JSON.parse(ocrFile.getBlob().getDataAsString()) : { version: 1, pages: {} };
-    ocr.pages = ocr.pages || {};
-    const start = Date.now();
-    // eerst wat je onderweg mailde: dat zijn er maar een paar en je wacht erop
-    let n = verwerkMail(inMap, ocr, start);
-    const files = inMap.getFiles();
-    while (files.hasNext() && Date.now() - start < 4.5 * 60 * 1000) {
-      const f = files.next();
-      const naam = f.getName();
-      const m = naam.match(/^(.+)__p(\d+)\.jpe?g$/i);
-      if (m) {   // klaargezet door de app op je pc
-        const key = decodeURIComponent(m[1]);
-        (ocr.pages[key] = ocr.pages[key] || {})[String(+m[2])] = herken(f.getBlob());
-      } else if (/\.(png|jpe?g)$/i.test(naam)) {   // losse pagina, bv. vanop je gsm
-        const tekst = herken(f.getBlob());
-        const plaats = plaatsVan(naam, tekst, ocr);
-        if (!plaats) {
-          const nh = inMap.getFoldersByName('niet herkend');
-          f.moveTo(nh.hasNext() ? nh.next() : inMap.createFolder('niet herkend'));
-          continue;
-        }
-        (ocr.pages[plaats.key] = ocr.pages[plaats.key] || {})[plaats.pagina] = tekst;
-      } else continue;
-      f.setTrashed(true);
-      n++;
-    }
-    if (n) {
-      ocr.version = 1;
-      ocr.updated = new Date().toISOString();
-      const json = JSON.stringify(ocr);
-      if (ocrFile) ocrFile.setContent(json); else data.createFile('ocr.json', json, 'application/json');
-    }
-  } finally { lock.releaseLock(); }
+function verwerk() { langWerk(verwerkNu); }
+function verwerkNu() {
+  if (reservekopie()) return;   // één keer per week; de rest is 10 minuten later aan de beurt
+  const root = journalMap();
+  verwerkImport(root);
+  const data = root.getFoldersByName('data').next();
+  const inIt = data.getFoldersByName('ocr-in');
+  const inMap = inIt.hasNext() ? inIt.next() : data.createFolder('ocr-in');
+  const it = data.getFilesByName('ocr.json');
+  const ocrFile = it.hasNext() ? it.next() : null;
+  const ocr = ocrFile ? JSON.parse(ocrFile.getBlob().getDataAsString()) : { version: 1, pages: {} };
+  ocr.pages = ocr.pages || {};
+  const start = Date.now();
+  // eerst wat je onderweg mailde: dat zijn er maar een paar en je wacht erop
+  let n = verwerkMail(inMap, ocr, start);
+  const files = inMap.getFiles();
+  while (files.hasNext() && Date.now() - start < 4.5 * 60 * 1000) {
+    const f = files.next();
+    const naam = f.getName();
+    const m = naam.match(/^(.+)__p(\d+)\.jpe?g$/i);
+    if (m) {   // klaargezet door de app op je pc
+      const key = decodeURIComponent(m[1]);
+      (ocr.pages[key] = ocr.pages[key] || {})[String(+m[2])] = herken(f.getBlob());
+    } else if (/\.(png|jpe?g)$/i.test(naam)) {   // losse pagina, bv. vanop je gsm
+      const tekst = herken(f.getBlob());
+      const plaats = plaatsVan(naam, tekst, ocr);
+      if (!plaats) {
+        const nh = inMap.getFoldersByName('niet herkend');
+        f.moveTo(nh.hasNext() ? nh.next() : inMap.createFolder('niet herkend'));
+        continue;
+      }
+      (ocr.pages[plaats.key] = ocr.pages[plaats.key] || {})[plaats.pagina] = tekst;
+    } else continue;
+    f.setTrashed(true);
+    n++;
+  }
+  if (n) {
+    ocr.version = 1;
+    ocr.updated = new Date().toISOString();
+    const json = JSON.stringify(ocr);
+    if (ocrFile) ocrFile.setContent(json); else data.createFile('ocr.json', json, 'application/json');
+  }
 }
 
 /* --- Bron voor de webapp zonder Google-aanmelding: een toestel met je scriptlink (met de sleutel) is vertrouwd.
@@ -7042,7 +7084,7 @@ function bron(wat, p, body) {
     var data = journalMap().getFoldersByName('data').next(), it = data.getFilesByName('journal-data.json'), f = it.hasNext() ? it.next() : null;
     if (body && body.data) {
       var s = JSON.stringify(body.data, null, 2);
-      if (f) f.setContent(s); else data.createFile('journal-data.json', s, 'application/json');
+      metSlot(function () { if (f) f.setContent(s); else data.createFile('journal-data.json', s, 'application/json'); });
       return { ok: true };
     }
     if (!f) { var r = journalMap().getFilesByName('journal-data.json'); f = r.hasNext() ? r.next() : null; }
@@ -7065,8 +7107,7 @@ function bron(wat, p, body) {
   }
   if (wat === 'kopies') return kopieStand();
   if (wat === 'kopienu') {
-    var kl = LockService.getScriptLock(); kl.waitLock(20000);
-    try { reservekopie(true); } finally { kl.releaseLock(); }
+    if (!langWerk(function () { reservekopie(true); })) throw new Error('het script is nog bezig, probeer het over enkele minuten opnieuw');
     return kopieStand();
   }
   if (wat === 'terugzetten') return terugzetten(String((body && body.naam) || ''));
@@ -7171,11 +7212,12 @@ function terugzetten(naam) {
   if (!KOPIE_DAG.test(naam) && !KOPIE_VOOR.test(naam)) return { error: 'kopie' };
   var root = kopieMap(), it = root.getFoldersByName(naam);
   if (!it.hasNext()) return { error: 'kopie' };
+  if (langBezig()) throw new Error('het script is nog bezig, probeer het over enkele minuten opnieuw');
   var van = it.next(), data = journalMap().getFoldersByName('data').next(), start = Date.now(), lees = function (f) { return JSON.parse(f.getBlob().getDataAsString() || 'null'); };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var oud = [], fs = van.getFiles();   // eerst alles lezen: is er iets stuk aan de kopie, dan verandert er niets
-    while (fs.hasNext()) { var f = fs.next(), n = f.getName(); if (kopieBestand(n) && n !== 'log-instellingen.json') oud.push({ n: n, d: lees(f) }); }   // instellingen (met je app-slot) blijven zoals ze zijn
+    while (fs.hasNext()) { var f = fs.next(), n = f.getName(); if (kopieBestand(n) && n !== 'log-instellingen.json' && n !== 'log-botsingen.json') oud.push({ n: n, d: lees(f) }); }   // instellingen (met je app-slot) blijven zoals ze zijn
     if (!oud.length) return { error: 'leeg' };
     var voor = 'voor terugzetten ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HHmm');
     kopieGegevens(root, voor);
@@ -10156,6 +10198,7 @@ async function logLoad(n) {
     if (d && !d.error && !Array.isArray(d.items)) { logOldScript(); return; }   // oud script: kent ?log= niet
     if (d && !d.error) {
       const srv = JSON.stringify({ i: d.items, p: d.pages });
+      await kijkBotsing(n, logOf(n).items, d.items);
       logAbsorb(n, d);
       await idb.set('kv', 'log:' + n, logOf(n));
       const L = logOf(n);
@@ -10198,20 +10241,140 @@ async function imgSend(id, data) {
   } catch {} finally { imgBusy.delete(id); }
   return false;
 }
-const logPushT = {};
+const logPushT = {}, LOG_WACHT = new Map(), LOG_FOUT = new Set(), LOG_BEZIG = new Set();   // LOG_WACHT: naam -> hoeveelste wijziging die nog naar Drive moet
+let logNr = 0;
 function logSave(n) {
   idb.set('kv', 'log:' + n, logOf(n));
-  const url = notesUrl();
-  if (!url) return;
+  if (!notesUrl()) return;
+  LOG_WACHT.set(n, ++logNr);
   clearTimeout(logPushT[n]);
-  logPushT[n] = setTimeout(async () => {
-    try {
-      const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'log=' + n, { method: 'POST', body: JSON.stringify({ log: logOf(n) }), signal: AbortSignal.timeout(30000) });
-      const d = await r.json();
-      if (d && !d.error && !Array.isArray(d.items)) { logOldScript(true); return; }
-      if (d && !d.error) { logAbsorb(n, d); idb.set('kv', 'log:' + n, logOf(n)); }
-    } catch { toast('Filmlog niet bewaard in Drive (geen verbinding); hij staat wel op dit toestel.', 4000); }
-  }, 900);
+  logPushT[n] = setTimeout(() => logStuur(n), 900);
+}
+async function logStuur(n) {
+  const url = notesUrl();
+  clearTimeout(logPushT[n]);
+  if (!url || LOG_BEZIG.has(n) || !LOG_WACHT.has(n)) return;
+  LOG_BEZIG.add(n);
+  const nr = LOG_WACHT.get(n), fout = LOG_FOUT.has(n); let goed = false;
+  try {
+    const L = logOf(n), basis = await basisVoor(n, L.items);
+    const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'log=' + n, { method: 'POST', body: JSON.stringify({ log: { ...L, basis } }), signal: AbortSignal.timeout(30000) });
+    const d = await r.json();
+    if (d && !d.error && !Array.isArray(d.items)) { LOG_WACHT.delete(n); logOldScript(true); return; }
+    if (!d || d.error) throw new Error((d && d.error) || 'geen antwoord');
+    await kijkBotsing(n, logOf(n).items, d.items, d.botst);
+    logAbsorb(n, d); idb.set('kv', 'log:' + n, logOf(n)); goed = true;
+    if (LOG_WACHT.get(n) === nr) LOG_WACHT.delete(n);
+    LOG_FOUT.delete(n);
+  } catch {
+    LOG_FOUT.add(n);
+    if (!fout) toast(`${logNaam(n)}: nog niet in Drive. ` + (window.GAST ? 'Laat dit venster open tot het gelukt is.' : 'Het staat wel op dit toestel.'), 4000);
+  } finally {
+    LOG_BEZIG.delete(n);
+    if (fout !== LOG_FOUT.has(n)) homeKaart();
+    if (goed && LOG_WACHT.has(n)) logStuur(n);   // intussen veranderde er nog iets
+  }
+}
+
+/* --- Wat nog niet in Drive staat, en wat op twee toestellen tegelijk veranderde. Allebei komen ze op de kaart van het homescreen.
+   Botsing: hetzelfde blad of kaartje werd hier én elders aangepast sinds dit toestel het laatst in Drive keek. De nieuwste versie blijft staan,
+   de andere gaat naar het logboek "botsingen" (dus ook te zien op je andere toestellen) tot je kiest.
+   BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
+const LOG_NAAM = { fieldnotes: 'Fieldnotes', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', people: 'Contacten', recipes: 'Recepten', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', botsingen: 'Meldingen' };
+const logNaam = n => LOG_NAAM[n] || n;
+const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'mail', 'klok']);   // daar mag de laatste gewoon winnen
+const BASIS = {};
+const basisLees = n => BASIS[n] || (BASIS[n] = idb.get('kv', 'basis:' + n).catch(() => null).then(b => b || {}));
+// voor wat hier veranderde: welke versies kende dit toestel al? Meteen onthouden dat deze versie vertrekt
+async function basisVoor(n, items) {
+  if (BOTS_NIET.has(n)) return undefined;
+  const B = await basisLees(n), uit = {};
+  for (const x of items) {
+    const b = B[x.id], u = x.updated || '';
+    if (!b || b[0] === u) continue;
+    uit[x.id] = b.slice();
+    if (!b.includes(u)) b.splice(1, Math.max(0, b.length - 7), u);
+  }
+  idb.set('kv', 'basis:' + n, B);
+  return uit;
+}
+const plat = (o, uit = []) => {   // alles wat je kan lezen in een blad of kaartje, als losse regels
+  if (Array.isArray(o)) o.forEach(x => plat(x, uit));
+  else if (o && typeof o === 'object') { if (typeof o.t === 'string') { const t = [o.tm, o.k, o.done ? '×' : '', mdStrip(o.t)].filter(Boolean).join(' ').trim(); if (mdStrip(o.t).trim()) uit.push(t); } for (const k in o) if (!/^(id|updated|created|n|ord|t|tm|k|done|i|ev|wv|plan|sig|xd|hid|af|ink|img|imgs|cover|thumb|thumbUrl|col|prullenbak|pin|day|status|mute)$/.test(k)) plat(o[k], uit); }
+  else if (o != null && o !== '' && typeof o !== 'boolean') uit.push(String(o));
+  return uit;
+};
+const meerIn = (a, b) => { const B = new Set(plat(b)); return plat(a).filter(x => !B.has(x)); };   // wat wel in a staat en niet in b
+async function kijkBotsing(n, hier, daar, botst) {
+  if (BOTS_NIET.has(n)) return;
+  const B = await basisLees(n), H = new Map((hier || []).map(x => [x.id, x])), open = n === 'fieldnotes' && $('#notedlg').open && S.noteEd && S.noteEd.id;
+  for (const d of daar || []) {
+    const h = H.get(d.id), b = B[d.id], hu = (h && h.updated) || '', du = d.updated || '';
+    if (h && b && hu !== du && hu !== b[0] && !b.includes(du)) hu > du ? meldBotsing(n, h, d) : meldBotsing(n, d, h);
+    if (b && open === d.id && b[0] !== du) continue;   // je schrijft net op dit blad: het bewaren moet nog merken dat het elders veranderde
+    B[d.id] = [du, ...(h && hu > du ? (b || []).slice(1).filter(u => u > du) : [])];
+  }
+  for (const d of botst || []) { const h = H.get(d.id); if (h) meldBotsing(n, h, d); }
+  idb.set('kv', 'basis:' + n, B);
+}
+function meldBotsing(n, blijft, oud) {
+  if (!oud.del && !oud.torn && meerIn(oud, blijft).length) {   // staat alles van de oude versie ook in de nieuwe, dan is er niets kwijt
+    const L = logOf('botsingen'), id = `${n}-${oud.id}-${Date.parse(oud.updated) || 0}`;
+    if (L.items.some(x => x.id === id)) return;
+    L.items.push({ id, soort: n, doel: oud.id, oud: kopie(oud), updated: nowIso() });
+    logSave('botsingen'); homeKaart();
+  }
+}
+const botsLijst = () => logOf('botsingen').items.filter(x => !x.del && x.oud);
+const botsDoel = b => (b.soort === 'fieldnotes' ? S.notes.pages : logOf(b.soort).items).find(x => x.id === b.doel);
+const botsTitel = b => { const o = botsDoel(b) || b.oud; return b.soort === 'fieldnotes' ? 'Fieldnotes ' + (o.ti || fmtDay(pgIso(o))) : o.title || o.name || o.t || logNaam(b.soort); };
+function botsKlaar(b, wat) {   // wat: 'zo' = laten staan, 'oud' = de andere versie, 'beide' = de ontbrekende regels erbij
+  const nu = nowIso(), D = b.soort === 'fieldnotes' ? S.notes.pages : logOf(b.soort).items, i = D.findIndex(x => x.id === b.doel), cur = D[i];
+  if (wat === 'beide' && cur) { const er = new Set(cur.lines.map(l => mdStrip(l.t).trim())); cur.lines = cur.lines.concat(kopie(b.oud.lines).filter(l => mdStrip(l.t).trim() && !er.has(mdStrip(l.t).trim()))); cur.updated = nu; }
+  if (wat === 'oud') { const x = { ...kopie(b.oud), updated: nu }; if (cur && b.soort === 'fieldnotes') { x.n = cur.n; x.ord = cur.ord; } if (i < 0) D.push(x); else D[i] = x; }
+  if (wat !== 'zo') { if (b.soort === 'fieldnotes') { saveNotes(); notesChanged(); } else logSave(b.soort); }
+  Object.assign(b, { del: true, updated: nu }); delete b.oud;
+  logSave('botsingen'); homeKaart();
+}
+async function openBotsing() {
+  const b = botsLijst()[0]; if (!b) return;
+  if (b.soort !== 'fieldnotes') await logLocal(b.soort);
+  const d = $('#botsing'), cur = botsDoel(b), noot = b.soort === 'fieldnotes', leeg = !cur || cur.del || cur.torn;
+  const wanneer = u => { const x = new Date(u); return isNaN(x) ? '' : hkKort(dayStr(x)) + ' ' + agHM(x); };
+  const vak = (kop, o, ander) => {
+    const v = el('div', 'bt-vak'), nieuw = new Set(meerIn(o, ander || {}));
+    v.append(el('h3', null, kop + (o.updated ? ' · ' + wanneer(o.updated) : '')));
+    for (const t of plat(o).slice(0, 40)) v.append(el('p', nieuw.has(t) ? 'anders' : '', t));
+    return v;
+  };
+  const knop = (t, wat, cls) => { const k = el('button', cls, t); k.type = 'button'; k.onclick = () => { d.close(); botsKlaar(b, wat); if (botsLijst().length) openBotsing(); }; return k; };
+  const vakken = el('div', 'bt-twee'), acts = el('div', 'bt-acts');
+  vakken.append(leeg ? el('div', 'bt-vak', 'Op je andere toestel gewist.') : vak('Staat er nu', cur, b.oud), vak('Andere versie', b.oud, leeg ? {} : cur));
+  acts.append(knop('Laten zoals nu', 'zo'), knop('Andere versie nemen', 'oud'));
+  if (noot && !leeg) acts.append(knop('Allebei houden', 'beide', 'primary'));
+  d.replaceChildren(el('h2', null, botsTitel(b)), el('p', 'muted', 'Dit veranderde op twee toestellen tegelijk. Wat verschilt, staat in kleur.'), vakken, acts);
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.showModal();
+}
+// wat nog naar Drive moet, en wat daarvan al eens mislukte
+const magNotes = () => !!(notesUrl() || (S.source && S.source.readNotes));
+const nogTeDoen = () => !S.source ? [] : [S.notesDirty && magNotes() && 'fieldnotes', S.dataPending && 'tags en bladwijzers', ...LOG_WACHT.keys()].filter(Boolean);
+const misgelopen = () => [S.notesDirty && S.notesErr && magNotes() && 'fieldnotes', S.dataPending && S.dataFout && 'tags en bladwijzers', ...[...LOG_FOUT].filter(n => LOG_WACHT.has(n)).map(n => logNaam(n).toLowerCase())].filter(Boolean);
+function stuurNu() {
+  if (!S.source || !navigator.onLine) return;
+  if (S.dataPending) { clearTimeout(saveT); schrijfData(); }
+  if (S.notesDirty && magNotes()) { clearTimeout(notesT); syncNotes(true); }
+  for (const n of [...LOG_WACHT.keys()]) logStuur(n);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && nogTeDoen().length) stuurNu(); });   // je gaat weg: niet wachten tot de seconde om is
+setInterval(() => { if (misgelopen().length) stuurNu(); }, 60 * 1000);
+// de meldingen bovenaan de kaart op het homescreen
+function hkMeldingen() {
+  const m = misgelopen(), b = botsLijst();
+  return [
+    m.length && { t: 'Nog niet in Drive: ' + m.join(', '), r: 'Opnieuw', let: 1, fn: () => { if (!navigator.onLine) { toast('Geen internet. Het gaat vanzelf zodra je weer online bent.', 4000); return; } toast('Opnieuw proberen…'); stuurNu(); } },
+    b.length && { t: 'Twee versies: ' + botsTitel(b[0]) + (b.length > 1 ? ` en nog ${b.length - 1}` : ''), r: 'Kiezen', let: 1, fn: openBotsing },
+  ].filter(Boolean);
 }
 // staat alles wat dit toestel bewaart ook in Drive? Stuurt eerst door wat nog wacht (voor het afmelden)
 async function allesInDrive() {
@@ -18605,11 +18768,12 @@ FolderSource.prototype.writeNotes = async function (doc) {
 async function loadNotes() {
   const local = await idb.get('kv', 'notes');
   if (local && local.pages) S.notes = mergeNotes(S.notes, local);
-  S.notesDirty = !!(await idb.get('kv', 'notes-dirty'));
+  S.notesDirty = S.notesDirty || !!(await idb.get('kv', 'notes-dirty'));
   syncNotes(false);
 }
-let notesT = 0, notesQ = Promise.resolve();
+let notesT = 0, notesQ = Promise.resolve(), notesNr = 0, notesHeel = 0;
 function saveNotes() {
+  notesNr++;
   KNOWN_PLACES = null; NL_FAST = null;
   idb.set('kv', 'notes', S.notes);
   S.notesDirty = true;
@@ -18622,7 +18786,7 @@ async function notesRemote(send) {
   const url = notesUrl();
   if (url) {
     const r = send
-      ? await fetch(url, { method: 'POST', body: JSON.stringify(S.notes), signal: AbortSignal.timeout(30000) })
+      ? await fetch(url, { method: 'POST', body: JSON.stringify({ ...S.notes, basis: await basisVoor('fieldnotes', S.notes.pages) }), signal: AbortSignal.timeout(30000) })
       : await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { signal: AbortSignal.timeout(30000) });
     const d = await r.json();
     if (d && d.error) throw new Error(d.error === 'sleutel' ? 'de link klopt niet (sleutel)' : d.error);
@@ -18637,19 +18801,25 @@ async function notesRemote(send) {
 }
 function syncNotes(send) {
   notesQ = notesQ.then(async () => {
-    const push = send || S.notesDirty;
+    const push = send || S.notesDirty, nr = notesNr, fout = !!S.notesErr;
     try {
       const d = await notesRemote(push);
-      if (push && (notesUrl() || (S.source && S.source.readNotes))) { S.notesDirty = false; idb.set('kv', 'notes-dirty', false); }
+      if (push && nr === notesNr && magNotes()) { S.notesDirty = false; idb.set('kv', 'notes-dirty', false); }
       if (d && d.pages) {
+        if (notesUrl()) await kijkBotsing('fieldnotes', S.notes.pages, d.pages, d.botst);
         const before = JSON.stringify(S.notes);
         S.notes = mergeNotes(S.notes, d);
         idb.set('kv', 'notes', S.notes);
         if (JSON.stringify(S.notes) !== before) notesChanged();
+        // staat hier iets nieuwers dan in Drive (bv. de app sloot net voor het bewaren), dan alsnog doorsturen
+        const D = new Map(d.pages.map(p => [p.id, p.updated || '']));
+        if (!notesUrl() || S.notes.pages.every(p => D.has(p.id) && (p.updated || '') <= D.get(p.id))) notesHeel = 0;
+        else if (!S.notesDirty && notesHeel++ < 3) saveNotes();
       }
       S.notesErr = null;
       S.notesSynced = Date.now();
     } catch (e) { S.notesErr = netErr(e); }
+    if (fout !== !!S.notesErr) homeKaart();
     if ($('#settings').open) updateNotesSettings();
   });
   vinkjes(send ? 20000 : 4000);   // bij elke bewaring niet telkens opnieuw kijken
@@ -20981,6 +21151,7 @@ async function start(src) {
   const agVroeg = new URLSearchParams(location.search).get('open') === 'agenda';   // rechtstreeks naar de agenda: niet wachten op je journals
   if (agVroeg) agVoorladen();
   settingsSync();
+  logLocal('botsingen').then(() => homeKaart()).catch(() => {}); setTimeout(() => logLoad('botsingen').then(() => homeKaart()), 5000);
   // vertrouwd toestel: meteen openen met wat hier staat, Drive leest op de achtergrond mee (zie ververs)
   const wacht = src.via === 'script' ? await idb.get('kv', 'data-wacht') : null;   // nog niet in Drive geraakt
   let snel = null;
@@ -21435,6 +21606,7 @@ function bindUI() {
     if (!S.source) return;
     if (Date.now() - hiddenAt < 3 * 60 * 1000) return;   // even weg (foto kiezen, bericht lezen): niets herladen
     await new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
+    logLoad('botsingen').then(() => homeKaart());
     if (S.source.readDataLive) { ververs(); loadOcr(); return; }
     const d = await S.source.readData().catch(() => null);
     if (d) { S.data = normalizeData(d); if (migrateData()) saveData(); assignDataKeys(); }
@@ -21796,7 +21968,7 @@ function netShow() {
   n.hidden = navigator.onLine;
 }
 window.addEventListener('offline', netShow);
-window.addEventListener('online', () => { netShow(); if (S.dataPending && S.source) saveData(); if (S.source) settingsSync(); });
+window.addEventListener('online', () => { netShow(); stuurNu(); if (S.source) settingsSync(); });
 netShow();
 
 /* --- uitleg achter een i: tonen bij hoveren, tikken of lang drukken (overal waar data-info staat) --- */
