@@ -18,6 +18,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f3eee5">
+<script>try { if (parent !== window && parent.journalApp && parent.journalApp.deelDicht) { parent.journalApp.deelDicht(true); stop(); } } catch {}   /* de journal in een laag van de journal zelf: gewoon de laag sluiten */</script>
 <script>
 /* De kleur volgt de zon, zoals op de klok van het portfolio: zelfde rekening, zelfde plek (kd-plek, afgerond en enkel op dit toestel; anders Mechelen).
    Staat bovenaan zodat de eerste verf al juist is. De tinten zelf staan bij "dag en nacht" in de CSS. */
@@ -3509,6 +3510,14 @@ p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
 .hp-in .hier { background: var(--put); box-shadow: var(--in); color: var(--acc); font-weight: 600; } .hp-in .hier svg { color: inherit; }
 .hp-in :is(a, button):focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { #h-paneel[open], #h-paneel::backdrop { animation: none; } }
+/* een ander deel van kwintendiddens.be als laag boven de journal; de sluitknop is van de journal */
+dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--paper); }
+.deel::backdrop { background: none; }
+.deel iframe { display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .2s; } .deel.klaar iframe { opacity: 1; }
+.deel-x { position: absolute; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + var(--safe-bot)); width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.28); cursor: pointer; transition: opacity .35s; }
+.deel-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.deel.stil .deel-x:not(:hover, :focus-visible) { opacity: .4; } .deel.stil.leeg .deel-x:not(:hover, :focus-visible) { opacity: 0; pointer-events: none; }
+.deel-x:active { transform: scale(.94); } .deel-x:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
 @media (min-width: 700px) { .h-rijen { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; } .h-onder { width: min(860px, calc(100% - 48px)); } }
 @media (min-width: 900px) { #view-home { --cw: min(22vw, 300px, calc((100dvh - 392px) * .705)); padding: 0; } #view-home .home-top { padding: 16px 24px 0; } .h-onder { margin-bottom: 20px; } }
 @media (min-width: 1100px) { .h-onder { width: min(1180px, calc(100% - 64px)); } .h-rijen { grid-template-columns: repeat(3, 1fr); } .h-typ { width: min(620px, 100%); align-self: center; } }
@@ -4276,7 +4285,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-28';
+const APP_VERSION = '2026.12.27-29';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5710,7 +5719,7 @@ function homeMenu() {
   const lijst = el('nav'); lijst.setAttribute('aria-label', 'Delen van kwintendiddens.be');
   for (const [url, naam, p] of HP_DELEN) {
     const a = el(url ? 'a' : 'button', url ? null : 'hier'); a.innerHTML = icoon(p); a.append(el('span', null, naam));
-    if (url) a.href = url; else { a.type = 'button'; a.setAttribute('aria-current', 'page'); a.onclick = dicht; }
+    if (url) { a.href = url; a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : deelOpen(url, naam)); na(); }; } else { a.type = 'button'; a.setAttribute('aria-current', 'page'); a.onclick = dicht; }
     lijst.append(a);
   }
   const inst = el('button'); inst.type = 'button'; inst.innerHTML = '<svg aria-hidden="true"><use href="#i-gear"/></svg>'; inst.append(el('span', null, 'Instellingen'));
@@ -5732,6 +5741,47 @@ function homeMenu() {
   d.showModal(); knop.setAttribute('aria-expanded', 'true'); pushLayer('paneel', ruim);
 }
 window.addEventListener('pageshow', e => { if (e.persisted && $('#h-paneel').open) closeLayer('paneel'); });   // terug van een ander deel
+// Uitgaven, Portfolio of Klok als laag boven de journal: volledig scherm blijft staan en de journal ligt er nog klaar onder.
+// Alles zit hier: op die pagina's zelf staat niets dat naar de journal leidt. Het webframe bestaat enkel zolang de laag open is.
+let deelDicht = null;
+function deelOpen(url, naam) {
+  if (deelDicht) return;
+  const d = el('dialog', 'deel' + (url === '/klok/' ? ' leeg' : '')), f = el('iframe'), x = el('button', 'deel-x'), t0 = performance.now(), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let weg = false, doc = null, rust = 0;
+  const vorige = window.navigation && navigation.currentEntry && navigation.currentEntry.key;
+  d.setAttribute('aria-label', naam); f.title = naam; f.allow = 'fullscreen; geolocation; screen-wake-lock'; f.src = url;
+  x.type = 'button'; x.title = 'Terug naar de journal'; x.setAttribute('aria-label', x.title); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  d.append(f, x);
+  const ruim = () => {   // ook de terugknop komt hier
+    if (weg) return; weg = true; deelDicht = null; clearInterval(kijk); clearTimeout(rust); $('#view-home').style.visibility = '';
+    const af = () => { d.close(); d.remove(); };
+    if (rustig) af(); else d.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
+  };
+  // wie in de laag doorklikte, liet stappen achter in de geschiedenis: in één keer terug naar waar we stonden
+  const dicht = meteen => { if (weg) return; if (meteen === true) f.remove(); ruim(); if (vorige && hasLayer('deel')) navigation.traverseTo(vorige).finished.catch(() => {}); else closeLayer('deel'); };
+  const wek = () => { d.classList.remove('stil'); clearTimeout(rust); rust = setTimeout(() => d.classList.add('stil'), 3500); };
+  const koppel = () => {   // telkens er een nieuwe pagina in het frame staat
+    let n = null; try { n = f.contentDocument; } catch {}
+    if (performance.now() - t0 > 1500) d.classList.add('klaar');   // trage of vreemde pagina: toch tonen
+    if (!n || n === doc || n.URL === 'about:blank' || !n.body) return;
+    doc = n; d.classList.add('klaar'); const w = f.contentWindow, h = n.documentElement;
+    w.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || e.repeat || n.querySelector('.open, dialog[open], .k-dek') || (n.activeElement && n.activeElement.value)) return;   // eerst sluit wat daar openstaat
+      setTimeout(() => { if (!e.defaultPrevented) dicht(); });
+    }, true);
+    for (const s of ['pointermove', 'pointerdown', 'keydown']) w.addEventListener(s, wek, { passive: true, capture: true });
+    w.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a && /^https?:$/.test(a.protocol) && a.origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener'; } }, true);   // andere sites laten zich niet in een frame tonen
+    // volledig scherm geldt voor de hele journal, anders ligt de sluitknop eronder
+    h.requestFullscreen = o => document.documentElement.requestFullscreen(o); n.exitFullscreen = () => document.exitFullscreen();
+    Object.defineProperty(n, 'fullscreenElement', { configurable: true, get: () => (document.fullscreenElement ? h : null) });
+    if (document.activeElement !== x) w.focus();
+  };
+  x.onclick = dicht; d.oncancel = e => { e.preventDefault(); dicht(); }; d.onpointermove = wek; d.onkeydown = e => e.stopPropagation();
+  document.body.append(d); d.showModal(); f.focus(); pushLayer('deel', ruim); deelDicht = dicht;
+  const kijk = setInterval(koppel, 120); wek();
+  const klaar = () => { if (!weg) $('#view-home').style.visibility = 'hidden'; };   // wat eronder ligt, hoeft niet getekend te worden
+  if (rustig) klaar(); else d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' }).finished.then(klaar, klaar);
+}
 // de typbalk: met een dag of uur in je agenda, anders in je fieldnotes van vandaag
 function homeTyp() {
   const f = $('#h-typ'), i = $('input', f), naar = $('span', f);
@@ -21345,7 +21395,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
