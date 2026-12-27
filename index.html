@@ -2535,6 +2535,40 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ov.zacht .z-log .fl-bar .fl-seg button.on { background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); }
 .ov.zacht .z-log .fc.add .fc-front { border: 0; background: var(--put); box-shadow: var(--in); color: #c8372d; }
 .ov.zacht .z-log .fc.add .fc-front span { color: var(--muted); }
+/* media: te doen en jaaroverzicht */
+.fc-back .fb-plus.md-klaar { flex: none; height: 48px; margin-top: 4px; }
+.fc-back .md-klaar ~ .fb-act { margin-top: auto; }
+@media (max-width: 480px) { .fc.big .fb-act { gap: 6px; } .fc.big .fb-act button { padding: 0 8px !important; min-width: 0; font-size: 14px !important; } }
+.md-rij { display: flex; gap: 10px; margin: 0 0 16px; }
+.md-rij button { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--paper); box-shadow: var(--op); font: 600 13.5px var(--sans); color: var(--ink); white-space: nowrap; cursor: pointer; transition: box-shadow .2s, color .2s; }
+.md-rij button.on { box-shadow: var(--in); color: #c8372d; }
+.md-rij span { margin-left: 7px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (min-width: 700px) { .md-rij { max-width: 460px; } }
+.jr { display: grid; gap: 22px; align-items: start; }
+.jr-kal { min-width: 0; padding: 10px 12px 14px; border-radius: 22px; background: var(--put); box-shadow: var(--in); }
+.jr-nav { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
+.jr-nav b { min-width: 58px; text-align: center; font: 600 18px var(--serif); }
+.jr-nav button { width: 44px; height: 40px; border: 0; background: none; font: 400 24px/1 var(--sans); color: var(--ink); cursor: pointer; }
+.jr-nav button:disabled { opacity: .2; cursor: default; }
+.jr-m { display: grid; grid-template-columns: 28px repeat(31, minmax(0, 1fr)) 28px; gap: 2px; align-items: center; width: 100%; height: 26px; padding: 0 4px; border: 0; border-radius: 9px; background: none; font: 500 12px var(--sans); color: var(--muted); text-align: left; cursor: pointer; transition: opacity .2s; }
+.jr-m.sel { background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); }
+.jr-m.dof { opacity: .5; }
+.jr-m em { font-style: normal; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.jr-m i { height: 16px; border-radius: 2px; background: rgba(120,100,70,.13); transition: opacity .2s; }
+.jr-m i.straks { background: rgba(120,100,70,.05); } .jr-m i.niet { background: none; }
+.jr-m i.v1 { background: #dd9480; } .jr-m i.v2 { background: #cc6047; } .jr-m i.v3 { background: #a83a26; } .jr-m i.v4 { background: #741f13; }
+.jr-m i.uit { opacity: .22; }
+.jr-lijst { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jr-lijst h3 { margin: 0 0 6px; font: 600 18px var(--serif); }
+.jr-leeg { margin: 8px 0; color: var(--muted); }
+.jr-t { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 10px 6px 6px; border: 0; border-radius: 14px; background: none; font: 500 14.5px var(--sans); color: var(--ink); text-align: left; cursor: pointer; }
+.jr-t.on { background: var(--put); box-shadow: var(--in); }
+.jr-t > i { flex: none; width: 30px; height: 44px; border-radius: 6px; background: var(--put) center / cover; }
+.jr-t > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.jr-t small { display: block; font: 400 12px/16px var(--sans); color: var(--muted); }
+.jr-t u { display: block; height: 6px; margin-top: 6px; border-radius: 0 3px 3px 0; background: #cc6047; }
+.jr-t em { flex: none; font: 500 13px var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+@container (min-width: 800px) { .jr { grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 32px; } .jr-kal { padding: 14px 20px 20px; } .jr-m { height: 32px; gap: 3px; grid-template-columns: 34px repeat(31, minmax(0, 1fr)) 34px; } .jr-m i { height: 20px; border-radius: 4px; } }
 /* recepten: grote vierkante foto's */
 .ov.zacht .rc-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding-top: 4px; }
 .rc-index .empty { grid-column: 1 / -1; }
@@ -6344,7 +6378,7 @@ function flKop(box, head, cnt, kind, bar, grid) {
   cnt.className = 'z-tel';
   head.append(cnt, fi);
   kind.classList.add('z-seg');
-  box.append(head, kind, bar, grid);
+  box.append(head, kind, mediaKnoppen(), bar, grid);
   mvKnop(kind, 'fl');
 }
 // "7 films" wordt een grote 7 met "films" en de periode ernaast; een rood puntje op de filter als er iets gekozen is
@@ -6357,12 +6391,13 @@ const flTeller = (cnt, box, spel) => ({ set textContent(t) {
 // het schuifje bovenaan. In de map Media horen de games erbij; in je journal hebben die hun eigen lipje
 function logKinds(b) {
   const oudK = logHost && b.door.querySelector('.fl-kinds'), kind = oudK || el('h4', 'fl-kinds');
-  if (!oudK) kind.innerHTML = [['films', 'Films'], ['series', 'Series'], ...(logHost ? [['games', 'Games']] : []), ['books', 'Boeken'], ['watch', 'Te zien']].map(([k, t]) => `<button type="button" data-k="${k}">${t}</button>`).join('');
+  if (!oudK) kind.innerHTML = [['films', 'Films'], ['series', 'Series'], ...(logHost ? [['games', 'Games']] : []), ['books', 'Boeken'], ...(logHost ? [] : [['watch', 'Te zien']])].map(([k, t]) => `<button type="button" data-k="${k}">${t}</button>`).join('');
   const nu = () => (S.doorKind === 'game' ? 'games' : FL.kind);
   kind.querySelectorAll('button').forEach(x => {
     if (!kind._sleep) x.classList.toggle('on', x.dataset.k === nu());
     x._kies = x.onclick = () => {
-      if (nu() === x.dataset.k) return;
+      if (nu() === x.dataset.k) { if (logHost && MD.view) { MD.view = ''; mediaTeken(); } return; }
+      MD.m = MD.t = '';
       mediaKies(x.dataset.k); FL.sort = 'date'; buzz(5);
       const teken = () => { if (!b.doorOpen()) return; mediaTeken(); const nb = b.door.querySelector('.fl-door'); if (nb) nb.scrollTop = 0; };
       if (!logHost || ovStil()) { teken(); return; }
@@ -6376,13 +6411,115 @@ function logKinds(b) {
 // welk deel van Media je bekijkt; de map onthoudt het voor de volgende keer
 function mediaKies(k) {
   S.doorKind = k === 'games' ? 'game' : 'film';
-  if (k !== 'games') { FL.kind = k; ls.set('journal-fl-kind', k); }
+  if (k !== 'games' && FL.kind !== k) { FL.kind = k; ls.set('journal-fl-kind', k); }
   if (logHost) ls.set('journal-media', k);
 }
 const mediaTeken = () => (S.doorKind === 'game' ? renderGameDoor() : renderFilmDoor());
+// te doen en jaaroverzicht: twee knoppen onder het schuifje, voor het onderdeel dat je bekijkt
+const MD = { view: '', y: 0, m: '', t: '' };   // view: '' | 'doen' | 'jaar'; m = gekozen maand (01-12); t = gekozen titel
+const MD_DOEN = {
+  films: { kind: 'film', knop: 'Te kijken', ph: 'Titel van de film', klaar: '✓ Gezien', leeg: 'Nog geen films op je lijst.' },
+  series: { kind: 'serie', knop: 'Te kijken', ph: 'Naam van de serie', klaar: '▶ Begonnen met kijken', leeg: 'Nog geen series op je lijst.' },
+  games: { kind: 'game', knop: 'Te spelen', ph: 'Naam van de game', klaar: '▶ Begonnen met spelen', leeg: 'Nog geen games op je lijst.' },
+  books: { kind: 'boek', knop: 'Te lezen', ph: 'Titel van het boek', klaar: '▶ Begonnen met lezen', leeg: 'Nog geen boeken op je lijst.' },
+};
+const doenVan = x => Object.values(MD_DOEN).find(d => d.kind === x) || MD_DOEN.films;
+const mediaDeel = () => (S.doorKind === 'game' ? 'games' : FL.kind);
+const doenLijst = k => logItems('watch').filter(x => (x.kind || 'film') === MD_DOEN[k].kind).sort((a, b) => (b.added || '').localeCompare(a.added || ''));
+function mediaKnoppen() {
+  const k = mediaDeel(), n = doenLijst(k).length, rij = el('div', 'md-rij');
+  for (const [w, t] of [['doen', MD_DOEN[k].knop], ['jaar', 'Jaaroverzicht']]) {
+    const b = el('button', MD.view === w ? 'on' : '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(MD.view === w));
+    if (w === 'doen' && n) b.append(el('span', null, String(n)));
+    b.onclick = () => { MD.view = MD.view === w ? '' : w; MD.m = MD.t = ''; buzz(5); mediaTeken(); const d = logHost && logHost.door.querySelector('.fl-door'); if (d) d.scrollTop = 0; };
+    rij.append(b);
+  }
+  return rij;
+}
+function mediaExtra(b) {
+  const k = mediaDeel(), box = el('div', 'door-in fl-door'), head = el('div', 'fl-dh'), cnt = el('span'), grid = el('div', 'fl-grid');
+  flPinch(box); flKop(box, head, cnt, logKinds(b), el('div'), grid); box._fi.remove(); flScaleSet(box, flScale);
+  const tel = (n, wat, sub) => { const g = el('b'); mvTel(g, n, 'md-' + k + MD.view); const t = el('span', null, wat); t.append(el('small', null, sub)); cnt.replaceChildren(g, t); };
+  if (MD.view === 'doen') renderDoen(k, grid, tel); else { grid.className = 'jr'; renderJaar(k, grid, tel); }
+  const oud = b.door.querySelector('.fl-door'), sc = oud ? oud.scrollTop : 0;
+  b.door.replaceChildren(box); box.scrollTop = sc;
+}
+function renderDoen(k, grid, tel) {
+  const list = doenLijst(k), D = MD_DOEN[k];
+  tel(list.length, D.knop.toLowerCase(), 'voor later');
+  const add = el('div', 'fc add');
+  add.innerHTML = '<div class="fc-in"><div class="fc-front">+<span>Op je lijst zetten</span></div><div class="fc-back"></div></div>';
+  add.onclick = () => watchCard(null, add, D.kind);
+  grid.append(add, ...list.map((it, i) => watchTegel(it, i, D.kind)));
+  if (!list.length) grid.append(el('p', 'fl-empty', D.leeg + ' Tik op + om iets te bewaren voor later.'));
+}
+// alles wat je op een dag keek, speelde of las: { it, d, n, min }
+const JR_EH = { films: ['film', 'films'], series: ['aflevering', 'afleveringen'], games: ['speeldag', 'speeldagen'], books: ['pagina', "pagina's"] };
+function mediaDagen(k) {
+  const uit = [];
+  for (const it of logItems(k)) {
+    if (k === 'films') filmDates(it).forEach(d => uit.push({ it, d, n: 1, min: it.min || 0 }));
+    else if (k === 'games') gameDays(it).forEach(d => uit.push({ it, d, n: 1, min: 0 }));
+    else if (k === 'series') (it.views || []).forEach(v => uit.push({ it, d: v.d, n: 1, min: it.epMin || 0 }));
+    else { let op = it.base || 0; (it.views || []).forEach(v => { if (v.n > op) uit.push({ it, d: v.d, n: v.n - op, min: 0 }); op = v.n; }); }
+  }
+  return uit.filter(x => x.d);
+}
+// een jaar als kalender: een rij per maand, een vakje per dag, donkerder = meer
+function renderJaar(k, vak, tel) {
+  const alles = mediaDagen(k), nu = dayStr(new Date()), jaren = alles.map(x => +x.d.slice(0, 4)).concat(+nu.slice(0, 4));
+  const y0 = Math.min(...jaren), y1 = Math.max(...jaren), y = MD.y = clampN(MD.y || +nu.slice(0, 4), y0, y1);
+  const inJ = alles.filter(x => x.d.startsWith(y + '-')), sel = MD.m ? inJ.filter(x => x.d.slice(5, 7) === MD.m) : inJ;
+  if (MD.t && !sel.some(x => x.it.id === MD.t)) MD.t = '';
+  const som = l => l.reduce((a, x) => a + x.n, 0), eh = n => JR_EH[k][n === 1 ? 0 : 1], ga = o => { Object.assign(MD, o); buzz(5); mediaTeken(); };
+  const n = som(sel), mins = sel.reduce((a, x) => a + x.min, 0);
+  tel(n, eh(n), [MD.m ? `${MAAND[+MD.m - 1]} ${y}` : String(y), mins ? fmtUur(mins) : ''].filter(Boolean).join(' · '));
+  const kal = el('section', 'jr-kal'), nav = el('div', 'jr-nav');
+  for (const [t, naam, kan, dy] of [['‹', 'Vorig jaar', y > y0, -1], ['', '', 0, 0], ['›', 'Volgend jaar', y < y1, 1]]) {
+    if (!dy) { nav.append(el('b', null, String(y))); continue; }
+    const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-label', naam); b.disabled = !kan; b.onclick = () => ga({ y: y + dy, m: '', t: '' }); nav.append(b);
+  }
+  kal.append(nav);
+  const dag = new Map(); inJ.forEach(x => { const o = dag.get(x.d) || { n: 0, l: [] }; o.n += x.n; o.l.push(x); dag.set(x.d, o); });
+  const max = Math.max(1, ...[...dag.values()].map(o => o.n)), trap = v => (max === 1 ? 3 : max === 2 ? v * 2 : Math.ceil(v / max * 4));
+  for (let m = 1; m <= 12; m++) {
+    const mm = String(m).padStart(2, '0'), tot = som(inJ.filter(x => x.d.slice(5, 7) === mm)), len = new Date(y, m, 0).getDate();
+    const b = el('button', 'jr-m' + (MD.m === mm ? ' sel' : MD.m ? ' dof' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(MD.m === mm));
+    b.setAttribute('aria-label', `${MAAND[m - 1]} ${y}: ${tot} ${eh(tot)}`);
+    b.append(el('span', null, m === 3 ? 'mrt' : MAAND[m - 1].slice(0, 3)));
+    for (let i = 1; i <= 31; i++) {
+      const d = `${y}-${mm}-${String(i).padStart(2, '0')}`, o = dag.get(d), c = el('i', i > len ? 'niet' : o ? 'v' + trap(o.n) + (MD.t && !o.l.some(x => x.it.id === MD.t) ? ' uit' : '') : d > nu ? 'straks' : '');
+      if (o) c.title = `${i} ${MAAND[m - 1]}: ${o.n} ${eh(o.n)} · ${[...new Set(o.l.map(x => x.it.title || 'Zonder titel'))].join(', ')}`;
+      b.append(c);
+    }
+    b.append(el('em', null, tot ? String(tot) : ''));
+    b.onclick = () => ga({ m: MD.m === mm ? '' : mm, t: '' });
+    kal.append(b);
+  }
+  // titels: films volgens beoordeling (of datum binnen een maand), de rest volgens hoeveel
+  const per = new Map(); sel.forEach(x => { const o = per.get(x.it.id) || { it: x.it, n: 0, d: '' }; o.n += x.n; if (x.d > o.d) o.d = x.d; per.set(x.it.id, o); });
+  let rij = [...per.values()]; const film = k === 'films';
+  if (film && MD.m) rij.sort((a, b) => a.d.localeCompare(b.d));
+  else if (film) rij = rij.filter(o => filmRating(o.it) != null).sort((a, b) => filmRating(b.it) - filmRating(a.it) || b.d.localeCompare(a.d)).slice(0, 8);
+  else rij.sort((a, b) => b.n - a.n);
+  const top = Math.max(1, ...rij.map(o => o.n)), lijst = el('section', 'jr-lijst');
+  if (rij.length) lijst.append(el('h3', null, film ? (MD.m ? `Gezien in ${MAAND[+MD.m - 1]}` : `Best beoordeeld in ${y}`) : `${{ series: 'Meest gekeken', games: 'Meest gespeeld', books: 'Meest gelezen' }[k]} in ${MD.m ? MAAND[+MD.m - 1] : y}`));
+  else lijst.append(el('p', 'jr-leeg', sel.length ? 'Nog geen beoordelingen in dit jaar.' : `Niets in ${MD.m ? MAAND[+MD.m - 1] + ' ' : ''}${y}.`));
+  for (const o of rij) {
+    const b = el('button', 'jr-t' + (MD.t === o.it.id ? ' on' : '')), th = el('i'), mid = el('span', null, o.it.title || 'Zonder titel'); b.type = 'button'; b.title = 'Toon de dagen in de kalender'; b.setAttribute('aria-pressed', String(MD.t === o.it.id));
+    if (o.it.cover) imgGet(o.it.cover).then(src => { if (src) th.style.backgroundImage = `url(${src})`; }); else if (o.it.coverUrl) th.style.backgroundImage = `url("${o.it.coverUrl.replace(/"/g, '')}")`; else th.style.background = filmPh(o.it).style.background;
+    if (film) mid.append(el('small', null, fmtDMY(o.d))); else { const u = el('u'); u.style.width = Math.max(2, o.n / top * 100) + '%'; mid.append(u); }
+    const rt = film ? filmRating(o.it) : null;
+    b.append(th, mid, el('em', null, film ? (rt != null ? '⭐ ' + rt.toFixed(1) : '') : `${o.n} ${k === 'series' ? 'afl.' : k === 'books' ? 'p.' : o.n === 1 ? 'dag' : 'dagen'}`));
+    b.onclick = () => ga({ t: MD.t === o.it.id ? '' : o.it.id });
+    lijst.append(b);
+  }
+  vak.append(kal, lijst);
+}
 function renderFilmDoor() {
   const b = logHost || S.flip;
   if (!b) return;
+  if (logHost && MD.view) { mediaExtra(b); return; }
   const box = el('div', 'door-in fl-door');
   const head = el('div', 'fl-dh'), cnt = el('span', 'cnt');
   const kind = logKinds(b);
@@ -8786,7 +8923,7 @@ function renderFilms(v) {
     : (a, b) => (filmLast(b) || '0').localeCompare(filmLast(a) || '0') || (b.created || '').localeCompare(a.created || ''));
   v.count.textContent = `${list.length} ${list.length === 1 ? 'film' : 'films'}`;
   grid.replaceChildren();
-  if (live.some(x => x.date)) grid.append(filmHeat(live, () => filmRerender(), v));
+  if (!logHost && live.some(x => x.date)) grid.append(filmHeat(live, () => filmRerender(), v));
   const add = el('div', 'fc add');
   add.innerHTML = '<div class="fc-in"><div class="fc-front">+<span>Film loggen</span></div><div class="fc-back"></div></div>';
   add.onclick = () => filmCard(null, add);
@@ -8857,7 +8994,7 @@ function filmHeat(live, rerender, v) {
 }
 /* --- watchlist: films en series die je nog wil zien --- */
 function renderWatch(v) {
-  const L = logOf('watch'), live = L.items.filter(x => !x.del), grid = v.grid;
+  const live = logItems('watch').filter(x => x.kind !== 'game' && x.kind !== 'boek'), grid = v.grid;
   v.ys.hidden = v.ms.hidden = true;
   if (!['date', 'az', 'film', 'serie'].includes(FL.wsort)) FL.wsort = 'date';
   v.sort.innerHTML = '<button type="button" data-w="date">Nieuwst</button><button type="button" data-w="film">Films</button><button type="button" data-w="serie">Series</button>';
@@ -8870,21 +9007,22 @@ function renderWatch(v) {
   add.innerHTML = '<div class="fc-in"><div class="fc-front">+<span>Op je lijst zetten</span></div><div class="fc-back"></div></div>';
   add.onclick = () => watchCard(null, add);
   grid.append(add);
-  list.forEach((it, i) => {
-    const c = el('div', 'fc wl');
-    c.dataset.id = it.id;
-    c.style.setProperty('--i', Math.min(i, 20));
-    c.innerHTML = '<div class="fc-in"><div class="fc-front"></div><div class="fc-back"></div></div>';
-    const face = c.querySelector('.fc-front');
-    filmFront({ ...it, date: '', scores: {} }, face);
-    face.querySelector('.fc-ph')?.classList.toggle('tv', it.kind === 'serie');
-    face.append(el('span', 'fc-st', it.kind === 'serie' ? 'serie' : 'film'));
-    c.onclick = () => watchCard(it, c);
-    grid.append(c);
-  });
+  list.forEach((it, i) => grid.append(watchTegel(it, i)));
   if (!live.length) grid.append(el('p', 'fl-empty', 'Nog niets op je lijst. Tik op + om een film of serie te bewaren voor later.'));
 }
-// gezien: van je lijst naar je films (of je series), en meteen het kaartje open om te beoordelen
+function watchTegel(it, i, vast) {
+  const c = el('div', 'fc wl');
+  c.dataset.id = it.id;
+  c.style.setProperty('--i', Math.min(i, 20));
+  c.innerHTML = '<div class="fc-in"><div class="fc-front"></div><div class="fc-back"></div></div>';
+  const face = c.querySelector('.fc-front'), ph = { serie: 'tv', game: 'game', boek: 'book' }[it.kind];
+  filmFront({ ...it, date: '', scores: {} }, face);
+  if (ph) face.querySelector('.fc-ph')?.classList.add(ph);
+  if (!vast) face.append(el('span', 'fc-st', it.kind === 'serie' ? 'serie' : 'film'));
+  c.onclick = () => watchCard(it, c, vast);
+  return c;
+}
+// gezien of begonnen: van je lijst naar je films, series, games of boeken, en meteen het kaartje open
 async function watchDone(it) {
   const W = logOf('watch');
   W.items = W.items.filter(x => x.id !== it.id).concat({ id: it.id, del: true, updated: nowIso() });
@@ -8900,6 +9038,15 @@ async function watchDone(it) {
     if (it.genres) nw.genres = it.genres;
     if (it.tvm && !nw.seasons.length) { const d = await zoekOnline('serie', '', it.tvm); if (d && d.seasons) nw.seasons = d.seasons; }
     serPlus(nw);   // je bent begonnen: aflevering 1 vandaag
+  } else if (it.kind === 'game') {
+    kind = 'games';
+    nw = { ...base, id: 'g' + nUid(), days: [dayStr(new Date())], scores: {} };
+    if (it.steam) nw.steam = it.steam;
+  } else if (it.kind === 'boek') {
+    kind = 'books';
+    nw = { ...base, id: 'b' + nUid(), pages: it.pages || 0, base: 0, baseDate: dayStr(new Date()), views: [], scores: {} };
+    if (it.author) nw.author = it.author;
+    if (it.genre) nw.genre = it.genre;
   } else {
     kind = 'films';
     nw = { ...base, id: 'f' + nUid(), date: dayStr(new Date()), scores: {} };
@@ -8909,14 +9056,14 @@ async function watchDone(it) {
   const L = logOf(kind);
   L.items.push(nw);
   logSave(kind);
-  FL.kind = kind; ls.set('journal-fl-kind', kind); FL.year = FL.month = ''; FL.sort = 'date';
-  renderFilmDoor();
+  MD.view = ''; mediaKies(kind); FL.year = FL.month = GL.year = GL.plat = ''; FL.sort = 'date';
+  mediaTeken();
   const dh = logHost || S.flip, c = dh && dh.door.querySelector(`.fc[data-id="${nw.id}"]`);
-  if (c) setTimeout(() => (kind === 'series' ? seriesCard(nw, c) : filmCard(nw, c)), 250);
+  if (c) setTimeout(() => ({ films: filmCard, series: seriesCard, games: gameCard, books: bookCard })[kind](nw, c), 250);
 }
-function watchCard(it, fromEl) {
+function watchCard(it, fromEl, vast) {   // vast = 'film', 'serie', 'game' of 'boek': dan hoef je dat niet meer te kiezen
   const isNew = !it;
-  const draft = it ? JSON.parse(JSON.stringify(it)) : { id: 'w' + nUid(), kind: 'film', title: '', added: nowIso() };
+  const draft = it ? JSON.parse(JSON.stringify(it)) : { id: 'w' + nUid(), kind: vast || 'film', title: '', added: nowIso() };
   const r0 = fromEl.getBoundingClientRect();
   pushLayer('filmcard', () => finish('save'));
   const W = Math.min(380, innerWidth * 0.92), H = Math.min(520, innerHeight * 0.85, W * 1.5);
@@ -8928,27 +9075,29 @@ function watchCard(it, fromEl) {
   if (isNew) { front.style.background = 'transparent'; front.style.border = '2px dashed #cbbfae'; front.style.boxShadow = 'none'; } else filmFront({ ...it, date: '', scores: {} }, front);
   const kind = el('div', 'fl-seg fb-kind');
   const ti = el('input', 'fb-title');
-  const setKind = k => { draft.kind = k; ti.placeholder = k === 'serie' ? 'Naam van de serie' : 'Titel van de film'; kind.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); done.textContent = k === 'serie' ? '▶ Begonnen met kijken' : '✓ Gezien'; };
+  const setKind = k => { draft.kind = k; ti.placeholder = doenVan(k).ph; kind.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); done.textContent = doenVan(k).klaar; };
   kind.innerHTML = '<button type="button" data-k="film">Film</button><button type="button" data-k="serie">Serie</button>';
   kind.onclick = e => { const b = e.target.closest('button'); if (b) { setKind(b.dataset.k); z.res.hidden = true; } };
   ti.value = draft.title || '';
   const cov = coverRij(draft);
   const info = el('div', 'fb-info');
-  const showInfo = () => { info.textContent = [draft.genre || (draft.genres || []).join(', '), draft.min ? fmtMin(draft.min) + (draft.kind === 'serie' ? ' per aflevering' : '') : ''].filter(Boolean).join(' · '); info.hidden = !info.textContent; };
-  const z = zoekRij(() => draft.kind, ti, x => {   // zoekt als film of als serie, volgens wat je koos
+  const showInfo = () => { info.textContent = [draft.author, draft.genre || (draft.genres || []).join(', '), draft.pages ? draft.pages + " pagina's" : '', draft.min ? fmtMin(draft.min) + (draft.kind === 'serie' ? ' per aflevering' : '') : ''].filter(Boolean).join(' · '); info.hidden = !info.textContent; };
+  const z = zoekRij(() => draft.kind, ti, async x => {   // zoekt als film, serie, game of boek
+    if (draft.kind === 'game') { draft.steam = x.id; const u = await coverProbe(x); if (u) cov.set(u); return; }
     if (x.cover) cov.set(x.cover);
     if (x.min) draft.min = x.min;
     if (draft.kind === 'serie') { draft.tvm = x.id; if (x.genres) draft.genres = x.genres; } else if (x.genre) draft.genre = x.genre;
+    if (draft.kind === 'boek') { if (x.author) draft.author = x.author; if (x.pages) draft.pages = x.pages; }
     showInfo();
   });
   const done = el('button', 'fb-plus'); done.type = 'button';
-  done.onclick = () => finish('done');
+  done.classList.add('md-klaar'); done.onclick = () => finish('done');
   const act = el('div', 'fb-act');
   const save = el('button', 'primary', 'Bewaren'), cancel = el('button', null, 'Annuleren');
   save.type = cancel.type = 'button';
   if (!isNew) { const del = el('button', 'del', 'Verwijderen'); del.type = 'button'; del.onclick = () => { if (del.dataset.sure) finish('del'); else { del.dataset.sure = 1; del.textContent = 'Zeker?'; } }; act.append(del); }
   act.append(cancel, save);
-  back.append(kind, z.row, z.res, info, cov.row, done, act);
+  back.append(...(vast ? [] : [kind]), z.row, z.res, info, cov.row, done, act);
   setKind(draft.kind || 'film'); showInfo();
   document.body.append(scrim, big);
   fromEl.style.visibility = 'hidden';
@@ -11677,20 +11826,21 @@ function homeAgenda(track) {
 }
 // de map Media in het groot, zoals de agenda: films, series, games en boeken achter één schuifje
 let logHost = null;
-const MEDIA = ['films', 'series', 'games', 'books', 'watch'];
+const MEDIA = ['films', 'series', 'games', 'books'];
 function openLogPagina(deel) {
-  const k = MEDIA.includes(deel) ? deel : MEDIA.includes(ls.get('journal-media')) ? ls.get('journal-media') : FL.kind;
+  const k = MEDIA.includes(deel) ? deel : MEDIA.includes(ls.get('journal-media')) ? ls.get('journal-media') : MEDIA.includes(FL.kind) ? FL.kind : 'films';
+  Object.assign(MD, { view: '', y: 0, m: '', t: '' });
   ovOpen('log-ov zacht', 'Media', ov => {
     const door = el('div', 'fl-host'), host = { door, doorOpen: () => logHost === host && ov.isConnected };
     ov._body.append(door);
     logHost = host; mediaKies(k);
-    const hoort = n => (S.doorKind === 'game' ? n === 'games' : n !== 'games');
+    const hoort = n => n === 'watch' || n === mediaDeel();
     ov._onClose = () => { if (logHost === host) { logHost = null; S.doorKind = 'plaats'; } homeExtrasLabels(); };
     logLocal(k).then(() => {
       if (!host.doorOpen()) return;
       if (!logItems(k).length && notesUrl() && navigator.onLine) door.replaceChildren(el('p', 'fl-wacht', 'Laden…')); else mediaTeken();
     });
-    for (const x of MEDIA) logLoad(x).then(() => { if (hoort(x) && host.doorOpen() && !document.querySelector('body > .fc.big')) mediaTeken(); }).catch(() => {});   // nieuwste uit Drive
+    for (const x of [...MEDIA, 'watch']) logLoad(x).then(() => { if (hoort(x) && host.doorOpen() && !document.querySelector('body > .fc.big')) mediaTeken(); }).catch(() => {});   // nieuwste uit Drive
   });
 }
 function homeExtrasOld() {
@@ -14291,7 +14441,7 @@ function renderSeries(v) {
   // jaaroverzicht bovenaan
   const year = +(FL.year || new Date().getFullYear());
   const yl = live.filter(it => (it.views || []).some(x => x.d.startsWith(year + '')) || (it.baseDate || '').startsWith(year + ''));
-  if (yl.length) {
+  if (!logHost && yl.length) {
     const ov = el('div', 'ser-year');
     const eps = yl.reduce((a, it) => a + (it.views || []).filter(x => x.d.startsWith(year + '')).length, 0);
     const mins = yl.reduce((a, it) => a + (it.views || []).filter(x => x.d.startsWith(year + '')).length * (it.epMin || 0), 0);
@@ -14562,6 +14712,7 @@ let gameRerender = () => {};
 function renderGameDoor() {
   const b = logHost || S.flip;
   if (!b) return;
+  if (logHost && MD.view) { mediaExtra(b); return; }
   const box = el('div', 'door-in fl-door gm-door');
   const head = el('div', 'fl-dh'), cnt = el('span', 'cnt');
   if (!logHost) head.append(el('h4', null, 'Games'), cnt);
@@ -14592,7 +14743,7 @@ function renderGameDoor() {
   // jaarkalender bovenaan
   const year = +(GL.year || new Date().getFullYear());
   const yl = live.filter(it => (!GL.plat || it.plat === GL.plat) && gameDays(it).some(d => d.startsWith(year + '')));
-  if (yl.length) {
+  if (!logHost && yl.length) {
     const ov = el('div', 'ser-year gh');
     const nd = new Set(yl.flatMap(it => gameDays(it).filter(d => d.startsWith(year + '')))).size;
     const yh = el('div', 'ser-yh', `Je ${year} in games`); yh.append(el('span', 'ser-ys', ` · ${nd} ${nd === 1 ? 'speeldag' : 'speeldagen'}`));
@@ -14970,7 +15121,7 @@ function renderBooks(v) {
   grid.replaceChildren();
   const year = +(FL.year || new Date().getFullYear());
   const yl = live.filter(it => (it.views || []).some(x => x.d.startsWith(year + '')));
-  if (yl.length) {
+  if (!logHost && yl.length) {
     // gelezen pagina's dit jaar: per boek het verschil tussen de stand eind vorig jaar en de laatste stand dit jaar
     let pages = 0, done = 0;
     for (const it of yl) {
