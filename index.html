@@ -1422,14 +1422,8 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .fx b { position: absolute; left: 12%; right: 8%; top: 10%; font: 600 clamp(17px, calc(var(--cw) * .13), 34px)/1.05 var(--serif); text-align: left; letter-spacing: .01em; }
 .fx em { position: absolute; left: 12%; top: 26%; font: 600 clamp(12px, calc(var(--cw) * .065), 17px) var(--sans); font-style: normal; opacity: .8; }
 .c-item .cover .ph { color: rgba(255,255,255,.7); }
-/* rariteitenkabinet: effen bruin, een strak raster van drie op drie met je nieuwste voorwerpen */
-.kc b { left: 11%; right: 0; top: 9%; font-size: calc(var(--cw) * .086); white-space: nowrap; letter-spacing: 0; }
-.kc-g { position: absolute; left: 11%; right: 11%; bottom: 7.75%; aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 2.6%; }
-.kc-v { position: relative; min-width: 0; min-height: 0; background: rgba(243,233,216,.1); overflow: hidden; }
-.kc-v i { position: absolute; inset: 0; background: center / cover; display: grid; place-items: center; font: 400 calc(var(--cw) * .1)/1 var(--serif); font-style: normal; color: rgba(243,233,216,.6); }
-.kc-v i.in { animation: kcIn .5s ease-out both; animation-delay: calc(var(--n) * 45ms); }
-@keyframes kcIn { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .kc-v i.in { animation: none; } }
+/* rariteitenkabinet: de titel is lang, dus iets kleiner dan op de andere boekjes */
+.kc b { right: 0; font-size: calc(var(--cw) * .086); white-space: nowrap; letter-spacing: 0; }
 .c-year { font-size: 13px; color: rgba(255,255,255,.75); letter-spacing: .06em; }
 .c-item { position: relative; }
 .c-new { position: absolute; top: -8px; right: -8px; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 13px;
@@ -11194,7 +11188,7 @@ async function openKast(personId) {
     ovRefresh(ov, ['objects', 'people'], true);
     const ro = new ResizeObserver(() => { const w = grid.clientWidth, cols = +grid.style.getPropertyValue('--cols') || 4; if (w) grid.style.setProperty('--row', ((w - (cols - 1) * 10) / cols).toFixed(1) + 'px'); });
     ro.observe(grid);
-    ov._onClose = () => { ro.disconnect(); kastCover(); };
+    ov._onClose = () => { ro.disconnect(); homeExtrasLabels(); };
   });
 }
 // "❤️ Dorien" -> "Dorien": de voornaam zonder emoji (de naam in je contacten blijft zoals hij is)
@@ -11431,47 +11425,16 @@ function homeExtrasLabels() {
   for (const [k, f] of [['x-kast', homeSub.kast], ['x-films', homeSub.films], ['x-games', homeSub.games], ['x-proj', homeSub.proj], ['x-rec', homeSub.rec]]) { const s = $(`.c-item[data-key="${k}"] .c-year`); if (s) s.textContent = f(); }
   if (HOME_EXTRA[S.homeKey] && !$('#view-home').hidden) updateHomeTitle();
 }
-const KC_N = 9;   // vakjes op de cover van het rariteitenkabinet
-// je nieuwste voorwerpen in de vakjes. De verkleinde foto's blijven bewaard, zodat ze er de volgende keer meteen liggen
-let kcFoto = null, kcBezig = false, kcNog = false;
-async function kastCover() {
-  if (kcBezig) { kcNog = true; return; }
-  kcBezig = true;
-  try {
-    await logLocal('objects');
-    if (!kcFoto) kcFoto = await idb.get('kv', 'kast-cover').catch(() => null) || {};
-    const objs = logItems('objects').slice().sort((a, b) => ((b.date || '') > (a.date || '') ? 1 : -1)).sort((a, b) => !!b.img - !!a.img).slice(0, KC_N);
-    homeExtrasLabels();
-    const leg = () => $$('.c-item[data-key="x-kast"] .kc-g').forEach(g => [...g.children].forEach((v, i) => {
-      const o = objs[i], f = o && o.img && kcFoto[o.img], sl = o ? o.id + '|' + (o.img || o.t) + '|' + !!f : '';
-      if ((v.dataset.o || '') === sl) return;
-      v.dataset.o = sl; v.replaceChildren(); if (!o) return;
-      const p = el('i', 'in', f || o.img ? '' : (o.t || '?').trim().charAt(0).toUpperCase()); p.style.setProperty('--n', i);
-      if (f) p.style.backgroundImage = `url(${f})`;
-      v.append(p);
-    }));
-    leg();
-    let nieuw = false;
-    for (const o of objs) {
-      if (!o.img || kcFoto[o.img]) continue;
-      const d = await imgGet(o.img); if (!d) continue;
-      const im = new Image(); im.src = d; try { await im.decode(); } catch { continue; }
-      const c = document.createElement('canvas'); c.width = c.height = 260; const k = 260 / Math.min(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
-      const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, (260 - w) / 2, (260 - h) / 2, w, h);
-      kcFoto[o.img] = c.toDataURL('image/jpeg', .82); nieuw = true; leg();
-    }
-    const nodig = new Set(objs.map(o => o.img)); let weg = false;
-    for (const k of Object.keys(kcFoto)) if (!nodig.has(k)) { delete kcFoto[k]; weg = true; }
-    if (nieuw || weg) idb.set('kv', 'kast-cover', kcFoto);
-  } catch {} finally { kcBezig = false; if (kcNog) { kcNog = false; kastCover(); } }
-}
+// de cover van het rariteitenkabinet: negen vakjes, met in enkele een abstract voorwerp (geen foto's)
+const KC_SVG = [12, 38, 64].flatMap(y => [12, 38, 64].map(x => `<path d="M${x} ${y + 44}h24v24h-24z" fill="#f3e9d8" opacity=".09"/>`)).join('')
+  + '<circle cx="24" cy="68" r="12" fill="#f3e9d8"/><path d="M64 80V68a12 12 0 0 1 24 0v12z" fill="#b9553a"/><path d="M38 106a24 24 0 0 1 24-24v24z" fill="#e9b45a"/><path d="M12 132l12-24 12 24z" fill="#5f86a3"/><path d="M64 120a12 12 0 0 0 24 0z" fill="#f3e9d8"/>';
 function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
   if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
-  const kb = fxBoek(track, 'x-kast', 'Rariteitenkabinet', homeSub.kast(), '#4a2e20', '#f3e9d8', '', () => openKast());
-  kb.querySelectorAll('.cover').forEach(c => { c.classList.add('kc'); const g = el('div', 'kc-g'); g.innerHTML = '<div class="kc-v"></div>'.repeat(KC_N); c.append(g); });
-  kastCover();
+  idb.del('kv', 'kast-cover');   // verkleinde foto's van de vorige cover opruimen
+  const kb = fxBoek(track, 'x-kast', 'Rariteitenkabinet', homeSub.kast(), '#4a2e20', '#f3e9d8', KC_SVG, () => openKast());
+  kb.querySelectorAll('.cover').forEach(c => c.classList.add('kc'));
   fxBoek(track, 'x-mens', 'Mensen', homeSub.mens(), '#d9cbb4', '#2b2622', '<circle cx="36" cy="92" r="13" fill="#b9553a"/><path d="M12 142a24 27 0 0 1 48 0z" fill="#b9553a"/><circle cx="68" cy="84" r="14" fill="#2f4f6f"/><path d="M42 142a26 32 0 0 1 52 0z" fill="#2f4f6f"/>', () => openPeople());
   // projecten: een A5-notebook zoals je journals
   const cv = el('div', 'cover pj-cover');
