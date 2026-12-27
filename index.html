@@ -1627,72 +1627,18 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .pj-cal .cal-d.on { background: #4b6d8f; }
 .pj-cal .cal-d.dl { color: #b3402f; font-weight: 700; }
 .pj-calf { margin: 6px 2px 0; font: 12px var(--sans); color: var(--muted); }
-/* ---------- projecten als projectmanager (overzicht zoals monday.com) ---------- */
-.ov.pm .ov-body { padding-left: max(14px, calc(50vw - 560px)); padding-right: max(14px, calc(50vw - 560px)); }
-.pm-top { display: flex; flex-direction: column; gap: 8px; }
-.pm-tagf { flex-wrap: wrap; }
-.pm-list { display: flex; flex-direction: column; gap: 18px; margin-top: 12px; }
-.pm-group { border-left: 4px solid var(--s); border-radius: 4px 12px 12px 4px; background: #fffdf9; box-shadow: 0 1px 2px rgba(0,0,0,.06); overflow: hidden; }
-.pm-gh { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 10px 12px; cursor: pointer; color: var(--s); text-align: left; }
-.pm-gh i { font-style: normal; transition: transform .2s; }
-.pm-gh b { font: 700 15px var(--sans); }
-.pm-gh span { font: 600 12px var(--sans); color: var(--muted); }
-.pm-group.shut .pm-gh i { transform: rotate(-90deg); }
-.pm-group.shut .pm-head, .pm-group.shut .pm-rows { display: none; }
-.pm-head, .pm-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 104px 110px 130px 64px; gap: 10px; align-items: center; padding: 6px 12px; }
-.pm-head { font: 600 11px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--line); padding-top: 0; }
-.pm-row { border-bottom: 1px solid rgba(0,0,0,.05); cursor: pointer; position: relative; }
-.pm-row:last-child { border-bottom: 0; }
-.pm-row:hover { background: rgba(0,0,0,.025); }
-.pm-row.drop { background: rgba(181,83,45,.12); box-shadow: inset 0 0 0 2px rgba(181,83,45,.5); }
-.pm-row .empty, .pm-rows > .empty { padding: 10px 12px; }
+/* ---------- projecten: onderdelen ---------- */
 .pm-th { width: 44px; height: 32px; border-radius: 8px; background: var(--c) center/cover no-repeat; display: grid; place-items: center; color: #fff; font: 700 15px var(--serif); }
 .pm-th.img span, .pm-hth.img span { display: none; }
-.pm-nm { min-width: 0; }
-.pm-tt { display: flex; align-items: center; gap: 6px; }
-.pm-tt b { font: 600 15px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pm-tags { display: flex; flex-wrap: wrap; gap: 2px 8px; }
-.pm-tag { font: 12px var(--sans); color: var(--muted); }
-.pm-st { border: 0; border-radius: 6px; background: var(--s); color: #fff; font: 600 13px var(--sans); padding: 7px 6px; cursor: pointer; text-align: center; width: 100%; }
-.pm-st.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--s); }
-.pm-stpick { display: flex; flex-direction: column; gap: 6px; width: 170px; }
-.pm-when { font: 600 13px var(--sans); color: var(--ink); }
-.pm-when.soon { color: #c58b1c; } .pm-when.late { color: #d1493f; } .pm-when.now { color: #2f80c9; } .pm-when.past { color: var(--muted); font-weight: 500; }
-.pm-prog { display: flex; align-items: center; gap: 6px; }
-.pm-prog .pj-bar { flex: 1; margin: 0; }
-.pm-prog span { font: 600 12px var(--sans); color: var(--muted); width: 34px; text-align: right; }
-.pm-last { font: 12px var(--sans); color: var(--muted); text-align: right; }
-@media (max-width: 760px) {
-  .pm-head { display: none; }
-  .pm-row { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "th nm st" "th wh pr"; row-gap: 4px; }
-  .pm-row .pm-th { grid-area: th; align-self: start; }
-  .pm-row .pm-nm { grid-area: nm; } .pm-row .pm-st { grid-area: st; width: auto; padding: 5px 10px; font-size: 12px; }
-  .pm-row .pm-when { grid-area: wh; } .pm-row .pm-prog { grid-area: pr; width: 110px; } .pm-row .pm-last { display: none; }
-}
-.pj-tlbox > summary { font: 600 13px var(--sans); color: var(--muted); cursor: pointer; padding: 4px 0; }
 /* één project */
 .pm-hd { display: flex; gap: 12px; align-items: flex-start; }
 .pm-hth { width: 112px; height: 72px; flex: none; border-radius: 12px; background: var(--c) center/cover no-repeat; display: grid; place-items: center; color: #fff; font: 700 30px var(--serif); cursor: pointer; position: relative; }
 .pm-hth::after { content: '📷'; position: absolute; right: 4px; bottom: 2px; font-size: 13px; opacity: .85; }
 .pm-hr { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.pm-tagrow { display: flex; flex-wrap: wrap; gap: 6px; }
-.pm-stseg .pm-stc.on { background: var(--s); border-color: var(--s); color: #fff; }
-.pm-banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; background: #fffdf9; border-radius: 14px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-.pm-banner b { font: 700 24px var(--serif); }
-.pm-banner span { font: 13px var(--sans); color: var(--muted); }
-.pm-banner .pj-bar { flex-basis: 100%; margin: 4px 0 0; }
-.pm-banner.soon b { color: #c58b1c; } .pm-banner.late b { color: #d1493f; } .pm-banner.now b { color: #2f80c9; }
 .pm-plan { display: flex; flex-direction: column; gap: 8px; }
-.pm-sh { display: flex; align-items: center; justify-content: space-between; }
-.pm-vb { border: 1px solid var(--line); background: #fffdf9; border-radius: 99px; padding: 5px 12px; font: 600 12px var(--sans); cursor: pointer; }
-.pj-td.fn .pm-ftx { flex: 1; font: 15px var(--sans); }
-.pj-td.fn.done .pm-ftx { color: var(--muted); text-decoration: line-through; }
-.pm-src { border: 0; background: rgba(0,0,0,.05); border-radius: 99px; font: 600 11px var(--sans); padding: 3px 8px; cursor: pointer; color: var(--muted); white-space: nowrap; }
 .pm-kb { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(150px, 1fr)); gap: 8px; overflow-x: auto; }
 @media (max-width: 560px) { .pm-kb { grid-template-columns: repeat(var(--n, 4), 72vw); scroll-snap-type: x mandatory; } .pm-kcol { scroll-snap-align: start; } }
 .pm-kcol.dn { background: rgba(0,0,0,.025); }
-.pm-kbar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
-.pm-colb { border: 1px solid var(--line); background: #fffdf9; border-radius: 99px; padding: 4px 11px; font: 600 12px var(--sans); cursor: pointer; color: var(--muted); }
 .pm-colset { background: rgba(0,0,0,.035); border-radius: 12px; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
 .pm-colset h5 { margin: 0 0 2px; }
 .pm-colr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -1700,23 +1646,10 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .pm-colr button { border: 0; background: rgba(0,0,0,.06); border-radius: 8px; padding: 5px 9px; cursor: pointer; font: 600 12px var(--sans); }
 .pm-colr button:disabled { opacity: .35; cursor: default; }
 .pm-colr button.del { background: rgba(181,69,45,.1); }
-.pm-coldn { display: flex; align-items: center; gap: 4px; font: 12px var(--sans); color: var(--muted); white-space: nowrap; }
 .pm-colbtns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .pm-coladd { border: 1px dashed var(--line); background: #fffdf9; border-radius: 99px; padding: 5px 11px; font: 600 12px var(--sans); cursor: pointer; }
 .pm-coladd.ok { border-style: solid; background: var(--ink, #1d1b18); color: #fff; margin-left: auto; }
-.pm-mvpop { position: fixed; z-index: 2147483000; background: #fffdf9; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 200px; margin: 0; border: 0; inset: auto; }
-.pm-mvpop h6 { margin: 2px 6px 4px; font: 700 11px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.pm-mvpop button { border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 9px; font: 15px var(--sans); cursor: pointer; color: var(--ink, #1d1b18); }
-.pm-mvpop button:hover { background: rgba(0,0,0,.05); }
-.pm-mvpop button.on { font-weight: 700; background: rgba(0,0,0,.06); }
-.pm-mvpop button.arch { border-top: 1px solid var(--line); border-radius: 0 0 9px 9px; color: var(--muted); }
-.pm-kch { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.pm-karch { border: 0; background: none; border-radius: 99px; font: 600 11px var(--sans); padding: 2px 6px; cursor: pointer; color: var(--muted); opacity: .7; }
-.pm-karch:hover { opacity: 1; background: rgba(0,0,0,.06); }
-.pm-karch[data-sure="1"] { background: rgba(181,69,45,.14); color: #b5452d; }
-.pm-kin { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; font: 14px var(--sans); background: #fff; }
 .pm-kdel { flex: none; border: 0; background: rgba(181,69,45,.1); border-radius: 8px; padding: 4px 7px; cursor: pointer; }
-.pm-unarch { margin-top: 8px; border: 0; background: none; color: var(--muted); font: 600 12px var(--sans); cursor: pointer; padding: 4px 0; }
 .gf-ked { flex: none; border: 0; background: none; color: var(--muted); font-size: 13px; padding: 3px 4px; cursor: pointer; opacity: .6; }
 .gf-ked:hover { opacity: 1; }
 .gf-kedit { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1725,25 +1658,14 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .gf-kedit button { border: 0; background: rgba(0,0,0,.06); border-radius: 8px; padding: 4px 9px; font: 600 12px var(--sans); cursor: pointer; }
 .pm-kcol { background: rgba(0,0,0,.04); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 6px; min-height: 90px; }
 .pm-kcol.over { background: rgba(181,83,45,.12); box-shadow: inset 0 0 0 2px rgba(181,83,45,.45); }
-.pm-kch { font: 600 12px var(--sans); color: var(--muted); padding: 2px 4px; }
 .pm-kc { display: flex; align-items: flex-start; gap: 4px; background: #fffdf9; border-radius: 10px; padding: 8px 8px 8px 2px; box-shadow: 0 1px 2px rgba(0,0,0,.07); font: 14px var(--sans); cursor: grab; user-select: none; -webkit-user-select: none; flex-wrap: wrap; }
 .pm-kc > span { flex: 1 1 calc(100% - 30px); min-width: 0; overflow-wrap: break-word; }
-.pm-kc .pm-src { margin-left: 20px; }
 .pm-kc.done > span { color: var(--muted); text-decoration: line-through; }
-.pm-bundle { display: flex; flex-direction: column; gap: 6px; }
-.pm-bi { display: flex; align-items: center; gap: 6px; }
-.pm-bm { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; border: 0; background: #fffdf9; border-radius: 10px; padding: 9px 12px; text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
-.pm-bm i { font-style: normal; }
-.pm-bm span { font: 600 14px var(--sans); }
-.pm-bm em { flex-basis: 100%; font: 12px var(--sans); color: var(--muted); font-style: normal; }
-.pm-badd { display: flex; flex-wrap: wrap; gap: 6px; }
 .pm-pick { background: #fffdf9; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
 .pm-plist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow-y: auto; }
 .pm-prow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pm-sel { border: 1px solid var(--line); border-radius: 10px; padding: 8px; font: 14px var(--sans); background: #fff; }
 .pm-prow .pj-q { width: 120px; flex: none; }
-.pm-more > summary { font: 600 13px var(--sans); color: var(--muted); cursor: pointer; padding: 6px 0; }
-.pm-more[open] { display: flex; flex-direction: column; gap: 10px; }
 .pj-cal .cal-d.per { background: rgba(47,128,201,.12); }
 
 .pj-hits { display: flex; flex-direction: column; gap: 6px; }
@@ -2908,8 +2830,6 @@ body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14p
 .gf-colk { border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; font: 13px var(--sans); background: #fff; }
 .gf-colk:disabled { opacity: .55; }
 
-.pm-knew { border: 1px dashed rgba(0,0,0,.14); background: rgba(255,255,255,.55); border-radius: 9px; padding: 7px 9px; font: 13px var(--sans); outline: none; min-width: 0; }
-.pm-knew:focus { background: #fff; border-style: solid; border-color: var(--accent); }
 
 .ag-ml { align-items: flex-start; }
 .ag-mlz { flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -2956,6 +2876,93 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 .set-actions { gap: 12px; }
 #sortdlg .set-actions button { padding: 10px 4px; font-size: 14px; }
 
+/* ---------- projecten: overzicht met voortgangsbalk, kanban op pc, lijst op gsm ---------- */
+.pn-telbox { flex: 1; min-width: 0; }
+.pn-list { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
+.pn-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pn-kaart { display: flex; flex-direction: column; gap: 11px; width: 100%; padding: 14px 18px 15px; border: 0; border-radius: 20px; background: var(--paper); box-shadow: var(--op); color: var(--ink); text-align: left; cursor: pointer; transition: box-shadow .2s, background .2s; }
+.pn-kaart.on, .pn-kaart.drop { background: var(--put); box-shadow: var(--in); }
+.pn-kaart.drop { outline: 2px solid rgba(200,55,45,.5); }
+.pn-r { display: flex; align-items: center; gap: 12px; }
+.pn-r b { flex: 1; min-width: 0; font: 600 17px/1.3 var(--sans); overflow-wrap: anywhere; }
+.pn-r em { flex: none; font: 500 14px/1.3 var(--sans); color: #6d6258; }
+.pn-r em.late, .pn-r em.soon { color: #b3281f; }
+.pn-pct { flex: none; width: 40px; text-align: right; font: 500 14px/1 var(--sans); font-variant-numeric: tabular-nums; color: #6d6258; }
+.pn-balk { position: relative; display: block; flex: 1; min-width: 0; height: 8px; border-radius: 8px; overflow: hidden; background: #e6ddce; box-shadow: inset 1px 1px 3px rgba(122,99,66,.45), inset -1px -1px 2px var(--licht); }
+.pn-balk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; transition: width .5s cubic-bezier(.3,.9,.3,1); }
+.pn-balk .b { background: #e39a2d; } .pn-balk .k { background: #3e6a43; }
+.pn-later { display: flex; flex-direction: column; }
+.pn-list h4, .pn-ntk h4, .pn-inst h4 { margin: 0; padding: 0 4px; font: 600 14px/1.4 var(--sans); color: #6d6258; }
+.pn-regel { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 4px; border: 0; border-bottom: 1px solid rgba(122,99,66,.16); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.pn-regel span { flex: 1; min-width: 0; font: 500 16px/1.3 var(--sans); } .pn-regel em { font: 400 14px/1.3 var(--sans); color: #6d6258; }
+.pn-regel.on span { font-weight: 700; } .pn-regel.drop { background: rgba(200,55,45,.1); }
+.pn-vouw > summary { display: flex; align-items: center; min-height: 40px; padding: 0 4px; font: 500 14px/1.4 var(--sans); color: #6d6258; cursor: pointer; list-style: none; }
+.pn-vouw > summary::-webkit-details-marker { display: none; }
+.pn-vouw > summary::after { content: ''; width: 6px; height: 6px; margin-left: 9px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .2s; }
+.pn-vouw[open] > summary::after { transform: rotate(45deg); }
+.pn-vouw .pj-sug { margin: 4px 0 0; } .pn-vouw .pj-sh { margin: 0 0 6px; font: 400 14px/1.45 var(--sans); color: #6d6258; }
+.pn-tl { padding: 12px 14px; border-radius: 20px; background: var(--put); box-shadow: var(--in); }
+/* één project */
+.pn-een { display: none; }
+.pn-kop { display: flex; align-items: center; gap: 8px; padding: calc(10px + var(--safe-top)) 24px 10px 26px; min-height: 60px; }
+.pn-kop h2 { flex: 1; min-width: 0; margin: 0; font: 700 20px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 24px calc(40px + var(--safe-bot)); }
+.pn-body, .pn-ed.zacht .ov-body { display: flex; flex-direction: column; gap: 20px; }
+.pn-body > * { flex-shrink: 0; }
+.pn-top { display: grid; gap: 14px 44px; align-items: center; }
+.pn-balkbox { display: flex; flex-direction: column; gap: 8px; } .pn-balkbox .pn-balk { flex: none; height: 14px; border-radius: 14px; }
+.pn-onder { display: flex; justify-content: space-between; gap: 12px; font: 400 14px/1.4 var(--sans); color: #6d6258; } .pn-onder b { font-weight: 600; color: var(--ink); }
+.pn-dot { flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #e0d6c5; box-shadow: inset 1px 1px 2px rgba(122,99,66,.6); }
+.pn-dot.k1 { background: #e39a2d; box-shadow: none; } .pn-dot.k2 { background: #3e6a43; box-shadow: none; }
+.pn-stil { min-height: 40px; padding: 0 8px; border: 0; background: none; font: 500 14px/1.3 var(--sans); color: #6d6258; cursor: pointer; text-align: left; } .pn-stil.weg { color: #b3281f; }
+.pn-lijst { padding: 8px 6px 6px; border-radius: 20px; background: var(--put); box-shadow: var(--in); display: flex; flex-direction: column; gap: 4px; }
+.pn-groep { display: flex; flex-direction: column; }
+.pn-gk { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 0; background: none; cursor: pointer; color: #6d6258; text-align: left; font: 600 14px var(--sans); } .pn-gk b { flex: 1; font: inherit; }
+.pn-tk { border-radius: 15px; color: var(--ink); }
+.pn-tk.op { background: var(--paper); box-shadow: 2px 2px 6px var(--schaduw), -2px -2px 5px var(--licht); }
+.pn-tk.k2 .pn-tr { color: #6d6258; }
+.pn-tr { display: flex; align-items: center; min-height: 44px; }
+.pn-tk .ck { flex: none; display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; } .pn-tk .ck svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pn-tx { flex: 1; min-width: 0; padding: 8px 12px 8px 2px; font: 400 16px/1.35 var(--sans); overflow-wrap: anywhere; cursor: pointer; border-radius: 10px; }
+.pn-tm { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
+.pn-in { box-sizing: border-box; flex: 1; min-width: 0; height: 40px; margin: 6px 10px 6px 0; padding: 0 14px; border: 0; border-radius: 22px; background: var(--put); box-shadow: var(--in); font: 400 16px var(--sans); color: var(--ink); outline: none; }
+.pn-naar { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--paper); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); font: 500 14px var(--sans); color: var(--ink); cursor: pointer; }
+.pn-nieuw { margin: 0; } .pn-nieuw input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px 0 42px; border: 0; border-radius: 15px; background: none; font: 400 16px var(--sans); color: var(--ink); outline: none; } .pn-nieuw input::placeholder { color: #6d6258; opacity: 1; }
+.pn-kk { display: flex; align-items: center; gap: 6px; min-height: 40px; padding-left: 8px; }
+.pn-kk input { flex: 1; min-width: 0; width: 60px; height: 38px; padding: 0 6px; border: 0; border-radius: 12px; background: none; font: 600 15px var(--sans); color: var(--ink); outline: none; text-overflow: ellipsis; }
+.pn-kk > span { font: 400 14px var(--sans); color: #6d6258; }
+.pn-mb { flex: none; display: grid; place-items: center; width: 34px; height: 38px; padding: 0; border: 0; border-radius: 12px; background: none; color: #6d6258; cursor: pointer; } .pn-mb svg { width: 18px; height: 18px; }
+.pn-kolbox { padding: 6px 8px; border-radius: 20px; background: var(--put); box-shadow: var(--in); }
+.gf-pick.pn-pop { width: 232px; gap: 0; padding: 6px; border-radius: 20px; background: var(--paper); box-shadow: 0 12px 30px rgba(80,60,35,.35); }
+.pn-pop small { padding: 6px 12px 2px; font: 400 13px var(--sans); color: #6d6258; }
+.pn-pop button { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 14px; background: none; font: 500 15px var(--sans); color: var(--ink); text-align: left; cursor: pointer; }
+.pn-pop button.on { background: var(--paper-2); font-weight: 600; } .pn-pop button.weg { color: #b3281f; }
+.pn-pop hr { width: calc(100% - 24px); margin: 6px 12px; border: 0; border-top: 1px solid rgba(122,99,66,.2); }
+.pn-nt { display: flex; flex-direction: column; gap: 8px; }
+.pn-ntk { display: flex; flex-direction: column; gap: 10px; }
+.pn-nr { display: flex; align-items: stretch; border-bottom: 1px solid rgba(122,99,66,.16); }
+.pn-nr > button:first-child { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; min-height: 42px; padding: 9px 4px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.pn-nr .d { flex: none; width: 54px; font: 400 14px/1.4 var(--sans); color: #6d6258; } .pn-nr .t { flex: 1; min-width: 0; font: 400 15px/1.4 var(--sans); overflow-wrap: anywhere; } .pn-nr .s { flex: none; max-width: 32%; font: 400 13px/1.4 var(--sans); color: #6d6258; text-align: right; }
+.pn-nr mark { background: #f1d79a; color: inherit; border-radius: 3px; }
+.pn-nr .x { flex: none; width: 34px; border: 0; background: none; color: #6d6258; font: 18px var(--sans); cursor: pointer; }
+.pn-inst { display: grid; gap: 22px 40px; align-items: start; } .pn-inst[hidden] { display: none; } .pn-ink { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pn-ink .z-seg { margin: 0 !important; flex: none; } .pn-ink .z-seg button { border: 0; background: none; cursor: pointer; } .pn-ink .z-seg button.on { background: var(--paper); }
+@media (max-width: 899px) { .pn-inst { padding-bottom: 8px; } .pn-ink .pj-row span { min-width: 104px; } }
+@media (min-width: 900px) {
+  .pn-ov .ov-top, .pn-ov .ov-body { width: 344px; box-sizing: border-box; }
+  .pn-ov .ov-body { padding: 6px 16px 40px; scrollbar-width: none; }
+  .pn-een { position: absolute; left: 344px; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; background: var(--paper); }
+  .pn-een .pn-top { grid-template-columns: auto minmax(0, 1fr); }
+  .pn-een .pn-inst { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); padding: 20px; border-radius: 24px; box-shadow: var(--op); }
+  .pn-een .pn-ntk { flex-direction: row; align-items: center; justify-content: space-between; } .pn-een .pn-ntk .pj-q { width: 300px; }
+  .pn-bord.pm-kb { display: flex; align-items: flex-start; gap: 14px; margin: 0 -10px; padding: 4px 10px 10px; overflow-x: auto; scrollbar-width: thin; }
+  .pn-bord .pn-kol { flex: 1 0 200px; min-width: 200px; max-width: 380px; min-height: 0; padding: 6px 8px; gap: 8px; border-radius: 20px; }
+  .pn-bord .pn-kk { cursor: grab; } .pn-kol.sleep { opacity: .65; }
+  .pn-tk.pm-kc { display: block; padding: 0; border-radius: 14px; cursor: grab; }
+  .pn-tk.pm-kc .pn-tx { flex: 1; font-size: 15px; cursor: grab; } .pn-bord .pn-nieuw input { padding-left: 12px; }
+  .pn-kolplus { margin-top: 5px !important; }
+}
+
 /* verzonken velden */
 :is(#zz, .settings input:not([type=checkbox], [type=radio], [type=color], [type=file]), .settings textarea, .settings select:not(.js-kies), .inline-form input, .range-form input, .panel-search,
   .gf-pick input, .mv-pick input, .zacht .pj-q, .zacht .pj-new, .zacht .pj-name, .zacht .pj-client, .zacht .pj-row input, .zacht .pq-in, .zacht .pm-sel, .zacht .pm-knew, .zacht .pm-kin, .zacht .pm-colr input:not([type]), .zacht .gf-colk, .zacht .gf-kedit input, .zacht .gf-ar .pp-ge,
@@ -2983,7 +2990,6 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 .chip.on .n { color: var(--muted); }
 #sortdlg .chip.on kbd { color: var(--muted); }
 :is(#zz, .zacht .ov-chip.add, .settings .js-nieuw) { border: 0; box-shadow: none; background: rgba(122,99,66,.1); }
-:is(#zz, .zacht .pm-stseg) .pm-stc.on { background: var(--s); color: #fff; }
 
 /* kaartjes in een venster of scherm */
 :is(#zz, .set-card) { border: 0; border-radius: 22px; padding: 16px 18px; background: var(--paper); box-shadow: var(--op); }
@@ -3022,8 +3028,6 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 :is(#zz, .mv-pick .mv-new button, .mv-pick .mv-ag button) { min-width: 44px; min-height: 44px; border-radius: 22px; background: var(--ink); color: #fbf7ee; box-shadow: var(--op1); }
 :is(#zz, .mv-pick .mv-zin) { font-size: 15px; }
 :is(#zz, .pm-stpick) { gap: 8px; width: 180px; }
-.pm-st { border-radius: 18px; }
-.pm-st.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--s); }
 :is(#zz, .tk-lade button) { background: var(--paper); box-shadow: var(--op); }
 :is(#zz, .tk-lade button.meer) { background: none; box-shadow: none; }
 .tk-wiel { background: var(--paper); box-shadow: var(--zweef); }
@@ -3079,12 +3083,6 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 .zacht .ov-top { border-bottom: 0; }
 :is(#zz, .zacht .ov-btn) { min-height: 38px; }
 :is(#zz, .zacht .ov-del) { color: var(--rood); }
-.zacht .pm-group { border: 0; border-radius: 24px; background: var(--put); box-shadow: var(--in); overflow: visible; padding: 4px 10px 10px; }
-.zacht .pm-gh { padding: 12px 8px; }
-.zacht .pm-rows { display: flex; flex-direction: column; gap: 10px; }
-.zacht .pm-head { border-bottom: 0; }
-:is(#zz, .zacht .pm-row:not(.drop)) { border: 0; border-radius: 18px; padding: 10px 12px; background: var(--paper); box-shadow: 2px 2px 6px var(--schaduw), -2px -2px 5px var(--licht); }
-.zacht .pm-group.shut { padding-bottom: 4px; }
 .zacht .pm-th { border-radius: 12px; }
 .zacht .pm-hth { border-radius: 20px; }
 .zacht .pj-bar { height: 8px; border-radius: 4px; background: var(--put); box-shadow: inset 1px 1px 3px var(--schaduw), inset -1px -1px 2px var(--licht); }
@@ -3968,7 +3966,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-3';
+const APP_VERSION = '2026.12.27-4';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -9391,6 +9389,7 @@ function ovBalk(ov, head) {
   ov.addEventListener('scroll', e => {
     const t = e.target, y = t.scrollTop, nieuw = !vorig.has(t), d = y - vorig.get(t), nu = performance.now();
     vorig.set(t, y);
+    if (t.closest('.pn-een')) return;   // projecten op pc: rechts scrollen laat de balk links staan
     if (nieuw) return;   // net getekend: dat was de app zelf, niet je vinger
     if (t.clientHeight < ov.clientHeight * .4 || t.scrollHeight - t.clientHeight < 140) return;
     if (y < 8) { zet(false); return; }
@@ -9611,7 +9610,7 @@ const ovTop = () => { const a = $$('body > .ov'); return a[a.length - 1] || null
 // toetsen op de boekenplank of in de lezer niet laten doorlopen zolang er een scherm open is
 window.addEventListener('keydown', e => {
   const o = ovTop();
-  if (!o || o.contains(e.target) || (e.target.closest && e.target.closest('.gf-pick')) || document.querySelector('body > .fc.big, body > .z-pop, dialog[open]')) return;   // een open venster (bv. de fieldnotes-editor) regelt zelf zijn toetsen
+  if (!o || o.contains(e.target) || (e.target.closest && e.target.closest('.gf-pick')) || document.querySelector('body > .fc.big, body > .z-pop, body > .pn-pop, dialog[open]')) return;   // een open venster (bv. de fieldnotes-editor) regelt zelf zijn toetsen
   if (e.key === 'Escape') { e.preventDefault(); o.close(); }
   else if (o._onKey && !document.querySelector('dialog[open]')) o._onKey(e);   // de focus viel weg (bv. na hertekenen): sneltoetsen blijven werken
   e.stopPropagation();
@@ -9715,7 +9714,6 @@ function klAlias(van, naar) {
   logPut('projects', r);
 }
 const PJ_ST = [['lopend', 'Lopend'], ['stuck', 'Stuck'], ['gepland', 'Gepland'], ['klaar', 'Afgewerkt']];
-const PJ_STC = { lopend: '#2f80c9', stuck: '#d1493f', gepland: '#c58b1c', klaar: '#3a9d5d' };
 const pjSt = p => ({ backlog: 'gepland' }[p.status] || p.status || 'lopend');   // oud "backlog" = gepland
 const pjTags = p => p.tags || (p.client ? [klantVan(p.client)] : []);   // oud "klant" telt als tag
 const PJ_TRI = /^[△▲Δ∆]\s*/;
@@ -9797,11 +9795,10 @@ function pjKcol(p, x) {   // in welke kolom staat deze taak
   let c = x.fn ? (p.fncol || {})[x.id] : x.col;
   if (!c && x.cancel) c = 'weg';
   const def = c && cs.find(k => k.id === c);
-  if (def) return x.fn && x.done && !def.done ? firstDone : def.id;
-  return x.done ? firstDone : cs[0].id;
+  if (def && !(x.fn && !!x.done !== !!def.done)) return def.id;   // in je fieldnotes af- of aangevinkt: dat gaat voor
+  return x.done ? firstDone : (cs.find((k, i) => !pjKind(k, i)) || cs[0]).id;   // nog geen kolom: de eerste "te doen"
 }
 const pjDoneT = (p, x) => !!(pjCols(p).find(c => c.id === pjKcol(p, x)) || {}).done;
-const pjPct = p => { const t = pjTasks(p); return t.length ? Math.round(t.filter(x => pjDoneT(p, x)).length / t.length * 100) : null; };
 const pjCol = p => p.color || serCol({ id: (pjTags(p)[0] || p.name || p.id) });
 // periode (reis, vakantie): aftellen, dag x/y, of x dagen geleden
 function pjWhen(p) {
@@ -9918,118 +9915,160 @@ function pjTagPick(anchor, cur, onPick) {
   m.append(tags, nw); document.body.append(m);
   setTimeout(() => { document.addEventListener('pointerdown', out, true); nw.focus(); }, 0);
 }
-// status kiezen (in het overzicht: tik op het label)
-function pjStatusPick(anchor, p, after) {
-  const m = el('div', 'gf-pick pm-stpick'), r = anchor.getBoundingClientRect();
-  Object.assign(m.style, { left: Math.max(8, Math.min(r.left, innerWidth - 200)) + 'px', top: Math.min(r.bottom + 4, innerHeight - 200) + 'px' });
-  const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
-  const out = e => { if (!m.contains(e.target)) close(); };
-  for (const [k, t] of PJ_ST) {
-    const b = el('button', 'pm-st' + (pjSt(p) === k ? ' on' : ''), t); b.type = 'button'; b.style.setProperty('--s', PJ_STC[k]);
-    b.onclick = () => { close(); pjSetStatus(p, k); after(); };
-    m.append(b);
+/* --- voortgang: elke kolom telt als te doen (0), bezig (1) of klaar (2). De balk is groen tot wat klaar is,
+   met oranje erbovenop voor wat bezig is: 2 van 10 klaar en 1 bezig = groen tot 20%, oranje tot 30%. --- */
+const pjKind = (c, i) => (c.done ? 2 : c.kind != null ? Math.min(1, c.kind) : i === 0 || c.id === 'todo' || /te doen|to.?do|backlog|idee/i.test(c.t) ? 0 : 1);
+const PJ_KINDS = ['te doen', 'bezig', 'klaar'];
+function pjStand(p) {
+  const cs = pjCols(p), n = [0, 0, 0];
+  for (const t of pjTasks(p)) { const k = pjKcol(p, t), i = Math.max(0, cs.findIndex(c => c.id === k)); n[pjKind(cs[i], i)]++; }
+  const tot = n[0] + n[1] + n[2], q = x => (tot ? Math.round(x / tot * 100) : 0);
+  return { tot, klaar: n[2], bezig: n[1], open: n[0] + n[1], pct: q(n[2]), tot2: q(n[2] + n[1]) };
+}
+const PJ_BALK = {};   // waar de balk van een project stond, zodat ze van daar verder schuift
+function pjBalk(p) {
+  const b = el('div', 'pn-balk'), o = el('i', 'b'), g = el('i', 'k');
+  b.setAttribute('role', 'img'); b.append(o, g);
+  b._zet = s => {
+    const van = PJ_BALK[p.id] || { pct: 0, tot2: 0 };
+    PJ_BALK[p.id] = s; b.setAttribute('aria-label', `${s.pct}% klaar, ${s.bezig} bezig`);
+    const zet = x => { g.style.width = x.pct + '%'; o.style.width = (x.tot2 > x.pct ? x.tot2 : 0) + '%'; };
+    if (!b._ooit) { b._ooit = true; zet(van); requestAnimationFrame(() => requestAnimationFrame(() => zet(s))); } else zet(s);
+  };
+  return b;
+}
+const pjDagKort = d => { const x = fmtDayL(d).split(' '); return x.slice(0, 3).join(' ') + (+x[3] === new Date().getFullYear() || Math.abs(daysAgo(d)) < 200 ? '' : ' ' + x[3]); };
+const pjVoluit = t => String(t).replace(/\b(\d+) d\b/, (_, n) => n + (n === '1' ? ' dag' : ' dagen'));
+// het grote getal bovenaan een project: [getal, woord, uitleg]
+function pjTel(p, st) {
+  const td = dayStr(new Date()), dg = (n, w = '') => (n === 1 ? 'dag' : 'dagen') + w, uur = p.tijd ? ' om ' + p.tijd : '';
+  if (pjSt(p) === 'klaar') return [st.klaar, st.klaar === 1 ? 'taak gedaan' : 'taken gedaan', 'afgewerkt' + (p.doneAt ? ' op ' + pjDagKort(p.doneAt.slice(0, 10)) : '')];
+  if (p.start && p.end) {
+    const reeks = pjDagKort(p.start) + ' tot ' + pjDagKort(p.end), v = -daysAgo(p.start), n = daysAgo(p.end);
+    if (v > 0) return [v, dg(v, ' te gaan'), reeks];
+    if (n > 0) return [n, dg(n, ' geleden'), reeks];
+    return [1 - v, `de dag van ${daysAgo(p.start) - daysAgo(p.end) + 1}`, reeks];
   }
-  document.body.append(m);
-  setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+  if (p.deadline) {
+    const n = -daysAgo(p.deadline), t = 'klaar tegen ' + pjDagKort(p.deadline) + uur;
+    return n < 0 ? [-n, dg(-n, ' te laat'), t] : [n, n ? dg(n) : 'dagen, het is vandaag', t];
+  }
+  if (p.start) { const n = daysAgo(p.start); return n < 0 ? [-n, dg(-n, ' te gaan'), 'begint ' + pjDagKort(p.start) + uur] : [n, dg(n, ' bezig'), 'sinds ' + pjDagKort(p.start) + uur]; }
+  const last = pjInfo(p).days.filter(d => d <= td).slice(-1)[0];
+  return [st.open, st.open === 1 ? 'taak open' : 'taken open', last ? 'laatst aan gewerkt ' + pjDagKort(last) : 'geen einddatum'];
 }
-function pjSetStatus(p, k) {
-  p.status = k; delete p.revived;
-  if (k === 'klaar') p.doneAt = p.doneAt || nowIso(); else delete p.doneAt;
-  logPut('projects', p); buzz(k === 'klaar' ? 14 : 6);
+function pjTelEl(n, a, b) {
+  const t = el('div', 'z-tel'), s = el('span', null, a); s.append(el('small', null, b)); t.append(el('b', null, n), s); return t;
 }
-// een rij in het overzicht (zoals monday.com): kleur, foto, naam, tags, status, timing, voortgang, laatst gewerkt
-function pjRowEl(p, open, redraw) {
-  const inf = pjInfo(p), pct = pjPct(p), w = pjWhen(p), st = pjSt(p);
-  const r = el('div', 'pm-row'); r.dataset.pid = p.id; r.style.setProperty('--c', pjCol(p));
-  const nm = el('div', 'pm-nm');
-  const tt = el('div', 'pm-tt'); tt.append(el('b', null, p.name || 'Zonder naam'));
-  if (p.revived) tt.append(el('span', 'pj-badge', 'terug'));
-  const tg = el('div', 'pm-tags'); pjTags(p).forEach(t => tg.append(el('span', 'pm-tag', '#' + t)));
-  nm.append(tt, tg);
-  const stB = el('button', 'pm-st', PJ_ST.find(x => x[0] === st)[1]); stB.type = 'button'; stB.style.setProperty('--s', PJ_STC[st]);
-  stB.onclick = e => { e.stopPropagation(); pjStatusPick(stB, p, redraw); };
-  const when = el('span', 'pm-when ' + (w ? w.cls : ''), w ? w.t : '');
-  const prog = el('div', 'pm-prog');
-  const ppct = w && w.phase === 'tijdens' ? w.pct : pct;
-  if (ppct != null) { const bar = el('div', 'pj-bar'), f = el('i'); f.style.width = ppct + '%'; bar.append(f); prog.append(bar, el('span', null, ppct + '%')); }
-  const last = inf.days.slice(-1)[0];
-  const lw = el('span', 'pm-last', last ? (daysAgo(last) === 0 ? 'vandaag' : daysAgo(last) < 0 ? fmtDMY(last) : `${daysAgo(last)} d`) : '–');
-  lw.title = 'Laatst aan gewerkt';
-  r.append(pjThumbEl(p), nm, stB, when, prog, lw);
-  r.onclick = () => open(p);
-  return r;
-}
+const PJ_BREED = matchMedia('(min-width: 900px)');   // pc: overzicht links, project met kanban rechts
 async function openProjects(focusId) {
   await logLocal('projects');
-  let q = '', tagF = ls.get('journal-pm-tag') || '';
-  const shut = new Set(JSON.parse(ls.get('journal-pm-shut') || '["klaar"]'));
-  ovOpen('pj pm zacht', 'Projecten', ov => {
-    const add = el('button', 'ov-btn', '+ Project'); add.type = 'button';
-    add.onclick = () => pjEdit(null, draw);
+  let q = '', tagF = ls.get('journal-pm-tag') || '', filt = !!tagF, naar = focusId || null;
+  ovOpen('pj pn-ov zacht', 'Projecten', ov => {
+    const add = el('button', 'z-knop pn-plus'); add.type = 'button'; add.title = 'Nieuw project'; add.setAttribute('aria-label', 'Nieuw project');
+    add.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
     ov._act.append(add);
+    const een = el('section', 'pn-een'); ov.append(een);
+    let breed = PJ_BREED.matches;
+    const los = () => { if (een._pn) een._pn.save(); };
+    const kies = p => {
+      if (!breed) { pjEdit(p, draw); return; }
+      los(); pjEdit(p, id => { if (id === null) { een._pn = null; toonEen(); } draw(); }, een);
+      if (p) ls.set('journal-pn-open', p.id);
+      draw();
+    };
+    // op pc staat er altijd een project open: het laatste, of het eerste dat loopt
+    const toonEen = () => {
+      const l = pjItems(), p = l.find(x => x.id === naar) || l.find(x => x.id === ls.get('journal-pn-open')) || l.find(x => pjSt(x) !== 'klaar' && pjSt(x) !== 'gepland') || l[0];
+      naar = null;
+      if (p) kies(p); else { een._pn = null; een.replaceChildren(); }
+    };
+    add.onclick = () => kies(null);
+    ov._onClose = () => { los(); PJ_BREED.removeEventListener('change', wissel); };
+    const wissel = () => { los(); breed = PJ_BREED.matches; ov.classList.toggle('breed', breed); een.replaceChildren(); een._pn = null; if (breed) toonEen(); draw(); };
+    PJ_BREED.addEventListener('change', wissel);
+    ov.classList.toggle('breed', breed);
+    const sortKey = p => dayMs((p.start && p.end ? p.start : p.deadline || p.start || '9999-01-01').slice(0, 10));
+    const kaart = p => {
+      const st = pjStand(p), w = pjWhen(p), c = el('button', 'pn-kaart' + (breed && een._pn && een._pn.id === p.id ? ' on' : '')); c.type = 'button'; c.dataset.pid = p.id;
+      const r = el('span', 'pn-r'), b = el('span', 'pn-r'), balk = pjBalk(p);
+      r.append(el('b', null, p.name || 'Zonder naam'));
+      const wt = w ? pjVoluit(w.t) : pjSt(p) === 'stuck' ? 'zit vast' : p.revived ? 'terug' : '';
+      if (wt) r.append(el('em', w ? w.cls : '', wt));
+      balk._zet(st); b.append(balk, el('span', 'pn-pct', st.pct + '%'));
+      c.append(r, b); c.onclick = () => kies(p);
+      return c;
+    };
+    const regel = (p, t) => { const r = el('button', 'pn-regel' + (breed && een._pn && een._pn.id === p.id ? ' on' : '')); r.type = 'button'; r.dataset.pid = p.id; r.append(el('span', null, p.name || 'Zonder naam'), el('em', null, t)); r.onclick = () => kies(p); return r; };
+    const body = ov._body, kop = el('div', 'z-kop'), telBox = el('div', 'pn-telbox'), flt = el('div', 'z-flt'), list = el('div', 'pn-list');
+    flt.hidden = !filt;
+    const fi = zFilter(() => filt, () => { filt = !filt; mvKlap(flt, filt); if (!filt && (q || tagF)) { q = ''; tagF = ''; ls.set('journal-pm-tag', ''); draw(); } });
+    kop.append(telBox, fi); body.append(kop, flt, list);
+    const sq = inp('pj-q', 'Zoek project of tag', ''); sq.type = 'search'; sq.oninput = () => { q = sq.value; draw(); };
+    const tags = el('div', 'pn-chips'); flt.append(sq, tags);
+    const klaarOpen = { klaar: false, tl: false, sug: false };
+    const vouw = (k, t, inhoud) => { const d = el('details', 'pn-vouw'); d.open = klaarOpen[k]; d.ontoggle = () => { klaarOpen[k] = d.open; }; d.append(el('summary', null, t), inhoud); return d; };
     const draw = () => {
       pjRevive();
-      const all = pjItems();
-      const body = ov._body; body.replaceChildren();
-      const top = el('div', 'pm-top');
-      const sq = inp('pj-q', 'Zoek project of tag', q); sq.type = 'search';
-      sq.oninput = () => { q = sq.value; drawList(); };
-      const tags = el('div', 'ov-seg pm-tagf');
-      const tb = chip('Alles', !tagF); tb.onclick = () => { tagF = ''; ls.set('journal-pm-tag', ''); draw(); }; tags.append(tb);
-      for (const t of pjAllTags()) { const b = chip('#' + t, tagF === t); b.onclick = () => { tagF = tagF === t ? '' : t; ls.set('journal-pm-tag', tagF); draw(); }; tags.append(b); }
-      top.append(sq, tags);
-      body.append(top);
-      const list = el('div', 'pm-list');
-      body.append(list);
-      const drawList = () => {
-        list.replaceChildren();
-        const nq = normS(q);
-        const sel = all.filter(p => (!tagF || pjTags(p).includes(tagF)) && (!nq || normS(p.name + ' ' + pjTags(p).join(' ') + ' ' + (p.keys || []).join(' ')).includes(nq)));
-        if (!all.length) list.append(el('p', 'empty', 'Nog geen projecten. Tik op + Project, of neem er een over uit je notities hieronder.'));
-        for (const [k, t] of PJ_ST) {
-          const ps = sel.filter(p => pjSt(p) === k);
-          if (!ps.length && k !== 'lopend') continue;
-          const g = el('div', 'pm-group' + (shut.has(k) ? ' shut' : '')); g.style.setProperty('--s', PJ_STC[k]);
-          const h = el('button', 'pm-gh'); h.type = 'button';
-          h.append(el('i', null, '▾'), el('b', null, t), el('span', null, ps.length));
-          h.onclick = () => { shut.has(k) ? shut.delete(k) : shut.add(k); ls.set('journal-pm-shut', JSON.stringify([...shut])); g.classList.toggle('shut'); };
-          const hd = el('div', 'pm-head'); ['', 'Project', 'Status', 'Timing', 'Voortgang', 'Laatst'].forEach(x => hd.append(el('span', null, x)));
-          const rows = el('div', 'pm-rows');
-          const sortKey = p => { const w = p.start || p.deadline || '9999'; return k === 'klaar' ? -(dayMs((p.doneAt || p.end || '2000-01-01').slice(0, 10))) : dayMs(w.slice(0, 10)); };
-          ps.sort((a, b) => sortKey(a) - sortKey(b)).forEach(p => rows.append(pjRowEl(p, x => pjEdit(x, draw), draw)));
-          if (!ps.length) rows.append(el('p', 'empty', 'Geen lopende projecten.'));
-          g.append(h, hd, rows); list.append(g);
+      const all = pjItems(), nq = normS(q);
+      const sel = all.filter(p => (!tagF || pjTags(p).includes(tagF)) && (!nq || normS(p.name + ' ' + pjTags(p).join(' ') + ' ' + (p.keys || []).join(' ')).includes(nq)));
+      const loopt = sel.filter(p => ['lopend', 'stuck'].includes(pjSt(p))).sort((a, b) => sortKey(a) - sortKey(b)), later = sel.filter(p => pjSt(p) === 'gepland').sort((a, b) => sortKey(a) - sortKey(b)), af = sel.filter(p => pjSt(p) === 'klaar').sort((a, b) => (b.doneAt || b.end || '').localeCompare(a.doneAt || a.end || ''));
+      telBox.replaceChildren(pjTelEl(loopt.length, loopt.length === 1 ? 'project loopt' : 'projecten lopen', later.length ? later.length + ' voor later' : 'niets voor later'));
+      fi.classList.toggle('iets', !!tagF || !!nq);
+      tags.replaceChildren(...['', ...pjAllTags()].map(t => { const b = chip(t ? '#' + t : 'Alles', tagF === t); b.onclick = () => { tagF = t; ls.set('journal-pm-tag', t); draw(); }; return b; }));
+      list.replaceChildren(...loopt.map(kaart));
+      if (!all.length) list.append(el('p', 'empty', 'Nog geen projecten. Tik bovenaan op + om er een te maken.'));
+      else if (!sel.length) list.append(el('p', 'empty', 'Geen project gevonden.'));
+      if (later.length) { const g = el('div', 'pn-later'); g.append(el('h4', null, 'Later'), ...later.map(p => { const w = pjWhen(p); return regel(p, w ? pjVoluit(w.t) : ''); })); list.append(g); }
+      if (af.length) { const g = el('div', 'pn-later'); g.append(...af.map(p => regel(p, p.doneAt ? pjDagKort(p.doneAt.slice(0, 10)) : ''))); list.append(vouw('klaar', `Afgewerkt · ${af.length}`, g)); }
+      if (nq) return;
+      const sug = pjSuggest();
+      if (sug.length) {
+        const box = el('div', 'pj-sug'); box.append(el('p', 'pj-sh', 'Deze namen lijken een project. Sleep ze op het project waar ze bij horen, maak er een nieuw project van met +, of kies × als het er geen is.'));
+        for (const s of sug) {
+          const r = el('div', 'pj-sr'), a = el('button', 'pj-sa', '+'), x = el('button', 'pj-sx', '×');
+          a.type = x.type = 'button'; a.title = 'Als project toevoegen'; x.title = 'Geen project';
+          r.append(el('span', null, (s.tri ? '△ ' : '') + s.name), el('em', null, s.days.size === 1 ? '1 dag' : `${s.days.size} dagen`), a, x);
+          a.onclick = () => { const p = { id: 'p' + nUid(), name: s.name, tags: tagF ? [tagF] : [], status: 'lopend', todos: [], created: nowIso() }; logPut('projects', p); buzz(8); draw(); };
+          x.onclick = () => { const n = new Set(JSON.parse(ls.get('journal-pj-nope') || '[]')); n.add(normS(s.name)); ls.set('journal-pj-nope', JSON.stringify([...n])); draw(); };
+          pjSugDrag(r, s, draw);
+          box.append(r);
         }
-        const lop = sel.filter(p => pjSt(p) === 'lopend');
-        if (lop.length && !nq) {
-          const tl = el('details', 'pj-tlbox'); tl.append(el('summary', null, 'Wanneer je eraan werkte · laatste 12 weken'));
-          const box = el('div'); box.innerHTML = pjTimeline(lop.slice().sort((a, b) => ((pjInfo(b).days.slice(-1)[0] || '') > (pjInfo(a).days.slice(-1)[0] || '') ? 1 : -1)));
-          tl.append(box); list.append(tl);
-        }
-        if (!nq) {
-          const sug = pjSuggest();
-          if (sug.length) {
-            const box = el('div', 'pj-sug'); box.append(el('h5', null, 'Gevonden in je notities'), el('p', 'pj-sh', 'Lijkt een project. Sleep het op het project waar het bij hoort, maak er een nieuw project van met +, of × als het geen project is.'));
-            for (const s of sug) {
-              const r = el('div', 'pj-sr'), a = el('button', 'pj-sa', '+'), x = el('button', 'pj-sx', '×');
-              a.type = x.type = 'button'; a.title = 'Als project toevoegen'; x.title = 'Geen project';
-              r.append(el('span', null, (s.tri ? '△ ' : '') + s.name), el('em', null, `${s.days.size} d`), a, x);
-              a.onclick = () => { const p = { id: 'p' + nUid(), name: s.name, tags: tagF ? [tagF] : [], status: 'lopend', todos: [], created: nowIso() }; logPut('projects', p); buzz(8); draw(); };
-              x.onclick = () => { const n = new Set(JSON.parse(ls.get('journal-pj-nope') || '[]')); n.add(normS(s.name)); ls.set('journal-pj-nope', JSON.stringify([...n])); draw(); };
-              pjSugDrag(r, s, draw);
-              box.append(r);
-            }
-            list.append(box);
-          }
-        }
-      };
-      drawList();
+        list.append(vouw('sug', `Gevonden in je notities · ${sug.length}`, box));
+      }
+      if (loopt.length) {
+        const box = el('div', 'pn-tl'); box.innerHTML = pjTimeline(loopt.slice().sort((a, b) => ((pjInfo(b).days.slice(-1)[0] || '') > (pjInfo(a).days.slice(-1)[0] || '') ? 1 : -1)));
+        list.append(vouw('tl', 'Wanneer je eraan werkte', box));
+      }
     };
-    ov._redraw = draw;
+    // iets nieuws van Drive: het open project enkel vernieuwen als je er niet in bezig was
+    ov._redraw = () => { if (breed && !(een._pn && een._pn.bezig())) toonEen(); else draw(); };
     draw();
+    if (breed) toonEen();
     ovRefresh(ov, ['projects']);
-    if (focusId) { const p = pjItems().find(x => x.id === focusId); if (p) pjEdit(p, draw); }
+    if (!breed && naar) { const p = pjItems().find(x => x.id === naar); naar = null; if (p) pjEdit(p, draw); }
   });
+}
+/* --- zoeken in de notities van een project: woorden, maar ook "ma", "maandag", "24 dec" of "24/12" --- */
+const PJ_WD = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'], PJ_WD2 = PJ_WD.map(d => d.slice(0, 2));
+const pjWoorden = q => { const w = normS(q).split(/[\s,]+/).filter(Boolean); return w.length > 1 ? w.filter(x => x !== 'op') : w; };
+function pjTref(r, w) {
+  const d = r.day ? new Date(r.day + 'T12:00:00') : null, wd = d ? PJ_WD[d.getDay()] : '';
+  if (PJ_WD2.includes(w)) return wd.slice(0, 2) === w;   // "ma" is de dag, niet elk woord met "ma" erin
+  if (w.length > 2 && wd.startsWith(w)) return true;
+  if (d) {
+    if (/^\d{1,2}$/.test(w) && +w === d.getDate()) return true;
+    if (w === String(d.getFullYear())) return true;
+    if (w.length > 2 && MAAND[d.getMonth()].startsWith(w.replace(/\.$/, ''))) return true;
+    const m = w.match(/^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?$/);
+    if (m && +m[1] === d.getDate() && +m[2] === d.getMonth() + 1 && (!m[3] || +m[3] % 100 === d.getFullYear() % 100)) return true;
+  }
+  return normS(r.txt + ' ' + r.src).includes(w);
+}
+function pjMerk(t, ws) {   // het gezochte woord geel; normS kan de lengte veranderen, dan geen markering
+  const n = normS(t), w = n.length === t.length && ws.find(x => !PJ_WD2.includes(x) && n.includes(x));
+  if (!w) return escH(t);
+  const i = n.indexOf(w); return escH(t.slice(0, i)) + '<mark>' + escH(t.slice(i, i + w.length)) + '</mark>' + escH(t.slice(i + w.length));
 }
 // een gevonden vermelding op een project slepen: die naam telt voortaan als dat project (en zijn dagen als werkdagen)
 function pjSugDrag(row, s, after) {
@@ -10105,26 +10144,43 @@ function pmDrag(card, handle, board, onDrop, onTap) {
   handle.addEventListener('pointerdown', e => { e.preventDefault(); begin(e, false, true); });
   card.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && !e.target.closest('button, input, .pm-kh')) begin(e, false); });
 }
-// één project: foto, naam, tags, status, periode of deadline, subtaken (bujo-lijst of kanban), bundel, werkdagen, vermeldingen
-function pjEdit(p0, after) {
+// één project: getal en balk, taken (kanban op pc, lijst op gsm), notities; al de rest zit achter ⋮
+// "vak" = het rechterdeel van het overzicht op pc; zonder vak opent het project als een eigen scherm
+function pjEdit(p0, after, vak) {
   const isNew = !p0;
   const p = p0 ? JSON.parse(JSON.stringify(p0)) : { id: 'p' + nUid(), name: '', tags: [], status: 'lopend', todos: [], days: [], created: nowIso() };
-  p.todos = p.todos || []; p.days = p.days || []; p.tags = pjTags(p).slice(); p.bundle = p.bundle || []; p.fncol = p.fncol || {};
+  p.todos = p.todos || []; p.days = p.days || []; p.tags = pjTags(p).slice(); p.bundle = p.bundle || []; p.fncol = p.fncol || {}; p.kord = p.kord || {};
   if (p.status === 'backlog') p.status = 'gepland';
-  let dirty = false;
+  let dirty = false, weg = false, klok = 0;
   const save = () => {
-    if (!p.name.trim()) return;
+    clearTimeout(klok);
+    if (!dirty || weg) return;
+    if (!p.name.trim()) { if (!p.todos.some(t => !t.del)) return; p.name = 'Zonder naam'; }
     if (pjSt(p) === 'klaar' && !p.doneAt) p.doneAt = nowIso();
     if (pjSt(p) !== 'klaar') delete p.doneAt;
     delete p.client;
-    logPut('projects', p); dirty = false;
+    dirty = false; logPut('projects', JSON.parse(JSON.stringify(p)));
+    if (vak && after) after();
   };
-  const touch = () => { dirty = true; };
-  ovOpen('pj-ed pm-ed zacht', isNew ? 'Nieuw project' : p.name, ov => {
-    ov._onClose = () => { if (dirty || isNew) save(); if (after) setTimeout(after, 60); };
-    const body = ov._body;
-    // kop: foto + naam + tags
-    const head = el('div', 'pm-hd');
+  const touch = () => { dirty = true; clearTimeout(klok); klok = setTimeout(save, 400); };
+  const build = ov => {
+    const body = ov._body, breed = !!vak;
+    const meer = el('button', 'z-knop'); meer.type = 'button'; meer.title = 'Naam, datum, kolommen en meer'; meer.setAttribute('aria-label', 'Instellingen van dit project');
+    meer.innerHTML = PN_MEER;
+    const inst = el('div', 'pn-inst'); inst.hidden = !isNew; meer.classList.toggle('on', isNew);
+    meer.onclick = () => { const o = inst.hidden; meer.classList.toggle('on', o); mvKlap(inst, o); if (o) { drawKol(); body.scrollTo({ top: 0 }); } };
+    ov._act.append(meer);
+
+    /* ---- bovenaan: het grote getal en de voortgangsbalk ---- */
+    const top = el('div', 'pn-top'), telBox = el('div'), balkBox = el('div', 'pn-balkbox'), balk = pjBalk(p), onder = el('div', 'pn-onder');
+    balkBox.append(balk, onder); top.append(telBox, balkBox);
+    const drawTop = () => {
+      const st = pjStand(p); telBox.replaceChildren(pjTelEl(...pjTel(p, st))); balk._zet(st);
+      onder.replaceChildren(el('b', null, st.pct + '% klaar'), el('span', null, st.tot ? `${st.klaar} van ${st.tot}${st.bezig ? `, ${st.bezig} bezig` : ''}` : 'nog geen taken'));
+    };
+
+    /* ---- achter ⋮: naam, foto, tags, status, datum ---- */
+    const kopje = t => el('h4', null, t);
     const th = pjThumbEl(p, 'pm-hth'); th.title = 'Foto kiezen';
     const fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true;
     th.onclick = () => fi.click();
@@ -10141,66 +10197,40 @@ function pjEdit(p0, after) {
       touch();
     };
     lk.addEventListener('paste', () => setTimeout(() => lk.onchange(), 0));
-    const hr = el('div', 'pm-hr');
-    const name = inp('pj-name', 'Naam van het project (zoals je het noteert: OhGreen)', p.name);
+    const name = inp('pj-name', 'Naam, zoals je het noteert: OhGreen', p.name); name.setAttribute('aria-label', 'Naam van het project');
     name.oninput = () => { p.name = name.value; ov._h.textContent = p.name || 'Nieuw project'; touch(); };
-    const tagRow = el('div', 'pm-tagrow');
+    const tagRow = el('div', 'pn-chips');
     const drawTags = () => {
       tagRow.replaceChildren();
       p.tags.forEach(t => { const c = chip('#' + t + ' ×', true); c.title = 'Tag weghalen'; c.onclick = () => { p.tags = p.tags.filter(x => x !== t); touch(); drawTags(); }; tagRow.append(c); });
       const a = chip('+ tag', false, 'add'); a.onclick = () => pjTagPick(a, p.tags, t => { if (!p.tags.includes(t)) p.tags.push(t); touch(); drawTags(); }); tagRow.append(a);
     };
-    drawTags();
-    hr.append(name, tagRow, lk);
-    head.append(th, hr, fi);
-    // status
-    const seg = el('div', 'ov-seg pm-stseg');
-    const drawSeg = () => { seg.replaceChildren(); for (const [k, t] of PJ_ST) { const b = chip(t, pjSt(p) === k); b.style.setProperty('--s', PJ_STC[k]); b.classList.add('pm-stc'); b.onclick = () => { p.status = k; if (k === 'klaar') p.doneAt = nowIso(); delete p.revived; touch(); drawSeg(); buzz(6); }; seg.append(b); } };
-    drawSeg();
-    // planning: deadline, of een periode (reis/vakantie) met begin en einde
+    const kopR = el('div', 'pm-hd'), kopRr = el('div', 'pm-hr'); kopRr.append(name, tagRow, lk); kopR.append(th, kopRr, fi);
+    const seg = el('div', 'z-seg');
+    const drawSeg = () => {
+      seg.replaceChildren(...[['lopend', 'Loopt'], ['gepland', 'Later'], ['klaar', 'Afgewerkt']].map(([k, t]) => {
+        const st = pjSt(p), b = el('button', st === k || (k === 'lopend' && st === 'stuck') ? 'on' : '', t); b.type = 'button';
+        b.onclick = () => { p.status = k; if (k === 'klaar') p.doneAt = nowIso(); delete p.revived; touch(); drawSeg(); drawTop(); buzz(k === 'klaar' ? 14 : 6); };
+        return b;
+      }));
+    };
     const plan = el('div', 'pm-plan');
-    const banner = el('div', 'pm-banner');
     const drawPlan = () => {
-      plan.replaceChildren();
-      const per = !!(p.start || p.end || p.periode);
-      const mode = el('div', 'ov-seg');
-      const m1 = chip('Deadline', !per), m2 = chip('Periode (reis, vakantie…)', per);
-      m1.onclick = () => { delete p.start; delete p.end; delete p.periode; touch(); drawPlan(); };
-      m2.onclick = () => { p.periode = true; touch(); drawPlan(); };
-      mode.append(m1, m2);
-      plan.append(mode);
-      const row = (lab, key) => { const r = el('label', 'pj-row'), i = el('input'); i.type = 'date'; i.value = p[key] || ''; i.onchange = () => { if (i.value) p[key] = i.value; else delete p[key]; if (key === 'start' && p.end && p.end < p.start) p.end = p.start; touch(); drawPlan(); }; r.append(el('span', null, lab), i); return r; };
-      // een uur erbij (mag leeg): dan telt de klok de laatste twee dagen af in uren en minuten
-      const uur = () => { const r = el('label', 'pj-row'), i = el('input'); i.type = 'time'; i.value = p.tijd || ''; i.onchange = () => { if (i.value) p.tijd = i.value; else delete p.tijd; touch(); drawPlan(); }; r.append(el('span', null, 'Uur (mag leeg)'), i); return r; };
-      if (per) plan.append(row('Vertrek / begin', 'start'), row('Terug / einde', 'end'), ...(p.end ? [] : [uur()]));
-      else plan.append(row('Deadline', 'deadline'), uur());
-      drawBanner();
+      const per = !!(p.start || p.end || p.periode), mode = el('div', 'z-seg');
+      const mk = (t, on, f) => { const b = el('button', on ? 'on' : '', t); b.type = 'button'; b.onclick = () => { f(); touch(); drawPlan(); drawTop(); }; return b; };
+      mode.append(mk('Einddatum', !per, () => { delete p.start; delete p.end; delete p.periode; }), mk('Periode', per, () => { p.periode = true; }));
+      const rij = (lab, key, type) => {
+        const r = el('label', 'pj-row'), i = el('input'); i.type = type; i.value = p[key] || '';
+        i.onchange = () => { if (i.value) p[key] = i.value; else delete p[key]; if (key === 'start' && p.end && p.end < p.start) p.end = p.start; touch(); drawPlan(); drawTop(); };
+        r.append(el('span', null, lab), i); return r;
+      };
+      plan.replaceChildren(mode, ...(per ? [rij('Begin', 'start', 'date'), rij('Einde', 'end', 'date'), ...(p.end ? [] : [rij('Uur (mag leeg)', 'tijd', 'time')])] : [rij('Klaar tegen', 'deadline', 'date'), rij('Uur (mag leeg)', 'tijd', 'time')]));
     };
-    const drawBanner = () => {
-      banner.replaceChildren();
-      const w = pjWhen(p);
-      banner.hidden = !w;
-      if (!w) return;
-      banner.className = 'pm-banner ' + (w.cls || '');
-      const big = el('b', null, w.t);
-      banner.append(big);
-      if (w.phase === 'voor') banner.append(el('span', null, 'tot vertrek · ' + fmtDayL(p.start)));
-      else if (w.phase === 'tijdens') { const bar = el('div', 'pj-bar'), f = el('i'); f.style.width = w.pct + '%'; bar.append(f); banner.append(el('span', null, 'onderweg · terug ' + fmtDayL(p.end)), bar); }
-      else if (w.phase === 'na') banner.append(el('span', null, `${fmtDayL(p.start)} – ${fmtDayL(p.end)}`));
-    };
-    drawPlan();
-    // subtaken: bujo-lijst of kanban
-    const tdHead = el('div', 'pm-sh'), tdBox = el('div', 'pm-tasks'), prog = el('div', 'pj-prog');
-    let view = p.kanban ? 'bord' : 'lijst';
-    const vB = el('button', 'pm-vb'); vB.type = 'button';
-    vB.onclick = () => { view = view === 'bord' ? 'lijst' : 'bord'; p.kanban = view === 'bord'; if (!p.kanban) delete p.kanban; touch(); drawTodos(); };
-    tdHead.append(el('h5', null, 'Taken'), vB);
+
+    /* ---- taken en kolommen ---- */
     const own = id => p.todos.find(x => x.id === id);
-    p.kord = p.kord || {};
     const ordOf = t => (p.kord[t.id] != null ? p.kord[t.id] : 1e6);
-    const cols = () => pjCols(p);
-    const colOf = t => pjKcol(p, t);
-    const isDone = t => pjDoneT(p, t);
+    const cols = () => pjCols(p), colOf = t => pjKcol(p, t), isDone = t => pjDoneT(p, t);
     // een taak in een kolom zetten; een "klaar"-kolom vinkt hem af (ook in je fieldnotes), een andere zet hem terug open
     const moveTo = (t, c) => {
       const cd = (cols().find(x => x.id === c) || {}).done;
@@ -10210,246 +10240,254 @@ function pjEdit(p0, after) {
       if (cd && !o.done) { o.done = true; o.doneAt = nowIso(); } else if (!cd && o.done) { o.done = false; o.doneAt = null; }
       touch();
     };
-    const setDone = (t, done) => { const cs = cols(); moveTo(t, done ? (cs.find(c => c.done) || cs[cs.length - 1]).id : cs[0].id); };
-    // kolommen aanpassen: hernoemen, toevoegen, verwijderen, volgorde en welke als "klaar" tellen
-    const colEdit = () => {
-      if (!p.kcols) p.kcols = pjCols(p).map(c => ({ ...c }));
-      const box = el('div', 'pm-colset');
-      const draw = () => {
-        box.replaceChildren(el('h5', null, 'Kolommen'));
-        p.kcols.forEach((c, n) => {
-          const r = el('div', 'pm-colr');
-          const nm = el('input'); nm.value = c.t; nm.oninput = () => { c.t = nm.value; touch(); };
-          nm.onchange = () => { if (!nm.value.trim()) { nm.value = c.t = 'Kolom'; } drawTodos(); };
-          const dl = el('label', 'pm-coldn'), ck = el('input'); ck.type = 'checkbox'; ck.checked = !!c.done;
-          ck.onchange = () => { if (ck.checked) c.done = true; else delete c.done; touch(); pjSyncDone(); drawTodos(); };
-          dl.append(ck, el('span', null, 'telt als klaar'));
-          const up = el('button', null, '↑'); up.type = 'button'; up.disabled = !n; up.onclick = () => { p.kcols.splice(n - 1, 0, p.kcols.splice(n, 1)[0]); touch(); draw(); drawTodos(); };
-          const dn = el('button', null, '↓'); dn.type = 'button'; dn.disabled = n === p.kcols.length - 1; dn.onclick = () => { p.kcols.splice(n + 1, 0, p.kcols.splice(n, 1)[0]); touch(); draw(); drawTodos(); };
-          const x = el('button', 'del', '🗑'); x.type = 'button'; x.title = 'Kolom verwijderen (de kaartjes gaan naar de eerste kolom)'; x.disabled = p.kcols.length < 2;
-          x.onclick = () => {
-            if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Zeker?'; setTimeout(() => { if (x.isConnected) { x.dataset.sure = ''; x.textContent = '🗑'; } }, 3000); return; }
-            const weg = p.kcols.splice(n, 1)[0], eerste = p.kcols[0].id;
-            pjTasks(p).filter(t => colOf(t) === weg.id || (t.fn ? p.fncol[t.id] : t.col) === weg.id).forEach(t => moveTo(t, eerste));
-            touch(); draw(); drawTodos();
-          };
-          r.append(nm, dl, up, dn, x); box.append(r);
-        });
-        const add = el('button', 'pm-coladd', '+ Kolom'); add.type = 'button';
-        add.onclick = () => { p.kcols.push({ id: 'k' + nUid().slice(0, 6), t: 'Nieuwe kolom' }); touch(); draw(); drawTodos(); const ins = box.querySelectorAll('.pm-colr input:not([type])'); const last = ins[ins.length - 1]; last.focus(); last.select(); };
-        const std = el('button', 'pm-coladd', 'Als standaard voor nieuwe projecten'); std.type = 'button';
-        std.onclick = () => { ls.set('journal-pj-kcols', JSON.stringify(p.kcols)); toast('Nieuwe projecten krijgen deze kolommen'); };
-        const ok = el('button', 'pm-coladd ok', 'Klaar'); ok.type = 'button'; ok.onclick = () => { box.remove(); colBox = null; drawTodos(); };
-        const rr = el('div', 'pm-colbtns'); rr.append(add, std, ok); box.append(rr);
-      };
-      draw();
-      return box;
-    };
-    // na het wijzigen van "telt als klaar": eigen taken volgen hun kolom (fieldnotes-taken ook)
-    const pjSyncDone = () => pjTasks(p).forEach(t => { const c = colOf(t); if (!!isDone(t) !== !!t.done) moveTo(t, c); });
-    let colBox = null;
-    // gsm: kaartje verplaatsen met een keuzelijst (slepen over een breed bord is lastig)
-    const movePop = (it, anchor) => {
-      document.querySelectorAll('.pm-mvpop').forEach(x => x.remove());
-      const m = el('div', 'pm-mvpop'), r = anchor.getBoundingClientRect();
-      m.append(el('h6', null, 'Verplaats naar'));
-      cols().forEach(c => {
-        const b = el('button', colOf(it) === c.id ? 'on' : '', c.t + (c.done ? ' ✓' : '')); b.type = 'button';
-        b.onclick = () => { close(); if (colOf(it) !== c.id) { moveTo(it, c.id); delete p.kord[it.id]; drawTodos(); buzz(8); } };
-        m.append(b);
-      });
-      const ab = el('button', 'arch', '📦 Archiveren'); ab.type = 'button';
-      ab.onclick = () => { close(); archive([it]); };
-      m.append(ab);
-      Object.assign(m.style, { left: Math.max(8, Math.min(r.left, innerWidth - 220)) + 'px', top: Math.min(r.bottom + 4, innerHeight - 60 - cols().length * 42) + 'px' });
-      const out = e => { if (!m.contains(e.target)) close(); };
-      const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
-      topLayer ? topLayer(m) : document.body.append(m);
-      setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
-    };
+    const setDone = (t, done) => { const cs = cols(); moveTo(t, done ? (cs.find(c => c.done) || cs[cs.length - 1]).id : (cs.find((c, i) => !pjKind(c, i)) || cs.find(c => !c.done) || cs[0]).id); };
+    // vóór je een kolom aanpast: dit project krijgt zijn eigen kolommen, met hun soort erbij
+    const eigen = () => { p.kcols = pjCols(p).map((c, i) => ({ ...c, kind: pjKind(c, i) })); return p.kcols; };
+    // en elke taak onthoudt waar ze nu staat, zodat verschuiven of verwijderen van kolommen niets anders verplaatst
+    const vast = () => { const cs = eigen(); pjTasks(p).forEach(t => { const c = colOf(t); if (t.fn) p.fncol[t.id] = c; else own(t.id).col = c; }); return cs; };
     const archive = items => {
       p.farch = p.farch || {};
       items.forEach(it => { if (it.fn) p.farch[it.id] = true; else { const o = own(it.id); if (o) o.arch = true; } });
-      touch(); buzz(10); toast(`${items.length} kaartje${items.length === 1 ? '' : 's'} gearchiveerd`); drawTodos();
+      touch(); buzz(10); toast(items.length === 1 ? '1 taak gearchiveerd' : `${items.length} taken gearchiveerd`); drawTodos();
     };
-    const drawTodos = () => {
-      vB.textContent = view === 'bord' ? '☰ Lijst' : '▦ Bord';
-      tdBox.replaceChildren();
-      const every = pjTasks(p), all = every.filter(x => !x.arch);
-      const nDone = every.filter(isDone).length, pct = every.length ? Math.round(nDone / every.length * 100) : null;
-      const nArch = every.filter(x => x.arch).length;
-      prog.innerHTML = `<div class="pj-bar"><i style="width:${pct || 0}%"></i></div><span>${every.length ? `${pct}% · ${nDone}/${every.length} klaar` : 'Nog geen taken'}${nArch ? ` · ${nArch} gearchiveerd` : ''}</span>`;
-      const src = t => (t.fn ? el('button', 'pm-src', 'fieldnotes p. ' + pno(NJ, t.pg.n)) : null);
-      const openSrc = (b, t) => { b.type = 'button'; b.title = 'Openen in je fieldnotes'; b.onclick = e => { e.stopPropagation(); ov.close(); setTimeout(() => jumpTo(NJ, t.pg.n), 400); }; };
-      if (view === 'lijst') {
-        const nt = inp('pj-new', '+ Nieuwe taak (Enter)');
-        nt.onkeydown = e => { if (e.key === 'Enter' && nt.value.trim()) { p.todos.unshift({ id: nUid(), t: nt.value.trim(), done: false }); touch(); drawTodos(); const f = tdBox.querySelector('.pj-new'); f && f.focus(); } };
-        tdBox.append(nt);
-        all.sort((a, b) => isDone(a) - isDone(b)).forEach(t => {
-          const dn = isDone(t), r = el('div', 'pj-td' + (dn ? ' done' : '') + (t.fn ? ' fn' : '')), ck = el('button', 'ck'), nu = !t.fn && dn && (t.cancel || colOf(t) === 'weg') ? 'c' : dn ? 'x' : '•';
-          ck.type = 'button'; ck.title = dn ? 'Terug open' : 'Afvinken'; ck.innerHTML = bulSvg(nu); ck.dataset.tid = t.id;
-          // zelfde beweging als in je fieldnotes; na het hertekenen staat het teken misschien op een andere plaats
-          const teken = (k, plek) => {
-            if (k === nu) return;
-            if (t.fn && !(['•', 'x'].includes(k) && ['•', 'x'].includes(nu))) tekenZet(t.pg.n, t.i, k, true, plek);
-            else if (k === 'c') moveTo(t, 'weg'); else setDone(t, k === 'x');
-            buzz(k === 'x' ? 10 : 6); drawTodos();
-            const b = tdBox.querySelector(`.ck[data-tid="${CSS.escape(t.id)}"]`);
-            tekenVloei({}, nu, k, [b]); if (k === 'x') tekenVonk(b);
-          };
-          ck.onclick = () => teken(dn ? '•' : 'x');
-          ck._wiel = () => ({ k: nu, keuze: t.fn ? TEKENS : cols().some(c => c.id === 'weg') ? ['•', 'x', 'c'] : ['•', 'x'], kies: teken });
-          r.append(ck);
-          if (t.fn) { r.append(el('span', 'pm-ftx', t.t)); const s = src(t); openSrc(s, t); r.append(s); }
-          else {
-            const tx = el('input'); tx.value = t.t; tx.onchange = () => { own(t.id).t = tx.value; touch(); };
-            const x = el('button', 'x', '–'); x.type = 'button'; x.title = 'Weghalen'; x.onclick = () => { own(t.id).del = true; touch(); drawTodos(); };
-            r.append(tx, x);
-          }
-          tdBox.append(r);
-        });
-      } else {
-        const bar = el('div', 'pm-kbar'), cb = el('button', 'pm-colb', '⚙ Kolommen'); cb.type = 'button';
-        cb.onclick = () => { if (colBox) { colBox.remove(); colBox = null; } else { colBox = colEdit(); bar.after(colBox); } };
-        bar.append(cb); tdBox.append(bar);
-        if (colBox) tdBox.append(colBox);
-        const board = el('div', 'pm-kb'); board.style.setProperty('--n', cols().length);
-        for (const cdef of cols()) {
-          const k = cdef.id;
-          const col = el('div', 'pm-kcol' + (cdef.done ? ' dn' : '')); col.dataset.col = k;
-          const items = all.filter(x => colOf(x) === k).sort((a, b) => ordOf(a) - ordOf(b));
-          const ch = el('div', 'pm-kch'); ch.append(el('span', null, `${cdef.t} · ${items.length}`));
-          if (items.length) {   // hele kolom opbergen: niet weg, telt nog mee, maar uit beeld
-            const ar = el('button', 'pm-karch', '📦'); ar.type = 'button'; ar.title = 'Hele kolom archiveren';
-            ar.onclick = () => {
-              if (ar.dataset.sure !== '1') { ar.dataset.sure = '1'; ar.textContent = `📦 ${items.length} archiveren?`; setTimeout(() => { if (ar.isConnected) { ar.dataset.sure = ''; ar.textContent = '📦'; } }, 3000); return; }
-              archive(items);
-            };
-            ch.append(ar);
-          }
-          col.append(ch);
-          const ni = el('input', 'pm-knew'); ni.placeholder = '+ Taak'; ni.dataset.col = k;
-          ni.onkeydown = e => {
-            if (e.key === 'Escape') { ni.value = ''; ni.blur(); return; }
-            if (e.key !== 'Enter' || !ni.value.trim()) return;
-            const id = nUid(), o = { id, t: ni.value.trim(), done: !!cdef.done, col: k };
-            if (cdef.done) o.doneAt = nowIso();
-            p.todos.push(o);
-            const lo = items.reduce((m, x) => Math.min(m, ordOf(x)), 1e6);
-            p.kord[id] = (lo >= 1e6 ? 0 : lo) - 1;   // bovenaan in de kolom
-            touch(); drawTodos(); buzz(6);
-            const f = tdBox.querySelector(`.pm-knew[data-col="${CSS.escape(k)}"]`); f && f.focus();
-          };
-          col.append(ni);
-          items.forEach(it => {
-            const c = el('div', 'pm-kc' + (cdef.done ? ' done' : '')), hd = el('button', 'pm-kh gf-kh', '⋮⋮'); hd.type = 'button'; hd.title = 'Slepen, of tikken om te verplaatsen';
-            c.dataset.id = it.id;
-            const tx = el('span', null, it.t);
-            c.append(hd, tx);
-            if (it.fn) { const s = src(it); openSrc(s, it); c.append(s); }
-            else {   // tikken = tekst aanpassen; leeg maken of 🗑 = weg
-              c.onclick = e => {
-                if (c._dragged || e.target.closest('button, input') || c.querySelector('input')) return;
-                const ie = el('input', 'pm-kin'); ie.value = it.t;
-                const del = el('button', 'pm-kdel', '🗑'); del.type = 'button'; del.title = 'Kaartje verwijderen';
-                let gone = false;
-                const keep = () => {
-                  if (gone) return; gone = true;
-                  const o = own(it.id); if (!o) return;
-                  const v = ie.value.trim();
-                  if (!v) { o.del = true; toast('Kaartje weg'); } else if (v !== o.t) o.t = v;
-                  touch(); drawTodos();
-                };
-                del.onpointerdown = ev => ev.preventDefault();
-                del.onclick = () => { ie.value = ''; keep(); };
-                ie.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); keep(); } if (ev.key === 'Escape') { gone = true; drawTodos(); } };
-                ie.onblur = () => setTimeout(keep, 120);
-                tx.replaceWith(ie); c.append(del); ie.focus(); ie.select();
-              };
-            }
-            pmDrag(c, hd, board, (to, before) => {
-              if (colOf(it) !== to) moveTo(it, to);
-              // volgorde in de doelkolom: het kaartje komt voor "before" (of onderaan)
-              const ids = all.filter(x => x.id !== it.id && colOf(x) === to).sort((a, b) => ordOf(a) - ordOf(b)).map(x => x.id);
-              const at = before ? ids.indexOf(before) : -1;
-              ids.splice(at < 0 ? ids.length : at, 0, it.id);
-              ids.forEach((id, n) => { p.kord[id] = n; });
-              touch();
-              drawTodos();
-            }, () => movePop(it, hd));
-            col.append(c);
-          });
-          board.append(col);
+    const zetKol = (id, n) => { const cs = vast(), i = cs.findIndex(c => c.id === id); if (i < 0) return; cs.splice(n, 0, cs.splice(i, 1)[0]); touch(); drawTodos(); drawKol(); };
+    const nieuwKol = () => {
+      const cs = vast(), id = 'k' + nUid(), i = cs.findIndex(c => c.done);
+      cs.splice(i < 0 ? cs.length : i, 0, { id, t: 'Nieuwe kolom', kind: 1 }); touch(); drawTodos(); drawKol();
+      const v = [...body.querySelectorAll(`.pn-kk[data-kol="${id}"] input`)].find(x => x.offsetParent); if (v) { v.focus(); v.select(); }
+    };
+    const kolMenu = (id, anker) => {
+      const m = el('div', 'gf-pick pn-pop'), cs = cols(), i = cs.findIndex(c => c.id === id), c = cs[i]; if (!c) return;
+      const dicht = () => { m.remove(); document.removeEventListener('pointerdown', uit, true); document.removeEventListener('keydown', esc, true); };
+      const uit = e => { if (!m.contains(e.target)) dicht(); };
+      const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); dicht(); anker.focus(); } };
+      document.addEventListener('keydown', esc, true);
+      const mk = (t, f, cls = '') => { const b = el('button', cls, t); b.type = 'button'; b.onclick = () => { if (f(b) !== false) dicht(); }; m.append(b); return b; };
+      m.append(el('small', null, 'Telt in de balk als'));
+      PJ_KINDS.forEach((t, k) => {
+        const b = mk(t, () => { if (c.done && k !== 2 && !cs.some(x => x.done && x.id !== id && x.id !== 'weg')) { toast('Er moet één kolom als klaar tellen'); return; } const d = vast()[i], mee = pjTasks(p).filter(t => colOf(t) === id); d.kind = k; if (k === 2) d.done = true; else delete d.done; mee.forEach(t => moveTo(t, id)); touch(); drawTodos(); drawKol(); }, pjKind(c, i) === k ? 'on' : '');
+        b.prepend(el('i', 'pn-dot k' + k));
+      });
+      m.append(el('hr'));
+      if (i > 0) mk('Naar links', () => zetKol(id, i - 1));
+      if (i < cs.length - 1) mk('Naar rechts', () => zetKol(id, i + 1));
+      const items = pjTasks(p).filter(t => !t.arch && colOf(t) === id);
+      if (c.done && items.length) mk('Taken archiveren', () => archive(items));
+      mk('Kolommen als standaard', () => { ls.set('journal-pj-kcols', JSON.stringify(eigen())); touch(); toast('Projecten zonder eigen kolommen krijgen nu deze'); });
+      const rest = cs.filter(x => x.id !== id && x.id !== 'weg');
+      if (rest.length && (!c.done || rest.some(x => x.done))) mk('Verwijderen', b => {
+        if (items.length && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = items.length === 1 ? 'Zeker? De taak verhuist' : `Zeker? ${items.length} taken verhuizen`; return false; }
+        const k = vast(), alle = pjTasks(p).filter(t => colOf(t) === id), soort = k[i].kind; k.splice(i, 1);
+        const naar = (k.find(x => x.id !== 'weg' && x.kind === soort) || k.find(x => x.id !== 'weg' && !x.done === !c.done) || k[0]).id; alle.forEach(t => moveTo(t, naar)); touch(); drawTodos(); drawKol();
+      }, 'weg');
+      document.body.append(m);
+      const r = anker.getBoundingClientRect(); Object.assign(m.style, { left: clampN(r.right - m.offsetWidth, 8, innerWidth - m.offsetWidth - 8) + 'px', top: clampN(r.bottom + 6, 8, Math.max(8, innerHeight - m.offsetHeight - 8)) + 'px' });
+      setTimeout(() => document.addEventListener('pointerdown', uit, true), 0);
+    };
+    // de kop van een kolom: bolletje, naam (typ om te hernoemen), aantal en ⋮
+    const kolKop = (c, i, n) => {
+      const h = el('div', 'pn-kk'), nm = el('input'), mb = el('button', 'pn-mb'); h.dataset.kol = c.id;
+      nm.value = c.t; nm.setAttribute('aria-label', 'Naam van de kolom');
+      nm.oninput = () => { const d = eigen()[i]; if (d && nm.value.trim()) { d.t = nm.value; touch(); } };
+      nm.onchange = () => { if (!nm.value.trim()) nm.value = cols()[i].t; drawTodos(); };
+      nm.onkeydown = e => { if (e.key === 'Enter') nm.blur(); };
+      mb.type = 'button'; mb.innerHTML = PN_MEER; mb.setAttribute('aria-label', `Kolom ${c.t} aanpassen`); mb.onclick = () => kolMenu(c.id, mb);
+      h.append(el('i', 'pn-dot k' + pjKind(c, i)), nm, el('span', null, n), mb);
+      return h;
+    };
+    let gekozen = null; const dichtKol = {};
+    const taakEl = (t, c, k, bord) => {
+      const op = gekozen === t.id, d = el('div', 'pn-tk k' + k + (op ? ' op' : '') + (bord ? ' pm-kc' : '')), r = el('div', 'pn-tr'); d.dataset.id = t.id;
+      const dn = k === 2, nu = dn && c.id === 'weg' ? 'c' : dn ? 'x' : k ? '/' : '•', ck = el('button', 'ck');
+      ck.type = 'button'; ck.title = dn ? 'Terug open' : 'Afvinken'; ck.setAttribute('aria-label', ck.title + ': ' + t.t); ck.dataset.tid = t.id;
+      ck.innerHTML = nu === '/' ? '<svg viewBox="0 0 24 24" class="bul"><path d="M10 16.5l4-9"/></svg>' : bulSvg(nu);
+      const teken = (s, plek) => {
+        if (s === nu) return;
+        if (t.fn && !['•', 'x'].includes(s)) tekenZet(t.pg.n, t.i, s, true, plek);
+        else if (s === 'c') moveTo(t, 'weg'); else setDone(t, s === 'x');
+        buzz(s === 'x' ? 10 : 6); drawTodos();
+        const b = tdBox.querySelector(`.ck[data-tid="${CSS.escape(t.id)}"]`);
+        if (b) { tekenVloei({}, nu, s, [b]); if (s === 'x') tekenVonk(b); }
+      };
+      ck.onclick = () => teken(dn ? '•' : 'x');
+      ck._wiel = () => ({ k: nu, keuze: t.fn ? TEKENS : cols().some(x => x.id === 'weg') ? ['•', 'x', 'c'] : ['•', 'x'], kies: teken });
+      const tx = el('span', 'pn-tx', t.t); tx.tabIndex = 0; tx.setAttribute('role', 'button'); tx.setAttribute('aria-expanded', op);
+      tx.onclick = () => { if (d._dragged) return; gekozen = op ? null : t.id; drawTodos(); };
+      tx.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tx.onclick(); } };
+      r.append(ck, tx); d.append(r);
+      if (op) {
+        const m = el('div', 'pn-tm');
+        if (!t.fn) {   // je eigen taak: de tekst wordt een veldje; een taak uit je fieldnotes pas je daar aan
+          const ie = el('input', 'pn-in'); ie.value = t.t; ie.setAttribute('aria-label', 'Tekst van de taak');
+          ie.onchange = () => { const v = ie.value.trim(); if (v) { own(t.id).t = v; tx.textContent = v; touch(); } else ie.value = own(t.id).t; };
+          ie.onkeydown = e => { if (e.key === 'Enter') { ie.onchange(); gekozen = null; drawTodos(); } };
+          tx.replaceWith(ie);
         }
-        tdBox.append(board);
+        const naar = el('div', 'pn-chips');
+        cols().forEach((x, i) => { if (x.id === c.id) return; const b = el('button', 'pn-naar', x.t); b.type = 'button'; b.prepend(el('i', 'pn-dot k' + pjKind(x, i))); b.onclick = () => { moveTo(t, x.id); delete p.kord[t.id]; gekozen = null; buzz(8); drawTodos(); }; naar.append(b); });
+        const ln = (s, f, cls = '') => { const b = el('button', 'pn-stil ' + cls, s); b.type = 'button'; b.onclick = f; naar.append(b); };
+        ln('Archiveren', () => { gekozen = null; archive([t]); });
+        if (t.fn) ln('fieldnotes p. ' + pno(NJ, t.pg.n), () => { save(); jumpTo(NJ, t.pg.n); });
+        else ln('Verwijderen', () => { own(t.id).del = true; gekozen = null; touch(); drawTodos(); }, 'weg');
+        m.append(naar); d.append(m);
       }
-      if (nArch) {
-        const un = el('button', 'pm-unarch', `📦 ${nArch} gearchiveerd · terughalen`); un.type = 'button';
-        un.onclick = () => { (p.todos || []).forEach(o => delete o.arch); p.farch = {}; touch(); drawTodos(); };
-        tdBox.append(un);
-      }
-      tdBox.append(el('p', 'pj-calf', 'Tip: "• ' + (p.name || 'Project') + ': …" in je fieldnotes komt hier vanzelf bij.'));
+      return d;
     };
-    drawTodos();
-    // bundel: notities, fieldnotes, journalpagina's en Drive-documenten bij elkaar
-    const bBox = el('div', 'pm-bundle');
-    const drawBundle = () => {
-      bBox.replaceChildren();
-      const live = p.bundle.filter(x => !x.del);
-      if (!live.length) bBox.append(el('p', 'pj-calf', 'Nog niets gebundeld: voeg fieldnotes, journalpagina\'s, Drive-documenten of een notitie toe.'));
-      for (const b of live) {
-        const r = el('div', 'pm-bi'), ic = { fn: '✎', jr: '📓', drive: '📄', note: '🗒' }[b.kind] || '•';
-        const main = el('button', 'pm-bm'); main.type = 'button';
-        let label = b.title || '';
-        if (b.kind === 'fn') { const pg = notePage(b.n); label = label || (pg ? (pg.ti || fmtDay(pgIso(pg))) : 'fieldnotes p. ' + b.n); main.onclick = () => { ov.close(); setTimeout(() => jumpTo(NJ, b.n), 400); }; }
-        else if (b.kind === 'jr') { const j = S.journals.find(x => jkey(x) === b.j); label = label || (j ? titleOf(j) : b.j) + ' · p. ' + b.p; main.onclick = () => { if (!j) { toast('Dat journal staat hier niet'); return; } ov.close(); setTimeout(() => jumpTo(j, b.p), 400); }; }
-        else if (b.kind === 'drive') { label = label || b.url.replace(/^https?:\/\//, '').slice(0, 50); main.onclick = () => window.open(b.url, '_blank', 'noopener'); }
-        else { label = b.text.split('\n')[0].slice(0, 60) || 'Notitie'; main.onclick = async () => { const t = await askText('Notitie', '', b.text, { lang: true }); if (t != null) { b.text = t; touch(); drawBundle(); } }; }
-        main.append(el('i', null, ic), el('span', null, label));
-        if (b.kind === 'note' && b.text.includes('\n')) main.append(el('em', null, b.text.split('\n').slice(1).join(' ').slice(0, 80)));
-        const x = el('button', 'pj-sx', '×'); x.type = 'button'; x.title = 'Uit de bundel halen'; x.onclick = () => { b.del = true; touch(); drawBundle(); };
-        r.append(main, x); bBox.append(r);
-      }
-      const adds = el('div', 'pm-badd');
-      const mk = (t, fn) => { const b = chip(t, false, 'add'); b.onclick = fn; adds.append(b); };
-      mk('+ Fieldnotes-pagina', () => pickFn());
-      mk('+ Journalpagina', () => pickJr());
-      mk('+ Drive-document', async () => { const u = await askText('Drive-document', 'Plak de link', '', { max: 2000 }); if (!u) return; if (!/^https?:\/\//.test(u)) { toast('Een link begint met https://'); return; } const t = await askText('Titel', 'Mag leeg blijven', '', { max: 120 }) || ''; p.bundle.push({ id: nUid(), kind: 'drive', url: u.trim(), title: t.trim(), added: nowIso() }); touch(); drawBundle(); });
-      mk('+ Notitie', async () => { const t = await askText('Notitie', 'Schrijf hier', '', { lang: true }); if (!t || !t.trim()) return; p.bundle.push({ id: nUid(), kind: 'note', text: t.trim(), added: nowIso() }); touch(); drawBundle(); });
-      bBox.append(adds);
+    const nieuwTk = c => {
+      const f = el('form', 'pn-nieuw'), i = el('input'); i.placeholder = '+ taak'; i.setAttribute('aria-label', 'Taak toevoegen bij ' + c.t); i.dataset.nieuw = c.id; i.enterKeyHint = 'done'; f.append(i);
+      f.onsubmit = e => {
+        e.preventDefault(); const v = i.value.trim(); if (!v) return;
+        const o = { id: nUid(), t: v, done: !!c.done, col: c.id }; if (c.done) o.doneAt = nowIso();
+        p.todos.push(o); touch(); buzz(6); drawTodos();
+        const n = tdBox.querySelector(`[data-nieuw="${CSS.escape(c.id)}"]`); if (n) n.focus();
+      };
+      return f;
     };
-    const pickBox = el('div', 'pm-pick'); pickBox.hidden = true;
+    // een kolom verslepen aan haar kop: ze schuift meteen mee
+    const kolSleep = (kop, kol, bord, id) => kop.addEventListener('pointerdown', e => {
+      if (e.button > 0 || e.pointerType === 'touch' || e.target.closest('button')) return;
+      const x0 = e.clientX; let bezig = false;
+      const mv = ev => {
+        if (!bezig) { if (Math.abs(ev.clientX - x0) < 8) return; bezig = true; kol.classList.add('sleep'); if (document.activeElement) document.activeElement.blur(); }
+        ev.preventDefault(); getSelection().removeAllRanges();
+        const na = [...bord.querySelectorAll('.pm-kcol')].filter(k => k !== kol).find(k => { const r = k.getBoundingClientRect(); return ev.clientX < r.left + r.width / 2; });
+        const doel = na || bord.querySelector('.pn-kolplus'); if (kol.nextSibling !== doel) bord.insertBefore(kol, doel);
+      };
+      const los = () => {
+        window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', los, true); window.removeEventListener('pointercancel', los, true);
+        if (!bezig) return;
+        kol.classList.remove('sleep'); buzz(8);
+        const orde = [...bord.querySelectorAll('.pm-kcol')].map(k => k.dataset.col), cs = eigen();
+        p.kcols = orde.map(k => cs.find(c => c.id === k)).concat(cs.filter(c => !orde.includes(c.id))); touch(); drawTodos(); drawKol();
+      };
+      window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', los, true); window.addEventListener('pointercancel', los, true);
+    });
+    const tdBox = el('div', breed ? 'pn-bordbox' : 'pn-lijstbox');
+    body.addEventListener('click', e => { if (gekozen && !e.target.closest('.pn-tk, input')) { gekozen = null; drawTodos(); } });   // ernaast tikken = klaar
+    const drawTodos = () => {
+      const every = pjTasks(p), all = every.filter(x => !x.arch), nArch = every.length - all.length, cs = cols(), oud = tdBox.querySelector('.pm-kb'), sx = oud ? oud.scrollLeft : 0;
+      const per = id => all.filter(x => colOf(x) === id).sort((a, b) => ordOf(a) - ordOf(b));
+      const bak = el('div', breed ? 'pm-kb pn-bord' : 'pn-lijst');
+      cs.forEach((c, i) => {
+        const k = pjKind(c, i), items = per(c.id);
+        if (c.id === 'weg' && !items.length) return;   // "Geannuleerd" enkel als er iets in zit
+        if (breed) {
+          const kol = el('div', 'pm-kcol pn-kol'), kk = kolKop(c, i, items.length); kol.dataset.col = c.id;
+          kol.append(kk, ...items.map(t => {
+            const d = taakEl(t, c, k, true);
+            pmDrag(d, el('i'), bak, (to, before) => {
+              if (colOf(t) !== to) moveTo(t, to);
+              const ids = all.filter(x => x.id !== t.id && colOf(x) === to).sort((a, b) => ordOf(a) - ordOf(b)).map(x => x.id), at = before ? ids.indexOf(before) : -1;
+              ids.splice(at < 0 ? ids.length : at, 0, t.id); ids.forEach((id, n) => { p.kord[id] = n; });
+              touch(); drawTodos();
+            });
+            return d;
+          }), nieuwTk(c));
+          kolSleep(kk, kol, bak, c.id); bak.append(kol);
+        } else {
+          if (!items.length && i) return;
+          const dicht = dichtKol[c.id] ?? k === 2, g = el('div', 'pn-groep'), h = el('button', 'pn-gk'); h.type = 'button'; h.setAttribute('aria-expanded', !dicht);
+          h.append(el('i', 'pn-dot k' + k), el('b', null, c.t), el('span', null, items.length));
+          h.onclick = () => { dichtKol[c.id] = !dicht; drawTodos(); };
+          g.append(h); if (!dicht) g.append(...items.map(t => taakEl(t, c, k, false))); if (!i) g.append(nieuwTk(c));
+          bak.append(g);
+        }
+      });
+      if (breed) { const pl = el('button', 'z-knop pn-kolplus'); pl.type = 'button'; pl.title = 'Kolom bijmaken'; pl.setAttribute('aria-label', pl.title); pl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'; pl.onclick = nieuwKol; bak.append(pl); }
+      tdBox.replaceChildren(bak); if (sx) bak.scrollLeft = sx;
+      if (nArch) { const un = el('button', 'pn-stil', `${nArch} gearchiveerd, terughalen`); un.type = 'button'; un.onclick = () => { p.todos.forEach(o => delete o.arch); p.farch = {}; touch(); drawTodos(); }; tdBox.append(un); }
+      drawTop();
+    };
+    // op gsm pas je de kolommen aan achter ⋮
+    const kolBox = el('div', 'pn-kolbox');
+    const drawKol = () => {
+      if (breed) return;
+      const n = {}; pjTasks(p).filter(t => !t.arch).forEach(t => { const c = colOf(t); n[c] = (n[c] || 0) + 1; });
+      const a = el('button', 'pn-stil', '+ kolom'); a.type = 'button'; a.onclick = nieuwKol;
+      kolBox.replaceChildren(...cols().map((c, i) => kolKop(c, i, n[c.id] || 0)), a);
+    };
+
+    /* ---- uit je notities: vermeldingen en wat je zelf toevoegde, samen doorzoekbaar ---- */
+    const ntBox = el('section', 'pn-nt'), ntLijst = el('div'), zoek = inp('pj-q', 'Zoek op woord, dag of datum'); zoek.type = 'search'; zoek.setAttribute('aria-label', 'Zoek in de notities van dit project');
+    let ntAlles = false, ntRijen = [];
+    zoek.oninput = () => { ntAlles = false; drawNt(); };
+    const kaal = l => {   // "• OhGreen: offerte" wordt "offerte"
+      const s = String(l).replace(/^\s*(?:[•·*\-–—xX○><△▲Δ∆◇◆]\s+|[△▲Δ∆◇◆•·])*/, '').trim(), m = s.replace(PJ_TIME, '').match(/^([^:]{2,40}):\s*(\S.*)$/);
+      return m && pjTerms(p).map(pjKey).includes(pjKey(m[1])) ? m[2] : s;
+    };
+    const leesNt = () => {
+      const uitB = new Set(), rijen = [];
+      for (const b of p.bundle.filter(x => !x.del)) {
+        const r = { b, day: (b.added || '').slice(0, 10), txt: b.title || '', src: '' };
+        if (b.kind === 'fn') { const pg = notePage(b.n); if (pg) { r.day = pageDay(pg) || r.day; r.txt = r.txt || pg.ti || pg.lines.map(l => mdStrip(l.t)).filter(Boolean).slice(0, 2).join(' · '); } r.txt = r.txt || 'Fieldnotes'; r.src = 'p. ' + pno(NJ, b.n); r.open = () => jumpTo(NJ, b.n); uitB.add(b.n); }
+        else if (b.kind === 'jr') { const j = S.journals.find(x => jkey(x) === b.j); r.txt = r.txt || (j ? titleOf(j) : b.j); r.src = 'p. ' + b.p; r.open = () => { if (j) jumpTo(j, b.p); else toast('Dat journal staat hier niet'); }; }
+        else if (b.kind === 'drive') { r.txt = r.txt || String(b.url).replace(/^https?:\/\//, '').slice(0, 60); r.src = 'Drive'; r.open = () => window.open(b.url, '_blank', 'noopener'); }
+        else { r.txt = b.text || 'Notitie'; r.src = 'notitie'; r.open = async () => { const t = await askText('Notitie', '', b.text, { lang: true }); if (t != null) { b.text = t; touch(); drawNt(true); } }; }
+        rijen.push(r);
+      }
+      if (p.name.trim()) for (const h of pjHits(p)) {
+        if (h.j === NJ && uitB.has(h.p)) continue;
+        rijen.push({ day: h.day, txt: h.hit.map(kaal).filter(Boolean).join('\n') || p.name, src: (h.j === NJ ? (h.torn ? 'uitgescheurd' : 'p. ') : titleOf(h.j) + ' p. ') + (h.torn ? '' : pno(h.j, h.p)), torn: h.torn, vol: h.lines.join('\n'), open: () => jumpTo(h.j, h.p) });
+      }
+      ntRijen = rijen.sort((a, b) => (b.day || '').localeCompare(a.day || ''));
+    };
+    const drawNt = opnieuw => {
+      if (opnieuw) leesNt();
+      const ws = pjWoorden(zoek.value), vind = ntRijen.filter(r => ws.every(w => pjTref(r, w))), max = ntAlles || ws.length ? 200 : 12;
+      zoek.hidden = ntRijen.length < 2 && !ws.length;
+      ntLijst.replaceChildren(...vind.slice(0, max).map(r => {
+        const d = el('div', 'pn-nr'), b = el('button'), dag = el('span', 'd', r.day ? pjDagKort(r.day).split(' ').slice(1).join(' ') : ''), tx = el('span', 't'); b.type = 'button';
+        if (r.day) dag.title = fmtDayL(r.day);
+        tx.innerHTML = r.txt.split('\n').slice(0, ws.length ? 20 : 4).map(l => pjMerk(l, ws)).join('<br>');
+        b.append(dag, tx, el('span', 's', r.src));
+        b.onclick = () => { if (r.torn) { tx.textContent = r.vol; tx.style.whiteSpace = 'pre-line'; return; } save(); r.open(); };
+        d.append(b);
+        if (r.b) { const x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Uit dit project halen'; x.setAttribute('aria-label', x.title); x.onclick = () => { r.b.del = true; touch(); drawNt(true); }; d.append(x); }
+        return d;
+      }));
+      if (vind.length > max) { const m = el('button', 'pn-stil', `Nog ${vind.length - max} tonen`); m.type = 'button'; m.onclick = () => { ntAlles = true; drawNt(); }; ntLijst.append(m); }
+      if (!vind.length) ntLijst.append(el('p', 'empty', ws.length ? 'Niets gevonden in deze notities.' : `Schrijf "• ${p.name || 'Project'}: …" in je fieldnotes en het komt hier vanzelf bij.`));
+    };
+    const ntKop = el('div', 'pn-ntk'); ntKop.append(kopje('Uit je notities'), zoek); ntBox.append(ntKop, ntLijst);
+
+    /* ---- iets toevoegen ---- */
+    const adds = el('div', 'pn-chips'), pickBox = el('div', 'pm-pick'); pickBox.hidden = true;
+    const erbij = b => { p.bundle.push({ id: nUid(), added: nowIso(), ...b }); touch(); pickBox.hidden = true; drawNt(true); toast('Staat nu bij de notities van dit project'); };
+    const mkA = (t, fn) => { const b = chip(t, false, 'add'); b.onclick = fn; adds.append(b); };
     const pickFn = () => {
-      pickBox.hidden = false; pickBox.replaceChildren(el('h5', null, 'Welke fieldnotes-pagina?'));
+      pickBox.hidden = false; pickBox.replaceChildren(kopje('Welke fieldnotes-pagina?'));
       const q = inp('pj-q', 'Zoek op titel of datum'); q.type = 'search';
       const lst = el('div', 'pm-plist');
       const draw = () => {
-        lst.replaceChildren();
         const nq = normS(q.value);
-        notesLive().slice().reverse().filter(pg => !nq || normS((pg.ti || '') + ' ' + fmtDay(pgIso(pg)) + ' ' + noteText(pg)).includes(nq)).slice(0, 25).forEach(pg => {
-          const b = chip(`p. ${pno(NJ, pg.n)} · ${pg.ti || fmtDay(pgIso(pg))}`, false);
-          b.onclick = () => { p.bundle.push({ id: nUid(), kind: 'fn', n: pg.n, added: nowIso() }); touch(); pickBox.hidden = true; drawBundle(); };
-          lst.append(b);
-        });
+        lst.replaceChildren(...notesLive().slice().reverse().filter(pg => !nq || normS((pg.ti || '') + ' ' + fmtDay(pgIso(pg)) + ' ' + noteText(pg)).includes(nq)).slice(0, 25).map(pg => { const b = chip(`p. ${pno(NJ, pg.n)} · ${pg.ti || fmtDay(pgIso(pg))}`, false); b.onclick = () => erbij({ kind: 'fn', n: pg.n }); return b; }));
       };
       q.oninput = draw; draw();
       const x = chip('Annuleren', false); x.onclick = () => { pickBox.hidden = true; };
       pickBox.append(q, lst, x);
     };
     const pickJr = () => {
-      pickBox.hidden = false; pickBox.replaceChildren(el('h5', null, 'Welke journalpagina?'));
+      pickBox.hidden = false; pickBox.replaceChildren(kopje('Welke journalpagina?'));
       const sel = el('select', 'pm-sel');
       S.journals.forEach(j => { const o = el('option'); o.value = jkey(j); o.textContent = titleOf(j); sel.append(o); });
       const pn = inp('pj-q', 'Paginanummer'); pn.inputMode = 'numeric';
-      const ok = chip('Toevoegen', true), x = chip('Annuleren', false);
-      ok.onclick = () => { const n = parseInt(pn.value, 10); if (!n) { pn.focus(); return; } p.bundle.push({ id: nUid(), kind: 'jr', j: sel.value, p: n, added: nowIso() }); touch(); pickBox.hidden = true; drawBundle(); };
+      const ok = chip('Toevoegen', true), x = chip('Annuleren', false), r = el('div', 'pm-prow');
+      ok.onclick = () => { const n = parseInt(pn.value, 10); if (!n) { pn.focus(); return; } erbij({ kind: 'jr', j: sel.value, p: n }); };
       x.onclick = () => { pickBox.hidden = true; };
-      const r = el('div', 'pm-prow'); r.append(sel, pn, ok, x);
-      pickBox.append(r);
-      setTimeout(() => pn.focus(), 50);
+      r.append(sel, pn, ok, x); pickBox.append(r); setTimeout(() => pn.focus(), 50);
     };
-    drawBundle();
-    // werkdagen: kalender (bolletje = uit je notities, gevuld = zelf aangeduid)
+    mkA('Nieuwe fieldnote', async () => {
+      if (!p.name.trim()) { name.focus(); return; }
+      const pg = { id: nUid(), n: S.notes.next, created: nowIso(), updated: nowIso(), ti: p.name, lines: [{ k: 'p', t: p.name + ': ' }, { k: '-', t: '' }] };
+      S.notes.pages.push(pg); S.notes.next = pg.n + 1; saveNotes();
+      p.bundle.push({ id: nUid(), kind: 'fn', n: pg.n, added: nowIso() }); dirty = true; save();
+      await jumpTo(NJ, pg.n); setTimeout(() => openNoteEditor(pg.n), 500);
+    });
+    mkA('Fieldnotes-pagina', pickFn); mkA('Journalpagina', pickJr);
+    mkA('Drive-document', async () => { const u = await askText('Drive-document', 'Plak de link', '', { max: 2000 }); if (!u) return; if (!/^https?:\/\//.test(u)) { toast('Een link begint met https://'); return; } const t = await askText('Titel', 'Mag leeg blijven', '', { max: 120 }) || ''; erbij({ kind: 'drive', url: u, title: t }); });
+    mkA('Notitie', async () => { const t = await askText('Notitie', 'Schrijf hier', '', { lang: true }); if (t && t.trim()) erbij({ kind: 'note', text: t.trim() }); });
+
+    /* ---- werkdagen, schrijfwijzen, samenvoegen, verwijderen ---- */
     const calBox = el('div', 'pj-cal');
     let ym = dayStr(new Date()).slice(0, 7);
     const drawCal = () => {
@@ -10477,39 +10515,15 @@ function pjEdit(p0, after) {
       const n = new Set([...inf.auto, ...p.days]).size;
       calBox.append(hd, grid, el('p', 'pj-calf', `${n} werkdag${n === 1 ? '' : 'en'} · ○ uit je notities, ● zelf aangeduid`));
     };
-    drawCal();
     const kRow = el('label', 'pj-row'), kIn = inp('', 'andere schrijfwijzen, met komma', (p.keys || []).join(', '));
-    kIn.onchange = () => { p.keys = kIn.value.split(',').map(x => x.trim()).filter(Boolean); if (!p.keys.length) delete p.keys; touch(); drawHits(); };
+    kIn.onchange = () => { p.keys = kIn.value.split(',').map(x => x.trim()).filter(Boolean); if (!p.keys.length) delete p.keys; touch(); alles(); };
     kRow.append(el('span', null, 'Ook herkennen als'), kIn);
-    // vermeldingen in je journals en fieldnotes (tijdlijn)
-    const hitBox = el('div', 'pj-hits');
-    const drawHits = () => {
-      hitBox.replaceChildren();
-      if (!p.name.trim()) return;
-      const hits = pjHits(p), terms = pjTerms(p);
-      hitBox.append(el('h5', null, hits.length ? `Tijdlijn · ${hits.length} vermelding${hits.length === 1 ? '' : 'en'}` : 'Nog niet in je notities'));
-      hits.slice(0, 80).forEach(h => hitBox.append(entryRow({ ...h, lines: h.hit.concat(h.lines.filter(l => !h.hit.includes(l))) }, terms)));
-      drawCal(); drawTodos();
-    };
-    drawHits();
-    name.onchange = drawHits;
-    const nf = el('button', 'ov-wide', '+ Fieldnote voor dit project'); nf.type = 'button';
-    nf.onclick = async () => {
-      if (!p.name.trim()) { name.focus(); return; }
-      const pg = { id: nUid(), n: S.notes.next, created: nowIso(), updated: nowIso(), ti: p.name, lines: [{ k: 'p', t: p.name + ': ' }, { k: '-', t: '' }] };
-      S.notes.pages.push(pg); S.notes.next = pg.n + 1; saveNotes();
-      p.bundle.push({ id: nUid(), kind: 'fn', n: pg.n, added: nowIso() });
-      save(); ov._onClose = () => after && setTimeout(after, 60); ov.close();
-      await jumpTo(NJ, pg.n);
-      setTimeout(() => openNoteEditor(pg.n), 500);
-    };
-    // samenvoegen: een ander project (bv. een typfout) gaat op in dit project
-    const mg = el('button', 'ov-wide', '⇄ Samenvoegen met een ander project'); mg.type = 'button'; mg.hidden = isNew;
+    const mg = el('button', 'pn-stil', 'Samenvoegen met een ander project'); mg.type = 'button'; mg.hidden = isNew;
     const mgBox = el('div', 'pj-merge'); mgBox.hidden = true;
     mg.onclick = () => {
       mgBox.hidden = !mgBox.hidden; mgBox.replaceChildren();
       if (mgBox.hidden) return;
-      mgBox.append(el('p', 'pj-calf', `Kies het project dat in "${p.name}" opgaat. Zijn taken, bundel, werkdagen en naam komen hierbij; het andere verdwijnt.`));
+      mgBox.append(el('p', 'pj-calf', `Kies het project dat in "${p.name}" opgaat. Zijn taken, notities, werkdagen en naam komen hierbij; het andere verdwijnt.`));
       const others = pjItems().filter(x => x.id !== p.id).sort((a, b) => a.name.localeCompare(b.name));
       if (!others.length) mgBox.append(el('p', 'empty', 'Geen andere projecten.'));
       for (const o of others) {
@@ -10524,22 +10538,39 @@ function pjEdit(p0, after) {
           if (o.deadline && (!p.deadline || o.deadline < p.deadline)) p.deadline = o.deadline;
           if (!p.thumb && o.thumb) p.thumb = o.thumb;
           if (pjSt(o) === 'lopend' && pjSt(p) !== 'lopend') { p.status = 'lopend'; delete p.doneAt; }
-          logDel('projects', o.id); touch(); save();
-          kIn.value = (p.keys || []).join(', ');
-          drawSeg(); drawTags(); drawBundle(); drawHits();
-          mgBox.hidden = true;
+          logDel('projects', o.id); dirty = true; save();
+          kIn.value = (p.keys || []).join(', '); mgBox.hidden = true; alles();
           toast(`${o.name} zit nu in ${p.name}`); buzz(12);
         };
         mgBox.append(b);
       }
     };
-    const del = el('button', 'ov-del', isNew ? '' : 'Project verwijderen'); del.type = 'button'; del.hidden = isNew;
-    del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Zeker? Tik nog eens'; return; } logDel('projects', p.id); dirty = false; p.name = ''; ov._onClose = () => after && setTimeout(after, 60); ov.close(); };
-    const more = el('details', 'pm-more'); more.append(el('summary', null, 'Werkdagen, andere schrijfwijzen, samenvoegen'), calBox, kRow, mg, mgBox);
-    body.append(head, seg, banner, plan, tdHead, prog, tdBox, el('h5', null, 'Bundel'), bBox, pickBox, nf, hitBox, more, del);
+    const del = el('button', 'pn-stil weg', 'Project verwijderen'); del.type = 'button'; del.hidden = isNew;
+    del.onclick = () => {
+      if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Zeker? Tik nog eens'; return; }
+      weg = true; clearTimeout(klok); logDel('projects', p.id);
+      if (vak) after(null); else ov.close();
+    };
+    const alles = () => { drawSeg(); drawTags(); drawPlan(); drawCal(); drawTodos(); drawKol(); drawNt(true); };
+    name.onchange = () => { drawCal(); drawTodos(); drawNt(true); };
+    const links = el('div', 'pn-ink'), rechts = el('div', 'pn-ink'), slot = el('div', 'pn-chips');
+    slot.append(mg, del);
+    links.append(kopR, seg, plan, ...(breed ? [] : [kopje('Kolommen'), kolBox]), kopje('Toevoegen'), adds, pickBox);
+    rechts.append(kopje('Werkdagen'), calBox, kRow, slot, mgBox);
+    inst.append(links, rechts);
+    body.append(inst, top, tdBox, ntBox);
+    alles();
     if (isNew) setTimeout(() => name.focus(), 250);
-  });
+  };
+  if (vak) {
+    const kop = el('header', 'pn-kop'), h = el('h2', null, p.name || 'Nieuw project'), act = el('div', 'ov-act'), body = el('div', 'pn-body');
+    kop.append(h, act); vak.replaceChildren(kop, body);
+    vak._pn = { id: p.id, save, bezig: () => dirty || (vak.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) || !!vak.querySelector('.pn-inst:not([hidden]), .pn-tk.op') };
+    build({ _h: h, _act: act, _body: body });
+    mvIn(body, 0, 8);
+  } else ovOpen('pj-ed pm-ed pn-ed zacht', isNew ? 'Nieuw project' : p.name, ov => { ov._onClose = () => { save(); if (after) setTimeout(after, 60); }; build(ov); });
 }
+const PN_MEER = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>';
 
 // een klant: hernoemen, afkortingen ("jdj"), en samenvoegen met een andere schrijfwijze
 function klEdit(naam, after) {
@@ -17503,7 +17534,7 @@ function wielDraai(p, dy) {
   if (p.n !== undefined) buzz(5);
   p.n = n; [...w.children].forEach((e, i) => { e.className = i === n ? 'on' : ''; });
 }
-const WIEL_OP = '.bk-c .page.note .nl, .tk-b, .pj-td .ck';
+const WIEL_OP = '.bk-c .page.note .nl, .tk-b, .pj-td .ck, .pn-tk .ck';
 window.addEventListener('pointerdown', e => {
   if (WIEL.p) { wielDicht(); return; }   // tweede vinger
   const h = e.button === 0 && e.target.closest && e.target.closest(WIEL_OP);
