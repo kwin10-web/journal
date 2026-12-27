@@ -2497,6 +2497,8 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ov.zacht .z-knop { position: relative; flex: none; display: grid; place-items: center; width: 38px; height: 38px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: var(--op); cursor: pointer; }
 .ov.zacht .z-knop.on { color: var(--t-c8372d); box-shadow: var(--in); }
 .ov.zacht .z-knop svg { width: 20px; height: 20px; }
+.fl-zoom { display: none; gap: 10px; margin-left: auto; } .fl-zoom svg { width: 18px; height: 18px; }
+@media (pointer: fine) { .fl-zoom { display: flex; } }
 .z-filt.iets::after { content: ''; position: absolute; right: 2px; top: 2px; width: 8px; height: 8px; border-radius: 50%; background: #c8372d; }
 .z-flt[hidden] { display: none; }
 .pp-haal { display: flex; align-items: center; justify-content: space-between; font: 500 14px var(--sans); color: var(--muted); padding: 0 3px; }
@@ -4206,7 +4208,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-15';
+const APP_VERSION = '2026.12.27-16';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6879,6 +6881,36 @@ function flScaleSet(box, v, save) {
   box.style.setProperty('--fls', flScale.toFixed(3));
   if (save) ls.set('journal-film-scale', String(Math.round(flScale * 100) / 100));
 }
+// één kolom meer of minder (ri 1 = grotere kaartjes): muiswiel, de knopjes en de toetsen + en -
+function flStap(box, ri) {
+  const grid = box.querySelector('.fl-grid'); if (!grid) return;
+  const kol = () => getComputedStyle(grid).gridTemplateColumns.split(' ').length, n = kol(), gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+  const maat = el('i'); maat.style.cssText = 'position:absolute;visibility:hidden;width:max(58px, calc(26 * var(--dq, 1cqw)))'; box.append(maat);
+  const basis = maat.getBoundingClientRect().width; maat.remove(); if (!basis) return;
+  const naar = Math.max(1, n - ri), v = ((grid.clientWidth + gap) / naar - gap) / basis * 0.995;   // net klein genoeg voor dat aantal kolommen
+  if (naar === n || v < 0.58 || (ri > 0 && flScale >= 2.4)) return;
+  const R = box.getBoundingClientRect(), zicht = [...grid.children].map(e => ({ e, r: e.getBoundingClientRect() })).filter(x => x.r.bottom > R.top - 80 && x.r.top < R.bottom + 80);
+  const vast = box.scrollTop > 0 && zicht.find(x => x.r.top >= R.top);   // wat bovenaan staat, blijft bovenaan
+  flScaleSet(box, v, true);
+  if (vast) box.scrollTop += vast.e.getBoundingClientRect().top - vast.r.top;
+  if (ovStil()) return;
+  for (const { e, r } of zicht) { const q = e.getBoundingClientRect(); if (q.width && q.top < R.bottom + 80) e.animate([{ transformOrigin: '0 0', transform: `translate(${r.left - q.left}px,${r.top - q.top}px) scale(${r.width / q.width})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 240, easing: ZACHT }); }
+}
+// de grootte met de muis: twee knopjes naast de filter (op een aanraakscherm knijp je)
+function flZoom(box) {
+  const w = el('div', 'fl-zoom');
+  for (const [ri, t, d] of [[-1, 'Kleinere kaartjes', 'M6 12h12'], [1, 'Grotere kaartjes', 'M12 6v12M6 12h12']]) {
+    const b = el('button', 'z-knop'); b.type = 'button'; b.title = `${t} (${ri < 0 ? '-' : '+'})`; b.setAttribute('aria-label', t);
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${d}"/></svg>`;
+    b.onclick = () => flStap(box, ri); w.append(b);
+  }
+  return w;
+}
+window.addEventListener('keydown', e => {
+  const ri = { '+': 1, '=': 1, '-': -1 }[e.key];
+  if (!ri || e.ctrlKey || e.metaKey || e.altKey || !logHost || e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open], body > .fc.big, body > .z-pop')) return;
+  const box = logHost.door.querySelector('.fl-door'); if (box && box.querySelector('.fl-grid')) { e.preventDefault(); flStap(box, ri); }
+}, true);
 function flPinch(box) {
   const P = new Map();
   let d0 = 0, s0 = 1;
@@ -6896,7 +6928,11 @@ function flPinch(box) {
   box.addEventListener('wheel', e => {
     if (!e.ctrlKey) { e.stopPropagation(); return; }   // gewoon scrollen: enkel de lijst
     e.preventDefault(); e.stopPropagation();
-    flScaleSet(box, flScale * Math.exp(-e.deltaY * 0.01));
+    if (e.deltaMode || Math.abs(e.deltaY) >= 40) {   // een muiswiel: per tik één kolom
+      if (e.timeStamp - (flPinch.w || 0) < 45) return;
+      flPinch.w = e.timeStamp; flStap(box, -Math.sign(e.deltaY)); return;
+    }
+    flScaleSet(box, flScale * Math.exp(-e.deltaY * 0.01));   // een trackpad: vloeiend mee
     clearTimeout(flPinch.t); flPinch.t = setTimeout(() => flScaleSet(box, flScale, true), 300);
   }, { passive: false });
 }
@@ -6911,7 +6947,7 @@ function flKop(box, head, cnt, kind, bar, grid) {
   const fi = zFilter(() => !!FL.open, () => { FL.open = !FL.open; box.classList.toggle('filt', FL.open); });
   box.classList.add('z-log'); box.classList.toggle('filt', !!FL.open); box._fi = fi;
   cnt.className = 'z-tel';
-  head.append(cnt, fi);
+  head.append(cnt, flZoom(box), fi);
   kind.classList.add('z-seg');
   box.append(head, kind, mediaKnoppen(), bar, grid);
   mvKnop(kind, 'fl');
@@ -7030,7 +7066,7 @@ function mediaKnoppen() {
 }
 function mediaExtra(b) {
   const k = mediaDeel(), box = el('div', 'door-in fl-door'), head = el('div', 'fl-dh'), cnt = el('span'), grid = el('div', 'fl-grid');
-  flPinch(box); flKop(box, head, cnt, logKinds(b), el('div'), grid); box._fi.remove(); flScaleSet(box, flScale);
+  flPinch(box); flKop(box, head, cnt, logKinds(b), el('div'), grid); box._fi.remove(); if (MD.view !== 'doen') box.querySelector('.fl-zoom').remove(); flScaleSet(box, flScale);
   const tel = (n, wat, sub) => { const g = el('b'); mvTel(g, n, 'md-' + k + MD.view); const t = el('span', null, wat); t.append(el('small', null, sub)); cnt.replaceChildren(g, t); };
   if (MD.view === 'doen') renderDoen(k, grid, tel); else { grid.className = 'jr'; renderJaar(k, grid, tel); }
   const oud = b.door.querySelector('.fl-door'), sc = oud ? oud.scrollTop : 0;
