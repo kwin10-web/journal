@@ -2962,7 +2962,7 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
 /* agenda in de huisstijl: kaartjes zonder kleur, voorbij = plat en grijs, oranje = nu, rondjes = er is iemand bij */
 .ov.ag.mono .ag-tm.sml { display: none; }
 .ag-ghost.mono { padding: 5px 7px 3px 9px; } .ag-ghost.mono b { display: block; font: 600 13px/17px var(--sans); color: inherit; overflow: hidden; hyphens: auto; } .ag-ghost.mono .ag-tm { display: block; font: 400 12px/17px var(--sans); } .ag-ghost.mono .ag-wie { display: none; } .ag-ghost.mono.ag-chip { display: flex; align-items: center; height: 26px; padding: 0 9px; }
-.ov.ag.mono .ag-ev, .ov.ag.mono .ag-chip, .ag-ghost.mono { border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); font: 600 13px/17px var(--sans); }
+.ov.ag.mono .ag-ev, .ov.ag.mono .ag-chip, .ag-ghost.mono { border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: var(--op1), var(--rand, 0 0 transparent); font: 600 13px/17px var(--sans); }
 .ov.ag.mono .ag-ev { padding: 5px 7px 3px 9px; display: block; }
 .ov.ag.mono .ag-tx { display: flex; flex-flow: column wrap; height: 100%; overflow: hidden; }   /* wat er niet volledig bij kan, schuift naar een kolom buiten beeld */
 .ov.ag.mono .ag-tx > * { width: 100%; flex: none; }
@@ -2971,8 +2971,8 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
 .ov.ag.mono .ag-ev .ag-tk { height: 17px; } .ov.ag.mono .ag-sym { color: inherit; }
 .ov.ag.mono .ag-ev.kort { padding: 0 7px 0 9px; } .ov.ag.mono .ag-ev.kort b { white-space: nowrap; text-overflow: ellipsis; } .ov.ag.mono .ag-ev.kort .ag-tx { justify-content: center; }
 .ov.ag.mono .ag-ev > .ag-wie { position: absolute; right: 4px; bottom: 4px; } .ov.ag.mono .ag-wie.in { justify-content: flex-end; margin-top: 3px; } .ov.ag.mono .ag-tm:not(.sml) + .ag-wie.in { margin-top: -17px; }   /* hoog kaartje: rechts naast het uur, zodat je het ziet zonder te scrollen */ .ov.ag.mono .ag-ev.kort.sm { padding-right: 24px; } .ov.ag.mono .ag-ev.kort > .ag-wie { bottom: calc(50% - 8.5px); }
-.ov.ag.mono { --vb: color-mix(in srgb, var(--ink) 7%, var(--put)); --vb2: color-mix(in srgb, var(--ink) 12%, var(--put)); --rand: inset 1px 1px 0 #fffdf8; } :root[data-nacht] .ov.ag.mono { --rand: inset 1px 1px 0 rgba(255,255,255,.1); }
-@media (min-width: 600px) { .ov.ag.mono .ag-ev:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op); } }   /* kaarten: op uit de stijlgids; op de smalle gsm-kolommen op1 */
+.ov.ag.mono { --vb: color-mix(in srgb, var(--ink) 7%, var(--put)); --vb2: color-mix(in srgb, var(--ink) 12%, var(--put)); --randk: #fffdf8; --rand: inset 1px 1px 0 var(--randk); } :root[data-nacht] .ov.ag.mono { --randk: rgba(255,255,255,.1); --rand: inset 1px 1px 0 var(--randk); }
+@media (min-width: 600px) { .ov.ag.mono .ag-ev:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op), var(--rand); } }   /* kaarten: op uit de stijlgids; op de smalle gsm-kolommen op1 */
 .ov.ag.mono .ag-ev.ov:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op1), var(--rand); }   /* ligt op een ander kaartje: laag erop (op1), met een lichtrandje zodat het los blijft; zweef is enkel voor vensters en menu's */
 .ov.ag.mono .ag-ev.vb:not(.po), .ov.ag.mono .ag-chip.vb:not(.po), .ov.ag.mono .ag-ev.af, .ov.ag.mono .ag-chip.af { background: var(--vb); box-shadow: none; color: var(--muted); opacity: 1; }   /* voorbij: plat, maar wel een kaartje, anders zie je niet hoe lang iets duurt */
 .ov.ag.mono .ag-ev.vb b, .ov.ag.mono .ag-ev.af b, .ov.ag.mono .ag-chip.vb, .ov.ag.mono .ag-chip.af { font-weight: 500; } .ov.ag.mono .vb .ag-wie i, .ov.ag.mono .af .ag-wie i { background: var(--muted); }
@@ -2980,7 +2980,7 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
 .ov.ag.mono .ag-ev.po, .ov.ag.mono .ag-chip.po { background: none; border: 1.5px dashed var(--muted); box-shadow: none; color: var(--ink); } .ov.ag.mono .ag-ev.po b { font-style: italic; font-weight: 400; }
 .ov.ag.mono .ag-ev.reis { background: repeating-linear-gradient(135deg, var(--put) 0 6px, color-mix(in srgb, var(--ink) 7%, var(--put)) 6px 12px); box-shadow: none; color: var(--muted); } .ov.ag.mono .ag-ev.reis b { color: inherit; }
 .ov.ag.mono .ag-chip { display: flex; align-items: center; gap: 0; padding: 0 5px 0 9px; } .ov.ag.mono .ag-chip .ag-wie { margin-left: auto; padding-left: 4px; }
-.ov.ag.mono .ag-span.cut-l.cut-l { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; } .ov.ag.mono .ag-span.cut-r.cut-r { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }   /* loopt door buiten beeld: recht tot aan de rand */
+.ov.ag.mono .ag-span.cut-l.cut-l { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; } .ov.ag.mono .ag-span.cut-r.cut-r { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; } .ov.ag.mono .ag-span.cut-l:not(.vb):not(.af):not(.po) { box-shadow: var(--op1), inset 0 1px 0 var(--randk); }   /* loopt door buiten beeld: recht tot aan de rand */
 .ov.ag.mono .ag-span::before, .ov.ag.mono .ag-span::after { content: none; }
 .ov.ag.mono .ag-adfg { grid-auto-rows: 26px; row-gap: 4px; } .ov.ag.mono .ag-mc > .ag-chip { height: 20px; border-radius: 7px; flex: none; font-size: 12px; } .ov.ag.mono .ag-mfg > .ag-chip { border-radius: 7px; font-size: 12px; }
 .ov.ag.mono .ag-mc .ag-wie i, .ov.ag.mono .ag-mfg .ag-wie i { width: 15px; height: 15px; line-height: 15px; font-size: 9px; }
@@ -4285,7 +4285,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-30';
+const APP_VERSION = '2026.12.27-31';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
