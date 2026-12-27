@@ -2453,6 +2453,10 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ov.ag .ag-vs > .ag-filt { position: relative; flex: none; width: 36px; padding: 0; display: grid; place-items: center; }
 .ag-filt svg { width: 20px; height: 20px; }
 .ag-filt.iets::after { content: ''; position: absolute; right: 2px; top: 2px; width: 8px; height: 8px; border-radius: 50%; background: #c8372d; }
+/* deze periode komt voor het eerst binnen: een dun lijntje bovenaan */
+.ag-laadt .ag-body::before { content: ''; position: absolute; z-index: 9; left: 0; top: 0; height: 2px; width: 30%; background: #f26a1b; opacity: .7; pointer-events: none; animation: ag-laadt 1.3s ease-in-out infinite alternate; }
+@keyframes ag-laadt { to { left: 70%; } }
+@media (prefers-reduced-motion: reduce) { .ag-laadt .ag-body::before { width: 100%; animation: none; } }
 /* vandaag: een tegeltje dat eruit komt */
 .ov.ag .ag-dh.td b, .ov.ag .ag-mc.td .ag-mn { color: #c8372d; background: var(--paper); border-radius: 9px; box-shadow: 2px 2px 6px var(--schaduw), -2px -2px 5px var(--licht); }
 .ov.ag .ag-head { padding-top: 4px; }
@@ -2835,7 +2839,8 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-dh b { width: 28px; height: 28px; font-size: 16px; font-family: var(--sans); font-weight: 600; }
 .ag-dh.td { color: var(--ink); }
 .ag-dh.td b { background: var(--ink); color: #fff; }
-.ag-dh.we { color: #b4a999; }
+.ag-dh.we { color: var(--ink); font-weight: 800; } .ag-dh.we b { font-weight: 800; }   /* za en zo in het vet, zoals in de bujo */
+.ag-mwh .ag-mw:nth-child(n+6), .ag-mc:nth-child(7n+6) .ag-mn, .ag-mc:nth-child(7n) .ag-mn, .ag-ymw:nth-child(6), .ag-ymw:nth-child(7), .ag-mgw:nth-child(7), .ag-mgw:nth-child(8) { font-weight: 800; }
 .ag-allday { border-bottom: 1px solid var(--line); }
 .ag-adc, .ag-col { border-left-color: #efe9de; }
 .ag-col.td { background: rgba(255,255,255,.55); }
@@ -3968,7 +3973,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-3';
+const APP_VERSION = '2026.12.27-4';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -12694,53 +12699,86 @@ function agGroup(evs) {
   for (const it of all) { it.cals.sort((a, b) => order(a) - order(b)); const s = agSoortGet(it); if (s) it.type = s; it.af = agAfGet(it); it.ticket = agTicketGet(it); it.mails = agMailsGet(it); }
   return all.sort((a, b) => a.start - b.start || b.end - a.end);
 }
+// wat al opgehaald is blijft in stukken (van|tot) bewaard, ook op je toestel; agUnie legt ze samen
+const agKey = (van, tot) => dayStr(van) + '|' + dayStr(tot);
+const agAlle = () => AG.cals.filter(c => !c.hidden).map(c => c.id).join(',');
+const agVenster = () => {   // het hele maandblad van nu, en minstens van vorige week tot zes weken verder
+  const d = agDay(new Date()), m = agMon(new Date(d.getFullYear(), d.getMonth(), 1)), w = agAdd(d, -7);
+  return [m < w ? m : w, agAdd(d, 42)];
+};
+// staat deze periode volledig in één stuk dat hoogstens ms oud is?
+const agGedekt = (van, tot, ms = Infinity) => { const a = dayStr(van), b = dayStr(tot); return [...AG.mem].some(([k, c]) => { const [v, t] = k.split('|'); return v <= a && t >= b && Date.now() - c.t < ms; }); };
+let agStukkenP = null;
+function agStukken() {   // één keer: de stukken van vorige keren terug in het geheugen; ouder dan 45 dagen: weg
+  return agStukkenP || (agStukkenP = (async () => {
+    const ks = (await idb.keys('kv')).filter(k => /^ag:\d{4}-/.test(k));
+    await Promise.all(ks.map(async k => {
+      const c = await idb.get('kv', k), key = k.slice(3);
+      if (!c || !c.events || Date.now() - c.t > 45 * 864e5) { idb.del('kv', k); return; }
+      if (!AG.mem.has(key)) AG.mem.set(key, c);
+    }));
+  })().catch(() => {}));
+}
+const AG_BEZIG = new Map();   // wat nu onderweg is: niet twee keer hetzelfde vragen
+function agHaal(van, tot, opnieuw) {
+  const key = agKey(van, tot), gen = AG.gen || 0;
+  if (!opnieuw && AG_BEZIG.has(key)) return AG_BEZIG.get(key);
+  const p = agCall('events', { van: dayStr(van), tot: dayStr(tot), cals: agAlle() }).then(d => {
+    if (gen !== (AG.gen || 0)) return agHaal(van, tot, true);   // je paste intussen iets aan: dit antwoord is al verouderd
+    const c = { t: Date.now(), events: d.events || [] };
+    AG.mem.set(key, c); idb.set('kv', 'ag:' + key, c);
+    return c;
+  }).finally(() => { if (AG_BEZIG.get(key) === p) AG_BEZIG.delete(key); });
+  AG_BEZIG.set(key, p);
+  return p;
+}
+function agLijst() {
+  return agLijst.p || (agLijst.p = agCall('lijst').then(d => {
+    AG.cals = (d.cals || []).sort((a, b) => (b.primary - a.primary) || a.name.localeCompare(b.name));
+    idb.set('kv', 'ag:cals', AG.cals);
+  }).finally(() => { agLijst.p = null; }));
+}
 async function agLoad(force, opCache) {
-  const [van, tot] = agRange(), key = dayStr(van) + '|' + dayStr(tot);
+  const [van, tot] = agRange(), key = agKey(van, tot);
   AG.range = [van, tot];
-  const all = AG.cals.filter(c => !c.hidden).map(c => c.id);
-  if (!AG.mem.get(key) && opCache) { const u = agUnie(van, tot); if (u.length) { AG.items = agGroup(u); opCache(); } }   // uit de stukken ernaast
-  const cached = AG.mem.get(key) || await idb.get('kv', 'ag:' + key).catch(() => null);
-  if (!AG.range || +AG.range[0] !== +van || +AG.range[1] !== +tot) return;   // intussen al verder geveegd
-  if (cached) { AG.items = agGroup(cached.events); AG.mem.set(key, cached); if (opCache) opCache(); }   // meteen tonen wat er al is, dan pas vernieuwen
-  else if (opCache) { AG.items = agGroup(agUnie(van, tot)); opCache(); }
-  if (!force && cached && Date.now() - cached.t < 60000) return;
-  const d = await agCall('events', { van: dayStr(van), tot: dayStr(tot), cals: all.join(',') });
-  const c = { t: Date.now(), events: d.events || [] };
-  AG.mem.set(key, c); idb.set('kv', 'ag:' + key, c);
-  if (AG.range && dayStr(AG.range[0]) + '|' + dayStr(AG.range[1]) === key) AG.items = agGroup(c.events);
+  AG.items = agGroup(agUnie(van, tot));
+  if (opCache) opCache();   // meteen tonen wat er al is, dan pas vernieuwen
+  if (!agAlle() || (!force && agGedekt(van, tot, 60000))) return;
+  const laadt = aan => { if (AG.ov && AG.range && agKey(...AG.range) === key) AG.ov.classList.toggle('ag-laadt', aan); };
+  laadt(!agGedekt(van, tot));   // nog niets van deze periode: een dun lijntje bovenaan
+  try { await agHaal(van, tot, force); } finally { laadt(false); }
+  if (AG.range && agKey(...AG.range) === key) AG.items = agGroup(agUnie(van, tot));
   agBuren();
 }
-// de vorige en volgende stap alvast ophalen, zodat bladeren meteen toont wat er staat
+// de vorige en volgende stap alvast ophalen, zodat bladeren meteen toont wat er staat; en de weken rond vandaag
 function agBuren() {
   clearTimeout(agBuren.t);
   agBuren.t = setTimeout(async () => {
-    const all = AG.cals.filter(c => !c.hidden).map(c => c.id).join(','), at0 = AG.at, view = AG.view;
-    if (!all || !['dag', 'rol', 'week', 'reeks', 'maand', 'bujo'].includes(view)) return;
-    for (const d of [1, -1]) {
-      const st = view === 'week' ? 7 : view === 'rol' ? 5 : view === 'reeks' ? AG.n : view === 'maand' || view === 'bujo' ? 31 : 1;
-      AG.at = view === 'maand' || view === 'bujo' ? new Date(at0.getFullYear(), at0.getMonth() + d, 1) : agAdd(at0, st * d);
-      const [v, t] = agRange(); AG.at = at0;
-      const key = dayStr(v) + '|' + dayStr(t), c0 = AG.mem.get(key);
-      if (c0 && Date.now() - c0.t < 300000) continue;
-      try { const r = await agCall('events', { van: dayStr(v), tot: dayStr(t), cals: all }); const c = { t: Date.now(), events: r.events || [] }; AG.mem.set(key, c); idb.set('kv', 'ag:' + key, c); } catch { return; }
-    }
+    const at0 = AG.at, view = AG.view;
+    if (!agAlle()) return;
+    try {
+      const w = agVenster(); if (!agGedekt(...w, 600000)) await agHaal(...w);
+      if (!['dag', 'rol', 'week', 'reeks', 'maand', 'bujo'].includes(view)) return;
+      for (const d of [1, -1]) {
+        if (AG.at !== at0 || AG.view !== view) return;   // intussen verder gebladerd: dat blad haalt zijn eigen buren
+        const st = view === 'week' ? 7 : view === 'rol' ? 5 : view === 'reeks' ? AG.n : 1;
+        AG.at = view === 'maand' || view === 'bujo' ? new Date(at0.getFullYear(), at0.getMonth() + d, 1) : agAdd(at0, st * d);
+        const b = agRange(); AG.at = at0;
+        if (!agGedekt(...b, 300000)) await agHaal(...b);
+      }
+    } catch {}
   }, 600);
 }
-// bij het opstarten van de app: je agenda's en de dagen rond vandaag al klaarzetten, zodat de agenda meteen opent
+// bij het opstarten van de app: je agenda's en de weken rond vandaag al klaarzetten, zodat de agenda meteen opent
 async function agVoorladen() {
   if (!notesUrl() || window.GAST) return;
   try {
-    const d = await agCall('lijst');
-    AG.cals = (d.cals || []).sort((a, b) => (b.primary - a.primary) || a.name.localeCompare(b.name));
-    idb.set('kv', 'ag:cals', AG.cals);
-    const v = agAdd(agDay(new Date()), -1), t = agAdd(v, 8), all = AG.cals.filter(c => !c.hidden).map(c => c.id).join(',');
-    const r = await agCall('events', { van: dayStr(v), tot: dayStr(t), cals: all });
-    const evs = r.events || [];
-    // de rol-weergave (gisteren t.e.m. overmorgen+1) en vandaag apart: zo staat elke start-weergave in de cache
-    for (const [a, b] of [[v, agAdd(v, 5)], [agAdd(v, 1), agAdd(v, 2)]]) {
-      const key = dayStr(a) + '|' + dayStr(b), c = { t: Date.now(), events: evs.filter(e => e.start.slice(0, 10) < dayStr(b) && e.end.slice(0, 10) >= dayStr(a)) };
-      AG.mem.set(key, c); idb.set('kv', 'ag:' + key, c);
-    }
+    await agStukken();
+    if (!AG.cals.length) AG.cals = (await idb.get('kv', 'ag:cals')) || [];
+    const had = agAlle(), w = agVenster();
+    const lijst = agLijst(), ev = had ? agHaal(...w).catch(() => {}) : null;   // samen, niet na elkaar
+    await lijst; await ev;
+    if (agAlle() && agAlle() !== had) await agHaal(...w, true);
   } catch {}
 }
 const agVisible = () => AG.items.filter(it => it.cals.some(c => AG.on.has(c)) && !AG.soortUit.has(it.type || 'o'));
@@ -12749,7 +12787,7 @@ const agOverlaps = (it, a, b) => it.start < b && it.end > a;
 async function openAgenda() {
   await logLocal('agsoort');
   logLoad('agsoort').then(() => { if (AG.ov && AG.ov.isConnected) { AG.refresh(); } }).catch(() => {});
-  const c0 = await idb.get('kv', 'ag:cals').catch(() => null);
+  const [c0] = await Promise.all([idb.get('kv', 'ag:cals').catch(() => null), agStukken()]);
   if (c0) AG.cals = c0;
   AG.diep = 0; AG.naar = null; MV.blad = null;
   ovOpen('ag', 'Agenda', async ov => {
@@ -12930,13 +12968,15 @@ async function openAgenda() {
     if (AG.cals.length) { initOn(); drawCals(); refresh(); }
     else main.append(el('p', 'empty', 'Je agenda\'s ophalen…'));
     try {
-      const d = await agCall('lijst');
-      AG.cals = (d.cals || []).sort((a, b) => (b.primary - a.primary) || a.name.localeCompare(b.name));
-      idb.set('kv', 'ag:cals', AG.cals);
+      const had = agAlle(), kl = JSON.stringify(AG.cals);
+      await agLijst();
       initOn();
+      const aan = AG.on.size;
       for (const c of AG.cals) if (!JSON.parse(ls.get('journal-ag-seen') || '[]').includes(c.id) && c.selected !== false && !c.hidden) AG.on.add(c.id);   // nieuwe agenda's: meteen tonen
       ls.set('journal-ag-seen', JSON.stringify(AG.cals.map(c => c.id)));
-      if (ov.isConnected) { drawCals(); refresh(true); }
+      if (!ov.isConnected) return;
+      if (agAlle() !== had) { drawCals(); refresh(!!had); }   // andere agenda's dan de vorige keer: opnieuw ophalen
+      else if (JSON.stringify(AG.cals) !== kl || AG.on.size !== aan) { drawCals(); draw(); }
     } catch (e) { if (!AG.cals.length) main.replaceChildren(el('p', 'empty', 'Je agenda kan niet geladen worden: ' + e.message + '. Je Google-script heeft de update met de agenda nodig.')); }
   });
 }
@@ -13529,7 +13569,9 @@ function agMemPatch() {
   const key = dayStr(AG.range[0]) + '|' + dayStr(AG.range[1]);
   const events = AG.items.flatMap(it => Object.entries(it.ids || {}).map(([cal, id]) => ({ id, cal, title: it.title, start: it.start.toISOString(), end: it.end.toISOString(), allDay: it.allDay, loc: it.loc, desc: it.desc, groep: it.groep, rec: it.rec, type: it.type })));
   const c = { t: Date.now(), events };
+  AG.gen = (AG.gen || 0) + 1;   // wat nu nog onderweg is, is verouderd
   AG.mem.clear(); AG.mem.set(key, c); idb.set('kv', 'ag:' + key, c);
+  idb.keys('kv').then(ks => ks.forEach(k => { if (/^ag:\d{4}-/.test(k) && !AG.mem.has(k.slice(3))) idb.del('kv', k); }));
   agBuren();
 }
 // ---------- maand ----------
@@ -18886,6 +18928,8 @@ async function start(src) {
   S.source = src;
   await idb.set('kv', 'source', src.persist());
   if (src.kind === 'drive' && !src.via) src.prepare().catch(() => {});   // klaar om de aanmelding stil te vernieuwen
+  const agVroeg = new URLSearchParams(location.search).get('open') === 'agenda';   // rechtstreeks naar de agenda: niet wachten op je journals
+  if (agVroeg) agVoorladen();
   settingsSync();
   setTimeout(() => { try { todoOpruimen(); } catch {} }, 4000);   // gisteren afgevinkt op je TODO-pagina: weg
   progress.start('Journals zoeken…');
@@ -18916,7 +18960,7 @@ async function start(src) {
   const cur = pickCurrent(S.journals);
   if (cur) setTimeout(() => { if (!S.current) prefetchThumbs(cur); }, 2500);
   setTimeout(() => { if (!S.current) checkNewPages(); }, 1200);
-  setTimeout(() => { agVoorladen(); }, 2000);   // agenda alvast klaarzetten: openen gaat dan meteen
+  if (!agVroeg) setTimeout(() => { agVoorladen(); }, 2000);   // agenda alvast klaarzetten: openen gaat dan meteen
   // snelkoppelingen: lang drukken op het app-icoon (Agenda, Fieldnotes, Projecten), of kwintendiddens.be/cal en /projects
   { const sp = new URLSearchParams(location.search), q = sp.get('open'), deel = ['title', 'text', 'url'].map(k => (sp.get(k) || '').trim());
     if (deel.some(Boolean)) { try { history.replaceState(history.state, '', location.pathname); } catch {} setTimeout(() => deelNaarNotes(...deel), 80); }
