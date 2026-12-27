@@ -700,6 +700,10 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl-b.tap { cursor: pointer; }
 .page.note .nl-sig { position: absolute; left: -3cqw; top: 0; width: 3.2cqw; text-align: center; font: 700 3.55cqw/var(--lh) var(--sans); color: #2d2a26; }
 .page.note .nl-sig.imp { color: #c8372d; font-size: 3.4cqw; }
+.notedlg .ne-page.met-oud .nt-lines { min-height: 0; }
+.ne-oud { margin-top: var(--lh); padding-bottom: var(--lh); } .ne-oud[hidden] { display: none; }
+.ne-oud button { display: flex; align-items: center; gap: 1.2cqw; width: 100%; min-height: max(var(--lh), 34px); border: 0; background: none; padding: 0; cursor: pointer; text-align: left; color: #7d7367; font: 3.55cqw/1.25 var(--sans); }
+.ne-oud .ne-oudk { font-size: max(3cqw, 12px); } .ne-oud svg { flex: none; width: 5cqw; height: 5cqw; }
 .notedlg .ne-page .nl-drag { flex: none; width: 6cqw; height: var(--lh); margin-left: auto; display: grid; place-items: center; opacity: 0; touch-action: none; cursor: grab; transition: opacity .15s; }
 .notedlg .ne-page .nl:hover .nl-drag { opacity: .35; }
 @media (hover: none) { .notedlg .ne-page .nl-drag { display: none; } }
@@ -2255,29 +2259,33 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 /* minikalender: reeks kiezen */
 .ag-md.pick { background: #2f4f6f !important; color: #fff !important; border-radius: 10px; }
 .ag-mtip { margin: 8px 2px 0; font: 11px var(--sans); color: var(--muted); }
+/* in potlood: nog niet zeker */
+.ov.ag .ag-ev.po, .ov.ag .ag-chip.po { background: none; border: 1.5px dashed color-mix(in srgb, var(--c) 70%, #2b241c); color: #2b241c; font-style: italic; box-shadow: none; }
+.ov.ag .ag-ev.po b, .ov.ag .ag-ev.po span { font-style: italic; font-weight: 400; } .ag-ghost.po { background: #fbf8f1 !important; }
+.ag-bi.po { font-style: italic; opacity: .75; text-decoration: underline dashed 1px; text-underline-offset: 4px; }
+.ag-potk { flex-direction: column; align-items: stretch; } .ag-potk .kies { background: #2b241c; color: #fff; }
+.ov.ag .ag-typ form .ag-potb { color: var(--ink); display: grid; place-items: center; } .ag-potb svg { width: 20px; height: 20px; }
+.ov.ag .ag-typ form .ag-potb[aria-pressed=true] { background: #2b241c; color: #fff; }
+.ov.ag .ag-typ.pot input { outline: 1.5px dashed #2b241c; outline-offset: -2px; font-style: italic; }
+/* open taken boven de uren */
+.ag-tkn { flex: none; max-height: 30%; overflow-y: auto; padding: 2px 10px 6px 46px; border-bottom: 1px solid #ddd3c3; }
+.ag-tkr { display: flex; align-items: center; min-height: 34px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font: 14px/20px var(--sans); }
+.ag-tkr.gepakt { background: rgba(43,36,28,.07); border-radius: 8px; }
+.ag-tkr button { flex: none; width: 34px; height: 34px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: var(--ink); } .ag-tkr svg { width: 20px; height: 20px; }
+/* monochroom */
+.ov.ag.mono .ag-ev:not(.po), .ov.ag.mono .ag-chip:not(.po) { background: #fffdf9; color: #2b241c; border-left: 3px solid var(--c); box-shadow: 1px 2px 5px var(--schaduw); }
 /* fieldnotes naast de agenda */
-.ag-fn { position: absolute; right: -58px; bottom: 26px; z-index: 6; width: 92px; height: 150px; border: 0; border-radius: 3px 8px 8px 3px; cursor: pointer; transform: rotate(-8deg); transition: right .25s, transform .25s;
-  background: #b98d5c linear-gradient(90deg, rgba(0,0,0,.18), transparent 12%); box-shadow: -6px 10px 20px -6px rgba(0,0,0,.45); }
-.ag-fn span { position: absolute; left: 14px; top: 12px; font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #3b2a1a; writing-mode: vertical-rl; transform: rotate(180deg); }
-.ag-fn:hover { right: -38px; transform: rotate(-4deg); }
-.ag-split.fn-open .ag-fn { display: none; }
-.ag-fnp { position: absolute; top: 0; right: 0; bottom: 0; z-index: 7; width: min(430px, 94vw); display: flex; flex-direction: column; padding: 46px 30px 14px 20px;
+.ag-fnp { position: absolute; top: 0; right: 0; bottom: 0; z-index: 7; width: min(430px, 94vw); display: flex; flex-direction: column; padding: 16px 20px 14px 20px;
   background: radial-gradient(120% 80% at 70% 20%, #e9e1d2, #d9cdb8); box-shadow: -14px 0 30px -14px rgba(0,0,0,.45);
   transform: translateX(105%); transition: transform .32s cubic-bezier(.3,.8,.3,1); }
 .ag-split.fn-open .ag-fnp { transform: none; }
-.ag-fnx { position: absolute; top: 10px; right: 12px; border: 0; background: rgba(255,255,255,.55); border-radius: 50%; width: 30px; height: 30px; font: 600 17px var(--sans); cursor: pointer; color: var(--ink); }
 .ag-fnbook { position: relative; flex: 1; min-height: 0; perspective: 1800px; }
 .ag-fnpage { position: absolute; inset: 0; border-radius: 2px 8px 8px 2px; overflow: hidden; display: flex; flex-direction: column;
   background-color: #fbf9f3; background-image: linear-gradient(#e7e0d2 1px, transparent 1px), linear-gradient(90deg, #ece6da 1px, transparent 1px); background-size: 18px 18px; background-position: -1px 9px;
   box-shadow: inset 10px 0 14px -10px rgba(0,0,0,.25), 2px 3px 0 #efe9dd, 4px 6px 0 #e6dfd1, 6px 14px 26px -10px rgba(0,0,0,.45); }
 .ag-fnpage::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: repeating-linear-gradient(#9a8a76 0 18px, transparent 18px 90px); background-position: 0 30%; opacity: .5; }
 .ag-fnleaf { transform-origin: left center; backface-visibility: hidden; z-index: 3; box-shadow: inset 10px 0 14px -10px rgba(0,0,0,.25), 8px 8px 22px -8px rgba(0,0,0,.4); }
-.ag-fncover { position: absolute; inset: 0; z-index: 4; border-radius: 2px 8px 8px 2px; transform-origin: left center; transition: transform .7s cubic-bezier(.5,.1,.25,1), opacity .7s; backface-visibility: hidden;
-  background: #b98d5c linear-gradient(90deg, rgba(0,0,0,.22), transparent 7%, transparent 93%, rgba(0,0,0,.08)); box-shadow: 6px 14px 26px -10px rgba(0,0,0,.5); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; pointer-events: none; }
-.ag-fncover b { font: 800 26px var(--sans); letter-spacing: .14em; color: #2d2014; }
-.ag-fncover i { font: italic 13px var(--serif); color: #4a3622; }
-.ag-fnbook.open .ag-fncover { transform: rotateY(-168deg); opacity: 0; }
-.ag-fnph { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 14px 18px 6px 22px; border-bottom: 1.5px solid #c9b9a2; }
+.ag-fnbook.open .ag-fnph { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 14px 18px 6px 22px; border-bottom: 1.5px solid #c9b9a2; }
 .ag-fnph b { font: 700 16px var(--serif); color: var(--ink); }
 .ag-fnph span { font: 600 11px var(--sans); color: var(--muted); }
 .ag-fnb { flex: 1; overflow-y: auto; padding: 6px 16px 10px 22px; }
@@ -2404,6 +2412,13 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ov.ag .ag-md.sel:not(.td) { background: var(--paper); border-radius: 9px; box-shadow: 2px 2px 6px var(--schaduw), -2px -2px 5px var(--licht); }
 .ov.ag .ag-md.in:not(.sel):not(.td) { background: rgba(43,36,28,.05); }
 .ov.ag .ag-md.busy::after { background: #c8372d; }
+@media (max-width: 599px) {   /* maand op je gsm: streepjes in plaats van afgekapte woorden */
+  .ov.ag .ag-mc > .ag-chip { flex: none; height: 6px; min-height: 0; width: 72%; margin: 1px auto; padding: 0; border: 0; border-radius: 3px; font-size: 0; background: var(--c); box-shadow: none; }
+  .ov.ag .ag-mc > .ag-chip.po { height: 8px; background: none; border: 1px dashed #2b241c; }
+  .ov.ag .ag-tkn { padding-left: 38px; }
+}
+.ag-bar > .ag-fnk { display: block !important; }
+.ov.ag .ag-fnk.on { color: #c8372d; box-shadow: var(--in); }
 /* typbalk */
 .ov.ag .ag-typ { background: none; border-top: 0; padding-top: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .ov.ag .ag-typ form { gap: 12px; }
@@ -2822,8 +2837,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-tk button.x { padding: 6px 10px; }
 
 .ag-fnl.ag-end { box-shadow: 0 1.5px 0 -0px transparent; border-bottom: 1.5px dotted #b98a5e; margin-bottom: 2px; }
-body.ag-dragging .ag-fn { right: -14px; transform: rotate(-3deg); transition: right .2s, transform .2s, box-shadow .2s; }
-body.ag-fnhover .ag-fn { right: 0; transform: rotate(0) scale(1.08); box-shadow: 0 0 0 3px #2E9E8F, -6px 10px 20px -6px rgba(0,0,0,.45); }
+body.ag-fnhover .ag-fnk { box-shadow: 0 0 0 3px #2E9E8F !important; }
 body.ag-fnhover .ag-fnp { box-shadow: inset 0 0 0 3px #2E9E8F, -14px 0 30px -14px rgba(0,0,0,.45); }
 .pm-thlink { width: 100%; border: 0; border-bottom: 1px dashed var(--line); background: none; font: 12px var(--sans); color: var(--muted); padding: 3px 0; outline: none; }
 .pm-thlink:focus { color: var(--ink, #222); border-bottom-color: var(--accent); }
@@ -3971,7 +3985,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-7';
+const APP_VERSION = '2026.12.27-9';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -12765,14 +12779,19 @@ function agKl(nieuw) {
 }
 const agPerSoort = () => { const k = agKl(); return k.perSoort || [(AG.cals.find(c => c.primary) || {}).id].filter(Boolean); };
 const agSoortCol = t => agKl().soort[t || 'o'] || AG_SOORTKL[t || 'o'] || AG_SOORTKL.o;
-const agCalCol = id => agKl().cal[id] || agCal(id).color;
-const agColor = it => { const cid = it.cals.find(c => AG.on.has(c)) || it.cals[0]; return agPerSoort().includes(cid) ? agSoortCol(it.type) : agCalCol(cid); };
+// monochroom: elke agenda een eigen tint van dezelfde inkt
+const AG_INKT = ['#2b241c', '#8d8274', '#bdb09c', '#5f564b', '#a79b89'], agMono = () => ls.get('journal-ag-mono') === '1';
+const agCalCol = id => agMono() ? AG_INKT[Math.max(0, AG.cals.filter(c => !c.hidden).findIndex(c => c.id === id)) % AG_INKT.length] : agKl().cal[id] || agCal(id).color;
+const agColor = it => { const cid = it.cals.find(c => AG.on.has(c)) || it.cals[0]; return agMono() ? agCalCol(cid) : agPerSoort().includes(cid) ? agSoortCol(it.type) : agCalCol(cid); };
 function agKleuren() {
   ovOpen('ag-kleur zacht', 'Kleuren', ov => {
     const body = ov._body;
     const draw = () => {
       body.replaceChildren();
-      const kl = agKl(), per = agPerSoort();
+      const kl = agKl(), per = agPerSoort(), mono = agMono();
+      const mk = el('button', 'ov-wide', mono ? 'Terug naar kleur' : 'Monochroom'); mk.type = 'button';
+      mk.onclick = () => { ls.set('journal-ag-mono', mono ? '' : '1'); AG.draw && AG.draw(); draw(); };
+      body.append(mk); if (mono) return;
       const row = (lab, val, on, extra) => {
         const r = el('label', 'ag-klr'), inp = el('input'); inp.type = 'color'; inp.value = val;
         inp.oninput = () => { on(inp.value); AG.draw && AG.draw(); };
@@ -12808,6 +12827,8 @@ function agRange() {
   return [new Date(a.getFullYear(), 0, 1), new Date(a.getFullYear() + 1, 0, 1)];   // jaar
 }
 // dezelfde afspraak in meerdere agenda's: één item (op tag, of op titel + uren voor oude dubbels)
+// in potlood: een datum die nog niet vastligt. In Google staat er ✎ voor de titel; hier een stippellijntje en cursief
+const AG_POT = /^✎\s*/, agPotTitel = it => (it.po ? '✎ ' : '') + (it.title || '');
 function agGroup(evs) {
   // één afspraak = één item: dezelfde tag "jgroep", óf dezelfde titel op hetzelfde moment (oude dubbels, of kopieën die in Google zelf gemaakt zijn)
   const m = new Map(), all = [];
@@ -12816,7 +12837,7 @@ function agGroup(evs) {
     const s0 = new Date(e.start), e0 = new Date(e.end), st = e.allDay ? agDay(new Date(+s0 + 6 * 36e5)) : s0, en = e.allDay ? agDay(new Date(+e0 + 6 * 36e5)) : e0;
     const kg = e.groep ? 'g:' + e.groep : '', kx = 'x:' + normS(e.title) + '|' + (+st) + '|' + (+en) + '|' + (e.allDay ? 1 : 0);
     let it = (kg && m.get(kg)) || m.get(kx);
-    if (!it) { it = { key: kg || kx, groep: e.groep || '', title: e.title, start: st, end: en, allDay: !!e.allDay, loc: e.loc || '', desc: e.desc || '', rec: !!e.rec, type: e.type || (agBday(e, e.cal) ? 'k' : 'o'), ids: {}, cals: [] }; all.push(it); }
+    if (!it) { it = { key: kg || kx, groep: e.groep || '', title: String(e.title || '').replace(AG_POT, ''), po: AG_POT.test(e.title || ''), start: st, end: en, allDay: !!e.allDay, loc: e.loc || '', desc: e.desc || '', rec: !!e.rec, type: e.type || (agBday(e, e.cal) ? 'k' : 'o'), ids: {}, cals: [] }; all.push(it); }
     if (kg) m.set(kg, it);
     m.set(kx, it);
     if (!it.groep && e.groep) it.groep = e.groep;
@@ -13050,7 +13071,9 @@ async function openAgenda() {
       vs.append(bj, fi);
       // 'Vandaag' staat er enkel als vandaag niet in beeld is
       const nu = new Date(), weg = nu < van || nu >= tot;
-      bar.append(ttl, ...(weg ? [today] : []), vs);
+      const fo = !!split.classList.contains('fn-open'), fk = el('button', 'ag-today ag-fnk' + (fo ? ' on' : ''), 'Fieldnotes'); fk.type = 'button'; fk.setAttribute('aria-pressed', String(fo));
+      fk.onclick = () => AG.fnWissel(!split.classList.contains('fn-open'));
+      bar.append(ttl, ...(weg ? [today] : []), fk, vs);
     };
     const drawCals = () => {
       cals.replaceChildren();
@@ -13075,7 +13098,7 @@ async function openAgenda() {
     AG.drawCals = drawCals;
     const draw = () => {
       if (AG.veegt) { AG.drawNa = true; return; }   // niet hertekenen terwijl je veegt
-      drawBar();
+      drawBar(); ov.classList.toggle('mono', agMono());
       clipBar.hidden = !AG.clip;
       if (AG.clip) { clipBar.replaceChildren(el('span', null, `Tik waar de kopie van "${AG.clip.title}" moet komen`)); const x = el('button', null, 'Annuleren'); x.type = 'button'; x.onclick = () => { AG.clip = null; draw(); }; clipBar.append(x); }
       const keep = main.querySelector('.ag-scroll') ? (AG.st ?? main.querySelector('.ag-scroll').scrollTop) : null;   // ook als het venster even verborgen is (dan leest scrollTop 0)
@@ -13092,6 +13115,14 @@ async function openAgenda() {
       if (ov.isConnected && JSON.stringify(AG.items.map(x => [x.key, +x.start, +x.end, x.title, x.type, x.af])) !== sig) draw();
     };
     AG.refresh = refresh;
+    // in potlood: elke dag (of elk uur) die je aantikt, krijgt een voorlopig blokje
+    main.addEventListener('click', e => {
+      if (!AG.pot || AG.clip) return;
+      const c = e.target.closest('.ag-col, .ag-mc, .ag-adc, .ag-bl');
+      e.stopPropagation(); e.preventDefault();
+      if (!c || !c.dataset.day) return;
+      agPotTik(c.dataset.day, c.classList.contains('ag-col') ? Math.floor((e.clientY - c.getBoundingClientRect().top) / AG_H * 60 / agSnap()) * agSnap() : null);
+    }, true);
     agVegen(main);
     ov._redraw = draw;
     const initOn = () => { if (!AG.on) { try { const s = JSON.parse(ls.get('journal-ag-on') || 'null'); AG.on = new Set(s || AG.cals.filter(c => c.selected !== false && !c.hidden).map(c => c.id)); } catch { AG.on = new Set(AG.cals.map(c => c.id)); } } };
@@ -13302,40 +13333,122 @@ function agZinReeks(tekst) {
   t = t.replace(/\s(\d{1,2})(?=\s?(?:-|–|tot)\s?\d{1,2}(?:[u:h]|\s?uur))/i, ' $1u').replace(/\svan(?:af)?(?=\s\d{1,2}(?:[u:h]|\s?uur))/i, '');
   return agZin(t);
 }
+// ---------- in potlood: meerdere mogelijke datums, en later kiezen welke het wordt ----------
+const agKort = d => `${['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][d.getDay()]} ${d.getDate()} ${MAAND[d.getMonth()].slice(0, 3)}`;
+const agPotZelfde = (a, b) => a.po && b.po && normS(a.title) === normS(b.title);
+async function agPotTik(ds, min) {
+  const x = AG.potLees && AG.potLees();
+  if (!x || !x.titel) { toast('Typ eerst waarvoor het is'); if (AG.potFocus) AG.potFocus(); return; }
+  const titel = x.titel.charAt(0).toUpperCase() + x.titel.slice(1), cals = x.cals.length ? x.cals : agEigen();
+  if (!cals.length) { toast('Je agenda\'s zijn nog niet geladen'); return; }
+  const s = new Date(ds + 'T' + (min == null && x.tijd ? x.tijd : '00:00') + ':00'); if (min != null) s.setMinutes(min);
+  const heel = min == null && !x.tijd, duur = x.tijd && x.tot ? (new Date(ds + 'T' + x.tot + ':00') - new Date(ds + 'T' + x.tijd + ':00') + 864e5) % 864e5 || 36e5 : 36e5;
+  const al = AG.items.find(it => agPotZelfde(it, { po: true, title: titel }) && dayStr(it.start) === ds && (min == null || (!it.allDay && it.start <= s && it.end > s)));
+  buzz(8);
+  if (al) { if (al.pending) { toast('Even wachten, deze datum wordt nog bewaard'); return; } await agDelete(al, null, true); }   // nog eens tikken = weer weg
+  else await agSave({ title: titel, po: true, type: 'o', allDay: heel, loc: '', desc: '', cals, ids: {}, groep: '', start: s, end: heel ? agAdd(s, 1) : new Date(+s + duur) }, true, true);
+  if (AG.potToon) AG.potToon();
+}
+// alle potloodblokjes met dezelfde titel: wat al geladen is, en wat Google er nog bij vindt
+async function agPotAndere(it) {
+  let evs = [...AG.mem.values()].flatMap(c => c.events), heel = true;
+  try { const d = await agCall('zoek', { q: it.title, cals: AG.cals.filter(c => !c.hidden).map(c => c.id).join(',') }); evs = evs.concat(d.events || []); } catch { heel = false; }
+  const weg = AG.potWeg || new Set(), uit = new Map();
+  for (const x of AG.items.concat(agGroup(evs))) if (agPotZelfde(x, it) && x.key !== it.key && +x.start !== +it.start && !weg.has(normS(x.title) + +x.start) && !x.rec && !uit.has(+x.start)) uit.set(+x.start, x);
+  return { heel, lijst: [...uit.values()].sort((a, b) => a.start - b.start) };
+}
+async function agPotWis(lijst) { AG.potWeg = AG.potWeg || new Set(); for (const x of lijst) { AG.potWeg.add(normS(x.title) + +x.start); await agDelete(x, null, true); } }
+function agPotTerug(lijst) { for (const x of lijst) { if (AG.potWeg) AG.potWeg.delete(normS(x.title) + +x.start); agSave({ ...x, po: true, key: null, ids: {}, groep: '' }, true, true); } }
+function agPotKies(it) {
+  homeSheet(it.title || '(zonder titel)', async body => {
+    const p = el('p', 'muted', 'De andere datums zoeken…'), rij = el('div', 'set-actions ag-potk'); body.append(p, rij);
+    const wanneer = x => agKort(x.start) + (x.allDay ? '' : ' ' + agHM(x.start)), dicht = () => $('#hsheet').close();
+    const knop = (t, f, c) => { const b = el('button', c || '', t); b.type = 'button'; b.onclick = () => { dicht(); f(); }; rij.append(b); };
+    const { heel, lijst } = await agPotAndere(it);
+    if (!p.isConnected) return;
+    const n = lijst.length;
+    p.textContent = (n ? 'Ook in potlood op ' + lijst.map(wanneer).join(', ') + '.' : 'Geen andere datums in potlood.') + (heel ? '' : ' Google antwoordde niet: misschien zijn er nog meer.');
+    knop(agKort(it.start) + ' wordt het', async () => {
+      await agSave({ ...it, po: false }, false, true);
+      await agPotWis(lijst);
+      undoBar(`${agKort(it.start)} staat vast` + (n ? `, ${n} andere ${n === 1 ? 'datum' : 'datums'} weg` : ''), () => {
+        const nu = AG.items.find(x => !x.po && normS(x.title) === normS(it.title) && +x.start === +it.start);
+        agSave({ ...(nu || it), po: true }, false, true); agPotTerug(lijst);
+      });
+    }, 'kies');
+    knop('Enkel deze datum weg', async () => { await agPotWis([it]); undoBar(agKort(it.start) + ' is weg', () => agPotTerug([it])); });
+    if (n) knop('Alle datums weg', async () => { await agPotWis([it, ...lijst]); undoBar('Alle datums in potlood zijn weg', () => agPotTerug([it, ...lijst])); });
+    knop('Bewerken', () => agEdit(it));
+  });
+}
+// een regel op je pagina van vandaag, zonder je fieldnotes te openen
+async function naarVandaag(l) {
+  await wachtNotes();
+  let pg = vandaagPg();
+  if (!pg) {
+    pg = { id: nUid(), n: S.notes.next, created: nowIso(), updated: nowIso(), lines: [] };
+    S.notes.pages.push(pg); pg.ord = ordNieuw(pg); S.notes.next = pg.n + 1;
+  }
+  pg.lines.push(l); pg.updated = nowIso(); saveNotes(); registerProjects(pg);
+  try { refreshNotePage(pg.n); } catch {}
+}
 // ---------- typbalk: "tandarts do 15u" en het staat op de juiste dag ----------
 function agTypbalk() {
-  const box = el('div', 'ag-typ'), uit = el('p'), f = el('form'), i = el('input'), go = el('button', null, '+');
-  i.type = 'text'; i.placeholder = 'bv. tandarts do 15u tot 16u'; i.setAttribute('aria-label', 'Nieuwe afspraak typen'); i.autocomplete = 'off'; i.enterKeyHint = 'done';
+  const box = el('div', 'ag-typ'), uit = el('p'), f = el('form'), i = el('input'), go = el('button', null, '+'), pot = el('button', 'ag-potb');
+  pot.type = 'button'; pot.title = 'In potlood: meerdere mogelijke datums'; pot.setAttribute('aria-label', 'In potlood'); pot.setAttribute('aria-pressed', 'false');
+  pot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5"/></svg>';
+  AG.pot = false;
+  i.type = 'text'; i.placeholder = 'bv. tandarts do 15u'; i.setAttribute('aria-label', 'Nieuwe afspraak typen'); i.autocomplete = 'off'; i.enterKeyHint = 'done';
   go.type = 'submit'; go.title = 'In je agenda zetten'; go.disabled = true; uit.hidden = true; uit.setAttribute('aria-live', 'polite');
   const lees = () => {
-    const x = agZinReeks(i.value), kort = q => `${['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][q.getDay()]} ${q.getDate()} ${MAAND[q.getMonth()].slice(0, 3)}`;
-    if (x.s) return { ...x, wanneer: x.allDay ? `${kort(x.s)} – ${kort(x.laatste)}` : `${kort(x.s)} ${agHM(x.s)} – ${kort(new Date(+x.e - 1))} ${agHM(x.e)}` };
+    const tk = i.value.match(/^\s*([•*–-])\s+/), soort = tk ? (/[•*]/.test(tk[1]) ? '•' : '-') : '';   // • of – vooraan: een taak of een notitie
+    const x = agZinReeks(tk ? i.value.slice(tk[0].length) : i.value), kort = q => `${['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][q.getDay()]} ${q.getDate()} ${MAAND[q.getMonth()].slice(0, 3)}`;
+    if (!x.s && !x.dag && !x.tijd && !x.cals.length) return { ...x, soort, fn: true, wanneer: 'Fieldnotes' };   // geen dag of uur: naar je fieldnotes van vandaag
+    if (x.s) return { ...x, soort, wanneer: x.allDay ? `${kort(x.s)} – ${kort(x.laatste)}` : `${kort(x.s)} ${agHM(x.s)} – ${kort(new Date(+x.e - 1))} ${agHM(x.e)}` };
     const dag = x.dag || dayStr(AG.view === 'dag' ? AG.at : new Date()), d = new Date(dag + 'T12:00:00');
     const s = new Date(dag + 'T' + (x.tijd || '00:00') + ':00'); let e = x.tijd ? new Date(+s + 36e5) : agAdd(s, 1);
     if (x.tijd && x.tot) { e = new Date(dag + 'T' + x.tot + ':00'); if (e <= s) e = agAdd(e, 1); }
-    return { ...x, s, e, allDay: !x.tijd, wanneer: `${kort(d)}${x.tijd ? ' · ' + agHM(s) + ' – ' + agHM(e) : ' · hele dag'}` };
+    return { ...x, soort, s, e, allDay: !x.tijd, wanneer: `${kort(d)}${x.tijd ? ' · ' + agHM(s) + ' – ' + agHM(e) : ' · hele dag'}` };
   };
   const toon = () => {
     const vol = !!i.value.trim(), x = vol && lees();
+    if (AG.pot) {
+      const n = x && x.titel ? AG.items.filter(it => agPotZelfde(it, { po: true, title: x.titel })).length : 0;
+      uit.hidden = false; go.disabled = false; go.textContent = '✓'; go.title = 'Klaar';
+      uit.replaceChildren(document.createTextNode(!x || !x.titel ? 'In potlood: typ waarvoor, en het uur als je dat weet' : n ? `${n} ${n === 1 ? 'datum' : 'datums'} in beeld. Klaar? Tik op ✓` : 'Tik alle mogelijke datums aan')); return;
+    }
+    go.textContent = '+'; go.title = 'Toevoegen';
     uit.hidden = !vol; go.disabled = !x || !x.titel;
-    if (x) uit.replaceChildren(document.createTextNode(x.wanneer), el('span', null, ' · ' + (x.titel || 'nog een titel') + (x.cals.length ? ' · ' + x.cals.map(c => agCal(c).name).join(', ') : '')));
+    if (x) uit.replaceChildren(document.createTextNode(x.wanneer), el('span', null, ' · ' + (x.soort || x.fn ? (x.soort === '-' ? '– ' : '• ') : '') + (x.titel || 'nog een titel') + (x.cals.length ? ' · ' + x.cals.map(c => agCal(c).name).join(', ') : '')));
   };
   i.oninput = toon;
-  i.onkeydown = e => { if (e.key === 'Escape' && i.value) { e.stopPropagation(); i.value = ''; toon(); } };
+  const potZet = aan => { AG.pot = aan; box.classList.toggle('pot', aan); pot.setAttribute('aria-pressed', String(aan)); i.placeholder = aan ? 'bv. etentje 19u' : 'bv. tandarts do 15u'; i.value = ''; toon(); };
+  AG.potLees = () => { const x = agZinReeks(i.value); return { ...x, titel: x.titel }; }; AG.potToon = toon; AG.potFocus = () => i.focus();
+  pot.onclick = () => { potZet(!AG.pot); if (AG.pot) { if (AG.fnWissel) AG.fnWissel(false); if (AG.view !== 'maand') { AG.view = 'maand'; AG.refresh(); } i.focus(); } };
+  i.onkeydown = e => { if (e.key === 'Escape' && AG.pot) { e.stopPropagation(); potZet(false); return; } if (e.key === 'Escape' && i.value) { e.stopPropagation(); i.value = ''; toon(); } };
   f.onsubmit = async e => {
     e.preventDefault();
+    if (AG.pot) {   // eerste keer Enter: het toetsenbord weg om de datums aan te tikken; ✓ = klaar
+      if (document.activeElement === i && i.value.trim() && !AG.items.some(it => agPotZelfde(it, { po: true, title: AG.potLees().titel }))) { i.blur(); return; }
+      potZet(false); i.blur(); return;
+    }
     const x = lees(); if (!i.value.trim() || !x.titel) return;
+    if (x.fn) {
+      const k = x.soort || '•'; i.value = ''; toon(); i.blur();
+      await naarVandaag({ k, t: x.titel }); if (AG.fnRedraw) AG.fnRedraw(); AG.draw();
+      toast(`In je fieldnotes: ${k === '-' ? '–' : k} ${x.titel.slice(0, 40)}`); return;
+    }
     const cals = x.cals.length ? x.cals : agEigen();
     if (!cals.length) { toast('Je agenda\'s zijn nog niet geladen'); return; }
     i.value = ''; toon(); i.blur();
     const titel = x.titel.charAt(0).toUpperCase() + x.titel.slice(1), [v, t] = AG.range || agRange();
     MV.land = { titel };
-    await agSave({ title: titel, type: 'o', allDay: x.allDay, loc: '', desc: '', cals, ids: {}, groep: '', start: x.s, end: x.e }, true, true);
+    await agSave({ title: titel, type: x.soort || 'o', allDay: x.allDay, loc: '', desc: '', cals, ids: {}, groep: '', start: x.s, end: x.e }, true, true);
     if (!AG.items.some(it => it.title === titel && +it.start === +x.s)) return;   // niet gelukt: de melding staat er al
     toast(`${titel}: ${x.wanneer}`);
     if (x.s < v || x.s >= t) { AG.at = agDay(x.s); AG.refresh(true); }   // tonen waar het staat
   };
-  f.append(i, go); box.append(uit, f);
+  f.append(pot, i, go); box.append(uit, f);
   return box;
 }
 
@@ -13410,17 +13523,38 @@ function agTimeGrid(main, n, keep) {
     allday.append(fg);
   }
   scroll.append(grid);
-  main.append(head, allday, scroll);
+  main.append(head, allday, ...(n === 1 ? agTaken(dayStr(days[0])) : []), scroll);
   AG.cols = cols;
   grid.style.setProperty('--agh', AG_H + 'px');
   agPinch(scroll, grid);
   AG.st = keep ?? 7 * AG_H; scroll.addEventListener('scroll', () => { if (scroll.offsetParent) AG.st = scroll.scrollTop; }, { passive: true });
-  requestAnimationFrame(() => { scroll.scrollTop = keep != null ? keep : 7 * AG_H; });
+  // vandaag in beeld: openen op het uur van nu, anders 's morgens
+  const uren = n === 1 ? vis.filter(it => !it.allDay && !agMulti(it) && dayStr(it.start) === dayStr(days[0])).map(it => it.start.getHours()) : [];
+  const eerste = uren.length && Math.min(...uren) > 12 ? Math.min(...uren) - 2 : 7;   // één dag met enkel iets 's avonds: daar beginnen
+  const nuKol = keep == null && cols.find(c => c.dataset.day === today);
+  requestAnimationFrame(() => { const nu = new Date(); scroll.scrollTop = keep != null ? keep : nuKol ? Math.max(0, (nu.getHours() + nu.getMinutes() / 60) * AG_H - scroll.clientHeight * .4) : eerste * AG_H; });
+}
+// de open taken van die dag uit je fieldnotes, boven de uren: tik op het teken = gedaan, slepen naar een uur = inplannen
+function agTaken(ds) {
+  const pg = notesLive().find(p => isDayPage(p) && pageDay(p) === ds), open = pg ? pg.lines.filter(l => l.k === '•' && !l.hid && mdStrip(l.t || '').trim()) : [];
+  if (!open.length) return [];
+  const box = el('div', 'ag-tkn');
+  for (const l of open) {
+    const r = el('div', 'ag-tkr'), b = el('button'), t = el('span'); b.type = 'button'; b.innerHTML = bulSvg('•'); b.setAttribute('aria-label', 'Afvinken: ' + mdStrip(l.t)); t.innerHTML = noteHtml(l.t);
+    b.onpointerdown = e => e.stopPropagation();
+    b.onclick = () => {
+      const P = notePage(pg.n) || pg, x = P.lines.includes(l) ? l : P.lines.find(y => y.k === '•' && y.t === l.t); if (!x) return;
+      x.k = 'x'; P.updated = nowIso(); saveNotes(); try { refreshNotePage(P.n); } catch {}
+      if (AG.fnRedraw) AG.fnRedraw(); buzz(8); AG.draw();
+    };
+    r.append(b, t); r.title = 'Sleep naar een uur om het in te plannen'; agTijdblok(r, pg, l); box.append(r);
+  }
+  return [box];
 }
 // slepen over een leeg stuk: een tijdvak kiezen, en dan "Afspraak" of "🚗 Reistijd" (gsm: eerst lang drukken)
 function agSelect(col, d) {
   col.addEventListener('pointerdown', e => {
-    if (e.button > 0 || (e.target !== col && !e.target.classList.contains('ag-hl')) || AG.clip) return;
+    if (e.button > 0 || (e.target !== col && !e.target.classList.contains('ag-hl')) || AG.clip || AG.pot) return;
     const touch = e.pointerType !== 'mouse', r = col.getBoundingClientRect(), sn = agSnap();
     const minAt = y => Math.max(0, Math.min(24 * 60, Math.round((y - r.top) / AG_H * 60 / sn) * sn));
     const m0 = Math.floor((e.clientY - r.top) / AG_H * 60 / sn) * sn, y0 = e.clientY;
@@ -13485,7 +13619,7 @@ function agPinch(scroll, grid) {
 }
 // een afspraak als blokje (dag/week)
 function agBlock(it) {
-  const b = el('div', 'ag-ev' + (it.rec ? ' rec' : '') + (it.af ? ' af' : '') + (agIsReis(it) ? ' reis' : ''));
+  const b = el('div', 'ag-ev' + (it.rec ? ' rec' : '') + (it.af ? ' af' : '') + (it.po ? ' po' : '') + (agIsReis(it) ? ' reis' : ''));
   b.style.setProperty('--c', agColor(it));
   // eerst de titel (de plaats in het rooster zegt al hoe laat), daaronder klein het uur; bij korte blokjes alles op één regel
   if (agIsReis(it)) b.append(el('b', null, `🚗 vertrek ${agHM(it.start)}`));
@@ -13498,7 +13632,7 @@ function agBlock(it) {
 }
 // een afspraak als balkje (hele dag, maand)
 function agChip(it, withTime) {
-  const b = el('div', 'ag-chip' + (it.allDay ? ' ad' : '') + (it.af ? ' af' : ''));
+  const b = el('div', 'ag-chip' + (it.allDay ? ' ad' : '') + (it.po ? ' po' : '') + (it.af ? ' af' : ''));
   b.style.setProperty('--c', agColor(it));
   b.textContent = agIsReis(it) ? `🚗 vertrek ${agHM(it.start)}` : agSym(it) + '\u00a0' + (withTime && !it.allDay ? `(${agHM(it.start)})\u00a0` : '') + (it.title || '(zonder titel)');
   if (it.cals.length > 1) b.title = it.cals.map(c => agCal(c).name).join(', ');
@@ -13541,7 +13675,7 @@ function agDraggable(node, it, mode) {
         if (moved) { agDrop(drag, it, mode, ev); return; }
         if (longFired) { agMenu(it, ev); return; }
       }
-      if (!moved && !longFired) { if (AG.clip) return; agEdit(it); }
+      if (!moved && !longFired) { if (AG.clip || AG.pot) return; if (it.po && !it.pending) agPotKies(it); else agEdit(it); }
     };
     window.addEventListener('pointermove', move, { passive: false });
     window.addEventListener('pointerup', up);
@@ -13560,7 +13694,7 @@ function agWhere(ev, drag) {
   return null;
 }
 function agDragMove(drag, it, mode, ev, node) {
-  const fn = document.elementsFromPoint(ev.clientX, ev.clientY).find(x => x.classList && (x.classList.contains('ag-fnp') || x.classList.contains('ag-fn')));
+  const fn = document.elementsFromPoint(ev.clientX, ev.clientY).find(x => x.classList && (x.classList.contains('ag-fnp') || x.classList.contains('ag-fnk')));
   document.body.classList.toggle('ag-fnhover', !!fn);
   const w = fn ? null : agWhere(ev, drag);
   if (drag.g) { drag.g.style.left = (ev.clientX - drag.dx) + 'px'; drag.g.style.top = (ev.clientY - drag.dy) + 'px'; drag.g.classList.toggle('copy', ev.ctrlKey || ev.altKey || ev.metaKey); }
@@ -13581,7 +13715,7 @@ function agDragMove(drag, it, mode, ev, node) {
 }
 function agDrop(drag, it, mode, ev) {
   $$('.ag-drop').forEach(x => x.classList.remove('ag-drop'));
-  if (document.elementsFromPoint(ev.clientX, ev.clientY).some(x => x.classList && (x.classList.contains('ag-fnp') || x.classList.contains('ag-fn')))) { agNaarFieldnotes(it); return; }
+  if (document.elementsFromPoint(ev.clientX, ev.clientY).some(x => x.classList && (x.classList.contains('ag-fnp') || x.classList.contains('ag-fnk')))) { agNaarFieldnotes(it); return; }
   const w = agWhere(ev, drag);
   if (!w) { AG.draw(); return; }
   const copy = ev.ctrlKey || ev.altKey || ev.metaKey;
@@ -13667,7 +13801,7 @@ async function agSave(it, isCopy, quiet) {
       agSave({ ...x, title: 'Reistijd · ' + it.title, start: ns, end: new Date(+ns + dur) }, false, true);
     }
   }
-  const payload = { groep: it.groep || '', type: it.type && it.type !== 'o' ? it.type : '', title: it.title, start: it.start.toISOString(), end: it.end.toISOString(), allDay: !!it.allDay, loc: it.loc || '', desc: it.desc || '', cals: it.cals.slice(), ids: it.ids || {}, ...(it.rec ? { rec: true, scope: it.scope || 'deze', orig: (it.orig || it.start).toISOString() } : {}) };
+  const payload = { groep: it.groep || '', type: it.type && it.type !== 'o' ? it.type : '', title: agPotTitel(it), start: it.start.toISOString(), end: it.end.toISOString(), allDay: !!it.allDay, loc: it.loc || '', desc: it.desc || '', cals: it.cals.slice(), ids: it.ids || {}, ...(it.rec ? { rec: true, scope: it.scope || 'deze', orig: (it.orig || it.start).toISOString() } : {}) };
   // meteen tonen
   const tmp = { ...it, key: it.key || 'tmp:' + nUid(), pending: true };
   AG.items = AG.items.filter(x => x.key !== it.key).concat(tmp).sort((a, b) => a.start - b.start);
@@ -13697,7 +13831,7 @@ async function agDelete(it, scope, stil) {
 // de bewaarde kopie van deze weergave bijwerken, zodat ze bij opnieuw openen klopt
 function agMemPatch() {
   const key = dayStr(AG.range[0]) + '|' + dayStr(AG.range[1]);
-  const events = AG.items.flatMap(it => Object.entries(it.ids || {}).map(([cal, id]) => ({ id, cal, title: it.title, start: it.start.toISOString(), end: it.end.toISOString(), allDay: it.allDay, loc: it.loc, desc: it.desc, groep: it.groep, rec: it.rec, type: it.type })));
+  const events = AG.items.flatMap(it => Object.entries(it.ids || {}).map(([cal, id]) => ({ id, cal, title: agPotTitel(it), start: it.start.toISOString(), end: it.end.toISOString(), allDay: it.allDay, loc: it.loc, desc: it.desc, groep: it.groep, rec: it.rec, type: it.type })));
   const c = { t: Date.now(), events };
   AG.gen = (AG.gen || 0) + 1;   // wat nu nog onderweg is, is verouderd
   AG.mem.clear(); AG.mem.set(key, c); idb.set('kv', 'ag:' + key, c);
@@ -13731,7 +13865,7 @@ function agMonth(main) {
   const box = el('div', 'ag-month'), head = el('div', 'ag-mwh');
   AG_WD.forEach(w => head.append(el('span', 'ag-mw', w)));
   box.append(head);
-  const max = innerWidth < 600 ? 2 : 4;
+  const max = innerWidth < 600 ? 3 : 4;
   for (let w = 0; w < 6; w++) {
     const days = [...Array(7)].map((_, i) => agAdd(van, w * 7 + i));
     const row = el('div', 'ag-wk'), { spans, n: lanes } = agSpans(vis, days);
@@ -13829,7 +13963,7 @@ function agBujo(main) {
       .filter(it => { const k = normS(it.title); if (seen.has(k)) return false; seen.add(k); return true; });
     here.forEach((it, i) => {
       if (i) line.append(el('span', 'ag-bsep', ' / '));
-      const e = el('span', 'ag-bi' + (it.af ? ' af' : '')); e.style.setProperty('--c', agColor(it)); e.dataset.t = it.type || 'o';
+      const e = el('span', 'ag-bi' + (it.po ? ' po' : '') + (it.af ? ' af' : '')); e.style.setProperty('--c', agColor(it)); e.dataset.t = it.type || 'o';
       e.append(el('i', 'ag-bb', agSym(it)), document.createTextNode(it.title || '(zonder titel)'));
       if (it.cals.length > 1) e.title = it.cals.map(c => agCal(c).name).join(', ');
       agDraggable(e, it, 'dag');
@@ -13965,10 +14099,10 @@ function agSearch() {
       const now = new Date(), up = evs.filter(it => it.end >= now).sort((a, b) => a.start - b.start), past = evs.filter(it => it.end < now).sort((a, b) => b.start - a.start);
       st.textContent = `${evs.length} in je agenda · ${jh.length} in je journal`;
       const row = it => {
-        const r = el('button', 'ag-li'); r.type = 'button'; r.style.setProperty('--c', agColor(it));
+        const r = el('button', 'ag-li' + (it.po ? ' po' : '')); r.type = 'button'; r.style.setProperty('--c', agColor(it));
         const d = it.start;
         r.append(el('span', 'ag-lt', `${d.getDate()} ${MAAND[d.getMonth()].slice(0, 3)}
-${d.getFullYear()}`), el('b', null, agSym(it) + ' ' + (it.title || '(zonder titel)')));
+${d.getFullYear()}`), el('b', null, agSym(it) + ' ' + (agPotTitel(it) || '(zonder titel)')));
         r.append(el('span', 'ag-lc', (it.allDay ? 'hele dag' : agHM(it.start)) + (it.loc ? ' · ' + it.loc : '') + ' · ' + it.cals.map(c => agCal(c).name).join(', ')));
         r.onclick = () => { AG.at = agDay(it.start); if (!['dag', 'rol', 'week', 'reeks', 'maand', 'bujo'].includes(AG.view)) { AG.view = 'week'; ls.set('journal-ag-view', 'week'); } ov.close(); setTimeout(() => { AG.refresh(); agEdit(it); }, 250); };
         return r;
@@ -13986,23 +14120,19 @@ ${d.getFullYear()}`), el('b', null, agSym(it) + ' ' + (it.title || '(zonder tite
 // ---------- je fieldnotes half in beeld naast de agenda ----------
 function agNotes(split) {
   // je fieldnotes als echt boekje: de kraft kaft slaat open, bladeren gaat met een omslaande pagina (of vegen)
-  const peek = el('button', 'ag-fn'); peek.type = 'button'; peek.title = 'Fieldnotes erbij nemen';
-  peek.innerHTML = '<span>Field Notes</span>';
   const panel = el('aside', 'ag-fnp');
-  split.append(peek, panel);
+  split.append(panel);
   let cur = null, busy = false;
   const live = () => notesLive();
   const pick = () => (agFnPage(dayStr(AG.at)) || {}).n;
   const B = { '•': '•', x: '×', '-': '–', o: 'o', '>': '>', '<': '<', c: '⊘', p: '△' };
-  const x = el('button', 'ag-fnx', '×'); x.type = 'button'; x.title = 'Boekje wegleggen';
-  const book = el('div', 'ag-fnbook'), page = el('div', 'ag-fnpage'), cover = el('div', 'ag-fncover');
-  cover.innerHTML = '<b>FIELD NOTES</b><i>Journal</i>';
+  const book = el('div', 'ag-fnbook'), page = el('div', 'ag-fnpage');
   const pv = el('button', 'ag-fnc l', '‹'), nx = el('button', 'ag-fnc r', '›'); pv.type = nx.type = 'button';
   pv.title = 'Vorige pagina'; nx.title = 'Volgende pagina';
-  book.append(page, cover, pv, nx);
+  book.append(page, pv, nx);
   const foot = el('div', 'ag-fnf'), ed = el('button', 'primary', '✎ Schrijven'), nw = el('button', null, '+ Nieuwe pagina');
   ed.type = nw.type = 'button'; foot.append(nw, ed);
-  panel.append(x, book, foot);
+  panel.append(book, foot);
   const fill = (into, pg, L) => {
     into.replaceChildren();
     const hd = el('div', 'ag-fnph');
@@ -14017,7 +14147,7 @@ function agNotes(split) {
       if (l.tm) r.append(el('span', 'tm', tmFmt(l.tm)));
       if (B[l.k]) r.append(el('i', null, B[l.k]));
       const t = el('span'); t.innerHTML = noteHtml(l.t || ''); r.append(t);
-      if (l.k === '•' && into === page) { r.classList.add('sleep'); r.title = 'Sleep naar een uur in je agenda om er tijd voor te maken (gsm: lang indrukken)'; agTijdblok(r, pg, l, () => x.click()); }
+      if (l.k === '•' && into === page) { r.classList.add('sleep'); r.title = 'Sleep naar een uur in je agenda om er tijd voor te maken (gsm: lang indrukken)'; agTijdblok(r, pg, l, () => AG.fnWissel(false)); }
       body.append(r);
     }
     into.append(hd, body);
@@ -14049,8 +14179,12 @@ function agNotes(split) {
   const after = () => $('#notedlg').addEventListener('close', () => setTimeout(() => { if (panel.isConnected) draw(); }, 120), { once: true });
   ed.onclick = () => { const pg = live().find(p => p.n === cur); if (pg) { after(); openNoteEditor(pg.n); } };
   nw.onclick = () => { const n = S.notes.next; after(); openNoteEditor(n); cur = n; };
-  x.onclick = () => { book.classList.remove('open'); setTimeout(() => split.classList.remove('fn-open'), 380); };
-  peek.onclick = () => { split.classList.add('fn-open'); cur = pick(); draw(); book.classList.remove('open'); setTimeout(() => book.classList.add('open'), 320); };
+  // de knop 'Fieldnotes' bovenaan: erbij nemen en weer wegleggen
+  AG.fnWissel = open => {
+    if (open) { cur = pick(); draw(); }
+    split.classList.toggle('fn-open', open);
+    const k = AG.ov && AG.ov.querySelector('.ag-fnk'); if (k) { k.classList.toggle('on', open); k.setAttribute('aria-pressed', String(open)); }
+  };
   AG.fnCur = () => (split.classList.contains('fn-open') ? cur : null); AG.fnRedraw = () => { if (panel.isConnected) draw(); };
   AG.notesFollow = () => { if (split.classList.contains('fn-open')) { const n = pick(); if (n !== cur) { cur = n; draw(); } } };
 }
@@ -17810,7 +17944,7 @@ function evKind(ev) {
 }
 function mergeAgenda(lines, evs, day, mute) {
   const st = { added: 0, updated: 0, removed: 0 };
-  evs = (evs || []).filter(e => !/^reistijd\b/i.test(e.title || ''));   // reistijden horen niet in je fieldnotes
+  evs = (evs || []).filter(e => !/^reistijd\b/i.test(e.title || '') && !AG_POT.test(e.title || ''));   // reistijden horen niet in je fieldnotes
   const place = nl => {
     const evIdx = lines.map((l, k) => (l.ev ? k : -1)).filter(k => k >= 0);
     let at = evIdx.length ? evIdx[evIdx.length - 1] + 1 : 0;
@@ -17952,14 +18086,13 @@ function openNoteEditor(n, at) {
   ed.mute = new Set((pg && pg.mute) || []);
   $('#ne-clean').hidden = !ed.opruim;
   // afspraken van die dag uit je Google Agenda: enkel met de agenda-knop (niet elke pagina is een dagpagina)
-  $('#ne-cal').hidden = !notesUrl();
   // open taken van vroegere dagpagina's binnenhalen; de bron wordt pas > als je de pagina bewaart (en het binnengehaalde er nog staat)
   ed.imp = {};
-  const updImp = () => { $('#ne-imp').hidden = !noteDayPg({ ti: ed.ti }); };
-  updImp();
-  $('#ne-imp').onclick = () => {
-    syncAll();
-    const day = pageDay(meNow()), have = new Set(lines.map(l => l.imp).filter(Boolean)), got = [];
+  const meNow = () => ({ ti: ed.ti, created: pg ? pg.created : nowIso(), day: pg ? pg.day : ed.day });
+  const dagKlaar = () => noteDayPg({ ti: ed.ti }) && pageDay(meNow()) >= dayStr(new Date());   // vandaag of later: de pagina zet zichzelf klaar
+  const updImp = () => { const k = dagKlaar(); $('#ne-imp').hidden = k || !noteDayPg({ ti: ed.ti }); $('#ne-cal').hidden = !notesUrl() || (k && !ed.agFout); };
+  const vroeger = () => {   // de open taken van vroeger, per taak met haar deelregels
+    const day = pageDay(meNow()), have = new Set(lines.map(l => l.imp).filter(Boolean)), groepen = [];
     for (const p of notesLive().filter(isDayPage)) {
       if (p === pg || pageDay(p) >= day) continue;
       const mee = new Set();   // deelregels die al met hun open taak meekwamen
@@ -17968,6 +18101,7 @@ function openNoteEditor(n, at) {
         if (mee.has(i) || l.k !== '•' || !mdStrip(l.t || '').trim()) return;
         if (have.has(id)) { subLines(p.lines, i).forEach(j => mee.add(j)); return; }
         ed.imp[id] = { pg: p, l };
+        const got = []; groepen.push({ dag: pageDay(p), r: got });
         got.push({ k: '•', t: l.t, i: 0, tm: '', plan: '', ev: '', sig: l.sig || '', imp: id });
         const base = l.i || 0;
         let skip = Infinity;   // onder een afgewerkte deeltaak: die tak blijft achter
@@ -17984,7 +18118,6 @@ function openNoteEditor(n, at) {
       });
     }
     // handgeschreven taken (• in je reMarkable-journal) van de voorbije twee weken
-    let hwN = 0;
     try {
       const hw = JSON.parse(ls.get('journal-hw-imp') || '{}'), sinds = new Date(day + 'T12:00:00'); sinds.setDate(sinds.getDate() - 14);
       const van = dayStr(sinds), oud = Date.now() - 60 * 864e5, al = new Set(lines.map(x => normS(mdStrip(x.t || ''))));
@@ -17995,18 +18128,42 @@ function openNoteEditor(n, at) {
           const m = l.match(/^[•∙●]\s*(.{3,})$/); if (!m) continue;
           const t = m[1].trim(), key = jkey(e.j) + ':' + e.p + ':' + normS(t).slice(0, 60);
           if (hw[key] || al.has(normS(t))) continue;
-          hw[key] = Date.now(); al.add(normS(t));
-          got.push({ k: '•', t, i: 0, tm: '', plan: '', ev: '', sig: '' }); hwN++;
+          al.add(normS(t));
+          groepen.push({ dag: e.day, hw: key, r: [{ k: '•', t, i: 0, tm: '', plan: '', ev: '', sig: '' }] });
         }
       }
       ls.set('journal-hw-imp', JSON.stringify(hw));
     } catch {}
-    if (!got.length) { toast(have.size ? 'Alle open taken van vroeger staan er al' : `Geen open taken van vóór ${fmtDay(day + 'T12:00:00')}`); return; }
+    return groepen;
+  };
+  const neemMee = gs => {   // vóór de lege regels onderaan
+    const got = gs.flatMap(g => g.r.map(o => ({ ...o }))), hw = gs.filter(g => g.hw);
+    if (hw.length) try { const m = JSON.parse(ls.get('journal-hw-imp') || '{}'); hw.forEach(g => { m[g.hw] = Date.now(); }); ls.set('journal-hw-imp', JSON.stringify(m)); } catch {}
     let at = lines.length;
-    while (at > 0 && !lines[at - 1].t && !lines[at - 1].tm) at--;   // vóór de lege regels onderaan
+    while (at > 0 && !lines[at - 1].t && !lines[at - 1].tm) at--;
     lines.splice(at, 0, ...got);
     inkNew(got);
-    draw(at + got.length - 1);
+    return at + got.length - 1;
+  };
+  // onder je regels, licht: wat van vroeger nog openstaat. Aantikken = meenemen; de rest blijft gewoon staan waar het stond
+  const oudBox = el('div', 'ne-oud'); oudBox.contentEditable = 'false';
+  const oudToon = () => {
+    const dag = pageDay(meNow());
+    if (dagKlaar() && (!ed.oudG || ed.oudG.dag !== dag)) ed.oudG = { dag, gs: vroeger().reverse() };   // één keer opzoeken, niet bij elke regel
+    const gs = dagKlaar() ? ed.oudG.gs.filter(g => !lines.some(l => (g.hw ? normS(mdStrip(l.t || '')) === normS(g.r[0].t) : l.imp === g.r[0].imp))) : [];
+    oudBox.hidden = !gs.length; box.classList.toggle('met-oud', !!gs.length);
+    if (!gs.length) { oudBox.replaceChildren(); return; }
+    const neem = x => { syncAll(); neemMee(x); draw(null); buzz(10); };
+    const alles = el('button', 'ne-oudk', gs.length === 1 ? 'Van vroeger, tik om mee te nemen' : `Van vroeger (${gs.length}), tik om alles mee te nemen`); alles.type = 'button'; alles.onclick = () => neem(gs.slice().reverse());
+    const toon = ed.oudAlles ? gs : gs.slice(0, 6);
+    oudBox.replaceChildren(alles, ...toon.map(g => { const b = el('button', 'ne-oudr'); b.type = 'button'; b.innerHTML = bulSvg('•'); b.append(el('span', null, mdStrip(g.r[0].t))); b.title = 'Meenemen, van ' + fmtDay(g.dag + 'T12:00:00'); b.onclick = () => neem([g]); return b; }));
+    if (gs.length > toon.length) { const m = el('button', 'ne-oudk', `nog ${gs.length - toon.length} oudere tonen`); m.type = 'button'; m.onclick = () => { ed.oudAlles = true; oudToon(); }; oudBox.append(m); }
+  };
+  $('#ne-imp').onclick = () => {
+    syncAll();
+    const day = pageDay(meNow()), gs = vroeger(), got = gs.flatMap(g => g.r), hwN = gs.filter(g => g.hw).length, have = new Set(lines.map(l => l.imp).filter(Boolean));
+    if (!got.length) { toast(have.size ? 'Alle open taken van vroeger staan er al' : `Geen open taken van vóór ${fmtDay(day + 'T12:00:00')}`); return; }
+    draw(neemMee(gs));
     buzz(10);
     const nt = got.filter(x => !x.i).length;
     toast(`${nt} open ${nt === 1 ? 'taak' : 'taken'} binnengehaald${hwN ? ` (${hwN} uit je handschrift)` : ''}${got.length > nt ? ' · met deeltaken' : ''} · daar worden ze > als je bewaart`, 3500);
@@ -18032,12 +18189,15 @@ function openNoteEditor(n, at) {
     const parts = st ? [st.added && `${af(st.added)} erbij`, st.updated && `${st.updated} aangepast`, st.removed && `${st.removed} weg`].filter(Boolean) : [];
     toast(parts.length ? `Agenda van ${nice}: ${parts.join(', ')}` : evs.length ? `Agenda van ${nice} is al up-to-date` : `Geen afspraken op ${nice}`);
   };
-  if (pg && pg.lines.some(l => l.ev)) agendaFor(pageDay(pg)).then(evs => {   // een pagina met afspraken: nieuwe afspraken komen er vanzelf bij
-    if (!evs || !d.open || S.noteEd !== ed) return;
+  updImp();
+  if (notesUrl() && (dagKlaar() || (pg && pg.lines.some(l => l.ev)))) agendaFor(pageDay(meNow())).then(evs => {   // vandaag en later: de afspraken staan er vanzelf; oudere pagina's enkel als ze er al stonden
+    if (!d.open || S.noteEd !== ed) return;
+    if (!evs) { ed.agFout = true; updImp(); return; }   // niet gelukt: de agendaknop komt terug om het opnieuw te proberen
+    if (pg ? !dagKlaar() && !pg.lines.some(l => l.ev) : !dagKlaar()) return;   // intussen een andere titel gekregen
     syncAll();
     const ci = curI(), obj = ci != null ? lines[ci] : null, t = obj && list.children[ci].querySelector('.nl-t'), pos = t ? caretOffset(t) : null;
     const old = new Set(lines);
-    if (mergeAgenda(lines, evs, null, ed.mute)) { inkNew(lines.filter(x => !old.has(x))); const ni = obj ? lines.indexOf(obj) : -1; draw(ni >= 0 ? ni : null, pos); }   // de cursor blijft op jouw regel
+    if (mergeAgenda(lines, evs, dagKlaar() ? pageDay(meNow()) : null, ed.mute)) { inkNew(lines.filter(x => !old.has(x))); const ni = obj ? lines.indexOf(obj) : -1; draw(ni >= 0 ? ni : null, pos); }   // de cursor blijft op jouw regel
   }).catch(() => {});
   S.noteEd = ed;
   ed.id = pg ? pg.id : null;
@@ -18081,7 +18241,8 @@ function openNoteEditor(n, at) {
   const showTi = () => { dEl.textContent = ed.ti && !isDateTitle(ed.ti) ? fmtDay(pg ? pgIso(pg) : ed.day + 'T12:00:00') : ''; };
   tEl.oninput = () => { ed.ti = tEl.textContent.replace(/\s+/g, ' ').trim(); showTi(); if (!ed.ti) tEl.textContent = ''; record('type');
     if (!pg && !ed.pinSet) { ed.pin = noteDayPg({ ti: ed.ti }); pinB.classList.toggle('on', ed.pin); }
-    updImp();   // nieuwe pagina: datumpagina vooraan, losse notitie niet
+    if (!pg && !dagKlaar() && lines.some(l => l.ev)) { syncAll(); for (let k = lines.length - 1; k >= 0; k--) if (lines[k].ev) lines.splice(k, 1); draw(null); }   // geen dagpagina: de afspraken gaan er weer af
+    updImp(); oudToon();   // nieuwe pagina: datumpagina vooraan, losse notitie niet
   };
   tEl.onkeydown = e => {
     e.stopPropagation();
@@ -18090,7 +18251,7 @@ function openNoteEditor(n, at) {
   };
   tEl.onpaste = e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ')); };
   const list = el('div', 'nt-lines');
-  box.replaceChildren(head, list);
+  box.replaceChildren(head, list, oudBox);
   const hertek = () => { const ci = curI(), t = ci != null && list.children[ci] ? list.children[ci].querySelector('.nl-t') : null; draw(t ? ci : null, t ? caretOffset(t) : null); };   // de cursor blijft waar hij stond
   // het teken van een regel hier in het schrijfvenster (Klaar bewaart het)
   function tekenHier(i, k) {
@@ -18141,6 +18302,7 @@ function openNoteEditor(n, at) {
     if (fi != null) { const t = list.children[fi] && list.children[fi].querySelector('.nl-t'); if (t) setCaret(t, pos == null ? t.textContent.length : pos); }
     updateBar();
     record('struct', fi, pos);
+    oudToon();
   };
   // ongedaan maken / opnieuw: elke toestand van de pagina, typen wordt per stukje samengenomen
   const states = [];
@@ -18178,7 +18340,6 @@ function openNoteEditor(n, at) {
   const redo = () => applyState(si + 1);
   const redrawRow = (i, pos) => { syncAll(); draw(i, pos); };
   // een regel meteen migreren: > naar de dag erna, < naar je TODO-pagina. Hier wordt hij > of <, en je schrijft verder op een nieuwe regel.
-  const meNow = () => ({ ti: ed.ti, created: pg ? pg.created : nowIso(), day: pg ? pg.day : ed.day });
   const migrateLine = (i, k) => {
     syncAll();
     const l = lines[i], text = l.t.replace(/^\s*(?:[<>]|&lt;|&gt;)\s*/, '').replace(/\s*(?:[<>]|&lt;|&gt;)\s*$/, '');
@@ -18644,7 +18805,7 @@ function commitNote(ed) {
   const wasNew = !pg;
   const ti = (ed.ti || '').trim();
   if (!pg) {
-    if (!clean.length && !ti) return;
+    if (!ti && clean.every(l => l.ev)) return;   // enkel de afspraken die er vanzelf kwamen: nog geen pagina
     const n = S.notes.pages.some(p => p.n === ed.n) ? Math.max(ed.n, S.notes.next) : ed.n;   // nummer vrij? dan dat
     pg = { id: nUid(), n, created: nowIso(), updated: nowIso(), lines: clean };
     if (ed.day && ed.day !== dayStr(new Date())) pg.day = ed.day;
