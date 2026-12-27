@@ -2294,10 +2294,10 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-fnkop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ov .ag-fnkop button { border: 0; background: none; box-shadow: none; cursor: pointer; min-height: 40px; color: var(--ink); }
 .ov .ag-fnkop .nm { font: 600 16px var(--sans); padding: 0; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ov .ag-fnkop .x { flex: none; width: 40px; padding: 0; font-size: 20px; color: var(--muted); }
-.ag-fnr { display: flex; align-items: flex-start; min-height: 40px; font: 16px/24px var(--sans); } .ag-fnr:has(button) { cursor: pointer; }
-.ov .ag-fnr > button, .ag-fnr > i { flex: none; width: 34px; height: 40px; margin-left: -7px; border: 0; background: none; box-shadow: none; padding: 0; display: grid; place-items: center; color: inherit; cursor: inherit; } .ag-fnr svg { width: 20px; height: 20px; }
-.ag-fnr > span { padding: 8px 0; min-width: 0; overflow-wrap: anywhere; } .ag-fnr.done { color: var(--muted); } .ag-fnr.done > span { text-decoration: line-through; }
-.ag-fnr svg.bul { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ag-lnk { display: flex; align-items: flex-start; min-height: 40px; font: 16px/24px var(--sans); } .ag-lnk:has(button) { cursor: pointer; }
+.ov .ag-lnk > button, .ag-lnk > i { flex: none; width: 34px; height: 40px; margin-left: -7px; border: 0; background: none; box-shadow: none; padding: 0; display: grid; place-items: center; color: inherit; cursor: inherit; } .ag-lnk svg { width: 20px; height: 20px; }
+.ag-lnk > span { padding: 8px 0; min-width: 0; overflow-wrap: anywhere; } .ag-lnk.done { color: var(--muted); } .ag-lnk.done > span { text-decoration: line-through; }
+.ag-lnk svg.bul { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .ag-fnk2 { display: flex; flex-wrap: wrap; gap: 8px; }
 .ov .ag-fnk2 button { height: 36px; max-width: 100%; padding: 0 14px; border: 0; border-radius: 18px; background: var(--paper); box-shadow: var(--op); font: 500 14px var(--sans); color: var(--ink); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov.zacht .ov-body .ag-fnv input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; box-shadow: var(--in); outline: none; font: 400 16px var(--sans); color: var(--ink); }
@@ -13095,7 +13095,7 @@ const AG_FNI = '<svg class="ag-fni" viewBox="0 0 24 24" fill="none" stroke="curr
 function agFnTeken(b, it) { if (agFnPg(it.fn)) b.insertAdjacentHTML('beforeend', AG_FNI); }
 // een regel van de gekoppelde pagina: tik op het teken = afvinken (en terug). De regel opzoeken via de pagina: na een sync zijn het andere objecten
 function agFnRegel(id, l, i, na) {
-  const taak = l.k === '•' || l.k === 'x', r = el('div', 'ag-fnr' + (l.k === 'x' ? ' done' : '')), t = el('span');
+  const taak = l.k === '•' || l.k === 'x', r = el('div', 'ag-lnk' + (l.k === 'x' ? ' done' : '')), t = el('span');
   r.style.paddingLeft = (l.i || 0) * 18 + 'px';
   const b = el(taak ? 'button' : 'i'); if (l.k) b.innerHTML = bulSvg(l.k);
   t.innerHTML = noteHtml(l.t || '');
