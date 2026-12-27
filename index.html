@@ -1416,7 +1416,7 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .ov-groei { position: fixed; z-index: 45; overflow: hidden; pointer-events: none; }
 .ov-groei img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (prefers-reduced-motion: reduce) { .ov-top { transition: none; } .r-pop { animation: none; } }
-/* boekjes voor de rest van de app: agenda, films, games, mensen, de kast */
+/* boekjes voor de rest van de app: agenda, media, mensen, de kast */
 .fx { color: var(--fi, #fff); background: var(--fb, #444); }
 .fx svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fx b { position: absolute; left: 12%; right: 8%; top: 10%; font: 600 clamp(17px, calc(var(--cw) * .13), 34px)/1.05 var(--serif); text-align: left; letter-spacing: .01em; }
@@ -5144,7 +5144,7 @@ function renderHome() {
   track.innerHTML = '';
   cancelAnimationFrame(PLANK.raf); PLANK.k = 1; PLANK.anker = null; track.style.padding = ''; $('#carousel').classList.remove('ruggen', 'knijp');
   if (!logNet.projects) logLoad('projects').then(homeExtrasLabels);
-  homeExtras(track);   // de kast, mensen, recepten, games, films en projecten
+  homeExtras(track);   // de kast, mensen, recepten, media en projecten
   {   // fieldnotes: een A5-boekje tussen je projecten en je agenda
     const b = el('button', 'book c-item pocket');
     b.dataset.key = NJ.key;
@@ -6096,8 +6096,8 @@ function zoekOveral(q) {
   kijk('Contacten', peopleAll().filter(p => !(p.own && p.own.hidden)), nm, x => openPeople(x.id));
   kijk('Projecten', logItems('projects'), nm, x => openProjects(x.id));
   kijk('Recepten', logItems('recipes'), nm, x => openRecipes(x.id));
-  kijk('Films', logItems('films'), nm, () => openLogPagina('film'));
-  kijk('Games', logItems('games'), nm, () => openLogPagina('game'));
+  kijk('Films', logItems('films'), nm, () => openLogPagina('films'));
+  kijk('Games', logItems('games'), nm, () => openLogPagina('games'));
   kijk('Rariteitenkabinet', logItems('objects'), nm, () => openKast());
   return uit;
 }
@@ -6343,9 +6343,9 @@ function flKop(box, head, cnt, kind, bar, grid) {
   box.classList.add('z-log'); box.classList.toggle('filt', !!FL.open); box._fi = fi;
   cnt.className = 'z-tel';
   head.append(cnt, fi);
-  if (kind) kind.classList.add('z-seg');
-  box.append(head, ...(kind ? [kind] : []), bar, grid);
-  if (kind) mvKnop(kind, 'fl');
+  kind.classList.add('z-seg');
+  box.append(head, kind, bar, grid);
+  mvKnop(kind, 'fl');
 }
 // "7 films" wordt een grote 7 met "films" en de periode ernaast; een rood puntje op de filter als er iets gekozen is
 const flTeller = (cnt, box, spel) => ({ set textContent(t) {
@@ -6354,25 +6354,38 @@ const flTeller = (cnt, box, spel) => ({ set textContent(t) {
   cnt.replaceChildren(gt, el('span', null, m ? m[2] : t)); cnt.lastChild.append(el('small', null, per || (!spel && FL.kind === 'watch' ? 'voor later' : 'alle jaren')));
   box._fi.classList.toggle('iets', !!per || (spel ? GL.sort : FL.sort || 'date') !== 'date');
 } });
-function renderFilmDoor() {
-  const b = logHost || S.flip;
-  if (!b) return;
-  const box = el('div', 'door-in fl-door');
-  const head = el('div', 'fl-dh'), cnt = el('span', 'cnt');
+// het schuifje bovenaan. In de map Media horen de games erbij; in je journal hebben die hun eigen lipje
+function logKinds(b) {
   const oudK = logHost && b.door.querySelector('.fl-kinds'), kind = oudK || el('h4', 'fl-kinds');
-  if (!oudK) kind.innerHTML = '<button type="button" data-k="films">Films</button><button type="button" data-k="series">Series</button><button type="button" data-k="books">Boeken</button><button type="button" data-k="watch">Te zien</button>';
+  if (!oudK) kind.innerHTML = [['films', 'Films'], ['series', 'Series'], ...(logHost ? [['games', 'Games']] : []), ['books', 'Boeken'], ['watch', 'Te zien']].map(([k, t]) => `<button type="button" data-k="${k}">${t}</button>`).join('');
+  const nu = () => (S.doorKind === 'game' ? 'games' : FL.kind);
   kind.querySelectorAll('button').forEach(x => {
-    if (!kind._sleep) x.classList.toggle('on', x.dataset.k === FL.kind);
+    if (!kind._sleep) x.classList.toggle('on', x.dataset.k === nu());
     x._kies = x.onclick = () => {
-      if (FL.kind === x.dataset.k) return;
-      FL.kind = x.dataset.k; ls.set('journal-fl-kind', FL.kind); FL.sort = 'date'; buzz(5);
-      const teken = () => { renderFilmDoor(); const nb = b.door.querySelector('.fl-door'); if (nb) nb.scrollTop = 0; };
+      if (nu() === x.dataset.k) return;
+      mediaKies(x.dataset.k); FL.sort = 'date'; buzz(5);
+      const teken = () => { if (!b.doorOpen()) return; mediaTeken(); const nb = b.door.querySelector('.fl-door'); if (nb) nb.scrollTop = 0; };
       if (!logHost || ovStil()) { teken(); return; }
       kind.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); mvKnop(kind, 'fl');
       requestAnimationFrame(() => requestAnimationFrame(teken));   // eerst het knopje laten vertrekken, dan pas de lijst tekenen
     };
   });
   if (logHost) mvSleep(kind, 'fl');
+  return kind;
+}
+// welk deel van Media je bekijkt; de map onthoudt het voor de volgende keer
+function mediaKies(k) {
+  S.doorKind = k === 'games' ? 'game' : 'film';
+  if (k !== 'games') { FL.kind = k; ls.set('journal-fl-kind', k); }
+  if (logHost) ls.set('journal-media', k);
+}
+const mediaTeken = () => (S.doorKind === 'game' ? renderGameDoor() : renderFilmDoor());
+function renderFilmDoor() {
+  const b = logHost || S.flip;
+  if (!b) return;
+  const box = el('div', 'door-in fl-door');
+  const head = el('div', 'fl-dh'), cnt = el('span', 'cnt');
+  const kind = logKinds(b);
   if (!logHost) head.append(kind, cnt);
   flPinch(box);
   const bar = el('div', 'fl-bar'), ys = el('select'), ms = el('select'), sort = el('div', 'fl-seg');
@@ -11598,16 +11611,17 @@ const HOME_EXTRA = {};
 const homeSub = {
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
   proj: () => { const n = pjItems().filter(p => (p.status || 'lopend') === 'lopend').length; return n ? `${n} lopend` : 'notebook'; },
-  films: () => { const n = logItems('films').length; return n ? `${n} film${n === 1 ? '' : 's'}` : 'filmlog'; },
-  games: () => { const n = logItems('games').length; return n ? `${n} game${n === 1 ? '' : 's'}` : 'speellog'; },
+  media: () => { const f = logItems('films').length, g = logItems('games').length; return [f && `${f} film${f === 1 ? '' : 's'}`, g && `${g} game${g === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || 'films en games'; },
   mens: () => { const n = logItems('people').length; return n ? 'mensen en cadeaus' : 'adresboek'; },
   rec: () => { const n = logItems('recipes').length; return n ? `${n} recept${n === 1 ? '' : 'en'}` : 'kookboek'; },
 };
 // de logboeken zijn binnen: enkel de onderschriften bijwerken (niet de hele boekenplank opnieuw)
 function homeExtrasLabels() {
-  for (const [k, f] of [['x-kast', homeSub.kast], ['x-films', homeSub.films], ['x-games', homeSub.games], ['x-proj', homeSub.proj], ['x-rec', homeSub.rec]]) { const s = $(`.c-item[data-key="${k}"] .c-year`); if (s) s.textContent = f(); }
+  for (const [k, f] of [['x-kast', homeSub.kast], ['x-media', homeSub.media], ['x-proj', homeSub.proj], ['x-rec', homeSub.rec]]) { const s = $(`.c-item[data-key="${k}"] .c-year`); if (s) s.textContent = f(); }
   if (HOME_EXTRA[S.homeKey] && !$('#view-home').hidden) updateHomeTitle();
 }
+// de cover van media: vier vlakke vormen (film, game, reeks, boek)
+const MEDIA_SVG = '<path d="M12 58l34 17-34 17z" fill="#f3ebdc"/><path d="M65.500 58h11v11.500H88v11H76.500V92h-11V80.500H54v-11h11.500z" fill="#e9b45a"/><circle cx="29" cy="117" r="17" fill="#d2694a"/><path d="M54 100h15v34H54zM73 100h15v34H73z" fill="#7fa3bd"/>';
 // de cover van het rariteitenkabinet: negen vakjes, met in enkele een abstract voorwerp (geen foto's)
 const KC_SVG = [12, 38, 64].flatMap(y => [12, 38, 64].map(x => `<path d="M${x} ${y + 44}h24v24h-24z" fill="#f3e9d8" opacity=".09"/>`)).join('')
   + '<circle cx="24" cy="68" r="12" fill="#f3e9d8"/><path d="M64 80V68a12 12 0 0 1 24 0v12z" fill="#b9553a"/><path d="M38 106a24 24 0 0 1 24-24v24z" fill="#e9b45a"/><path d="M12 132l12-24 12 24z" fill="#5f86a3"/><path d="M64 120a12 12 0 0 0 24 0z" fill="#f3e9d8"/>';
@@ -11626,7 +11640,7 @@ function homeExtras(track, books) {
   b.style.setProperty('--rug', '#34414f'); b.append(bookEl(cv, { key: 'x-proj', name: 'Projecten' }, 'Projecten'), el('span', 'c-year', homeSub.proj()));
   b.onclick = () => openBoekje(b, openProjects);
   HOME_EXTRA['x-proj'] = { title: 'Projecten', sub: () => b.querySelector('.c-year').textContent };
-  const projB = b;   // komt na films en games
+  const projB = b;   // komt na media
   // het receptenboek: een linnen kookboek naast je notebook
   const rv = el('div', 'cover rc-cover');
   rv.innerHTML = '<div class="rc-cvl"><span>❦</span><b>Recepten</b></div>';
@@ -11635,8 +11649,7 @@ function homeExtras(track, books) {
   rb.onclick = () => openBoekje(rb, openRecipes);
   HOME_EXTRA['x-rec'] = { title: 'Recepten', sub: () => rb.querySelector('.c-year').textContent };
   track.append(rb);
-  fxBoek(track, 'x-games', 'Games', homeSub.games(), '#3e6a43', '#f1efdc', '<path d="M22 82h14v13h13v14H36v13H22v-13H9V95h13z" fill="#f1efdc"/><circle cx="67" cy="110" r="8.5" fill="#e9b45a"/><circle cx="83" cy="94" r="8.5" fill="#e9b45a"/>', () => openLogPagina('game'));
-  fxBoek(track, 'x-films', 'Films', homeSub.films(), '#223a52', '#f3ebdc', '<path d="M12 74h76v43H12z" fill="#f3ebdc"/><path d="M50 142L12 117h76z" fill="#3d6488"/>', () => openLogPagina('film'));
+  fxBoek(track, 'x-media', 'Media', homeSub.media(), '#223a52', '#f3ebdc', MEDIA_SVG, () => openLogPagina());   // films, series, games en boeken samen
   track.append(projB);
   for (const n of ['films', 'games', 'objects', 'people']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
@@ -11662,21 +11675,22 @@ function homeAgenda(track) {
   const b = fxBoek(track, 'x-agenda', 'Agenda', fmtDayL(dayStr(d)), '#f26a1b', '#2b1408', g, () => openAgenda());
   b.querySelectorAll('.cover').forEach(c => c.append(el('em', null, `${d.getDate()} ${MAAND[m]}`)));
 }
-// films of games in het groot, zoals de agenda: dezelfde pagina als achter het lipje in je journal
+// de map Media in het groot, zoals de agenda: films, series, games en boeken achter één schuifje
 let logHost = null;
-function openLogPagina(kind) {
-  const n = kind === 'game' ? 'games' : 'films';
-  ovOpen('log-ov zacht', kind === 'game' ? 'Speellog' : 'Filmlog', ov => {
+const MEDIA = ['films', 'series', 'games', 'books', 'watch'];
+function openLogPagina(deel) {
+  const k = MEDIA.includes(deel) ? deel : MEDIA.includes(ls.get('journal-media')) ? ls.get('journal-media') : FL.kind;
+  ovOpen('log-ov zacht', 'Media', ov => {
     const door = el('div', 'fl-host'), host = { door, doorOpen: () => logHost === host && ov.isConnected };
     ov._body.append(door);
-    logHost = host; S.doorKind = kind;
-    const teken = kind === 'game' ? renderGameDoor : renderFilmDoor;
+    logHost = host; mediaKies(k);
+    const hoort = n => (S.doorKind === 'game' ? n === 'games' : n !== 'games');
     ov._onClose = () => { if (logHost === host) { logHost = null; S.doorKind = 'plaats'; } homeExtrasLabels(); };
-    logLocal(n).then(() => {
+    logLocal(k).then(() => {
       if (!host.doorOpen()) return;
-      if (!logItems(n).length && notesUrl() && navigator.onLine) door.replaceChildren(el('p', 'fl-wacht', 'Laden…')); else teken();
+      if (!logItems(k).length && notesUrl() && navigator.onLine) door.replaceChildren(el('p', 'fl-wacht', 'Laden…')); else mediaTeken();
     });
-    for (const x of kind === 'game' ? ['games'] : ['films', 'series', 'watch', 'books']) logLoad(x).then(() => { if (host.doorOpen() && !document.querySelector('body > .fc.big')) teken(); }).catch(() => {});   // nieuwste uit Drive
+    for (const x of MEDIA) logLoad(x).then(() => { if (hoort(x) && host.doorOpen() && !document.querySelector('body > .fc.big')) mediaTeken(); }).catch(() => {});   // nieuwste uit Drive
   });
 }
 function homeExtrasOld() {
@@ -14557,7 +14571,7 @@ function renderGameDoor() {
   sort.innerHTML = '<button type="button" data-s="date">Recent</button><button type="button" data-s="rating">Rating</button>';
   bar.append(ys, ps, sort);
   const grid = el('div', 'fl-grid');
-  if (logHost) flKop(box, head, cnt, null, bar, grid); else box.append(head, bar, grid);
+  if (logHost) flKop(box, head, cnt, logKinds(b), bar, grid); else box.append(head, bar, grid);
   flScaleSet(box, flScale);
   const L = logOf('games'), live = L.items.filter(x => !x.del);
   const years = [...new Set(live.flatMap(it => gameDays(it).map(d => d.slice(0, 4))))].sort().reverse();
