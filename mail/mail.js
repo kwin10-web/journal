@@ -349,8 +349,10 @@
       })()
         .catch(e => {
           laatst = Date.now();
-          if (e.code === 'link' || e.code === 'sleutel') koppel(e.code);
-          else {
+          if (e.code === 'api' || (e.code === 'login' && !GEH.klaar)) {
+            koppel(e);
+            if (e.code === 'login' && J.eerder()) fout(e);
+          } else {
             if (!GEH.klaar) GEH.mis = e.message;
             fout(e);
             if (!GEH.klaar) lijst();
@@ -442,74 +444,58 @@
     new MutationObserver(nest).observe(app, { childList: true, subtree: true });
     mail();
   }
-  // nog geen link, of de link klopt niet (meer)
-  function koppel(code) {
-    const e = $('div', 'koppel'),
-      v = $('label', 'k-veld'),
-      i = $('input'),
-      u = $('ol');
-    v.append(i, $('span', '', 'Link van je Mail-script'));
-    i.placeholder = ' ';
-    i.autocomplete = 'off';
-    i.type = 'password';
-    for (const t of [
-      'Tik op "Script kopiëren".',
-      'Ga naar script.google.com, maak een nieuw project "Mail" en plak het script erin.',
-      'Links bij Services: voeg Gmail API toe.',
-      'Kies bovenaan "installeer", klik op Uitvoeren en geef toestemming. Zegt Google dat de app niet geverifieerd is: Geavanceerd, dan Ga naar Mail. Het is je eigen script.',
-      'Implementeren, Nieuwe implementatie, Web-app. Uitvoeren als ik, toegang iedereen.',
-      'Kies "appLink", klik op Uitvoeren en plak de link hieronder.',
-    ])
-      u.append($('li', '', t));
-    const kop = $('div', 'kop'),
-      kp = knop('', '', 'Script kopiëren', async () => {
-        try {
-          await navigator.clipboard.writeText(await (await fetch('mail-script.gs', { cache: 'no-cache' })).text());
-          K.bevestig(kp, 'Gekopieerd');
-        } catch (x) {
-          fout(x);
-        }
-      }),
-      ga = knop('hoofd', '', 'Koppelen', async () => {
-        const l = i.value.trim();
-        if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?k=\w{32,}$/.test(l)) {
-          meld('Dat is niet de link uit het logboek');
-          return;
-        }
+  // nog niet ingelogd, of het inloggen lukte niet
+  function koppel(e) {
+    const w = $('div', 'koppel'),
+      api = e?.code === 'api',
+      kop = $('div', 'kop'),
+      ga = knop('hoofd', '', api ? 'Opnieuw proberen' : 'Inloggen met Google', async () => {
         ga.disabled = true;
         try {
-          await J.koppel(l);
+          if (!J.geldig()) await J.inlog();
           GEH.mis = null;
           teken();
-          await laad();
+          laad();
         } catch (x) {
           ga.disabled = false;
           fout(x);
         }
       });
-    i.onkeydown = x => {
-      if (x.key === 'Enter' && !ga.disabled) ga.click();
-    };
-    const open = $('a', 'k-knop', 'script.google.com');
-    open.href = 'https://script.google.com';
-    open.target = '_blank';
-    open.rel = 'noopener';
-    open.append(ic('uit'));
-    const rij = $('div', 'rijtje');
-    rij.append(kp, open);
     kop.append(knop('rond stil', 'terug', '', () => J.dicht(), 'Terug naar de boekenplank'));
-    e.append(
-      $('h2', 'k-titel', code === 'sleutel' ? 'De link klopt niet meer' : 'Koppel je Gmail'),
-      $('p', '', 'Mail werkt met een eigen script in je Google-account. Dat doe je één keer, daarna werkt het op al je toestellen.'),
-      u,
-      rij,
-      v,
-      ga,
-      $('p', 'k-klein', 'De link is de sleutel van je mail. Ze komt enkel in je eigen Drive te staan, niet op dit toestel en niet in de app zelf.'),
-    );
+    w.append($('h2', 'k-titel', api ? 'Zet de Gmail API aan' : 'Log in bij Google'));
+    if (api) {
+      const a = $('a', 'k-knop', 'Naar Google Cloud');
+      a.href = e.url || J.apiLink;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.append(ic('uit'));
+      const rij = $('div', 'rijtje');
+      rij.append(a, ga);
+      w.append($('p', '', 'Dit doe je één keer. Klik daar op Inschakelen, wacht een minuut en probeer opnieuw.'), rij);
+    } else
+      w.append(
+        $('p', '', 'Mail mag dan een uur lang in je Gmail, en in Drive voor je map Import. Daarna vraagt Google het opnieuw.'),
+        ga,
+        $('p', 'k-klein', 'De toegang en je mails blijven enkel in het geheugen zolang de app openstaat. Er wordt niets op dit toestel bewaard, behalve je adres.'),
+      );
     meldH = $('div', 'meld');
-    app.replaceChildren(kop, e, meldH);
+    app.replaceChildren(kop, w, meldH);
   }
+  // de toegang is vervallen: wat je deed wacht tot je opnieuw inlogt
+  let gevraagd = false;
+  window.mailLogin = () => {
+    if (!GEH.klaar) return koppel();
+    if (gevraagd) return;
+    gevraagd = true;
+    K.melding(meldH, 'Je inlog bij Google is verlopen', {
+      knop: 'Inloggen',
+      ms: 0,
+      actie: () => {
+        gevraagd = false;
+        J.inlog().then(laad, fout);
+      },
+    });
+  };
   // de terugknop van je gsm sluit eerst wat hier openstaat
   const levend = q => [...document.querySelectorAll(q)].filter(e => !e.inert && e.style.pointerEvents !== 'none').pop();
   const bovenste = () =>
@@ -538,7 +524,9 @@
     nestT = setTimeout(() => J.nest(dieper()), 60);
   }
   window.mailNest = nest;
+  let uit = false;
   window.mailSluit = () => {
+    if (uit) return;
     zetNu();
     GEH.st = Object.fromEntries([...Object.values(DOOS), 'nw'].map(k => [k, st[k]]));
     try {
@@ -563,8 +551,7 @@
     let np;
     document.body.classList.remove('schrijft');
     const s = $('div', 'scherm'),
-      h = $('div', 'kop'),
-      w = $('div', 'w');
+      h = $('div', 'kop');
     cijfer = $('div', 'k-cijfer');
     const p = pc();
     if (p && !zoekM(st.open)) {
@@ -1057,6 +1044,13 @@
     n.append(
       z,
       L,
+      pi('uit', 'Uitloggen bij Google', 0, false, () => {
+        zetNu().then(() => {
+          if (!J.weg()) return meld('Er vertrekt nog een mail');
+          uit = true;
+          J.dicht();
+        });
+      }),
       pi('terug', 'Boekenplank', 0, false, () => {
         dicht();
         J.dicht();
@@ -1499,7 +1493,7 @@
     t.append(lichaam(m, h));
     const ander = (b, L) => {
       const u = $('div', 'uit');
-      u.append($('span', 'k-klein', (b.ik ? 'Jij' : D.adressen(b.van)[0]?.n || '') + ', ' + (b.later ? 'vertrekt morgen om 08u00' : b.bezig ? 'vertrekt zo' : lang(b))), lichaam(m, b));
+      u.append($('span', 'k-klein', (b.ik ? 'Jij' : D.adressen(b.van)[0]?.n || '') + ', ' + (b.bezig ? 'vertrekt zo' : lang(b))), lichaam(m, b));
       L.append(u);
     };
     for (const b of m.msgs.slice(i + 1)) ander(b, t);
@@ -2077,7 +2071,7 @@
         { duration: 760, easing: 'cubic-bezier(.45,.05,.6,1)' },
       ).finished.finally(() => v.remove());
     };
-    const stuur = (arch, later) => {
+    const stuur = arch => {
       for (const w in RIJ) {
         const x = RIJ[w].querySelector('input');
         if (x?.value.trim() && !erbij(w, x.value)) return;
@@ -2098,7 +2092,6 @@
         return;
       }
       const fo = foto(),
-        om = new Date(NU.getFullYear(), NU.getMonth(), NU.getDate() + 1, 8),
         oud = { ...k },
         opnieuw = () => {
           Object.assign(st, fo);
@@ -2134,8 +2127,7 @@
         bij: [],
         woorden: 0,
         dag: null,
-        later: !!later,
-        bezig: !later,
+        bezig: true,
       };
       if (m) {
         m.klad = null;
@@ -2148,13 +2140,12 @@
         }
       } else st.nw = null;
       const p = pakket(),
-        wacht = Promise.resolve(k.cp).then(() => ({ ...p, concept: k.concept, later: later ? +om : 0 })),
-        post = J.stuur(wacht, later ? 0 : 7000);
+        wacht = Promise.resolve(k.cp).then(() => ({ ...p, concept: k.concept })),
+        post = J.stuur(wacht, 7000);
       post.klaar.then(
         r => {
           lk.bezig = false;
           delete GEH.blad.uit;
-          if (r.later) oud.concept = r.later;
           if (r.gesprek)
             D.roep('lijst', { map: 'uit', blad: '' })
               .then(x => {
@@ -2177,16 +2168,7 @@
       );
       weg_();
       const terug = async () => {
-        if (later) {
-          try {
-            const r = await post.klaar;
-            await D.roep('laterWeg', { id: r.later });
-            oud.concept = r.later;
-          } catch (e) {
-            fout(e);
-            return;
-          }
-        } else if (!post.annuleer()) {
+        if (!post.annuleer()) {
           meld('Te laat, je mail is al vertrokken');
           return;
         }
@@ -2197,10 +2179,10 @@
       else if (m && lees) leesM();
       setTimeout(
         () =>
-          K.melding(meldH, (later ? 'Vertrekt morgen om 08u00' : m ? 'Antwoord vertrekt' : 'Mail vertrekt') + (arch_ ? ', in archief' : ''), {
+          K.melding(meldH, (m ? 'Antwoord vertrekt' : 'Mail vertrekt') + (arch_ ? ', in archief' : ''), {
             knop: 'Ongedaan maken',
             actie: terug,
-            ms: later ? 7000 : 6500,
+            ms: 6500,
           }),
         0,
       );
@@ -2447,7 +2429,6 @@
       () =>
         K.actiemenu(meer, [
           ...(m && waar(zoekM(m.id)) === 'in' ? [['Versturen en archiveren', () => stuur(true)]] : []),
-          ['Morgen om 08u00 versturen', () => stuur(false, true)],
           ...(k.hand
             ? []
             : [
@@ -2957,9 +2938,11 @@
       NU = d;
       if (!bezet()) mail();
     }
-    if (!document.hidden && Date.now() - laatst > 100000 && !bezet()) laad();
+    if (J.geldig()) gevraagd = false;
+    if (!parent.document.hidden && GEH.klaar && Date.now() - laatst > 100000 && !bezet()) J.geldig() ? laad() : window.mailLogin();
   };
-  laad();
+  if (J.geldig() || J.eerder()) laad();
+  else koppel();
   setInterval(kijk, 20000);
   parent.document.addEventListener('visibilitychange', kijk);
   addEventListener('pagehide', () => parent.document.removeEventListener('visibilitychange', kijk));

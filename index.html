@@ -4315,7 +4315,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-39';
+const APP_VERSION = '2026.12.27-40';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5815,32 +5815,52 @@ function deelOpen(url, naam) {
   if (rustig) klaar(); else d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' }).finished.then(klaar, klaar);
 }
 /* ---------- Mail: je Gmail in de stijl van de app ----------
-   Het scherm zelf staat in mail/ en draait in een webframe. Het praat met een eigen Google-script (mail/mail-script.gs) met een eigen sleutel.
-   Die link staat enkel in je Drive (data/log-mail.json) en hier in het geheugen, nooit in de app of op dit toestel. Ook mails blijven enkel in het geheugen. */
-const MAIL = { geheugen: {}, link: '', linkP: null, wacht: new Set(), dicht: null };
+   Het scherm zelf staat in mail/ en draait in een webframe. mail/gmail.js praat rechtstreeks met Gmail en Drive.
+   Daarvoor log je in bij Google. Die toegang vervalt na een uur en staat enkel hier in het geheugen, net als je mails: nooit op dit toestel, nooit in Drive. */
+const MAIL = { geheugen: {}, gmail: null, token: '', exp: 0, client: null, clientP: null, vraag: null, wacht: new Set(), dicht: null, nodig: null };
+const MAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/drive';   // drive: voor de map _Import
 const mailNieuw = () => ((MAIL.geheugen.st && MAIL.geheugen.st.m) || []).filter(m => m.nieuw);
-const mailFout = (code, tekst) => Object.assign(new Error(tekst), { code });
-async function mailLog(body) {
-  const url = notesUrl(); if (!url) throw new Error('koppel eerst je Google-script (Instellingen, Fieldnotes)');
-  const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'log=mail&t=' + Date.now(), body ? { method: 'POST', body: JSON.stringify({ log: body }), signal: AbortSignal.timeout(40000) } : { signal: AbortSignal.timeout(40000) });
-  const d = await r.json(); if (!d || d.error) throw new Error('je Google-script antwoordt niet goed');
-  return ((d.items || []).find(x => x.id === 'link') || {}).v || '';
+const mailGeldig = (marge = 6e4) => !!MAIL.token && Date.now() < MAIL.exp - marge;
+const mailKlaarzetten = () => MAIL.clientP || (MAIL.clientP = Promise.all([
+  new Promise((ja, nee) => { if (window.google?.accounts?.oauth2) return ja(); const s = el('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ja; s.onerror = () => { s.remove(); nee(new Error('Google is niet bereikbaar')); }; document.head.append(s); }),
+  window.MailGmail ? 0 : loadScript('mail/gmail.js?v=' + APP_VERSION),
+]).then(() => {
+  MAIL.client = google.accounts.oauth2.initTokenClient({ client_id: CFG.googleClientId, scope: MAIL_SCOPE, include_granted_scopes: false, callback: mailAntwoord, error_callback: e => mailMis(e.type === 'popup_failed_to_open' ? 'je browser hield het venster van Google tegen' : 'het inloggen is niet afgerond') });
+  MAIL.gmail = MAIL.gmail || MailGmail(mailToken);
+}).catch(e => { MAIL.clientP = null; throw e; }));
+function mailMis(tekst) { const v = MAIL.vraag; MAIL.vraag = null; if (v) v.nee(Object.assign(new Error(tekst), { code: 'login' })); }
+function mailAntwoord(r) {
+  if (r.error) return mailMis(r.error === 'access_denied' ? 'je gaf geen toestemming' : 'Google zegt ' + r.error);
+  if (!google.accounts.oauth2.hasGrantedAllScopes(r, ...MAIL_SCOPE.split(' '))) return mailMis('vink bij Google zowel Gmail als Drive aan');
+  MAIL.token = r.access_token; MAIL.exp = Date.now() + r.expires_in * 1000;
+  const v = MAIL.vraag; MAIL.vraag = null; if (v) v.ja(MAIL.token);
 }
-function mailLink() {
-  if (MAIL.link) return Promise.resolve(MAIL.link);
-  return MAIL.linkP || (MAIL.linkP = mailLog().then(l => (MAIL.link = l)).finally(() => { MAIL.linkP = null; }));
+// het venster van Google mag enkel open op het moment dat je zelf ergens op tikt
+function mailInlog() {
+  if (!MAIL.vraag) { let ja, nee; const p = new Promise((a, b) => { ja = a; nee = b; }); p.catch(() => {}); MAIL.vraag = { p, ja, nee }; }
+  const p = MAIL.vraag.p;
+  if (MAIL.client) MAIL.client.requestAccessToken({ prompt: '', login_hint: ls.get('journal-mail-wie') || undefined });
+  else mailKlaarzetten().then(() => MAIL.vraag && MAIL.client.requestAccessToken({ prompt: '', login_hint: ls.get('journal-mail-wie') || undefined }), e => mailMis(e.message));
+  return p;
 }
-async function mailRoep(wat, o, link) {
-  const l = link || await mailLink(); if (!l) throw mailFout('link', 'nog niet gekoppeld');
-  const u = new URL(l), k = u.searchParams.get('k'); u.search = '';
-  if (u.origin !== 'https://script.google.com') throw mailFout('link', 'de link klopt niet');
-  const r = await fetch(u.href, { method: 'POST', body: JSON.stringify({ ...o, wat, k }), signal: AbortSignal.timeout(120000), referrerPolicy: 'no-referrer' });   // de sleutel gaat in de inhoud mee, niet in het adres
-  let d; try { d = await r.json(); } catch { throw new Error('je Mail-script antwoordt niet goed'); }
-  if (d.error) throw mailFout(d.error, d.error === 'sleutel' ? 'de sleutel klopt niet' : d.fout || d.error);
-  return d;
+// de toegang voor een vraag aan Google. Is ze vervallen, dan wacht de vraag tot je opnieuw inlogt; zo gaat er niets verloren
+async function mailToken(geweigerd) {
+  if (geweigerd && geweigerd === MAIL.token) MAIL.token = '';
+  if (mailGeldig()) return MAIL.token;
+  if (MAIL.vraag) return MAIL.vraag.p;
+  if (navigator.userActivation?.isActive && MAIL.client) return mailInlog();
+  if (!MAIL.nodig) throw Object.assign(new Error('je bent niet meer ingelogd bij Google'), { code: 'login' });
+  const p = new Promise((ja, nee) => { MAIL.vraag = { ja, nee }; }); p.catch(() => {}); MAIL.vraag.p = p; MAIL.nodig(); return p;
+}
+async function mailRoep(wat, o) {
+  await mailKlaarzetten();
+  const r = await MAIL.gmail[wat](o || {});
+  if (wat === 'start' && r.wie) ls.set('journal-mail-wie', r.wie);
+  return r;
 }
 // een mail vertrekt na enkele seconden, zodat je ze nog kan tegenhouden; ook als je Mail intussen sluit
 function mailStuur(pakket, ms) {
+  if (!mailGeldig(12e4)) mailInlog().catch(() => {});   // nu inloggen, zodat ze straks ook zonder jou vertrekt
   let weg = false, t, nee;
   const post = { klaar: new Promise((ja, n) => {
     nee = n;
@@ -5863,7 +5883,8 @@ async function mailAfspraak({ titel, s, e, heel, po, mail }) {
 }
 const mailApi = {
   geheugen: MAIL.geheugen, roep: (wat, o) => mailRoep(wat, o), stuur: mailStuur,
-  async koppel(link) { await mailRoep('start', {}, link); await mailLog({ items: [{ id: 'link', v: link, updated: nowIso() }] }); MAIL.link = link; },
+  apiLink: 'https://console.cloud.google.com/apis/library/gmail.googleapis.com?project=' + CFG.googleClientId.split('-')[0],
+  inlog: mailInlog, geldig: () => mailGeldig(), klaar: mailKlaarzetten, eerder: () => !!ls.get('journal-mail-wie'),
   beeld(aan) { if (aan) ls.set('journal-mail-beeld', '1'); return ls.get('journal-mail-beeld') === '1'; },
   mensen: () => peopleAll().flatMap(p => (p.email || []).map(a => ({ n: p.name, a }))),
   async taak(tekst, dag, k) {
@@ -5876,6 +5897,8 @@ const mailApi = {
     const a = agDay(new Date(+d)), b = agAdd(a, 1); if (!AG.cals.length) await agLijst(); if (!agGedekt(a, b)) await agHaal(a, b);
     return agGroup(agUnie(a, b)).filter(x => x.start < b && x.end > a && !agIsReis(x)).map(x => [x.allDay ? 'dag' : agHM(x.start), x.title]);
   },
+  weg() {   // uitloggen: alles van Mail uit het geheugen
+    if (MAIL.wacht.size) return false; MAIL.token = ''; MAIL.exp = 0; try { localStorage.removeItem('journal-mail-wie'); } catch {} MAIL.gmail = MAIL.client = MAIL.clientP = null; for (const k in MAIL.geheugen) delete MAIL.geheugen[k]; return true; },
   dicht: () => closeLayer('mail'), nest() {},
 };
 async function openMail() {
@@ -5883,12 +5906,13 @@ async function openMail() {
   const d = el('dialog', 'deel'), f = el('iframe'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, stil = false;
   d.setAttribute('aria-label', 'Mail'); f.title = 'Mail'; f.allow = 'clipboard-write'; d.append(f);
   const ruim = () => {
-    if (weg) return; weg = true; MAIL.dicht = null; mailApi.nest = () => {}; $('#view-home').style.visibility = '';
+    if (weg) return; weg = true; MAIL.dicht = null; MAIL.nodig = null; mailApi.nest = () => {}; $('#view-home').style.visibility = '';
     try { f.contentWindow.mailSluit(); } catch {}
     const af = () => { d.close(); d.remove(); homeExtrasLabels(); homeKaart(); };
     if (rustig) af(); else d.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
   };
-  MAIL.dicht = ruim; pushLayer('mail', ruim);
+  MAIL.dicht = ruim; pushLayer('mail', ruim); mailKlaarzetten().catch(() => {});
+  MAIL.nodig = () => { try { f.contentWindow.mailLogin(); } catch {} };
   // staat er in Mail iets open, dan sluit de terugknop eerst dat
   mailApi.nest = aan => {
     if (weg || aan === hasLayer('mail-in')) return;
