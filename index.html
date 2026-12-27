@@ -4230,7 +4230,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-18';
+const APP_VERSION = '2026.12.27-19';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -18719,6 +18719,9 @@ function pageDay0(pg) {
   return dayStr(base);
 }
 const agendaCache = new Map();
+// taken die elk jaar vanzelf op de dagpagina staan, net als je afspraken (het id eindigt op @dag, zoals bij een afspraak)
+const VASTE_TAKEN = [{ id: 'tellers', dag: '01-01', title: 'Uitgaven: tellers invullen (kaart, cash, edenred, eco)' }];
+const vasteTaken = day => VASTE_TAKEN.filter(v => day.endsWith('-' + v.dag)).map(v => ({ id: v.id + '@' + day, title: v.title, type: '•' }));
 async function agendaFor(day) {
   const url = notesUrl();
   if (!url) return null;
@@ -18734,8 +18737,9 @@ async function agendaFor(day) {
   if (!d || !Array.isArray(d.events)) { S.agendaErr = 'het script kent de agenda nog niet: implementeer een nieuwe versie'; return null; }
   S.agendaErr = null;
   await logLocal('agsoort').catch(() => {});   // de soort (o • – ♔) die je in de agenda koos
-  agendaCache.set(day, { t: Date.now(), evs: d.events });
-  return d.events;
+  const evs = [...vasteTaken(day), ...d.events];
+  agendaCache.set(day, { t: Date.now(), evs });
+  return evs;
 }
 const planOf = hm => { const [h, m] = String(hm).split(':'); return `${String(+h).padStart(2, '0')}u${m || '00'}`; };
 // een uur altijd volledig tonen: "8u" en "8u0" worden "08u00", "6u20" wordt "06u20"
