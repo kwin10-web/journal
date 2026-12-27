@@ -3546,11 +3546,11 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 
 /* het overzicht: al je boeken recht van voren, als grid of als lijst */
 #view-home { position: relative; }
-#h-alles { --cel: min(150px, calc((100vw - 72px) / 3)); position: absolute; inset: 0; z-index: 8; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 0 16px calc(28px + var(--safe-bot)); background: var(--paper); touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#h-alles { position: absolute; inset: 0; z-index: 8; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 0 16px calc(28px + var(--safe-bot)); background: var(--paper); touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #h-alles[hidden], .ha-boek[hidden], .ha-niets[hidden] { display: none; }
 .ha-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -16px; padding: calc(12px + var(--safe-top)) 16px 14px; background: linear-gradient(var(--paper) 82%, transparent); }
 .ha-top .h-typ { flex: 1; min-width: 0; width: auto; cursor: text; } .ha-top .h-typ svg { flex: none; width: 19px; height: 19px; fill: none; stroke: var(--stil); stroke-width: 1.8; stroke-linecap: round; }
-.ha-boeken { display: grid; grid-template-columns: repeat(auto-fill, var(--cel)); justify-content: center; gap: 22px 20px; max-width: 1080px; margin: 10px auto 0; }
+.ha-boeken { display: grid; grid-template-columns: repeat(var(--kol, 3), var(--cel)); justify-content: center; gap: 22px 20px; margin: 10px auto 0; }
 .ha-boek { display: flex; flex-direction: column; gap: 9px; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
 .ha-kaft { --cw: var(--cel); display: block; width: var(--cel); transition: transform .18s cubic-bezier(.3,1.35,.5,1); }
 .ha-kaft .cover { width: 100%; }
@@ -3562,8 +3562,8 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 .ha-tekst small { display: block; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px/1.35 var(--sans); color: var(--stil); }
 .ha-boek.raak small { color: var(--acc); font-weight: 600; }
 .ha-niets { margin: 28px 0 0; text-align: center; font: 15px var(--sans); color: var(--stil); }
-#h-alles.zoekt:not(.lijst) { --cel: min(104px, calc((100vw - 72px) / 3)); } #h-alles.zoekt:not(.lijst) .ha-boeken { justify-content: start; max-width: 720px; }
-.ha-res { max-width: 720px; margin: 26px auto 0; } #h-alles:not(.zoekt) .ha-res { max-width: 1080px; }
+#h-alles.zoekt:not(.lijst) .ha-boeken { justify-content: start; max-width: 720px; }
+.ha-res { max-width: 720px; margin: 26px auto 0; } .ha-res:empty { display: none; } #h-alles:not(.zoekt, .lijst) .ha-res { max-width: calc(var(--kol) * (var(--cel) + 28px)); }
 .ha-res .sr-j { margin: 20px 12px 6px; font: 400 13px/1.4 var(--sans); color: var(--stil); } .ha-res .chips { padding: 0 8px; }
 .ha-res .sr { min-height: 44px; margin: 0; padding: 10px 12px; border-radius: 14px; background: none; font-family: var(--sans); } .ha-res .sr:active { background: var(--put); } @media (hover: hover) { .ha-res .sr:hover { background: var(--put); } }
 .ha-res .sr-top { font-size: 15px; } .ha-res .sr-txt { color: var(--stil); }
@@ -3573,7 +3573,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 .lijst .ha-kaft { --cel: 34px; flex: none; } .lijst .smal .ha-kaft { margin-right: calc(34px * .257); } .lijst .ha-kaft .cover { border-radius: 0 3px 3px 0; box-shadow: 2px 3px 6px -1px var(--schaduw); } .lijst .fx :is(b, em) { display: none; } .lijst .ph { font-size: 10px; }
 .lijst .ha-tekst { flex: 1; display: flex; align-items: baseline; gap: 12px; } .lijst .ha-tekst b { flex: 1; font-size: 16px; font-weight: 500; } .lijst .ha-tekst small { flex: none; max-width: 55%; margin: 0; }
 .ha-vlieg { position: fixed; z-index: 60; transform-origin: 0 0; pointer-events: none; } .ha-vlieg .cover { width: 100%; height: 100%; aspect-ratio: auto; }
-@media (min-width: 900px) { #h-alles { --cel: clamp(104px, calc((100dvh - 250px) / 2 * .705), 156px); padding: 0 24px 32px; } .ha-top { margin: 0 -24px; padding: 16px 24px 18px; justify-content: flex-end; } .ha-top .h-typ { flex: 0 1 560px; margin: 0 auto; } .ha-top::before { content: ''; width: 100px; flex: none; } .ha-boeken { grid-template-columns: repeat(6, var(--cel)); gap: 30px 28px; } }
+@media (min-width: 900px) { #h-alles { padding: 0 24px 32px; } .ha-top { margin: 0 -24px; padding: 16px 24px 18px; justify-content: flex-end; } .ha-top .h-typ { flex: 0 1 560px; margin: 0 auto; } .ha-top::before { content: ''; width: 100px; flex: none; } .ha-boeken { gap: 30px 28px; } }
 @media (prefers-reduced-motion: reduce) { .ha-kaft { transition: none; } }
 
 /* 's nachts: wat niet met een kleur alleen te vangen is */
@@ -4357,7 +4357,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-42';
+const APP_VERSION = '2026.12.27-43';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6099,7 +6099,35 @@ function allesTeken() {
   }
   allesZoek();
 }
-function allesZoek() {
+// het grid schikt zich: de grootste kaften waarbij alle boeken samen op je scherm passen; lukt dat niet leesbaar, dan scrolt het
+function allesMaat() {
+  const ha = $('#h-alles'), vak = $('.ha-boeken', ha), n = $$('.ha-boek:not([hidden])', ha).length || 1, st = getComputedStyle(vak), gx = parseFloat(st.columnGap), gy = parseFloat(st.rowGap);
+  const cs = getComputedStyle(ha), zoekt = ha.classList.contains('zoekt'), pc = ha.clientWidth >= 900;
+  const W = Math.min(ha.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), zoekt ? 720 : Infinity), H = ha.clientHeight - $('.ha-top', ha).offsetHeight - 10 - parseFloat(cs.paddingBottom);
+  const min = zoekt || !pc ? 96 : 120, max = zoekt ? 104 : 230;
+  let cel = 0, kol = 1;
+  if (!zoekt) for (let k = 1; k <= n; k++) {
+    const r = Math.ceil(n / k), c = Math.min(max, (W - (k - 1) * gx) / k, ((H - (r - 1) * gy) / r - 47) * 148 / 210);
+    if (c > cel + .5) { cel = c; kol = k; }
+  }
+  if (cel < min) { kol = Math.max(1, Math.floor((W + gx) / (min + gx))); cel = Math.min(zoekt ? max : 150, (W - (kol - 1) * gx) / kol); }
+  ha.style.setProperty('--cel', Math.floor(cel) + 'px'); ha.style.setProperty('--kol', kol);
+}
+// wat er ook verandert (zoeken, grid of lijst, een ander formaat): elk boek glijdt van zijn oude naar zijn nieuwe plaats
+function allesSchuif(fn) {
+  const bs = $$('#h-alles .ha-boek'), van = new Map(bs.filter(b => !b.hidden).map(b => [b, $('.ha-kaft', b).getBoundingClientRect()]));
+  fn(); allesMaat();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const naar = bs.filter(b => !b.hidden).map(b => ({ b, k: $('.ha-kaft', b), r: $('.ha-kaft', b).getBoundingClientRect() }));
+  for (const { b, k, r } of naar) {
+    const o = van.get(b);
+    if (!o) { b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); continue; }
+    if (Math.abs(o.left - r.left) + Math.abs(o.top - r.top) + Math.abs(o.width - r.width) < 1) continue;
+    k.animate([{ transformOrigin: '0 0', transform: `translate(${o.left - r.left}px, ${o.top - r.top}px) scale(${o.width / r.width})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  }
+}
+const allesZoek = () => allesSchuif(allesFilter);
+function allesFilter() {
   const ha = $('#h-alles'), q = $('input', ha).value.trim(), res = $('.ha-res', ha), terms = normS(q).split(/\s+/).filter(Boolean);
   res.innerHTML = '';
   const tel = new Map();
@@ -6169,7 +6197,8 @@ function allesKlaar() {
   const ha = $('#h-alles'), inp = $('input', ha);
   let t = 0, g = 0, w = 0;
   inp.oninput = () => { clearTimeout(t); t = setTimeout(allesZoek, 70); };
-  $('.ha-vorm', ha).onclick = () => { const v = allesVorm() === 'lijst' ? 'grid' : 'lijst'; ls.set('journal-alles', v); allesWissel(v); };
+  $('.ha-vorm', ha).onclick = () => { const v = allesVorm() === 'lijst' ? 'grid' : 'lijst'; ls.set('journal-alles', v); allesSchuif(() => allesWissel(v)); };
+  new ResizeObserver(() => { if (ALLES.open) allesMaat(); }).observe(ha);
   $('.ha-dicht', ha).onclick = () => allesDicht();
   ha.addEventListener('keydown', e => {
     e.stopPropagation();
