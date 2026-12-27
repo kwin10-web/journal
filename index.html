@@ -5899,6 +5899,17 @@ const mailApi = {
   },
   weg() {   // uitloggen: alles van Mail uit het geheugen
     if (MAIL.wacht.size) return false; MAIL.token = ''; MAIL.exp = 0; try { localStorage.removeItem('journal-mail-wie'); } catch {} MAIL.gmail = MAIL.client = MAIL.clientP = null; for (const k in MAIL.geheugen) delete MAIL.geheugen[k]; return true; },
+  // eigen datums en bundels bij Opvolgen, in logboek "mail": m|gesprek = { d, b }, b|bundel = { d }. Enkel codes en datums, niets uit je mails
+  // d: 'jjjj-mm-dd', '' = geen datum, leeg gelaten = de datum die in de mail staat
+  volg: {
+    laad: () => logLoad('mail'),
+    van: id => logOf('mail').items.find(x => x.id === id) || {},
+    zet(L) {
+      const I = logOf('mail').items, updated = nowIso();
+      for (const x of L) { const i = I.findIndex(y => y.id === x.id), n = { ...(I[i] || {}), ...x, updated }; if (i < 0) I.push(n); else I[i] = n; }
+      logSave('mail');
+    },
+  },
   dicht: () => closeLayer('mail'), nest() {},
 };
 async function openMail() {

@@ -435,6 +435,7 @@
     R.style.setProperty('--veilig-o', c.getPropertyValue('--safe-bot'));
   };
   new MutationObserver(thema).observe(parent.document.documentElement, { attributes: true, attributeFilter: ['data-nacht', 'style'] });
+  new MutationObserver(() => app && nest()).observe(document.body, { childList: true }); // menu's en kalender: de terugknop sluit eerst die
   function teken() {
     document.body.classList.remove('schrijft');
     document.body.className = 'k ' + (pc() ? 'breed' : 'smal');
@@ -720,13 +721,343 @@
     const n = Math.round((d - NU) / 864e5);
     return n < 0 ? 'Voorbij' : n < 1 ? 'Vandaag' : n === 1 ? 'Morgen' : 'Over ' + n + ' dagen';
   };
+  /* opvolgen: mails over hetzelfde gebundeld, gesorteerd op de dag dat je ze nodig hebt.
+     De datum komt uit de mail, tot je er zelf een kiest. */
+  const V = id => J.volg.van(id),
+    dagS = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'),
+    dagD = t => new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10)),
+    gekozen = (id, auto) => {
+      const d = V(id).d;
+      if (d == null) return auto;
+      return !d ? null : auto && dagS(auto[0]) === d ? auto : [dagD(d), ''];
+    },
+    wd = m => gekozen('m|' + m.id, m.wn),
+    bundelVan = m => V('m|' + m.id).b || '';
+  function volgorde() {
+    const T = new Map();
+    for (const m of st.opv) {
+      const b = bundelVan(m),
+        k = b || m.id;
+      if (!T.has(k)) T.set(k, { k, b, ms: [] });
+      T.get(k).ms.push(m);
+    }
+    // eerst wat het eerst nodig is, het verst in de toekomst onderaan; dan wat geen datum heeft, en wat volgens de mail al voorbij is
+    const plek = (w, zelf) => (!w ? 9e15 : +w[0] >= +NU || zelf ? +w[0] : 1e16 - w[0]),
+      zelf = id => !!V(id).d;
+    for (const x of T.values()) {
+      const P = new Map(x.ms.map(m => [m, plek(wd(m), zelf('m|' + m.id))]));
+      x.ms.sort((a, b) => P.get(a) - P.get(b) || b.ts - a.ts);
+      if (x.ms.length < 2) x.b = '';
+      x.w = x.b ? gekozen('b|' + x.b, wd(x.ms[0])) : wd(x.ms[0]);
+      x.p = plek(x.w, x.b && V('b|' + x.b).d != null ? zelf('b|' + x.b) : zelf('m|' + x.ms[0].id));
+      x.ts = Math.max(...x.ms.map(m => m.ts));
+    }
+    const L = [...T.values()].sort((a, b) => a.p - b.p || b.ts - a.ts);
+    st.opv = L.flatMap(x => x.ms);
+    return L;
+  }
+  // wat van plaats verandert, schuift erheen
+  function schuif(f) {
+    const oud = new Map([...app.querySelectorAll('.lijf .veeg')].map(v => [v._k || v._id, v.getBoundingClientRect().top]));
+    f();
+    if (rm.matches) return;
+    for (const v of app.querySelectorAll('.lijf .veeg')) {
+      const a = oud.get(v._k || v._id),
+        b = v.getBoundingClientRect().top;
+      if (a != null && Math.abs(a - b) > 1 && !v.parentElement.closest('.veeg')) speel(v, [{ transform: `translateY(${a - b}px)` }, { transform: 'none' }], 320);
+      else if (a == null) speel(v, [{ opacity: 0 }, { opacity: 1 }], 240);
+    }
+  }
+  const herteken = () =>
+    schuif(() => {
+      lijst();
+      if (st.q == null) K.rol(cijfer, rijen().length);
+    });
+  // eigen datum of bundel bewaren; geeft terug hoe je het ongedaan maakt
+  function zetVolg(L) {
+    const oud = L.map(x => ({ id: x.id, d: V(x.id).d ?? null, b: V(x.id).b || '' }));
+    J.volg.zet(L);
+    return () => J.volg.zet(oud);
+  }
+  function bundel(van, op) {
+    const f = foto(),
+      w = van.map(m => m.id),
+      doel = op.filter(m => !w.includes(m.id)).map(m => zoekM(m.id)),
+      vb = van.length > 1 ? bundelVan(van[0]) : '';
+    if (!doel.length) return;
+    const b = (doel.length > 1 && bundelVan(doel[0])) || vb || 'b' + Date.now().toString(36),
+      Z = [...van, ...doel].map(m => ({ id: 'm|' + m.id, b })),
+      vd = vb && V('b|' + vb).d;
+    if (vd && V('b|' + b).d == null) Z.push({ id: 'b|' + b, d: vd });
+    const terug = zetVolg(Z);
+    for (const m of van.map(m => zoekM(m.id)))
+      if (waar(m) !== 'opv') {
+        bestem(m, 'opv');
+        plaatsIn(m, 'opv');
+      }
+    bewaar();
+    herteken();
+    meld(st.opv.filter(m => bundelVan(m) === b).length + ' mails gebundeld', terugNaar(f, terug));
+  }
+  function losmaken(ms) {
+    const f = foto(),
+      b = bundelVan(ms[0]),
+      rest = st.opv.filter(m => bundelVan(m) === b && !ms.includes(m)),
+      Z = ms.map(m => ({ id: 'm|' + m.id, b: '' })),
+      bd = V('b|' + b).d;
+    // blijft er maar één over, dan houdt die de datum van de bundel
+    if (rest.length === 1) Z.push({ id: 'm|' + rest[0].id, b: '', ...(bd ? { d: bd } : {}) });
+    if (ms.length > 1 && bd) Z.push(...ms.filter(m => V('m|' + m.id).d == null).map(m => ({ id: 'm|' + m.id, b: '', d: bd })));
+    const terug = zetVolg(Z);
+    herteken();
+    meld(ms.length > 1 ? 'Bundel losgemaakt' : 'Uit de bundel gehaald', terugNaar(f, terug));
+  }
+  // de dag dat je een mail of bundel nodig hebt
+  function kiesDatum(anker, x, klaar = herteken) {
+    const id = x.b ? 'b|' + x.b : 'm|' + x.ms[0].id,
+      nu = x.b ? x.w : wd(x.ms[0]),
+      auto = x.b ? wd(x.ms[0]) : x.ms[0].wn,
+      vak = $('div', 'kiesd'),
+      zet = (d, t) => {
+        const f = foto(),
+          terug = zetVolg([{ id, d }]);
+        klaar();
+        meld(t, () => {
+          terugNaar(f, terug)();
+        });
+      };
+    let P;
+    vak.append(
+      $('b', '', 'Wanneer heb je dit nodig?'),
+      K.kalender(
+        nu ? nu[0] : NU,
+        d => {
+          setTimeout(
+            () => {
+              P.dicht();
+              zet(dagS(d), 'Nodig op ' + dt(d));
+            },
+            rm.matches ? 0 : 220,
+          );
+        },
+        NU,
+      ),
+    );
+    const L = $('div', 'k-lijst'),
+      optie = (t, d, m) => {
+        const k = $('button', 'k-optie', t);
+        k.onclick = () => {
+          P.dicht();
+          zet(d, m);
+        };
+        L.append(k);
+      };
+    if (V(id).d != null && auto) optie((x.b ? 'Eerste datum in de bundel, ' : 'Datum uit de mail, ') + dt(auto[0]), null, 'Nodig op ' + dt(auto[0]));
+    if (nu) optie('Geen datum', '', 'Datum weg');
+    if (L.children.length) vak.append(L);
+    P = K.pop(anker, vak);
+  }
+  // het rondje vooraan is de datum: tik erop om ze te kiezen
+  function datumRond(w) {
+    const o = $('span', 'rond dd' + (!w ? ' geen' : w[0] - NU < 3 * 864e5 && w[0] >= NU ? ' gauw' : ''));
+    if (w) o.append(w[0].getDate(), $('small', '', dt(w[0]).split(' ')[2]));
+    else o.append(ic('cal'));
+    o.title = w ? 'Datum aanpassen' : 'Datum kiezen';
+    return o;
+  }
+  const volgMenu = (anker, x, naar) => {
+    const ms = x.ms,
+      in_ = !x.b && bundelVan(ms[0]) && st.opv.filter(m => bundelVan(m) === bundelVan(ms[0])).length > 1;
+    K.actiemenu(anker, [
+      ['Datum kiezen', () => setTimeout(() => kiesDatum(anker.querySelector('.dd') || anker, x), 180)],
+      ...(x.b ? [['Bundel losmaken', () => losmaken(ms)]] : in_ ? [['Uit de bundel halen', () => losmaken(ms)]] : []),
+      ...Object.keys(DOEL)
+        .filter(q => q !== 'opv')
+        .map(q => [(q === 'arch' ? 'Naar ' : 'Bij ') + DOEL[q][1], () => naar(q)]),
+      ['Terug naar Mail', () => naar('in')],
+      ...(x.b ? [] : [['Naar Import op Drive', () => importeer(ms[0])]]),
+    ]);
+  };
+  function bundelEl(x) {
+    const v = $('div', 'veeg bundel'),
+      r = $('button', 'rij' + (x.ms.some(m => m.nieuw) ? ' nieuw' : '')),
+      d = $('span', 'mid'),
+      wie = $('span', 'wie'),
+      eerst = x.ms.reduce((a, b) => (b.ts < a.ts ? b : a)),
+      open = () => st.bo.has(x.b) || (pc() && x.ms.some(m => m.id === st.open));
+    st.bo ??= new Set();
+    wie.append($('span', '', [...new Set(x.ms.map(m => m.n))].join(', ')), ic('neer'));
+    d.append(wie, $('span', 'ow', eerst.s), $('span', 'k-klein', x.ms.length + ' mails' + (x.w ? ', ' + dagen(x.w[0]).toLowerCase() : '')));
+    r.append(datumRond(x.w), d);
+    v.append(r);
+    v._k = x.b;
+    v._ms = x.ms;
+    v.dataset.volg = '';
+    const leden = () => {
+      v.querySelector('.leden')?.remove();
+      r.setAttribute('aria-expanded', open());
+      if (!open()) return;
+      const l = $('div', 'leden');
+      l.append(...x.ms.map(m => rijEl(m, false)));
+      v.append(l);
+      return l;
+    };
+    leden();
+    const naar = q => {
+      const f = foto(),
+        L = x.ms.map(m => zoekM(m.id));
+      if (L.some(m => m.id === st.open)) st.open = null;
+      for (const m of L) {
+        bestem(m, q);
+        plaatsIn(m, q);
+      }
+      bewaar();
+      if (pc() && st.open == null && st.map === 'opv') {
+        st.map = 'in';
+        mail();
+      } else herteken();
+      meld(L.length + ' mails ' + { arch: 'gearchiveerd', actie: 'bij Actie', lijst: 'op je leeslijst', in: 'terug in Mail' }[q], terugNaar(f));
+    };
+    const sl = sleepbaar(r, x.ms, 'opv', naar, () => volgMenu(r, x, naar));
+    r.onclick = e => {
+      if (sl()) return;
+      if (e.target.closest('.dd')) return kiesDatum(r.querySelector('.dd'), x);
+      if (st.bo.has(x.b) || open()) st.bo.delete(x.b);
+      else st.bo.add(x.b);
+      if (st.bo.has(x.b) || !open()) {
+        const l = leden();
+        if (l)
+          speel(
+            l,
+            [
+              { opacity: 0, transform: 'translateY(-8px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            220,
+          );
+      }
+    };
+    return v;
+  }
+  // slepen: naar een lijst, of bij Opvolgen op een andere mail om ze te bundelen. Op gsm eerst even ingedrukt houden
+  function sleepbaar(r, ms, mp, naar, menu) {
+    let x0 = null,
+      y0,
+      G = null,
+      lang = 0,
+      stil = false,
+      bewogen = false,
+      rol = 0,
+      yNu = 0;
+    const opv = mp === 'opv' && st.q == null,
+      inG = !!app.querySelector('.overz'),
+      p = pc();
+    const pak = (e, vinger) => {
+      G = $('div', 'k sleepk' + (vinger ? ' vinger' : ''), ms.length > 1 ? ms.length + ' mails' : ms[0].s);
+      document.body.append(G);
+      try {
+        r.setPointerCapture(e.pointerId);
+      } catch {}
+      app.classList.add('sleept');
+      r.classList.add('vast');
+      const sc = r.closest('.zijde,.bak'),
+        stap = () => {
+          if (!G) return;
+          const b = sc?.getBoundingClientRect();
+          if (b && bewogen) sc.scrollTop += yNu < b.top + 50 ? -7 : yNu > b.bottom - 50 ? 7 : 0;
+          rol = requestAnimationFrame(stap);
+        };
+      stap();
+    };
+    const volg = e => {
+      yNu = e.clientY;
+      G.style.transform = G.classList.contains('vinger') ? `translate(calc(${e.clientX}px - 50%),${e.clientY - 74}px)` : `translate(${e.clientX + 12}px,${e.clientY + 10}px)`;
+      const o = document.elementFromPoint(e.clientX, e.clientY),
+        v = o?.closest('[data-volg]'),
+        g = o?.closest('[data-naar]'),
+        op = v && !v._ms.every(m => ms.includes(m)) && !(mp === 'opv' && bundelVan(ms[0]) && ms.length === 1 && v._ms.some(m => bundelVan(m) === bundelVan(ms[0]))) ? v : null,
+        n = op || !g ? null : inG ? g.dataset.naar : opv ? 'opv' : null,
+        los = n === 'opv' && opv && ms.length === 1 && !v && st.opv.filter(m => bundelVan(m) && bundelVan(m) === bundelVan(ms[0])).length > 1;
+      for (const q of app.querySelectorAll('[data-volg]')) q.classList.toggle('op', q === op);
+      for (const q of app.querySelectorAll('[data-naar]')) q.classList.toggle('hier', q === g && !op && (los || (n && n !== mp)));
+      G._op = op;
+      G._n = los ? 'los' : n === mp ? null : n;
+    };
+    r.onpointerdown = e => {
+      if (e.button) return;
+      stil = bewogen = false;
+      x0 = e.clientX;
+      y0 = e.clientY;
+      clearTimeout(lang);
+      if (!p || e.pointerType === 'touch')
+        lang = setTimeout(() => {
+          stil = true;
+          try {
+            navigator.vibrate?.(8);
+          } catch {}
+          if (opv) {
+            pak(e, true);
+            volg(e);
+          } else {
+            x0 = null;
+            menu();
+          }
+        }, 430);
+    };
+    r.addEventListener('touchmove', e => G && e.cancelable && e.preventDefault(), { passive: false });
+    r.onpointermove = e => {
+      if (x0 == null) return;
+      const a = Math.hypot(e.clientX - x0, e.clientY - y0);
+      if (a > 9) {
+        clearTimeout(lang);
+        bewogen = true;
+      }
+      if (p && (inG || opv) && e.pointerType !== 'touch' && a > 9 && !G) pak(e);
+      if (G) volg(e);
+    };
+    r.onpointerup = r.onpointercancel = e => {
+      clearTimeout(lang);
+      x0 = null;
+      if (!G) return;
+      const { _n: n, _op: op } = G;
+      G.remove();
+      G = null;
+      cancelAnimationFrame(rol);
+      stil = true;
+      setTimeout(() => {
+        stil = false;
+      }, 80);
+      app.classList.remove('sleept');
+      r.classList.remove('vast');
+      for (const q of app.querySelectorAll('.hier,.op')) q.classList.remove('hier', 'op');
+      if (e.type !== 'pointerup') return;
+      if (!bewogen) setTimeout(menu, 90); // na de klik die op het loslaten volgt
+      else if (op) bundel(ms, op._ms);
+      else if (n === 'los') losmaken(ms);
+      else if (n) naar(n);
+    };
+    r.oncontextmenu = e => {
+      if (!p) e.preventDefault();
+      else if (opv) {
+        e.preventDefault();
+        menu();
+      }
+    };
+    // was dit een sleep of een lange druk, dan telt de klik niet
+    return () => {
+      const s = stil;
+      stil = false;
+      return s;
+    };
+  }
   function merk(m) {
     if (m.imp && waar(m) !== 'opv') {
       const e = $('span', 'k-klein merk');
       e.append(ic('import'), 'In Import');
       return e;
     }
-    if (waar(m) === 'opv' && m.wn) return $('span', 'k-klein', dagen(m.wn[0]) + (m.wn[1] ? ', ' + m.wn[1] : ''));
+    const w = waar(m) === 'opv' && wd(m);
+    if (w) return $('span', 'k-klein', dagen(w[0]) + (w[1] ? ', ' + w[1] : ''));
     if (m.min && waar(m) === 'lijst') return $('span', 'k-klein', m.min + ' min lezen');
     if (m.klad) {
       const e = $('span', 'k-klein merk');
@@ -744,8 +1075,7 @@
       r = $('button', 'rij' + (m.nieuw ? ' nieuw' : '')),
       d = $('span', 'mid'),
       wie = $('span', 'wie'),
-      p = pc(),
-      inG = !!app.querySelector('.overz');
+      p = pc();
     wie.append(
       kleur($('span'), (m.uitg ? 'Aan ' : '') + m.n + (m.aantal > 1 ? ' (' + m.aantal + ')' : '')),
       $('span', 'k-klein', (zk && mp !== 'in' ? MAPPEN[mp] + ', ' : '') + wanneer(m.ts)),
@@ -756,14 +1086,15 @@
       (!zk && merk(m)) || kleur($('span', 'k-klein'), zk ? alsTekst(m).replace(/\s+/g, ' ') + ' ' + m.bij.map(b => b.n).join(' ') : (m.laatstIk ? 'Jij: ' : '') + m.snip, zk),
     );
     let ro = $('span', 'rond', m.i);
-    if (mp === 'opv' && m.wn && !zk) {
-      ro = $('span', 'rond dd' + (m.wn[0] >= NU && m.wn[0] - NU < 3 * 864e5 ? ' gauw' : ''), m.wn[0].getDate());
-      ro.append($('small', '', dt(m.wn[0]).split(' ')[2]));
-    }
+    if (mp === 'opv' && !zk) ro = datumRond(wd(m));
     r.append(ro, d);
     if (p) r.setAttribute('aria-current', m.id === st.open);
     v.append(r);
     v._id = m.id;
+    if (mp === 'opv' && !zk) {
+      v._ms = [m];
+      v.dataset.volg = '';
+    }
     const naar = q => {
       if (q === mp) return;
       const f = foto(),
@@ -771,81 +1102,28 @@
         t = bestem(z, q);
       weg(z, t, f, 'none', q);
     };
-    let x0 = null,
-      y0,
-      G = null,
-      lang = 0,
-      stil = false;
-    r.onpointerdown = e => {
-      if (e.button) return;
-      stil = false;
-      x0 = e.clientX;
-      y0 = e.clientY;
-      if (!p || e.pointerType === 'touch')
-        lang = setTimeout(() => {
-          x0 = null;
-          stil = true;
-          try {
-            navigator.vibrate?.(8);
-          } catch {}
-          K.actiemenu(r, [
-            ...Object.keys(DOEL)
-              .filter(q => q !== mp && mp !== 'uit')
-              .map(q => [(q === 'arch' ? 'Naar ' : 'Bij ') + DOEL[q][1], () => naar(q)]),
-            ...(!['in', 'uit', 'rest'].includes(mp) ? [['Terug naar Mail', () => naar('in')]] : []),
-            [
-              m.nieuw ? 'Gelezen' : 'Ongelezen',
-              () => {
-                const z = zoekM(m.id);
-                z.nieuw = z.nieuw ? 0 : 1;
-                bewaar();
-                lijst();
-              },
-            ],
-            ['Naar Import op Drive', () => importeer(m)],
-          ]);
-        }, 430);
-    };
-    r.onpointermove = e => {
-      if (x0 == null) return;
-      const a = Math.hypot(e.clientX - x0, e.clientY - y0);
-      if (a > 9) clearTimeout(lang);
-      if (p && inG && e.pointerType !== 'touch' && a > 9 && !G) {
-        G = $('div', 'k sleepk', m.s);
-        document.body.append(G);
-        r.setPointerCapture(e.pointerId);
-        app.classList.add('sleept');
-      }
-      if (G) {
-        G.style.transform = `translate(${e.clientX + 12}px,${e.clientY + 10}px)`;
-        const o = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-naar]');
-        for (const q of app.querySelectorAll('[data-naar]')) q.classList.toggle('hier', q === o && o.dataset.naar !== mp);
-        G._n = o?.dataset.naar;
-      }
-    };
-    r.onpointerup = r.onpointercancel = e => {
-      clearTimeout(lang);
-      x0 = null;
-      if (!G) return;
-      const n = G._n;
-      G.remove();
-      G = null;
-      stil = true;
-      setTimeout(() => {
-        stil = false;
-      });
-      app.classList.remove('sleept');
-      for (const q of app.querySelectorAll('.hier')) q.classList.remove('hier');
-      if (e.type === 'pointerup' && n) naar(n);
-    };
-    r.oncontextmenu = e => {
-      if (!p) e.preventDefault();
-    };
-    r.onclick = () => {
-      if (stil) {
-        stil = false;
-        return;
-      }
+    const sl = sleepbaar(r, [m], mp, naar, () => {
+      if (mp === 'opv' && !zk) return volgMenu(r, { b: '', ms: [m], w: wd(m) }, naar);
+      K.actiemenu(r, [
+        ...Object.keys(DOEL)
+          .filter(q => q !== mp && mp !== 'uit')
+          .map(q => [(q === 'arch' ? 'Naar ' : 'Bij ') + DOEL[q][1], () => naar(q)]),
+        ...(!['in', 'uit', 'rest'].includes(mp) ? [['Terug naar Mail', () => naar('in')]] : []),
+        [
+          m.nieuw ? 'Gelezen' : 'Ongelezen',
+          () => {
+            const z = zoekM(m.id);
+            z.nieuw = z.nieuw ? 0 : 1;
+            bewaar();
+            lijst();
+          },
+        ],
+        ['Naar Import op Drive', () => importeer(m)],
+      ]);
+    });
+    r.onclick = e => {
+      if (sl()) return;
+      if (e.target.closest('.dd')) return kiesDatum(ro, { b: '', ms: [m], w: wd(m) });
       m.nieuw = 0;
       bewaar();
       if (p) {
@@ -868,18 +1146,17 @@
   }
   function groepen() {
     if (!zij) return;
-    const wn = m => (!m.wn ? 9e15 : m.wn[0] < NU ? 1e16 - m.wn[0] : +m.wn[0]);
-    st.opv.sort((a, b) => wn(a) - wn(b) || b.ts - a.ts);
+    const O = volgorde();
     zij.replaceChildren();
     for (const g of GR) {
       const s = $('section', 'groep'),
         h = $('h3', '', MAPPEN[g]),
-        L = st[DOOS[g]];
+        L = g === 'opv' ? O : st[DOOS[g]].map(m => ({ ms: [m] }));
       s.dataset.naar = g;
-      h.append($('span', '', L.length || ''));
+      h.append($('span', '', st[DOOS[g]].length || ''));
       s.append(h);
       const al = st['al' + g] || L.length <= 3;
-      for (const m of al ? L : L.slice(0, 3)) s.append(rijEl(m, false));
+      for (const x of al ? L : L.slice(0, 3)) s.append(x.b ? bundelEl(x) : rijEl(x.ms[0], false));
       if (L.length > 3) {
         const b = $('button', 'nog', al ? 'Minder tonen' : 'Nog ' + (L.length - 3) + ' tonen');
         b.onclick = () => {
@@ -1065,7 +1342,8 @@
   }
   function lijst() {
     bak.replaceChildren();
-    const nu = bak;
+    const nu = bak,
+      O = st.q == null && st.map === 'opv' ? volgorde() : null;
     const L = rijen(),
       zk = st.q != null;
     const wacht = laadt();
@@ -1081,7 +1359,8 @@
       if (zk) e.style.paddingTop = '60px';
       nu.append(e);
     }
-    for (const m of L) nu.append(rijEl(m, zk));
+    if (O) for (const x of O) nu.append(x.b ? bundelEl(x) : rijEl(x.ms[0], false));
+    else for (const m of L) nu.append(rijEl(m, zk));
     groepen();
     if (zk) K.rol(cijfer, L.length);
     const vg = GEH.blad[bladS()];
@@ -1175,7 +1454,7 @@
     m.nieuw = 0;
     if (naar === 'opv') {
       if (!m.wn && m.a && m.a[1] >= NU) m.wn = [m.a[1], m.a[2]];
-      return 'Bij Opvolgen' + (m.wn ? ', ' + dt(m.wn[0]) : '');
+      return 'Bij Opvolgen' + (wd(m) ? ', ' + dt(wd(m)[0]) : '');
     }
     return { actie: 'Bij Actie gezet', lijst: 'Op je leeslijst', arch: 'Gearchiveerd', in: 'Terug in Mail' }[naar];
   }
@@ -1481,6 +1760,22 @@
     vt.append(wie, $('span', 'k-klein', lang(h) + (cc.length ? ', cc ' + cc.map(x => x.n).join(', ') : '')));
     van.append($('div', 'rond', m.i), vt);
     t.append($('h2', 'k-titel', m.s), van);
+    if (waar(m) === 'opv' && !app.querySelector('.sch')) {
+      const tx = $('span'),
+        k = knop('klein nodig', 'cal', '', () => {
+          kiesDatum(k, { b: '', ms: [zoekM(m.id)], w: wd(m) }, () => {
+            vul();
+            herteken();
+          });
+        }),
+        vul = () => {
+          const w = wd(zoekM(m.id));
+          tx.textContent = w ? dt(w[0]) + ', ' + dagen(w[0]).toLowerCase() : 'Datum kiezen';
+        };
+      k.append(tx);
+      vul();
+      t.append(k);
+    }
     for (const x of m.bij.slice(0, 20)) {
       const w = $('div', 'bijrij'),
         a = $('button', 'bijl');
@@ -2941,6 +3236,7 @@
     if (J.geldig()) gevraagd = false;
     if (!parent.document.hidden && GEH.klaar && Date.now() - laatst > 100000 && !bezet()) J.geldig() ? laad() : window.mailLogin();
   };
+  J.volg.laad().then(() => straks(() => GEH.klaar && st.q == null && lijst()));
   if (J.geldig() || J.eerder()) laad();
   else koppel();
   setInterval(kijk, 20000);
