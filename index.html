@@ -4229,7 +4229,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-20';
+const APP_VERSION = '2026.12.27-21';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5647,7 +5647,6 @@ const HP_DELEN = [
   ['', 'Journal', '<path d="M7 4h10a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16"/>'],
   ['/uitgaven/', 'Uitgaven', '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M15.500 13.500h1"/>'],
   ['/', 'Portfolio', '<path d="M4 5h16v14H4zM4 15l5-4 4 3 3-2 4 3M15.500 9h.01"/>'],
-  ['/edit/', 'Portfolio bewerken', '<path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500l3.500 3.500"/>'],
   ['/klok/', 'Klok', '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>'],
 ];
 function homeMenu() {
