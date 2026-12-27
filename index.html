@@ -2310,8 +2310,6 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ag-fnk2 { display: flex; flex-wrap: wrap; gap: 8px; }
 .ov .ag-fnk2 button { height: 36px; max-width: 100%; padding: 0 14px; border: 0; border-radius: 18px; background: var(--paper); box-shadow: var(--op); font: 500 14px var(--sans); color: var(--ink); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov.zacht .ov-body .ag-fnv input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; box-shadow: var(--in); outline: none; font: 400 16px var(--sans); color: var(--ink); }
-/* monochroom */
-.ov.ag.mono .ag-ev:not(.po), .ov.ag.mono .ag-chip:not(.po) { background: var(--b-fffdf9); color: var(--t-2b241c); border-left: 3px solid var(--c); box-shadow: 1px 2px 5px var(--schaduw); }
 /* fieldnotes naast de agenda */
 .ag-fnp { position: absolute; top: 0; right: 0; bottom: 0; z-index: 7; width: min(430px, 94vw); display: flex; flex-direction: column; padding: 16px 20px 14px 20px;
   background: radial-gradient(120% 80% at 70% 20%, var(--b-e9e1d2), var(--b-d9cdb8)); box-shadow: -14px 0 30px -14px var(--s-rgba_0_0_0_45);
@@ -2463,7 +2461,6 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ov.ag .ag-md.busy::after { background: #c8372d; }
 @media (max-width: 599px) {   /* maand op je gsm: streepjes in plaats van afgekapte woorden */
   .ov.ag .ag-mc > .ag-chip { flex: none; height: 6px; min-height: 0; width: 72%; margin: 1px auto; padding: 0; border: 0; border-radius: 3px; font-size: 0; background: var(--c); box-shadow: none; }
-  .ov.ag.mono .ag-mc > .ag-chip:not(.po) { background: var(--c); border: 0; box-shadow: none; }
   .ov.ag .ag-mc > .ag-chip { position: relative; } .ov.ag .ag-mc > .ag-chip::before { content: ''; position: absolute; inset: -4px -8px; }   /* een streepje is dun: ruimer om vast te pakken */
   .ag-ghost.ag-chip { min-width: 120px; }
   .ov.ag .ag-mc > .ag-chip.po { height: 8px; background: none; border: 1px dashed var(--l-2b241c); }
@@ -2952,6 +2949,47 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
   .ag-ev .ag-tm { font-size: 9.5px; }
   .ag-dh { flex-direction: column; gap: 1px; padding: 5px 0; font-size: 10px; }
   .ag-dh b { width: 26px; height: 26px; font-size: 14px; }
+}
+/* bolletje van een taak in de agenda: klein teken, ruim tikvlak */
+.ag-tk { position: relative; display: inline-grid !important; place-items: center; flex: none; width: 11px; height: 1.25em; margin: 0 3px 0 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; cursor: pointer; vertical-align: top; }
+.ag-tk::before { content: ''; position: absolute; inset: -7px -8px -9px -8px; }
+.ag-tk svg { width: 19px; height: 19px; margin: 0 -4px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.ag-chip:has(> .ag-tk) { display: flex; align-items: center; } .ag-ct { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ag-wie { display: flex; flex: none; } .ag-wie i { width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 600 10px/17px var(--sans); text-align: center; font-style: normal; } .ag-wie i + i { margin-left: -4px; box-shadow: 0 0 0 1.5px var(--paper); }
+/* agenda in de huisstijl: kaartjes zonder kleur, voorbij = plat en grijs, oranje = nu, rondjes = er is iemand bij */
+.ov.ag.mono .ag-tm.sml { display: none; }
+.ag-ghost.mono { padding: 5px 7px 3px 9px; } .ag-ghost.mono b { display: block; font: 600 13px/17px var(--sans); color: inherit; overflow: hidden; hyphens: auto; } .ag-ghost.mono .ag-tm { display: block; font: 400 12px/17px var(--sans); } .ag-ghost.mono .ag-wie { display: none; } .ag-ghost.mono.ag-chip { display: flex; align-items: center; height: 26px; padding: 0 9px; }
+.ov.ag.mono .ag-ev, .ov.ag.mono .ag-chip, .ag-ghost.mono { border: 0; border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); font: 600 13px/17px var(--sans); }
+.ov.ag.mono .ag-ev { padding: 5px 7px 3px 9px; display: block; }
+.ov.ag.mono .ag-tx { display: flex; flex-flow: column wrap; height: 100%; overflow: hidden; }   /* wat er niet volledig bij kan, schuift naar een kolom buiten beeld */
+.ov.ag.mono .ag-tx > * { width: 100%; flex: none; }
+.ov.ag.mono .ag-ev b { display: block; font: 600 13px/17px var(--sans); color: inherit; overflow: hidden; hyphens: auto; word-break: normal; overflow-wrap: break-word; }
+.ov.ag.mono .ag-ev .ag-tm { font: 400 13px/17px var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ov.ag.mono .ag-ev .ag-tk { height: 17px; } .ov.ag.mono .ag-sym { color: inherit; }
+.ov.ag.mono .ag-ev.kort { padding: 0 7px 0 9px; } .ov.ag.mono .ag-ev.kort b { white-space: nowrap; text-overflow: ellipsis; } .ov.ag.mono .ag-ev.kort .ag-tx { justify-content: center; }
+.ov.ag.mono .ag-ev > .ag-wie { position: absolute; right: 4px; bottom: 4px; } .ov.ag.mono .ag-wie.in { margin-top: 5px; } .ov.ag.mono .ag-ev.kort.sm { padding-right: 24px; } .ov.ag.mono .ag-ev.kort > .ag-wie { bottom: calc(50% - 8.5px); }
+.ov.ag.mono { --zweef: 0 1px 2px rgba(70,50,20,.16), 0 7px 16px -2px rgba(70,50,20,.34), 0 0 0 .5px rgba(70,50,20,.10); } :root[data-nacht] .ov.ag.mono { --zweef: 0 1px 2px rgba(0,0,0,.5), 0 8px 18px -2px rgba(0,0,0,.7), 0 0 0 .5px rgba(255,255,255,.10); }
+.ov.ag.mono .ag-ev.ov { box-shadow: var(--zweef); } :root[data-nacht] .ov.ag.mono .ag-ev.ov { background: color-mix(in srgb, var(--ink) 7%, var(--paper)); }   /* ligt op een ander kaartje: zweeft er duidelijk boven */
+.ov.ag.mono .ag-ev.vb:not(.po), .ov.ag.mono .ag-chip.vb:not(.po), .ov.ag.mono .ag-ev.af, .ov.ag.mono .ag-chip.af { background: none; box-shadow: none; color: var(--muted); opacity: 1; }
+.ov.ag.mono .ag-ev.vb b, .ov.ag.mono .ag-ev.af b, .ov.ag.mono .ag-chip.vb, .ov.ag.mono .ag-chip.af { font-weight: 500; } .ov.ag.mono .vb .ag-wie i, .ov.ag.mono .af .ag-wie i { background: var(--muted); }
+.ov.ag.mono .ag-ev.ov.vb, .ov.ag.mono .ag-ev.ov.af { background: var(--put); box-shadow: none; }
+.ov.ag.mono .ag-ev.po, .ov.ag.mono .ag-chip.po { background: none; border: 1.5px dashed var(--muted); box-shadow: none; color: var(--ink); } .ov.ag.mono .ag-ev.po b { font-style: italic; font-weight: 400; }
+.ov.ag.mono .ag-ev.reis { background: repeating-linear-gradient(135deg, var(--put) 0 6px, color-mix(in srgb, var(--ink) 7%, var(--put)) 6px 12px); box-shadow: none; color: var(--muted); } .ov.ag.mono .ag-ev.reis b { color: inherit; }
+.ov.ag.mono .ag-chip { display: flex; align-items: center; gap: 0; padding: 0 5px 0 9px; } .ov.ag.mono .ag-chip .ag-wie { margin-left: auto; padding-left: 4px; }
+.ov.ag.mono .ag-adfg { grid-auto-rows: 26px; row-gap: 4px; } .ov.ag.mono .ag-mc > .ag-chip { height: 20px; border-radius: 7px; flex: none; font-size: 12px; } .ov.ag.mono .ag-mfg > .ag-chip { border-radius: 7px; font-size: 12px; }
+.ov.ag.mono .ag-mc .ag-wie i, .ov.ag.mono .ag-mfg .ag-wie i { width: 15px; height: 15px; line-height: 15px; font-size: 9px; }
+.ov.ag.mono .ag-col.td { background: none; } .ov.ag.mono .ag-mwh .ag-mw { color: var(--muted); } .ov.ag.mono .ag-mwh .ag-mw:nth-child(n+6) { color: var(--ink); } .ov.ag.mono .ag-md.busy::after { background: var(--muted); }
+.ov.ag.mono .ag-mleg .ag-wie { gap: 7px; align-items: center; } .ov.ag.mono .ag-mleg .ag-wie i { width: 17px; height: 17px; border-radius: 50%; background: var(--ink); }
+.ov.ag.mono .ag-now, .ov.ag.mono .ag-now::before { background: var(--acc-vlak); } .ov.ag.mono .ag-dh.td, .ov.ag.mono .ag-dh.td b, .ov.ag.mono .ag-mc.td .ag-mn, .ov.ag.mono .ag-md.td { color: var(--acc); }
+@media (max-width: 599px) {
+  .ov.ag.mono .ag-ev { padding: 5px 1px 2px 5px; } .ov.ag.mono .ag-ev.kort { padding: 0 1px 0 5px; }
+  .ov.ag.mono .ag-ev.sm { overflow: visible; } .ov.ag.mono .ag-ev > .ag-wie, .ov.ag.mono .ag-ev.kort > .ag-wie { right: -2px; bottom: -5px; } .ov.ag.mono .ag-ev.kort.sm { padding-right: 1px; }
+  .ov.ag.mono .ag-wie i { box-shadow: 0 0 0 1.5px var(--put); }
+  .ov.ag.mono .ag-adfg .ag-chip { position: relative; overflow: visible; padding: 0 2px 0 6px; } .ov.ag.mono .ag-adfg .ag-ct { text-overflow: clip; } .ov.ag.mono .ag-adfg .ag-wie { position: absolute; right: -2px; bottom: -5px; }
+  .ov.ag.mono .ag-mc > .ag-chip { height: 6px; border-radius: 3px; padding: 0; background: var(--ink); box-shadow: none; } .ov.ag.mono .ag-mc > .ag-chip > * { display: none; }
+  .ov.ag.mono .ag-mc > .ag-chip.vb:not(.po), .ov.ag.mono .ag-mc > .ag-chip.af { background: var(--muted); opacity: .5; }
+  .ov.ag.mono .ag-mc > .ag-chip.sm:not(.po) { width: 16px; background: radial-gradient(circle, var(--ink) 2.8px, transparent 3.2px) 0 0 / 8px 6px repeat-x; }
+  .ov.ag.mono .ag-mc > .ag-chip.po { height: 8px; background: none; border: 1px dashed var(--muted); }
 }
 /* fieldnotes naast de agenda: zelfde papier als je fieldnotes, met stippen in plaats van ruitjes */
 .ag-fnpage { background-color: var(--b-fbf8f1); background-image: none; }
@@ -13544,8 +13582,31 @@ function agKl(nieuw) {
 const agPerSoort = () => { const k = agKl(); return k.perSoort || [(AG.cals.find(c => c.primary) || {}).id].filter(Boolean); };
 const agSoortCol = t => agKl().soort[t || 'o'] || AG_SOORTKL[t || 'o'] || AG_SOORTKL.o;
 // monochroom: elke agenda een eigen tint van dezelfde inkt
-const AG_INKT = ['#2b241c', '#8d8274', '#bdb09c', '#5f564b', '#a79b89'], agMono = () => ls.get('journal-ag-mono') === '1';
+const AG_INKT = ['#2b241c', '#8d8274', '#bdb09c', '#5f564b', '#a79b89'], agMono = () => ls.get('journal-ag-mono') !== '0';   // de huisstijl (kaartjes en rondjes) is de standaard; kleur blijft een keuze
 const agCalCol = id => agMono() ? AG_INKT[Math.max(0, AG.cals.filter(c => !c.hidden).findIndex(c => c.id === id)) % AG_INKT.length] : agKl().cal[id] || agCal(id).color;
+// rondjes: de eerste letter van elke gedeelde agenda waarin een afspraak staat (je eigen agenda en feestdagen niet)
+const agLetter = c => (String(c.name || '').match(/\p{L}/u) || ['?'])[0].toUpperCase();
+const agRond = c => { if (!c || !c.name || c.primary) return ''; const k = (agKl().rond || {})[c.id], aan = k != null ? k : !/#holiday@|#contacts@/.test(c.id) && !/feestdag|holiday|verjaardag|birthday/i.test(c.name); return aan ? agLetter(c) : ''; };
+function agWie(it) {
+  const L = it.cals.map(agCal).filter(agRond); if (!L.length) return null;
+  const w = el('div', 'ag-wie'); L.forEach(c => { const i = el('i', null, agLetter(c)); i.title = c.name.trim(); w.append(i); });
+  return w;
+}
+// het bolletje van een taak: tik = gedaan (kruisje), nog eens = weer open
+function agTik(it) {
+  const b = el('button', 'ag-tk'); b.type = 'button';
+  const zet = () => { b.innerHTML = bulSvg(it.af ? 'x' : '•'); b.setAttribute('aria-pressed', !!it.af); };
+  b.setAttribute('aria-label', 'Afvinken: ' + (it.title || 'taak')); zet();
+  b.addEventListener('pointerdown', e => e.stopPropagation());   // niet slepen of openen
+  b.onclick = e => {
+    e.stopPropagation(); if (it.pending || AG.clip || AG.pot) return;
+    it.af = !it.af; agAfSet(it, it.af); agSoortApply(); buzz(8); zet();
+    b.parentElement.closest('.ag-ev, .ag-chip').classList.toggle('af', it.af);
+    if (!ovStil()) b.firstChild.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.25)', offset: .6 }, { transform: 'none' }], { duration: 280, easing: 'ease-out' });
+  };
+  return b;
+}
+const agKlasse = it => (it.rec ? ' rec' : '') + (it.af ? ' af' : '') + (it.po ? ' po' : '') + (agIsReis(it) ? ' reis' : '') + (it.end <= Date.now() ? ' vb' : '');
 const agColor = it => { const cid = it.cals.find(c => AG.on.has(c)) || it.cals[0]; return agMono() ? agCalCol(cid) : agPerSoort().includes(cid) ? agSoortCol(it.type) : agCalCol(cid); };
 function agKleuren() {
   ovOpen('ag-kleur zacht', 'Kleuren', ov => {
@@ -13553,9 +13614,19 @@ function agKleuren() {
     const draw = () => {
       body.replaceChildren();
       const kl = agKl(), per = agPerSoort(), mono = agMono();
-      const mk = el('button', 'ov-wide', mono ? 'Terug naar kleur' : 'Monochroom'); mk.type = 'button';
-      mk.onclick = () => { ls.set('journal-ag-mono', mono ? '' : '1'); AG.draw && AG.draw(); draw(); };
-      body.append(mk); if (mono) return;
+      const mk = el('button', 'ov-wide', mono ? 'Terug naar kleur' : 'Huisstijl (zonder kleur)'); mk.type = 'button';
+      mk.onclick = () => { ls.set('journal-ag-mono', mono ? '0' : ''); AG.draw && AG.draw(); draw(); };
+      body.append(mk);
+      if (mono) {
+        body.append(el('h5', null, 'Rondjes'), el('p', 'ag-klp', 'Welke agenda\'s een rondje krijgen, zodat je ziet dat er iemand bij is.'));
+        for (const c of AG.cals.filter(x => !x.hidden && !x.primary)) {
+          const aan = !!agRond(c), r = el('div', 'ag-klr'), k = el('button', 'ag-kls' + (aan ? ' on' : ''), aan ? 'rondje' : 'geen'); k.type = 'button'; k.setAttribute('aria-pressed', aan);
+          k.onclick = () => { kl.rond = { ...kl.rond, [c.id]: !aan }; agKl(kl); AG.draw && AG.draw(); draw(); };
+          const w = el('span', 'ag-wie'); w.append(el('i', null, agLetter(c))); w.style.opacity = aan ? 1 : .3;
+          r.append(w, el('span', null, c.name.trim()), k); body.append(r);
+        }
+        return;
+      }
       const row = (lab, val, on, extra) => {
         const r = el('label', 'ag-klr'), inp = el('input'); inp.type = 'color'; inp.value = val;
         inp.oninput = () => { on(inp.value); AG.draw && AG.draw(); };
@@ -13802,7 +13873,7 @@ async function openAgenda() {
       nav.append(nt);
       mini.append(card, nav, el('p', 'ag-mtip', 'Sleep over een paar dagen voor je eigen weergave (bv. 5 dagen).'));
       const legend = el('div', 'ag-mleg');
-      for (const c of AG.cals.filter(c => AG.on && AG.on.has(c.id))) { const sp = el('span'); const i = el('i'); i.style.background = agCalCol(c.id); sp.append(i, document.createTextNode(c.name)); legend.append(sp); }
+      for (const c of AG.cals.filter(c => AG.on && AG.on.has(c.id))) { const sp = el('span'); if (agMono()) { if (!agRond(c)) continue; sp.className = 'ag-wie'; sp.append(el('i', null, agLetter(c)), document.createTextNode(c.name.trim())); legend.append(sp); continue; } const i = el('i'); i.style.background = agCalCol(c.id); sp.append(i, document.createTextNode(c.name)); legend.append(sp); }
       mini.append(legend);
     };
     AG.drawMini = drawMini;
@@ -14267,7 +14338,7 @@ function agTimeGrid(main, n, keep) {
       const w = lanes.length, ind = g.depth * (smal ? 9 : 16);
       for (const [it, li] of placed) {
         const s = Math.max(it.start, d), e = Math.min(it.end, agAdd(d, 1)), h0 = (s - d) / 36e5, hh = (e - s) / 36e5;
-        const b = agBlock(it);
+        const b = agBlock(it, { dag: n === 1, smal, h: Math.max(18, hh * AG_H - 2) });
         Object.assign(b.style, { top: `calc(var(--agh) * ${h0})`, height: `max(18px, calc(var(--agh) * ${hh} - 2px))`,
           left: `calc(${ind}px + (100% - ${ind}px) * ${li / w} + 1px)`, width: `calc((100% - ${ind}px) / ${w} - 3px)`, zIndex: 2 + g.depth });
         if (g.depth) b.classList.add('ov');
@@ -14291,7 +14362,7 @@ function agTimeGrid(main, n, keep) {
     const { spans, n: lanes } = agSpans(vis, days);
     const fg = el('div', 'ag-adfg'); fg.style.setProperty('--n', n);
     spans.forEach(sp => fg.append(agBar(sp)));
-    allday.style.minHeight = Math.max(26, lanes * 22 + 6) + 'px';
+    allday.style.minHeight = Math.max(26, lanes * (agMono() ? 30 : 22) + 6) + 'px';
     allday.append(fg);
   }
   scroll.append(grid);
@@ -14392,26 +14463,35 @@ function agPinch(scroll, grid) {
   scroll.addEventListener('touchmove', e => { if (!p0 || e.touches.length !== 2) return; e.preventDefault(); setH(p0.h * dist(e.touches) / p0.d, mid(e.touches)); }, { passive: false });
   scroll.addEventListener('touchend', e => { if (e.touches.length < 2) p0 = null; });
 }
-// een afspraak als blokje (dag/week)
-function agBlock(it) {
-  const b = el('div', 'ag-ev' + (it.rec ? ' rec' : '') + (it.af ? ' af' : '') + (it.po ? ' po' : '') + (agIsReis(it) ? ' reis' : ''));
+// een afspraak als blokje (dag/week). vorm: { dag: één dag in beeld, smal: smalle kolommen, h: hoogte in px }
+function agBlock(it, vorm = {}) {
+  const b = el('div', 'ag-ev' + agKlasse(it)), mono = agMono(), reis = agIsReis(it), taak = it.type === '•' && !reis;
   b.style.setProperty('--c', agColor(it));
   // eerst de titel (de plaats in het rooster zegt al hoe laat), daaronder klein het uur; bij korte blokjes alles op één regel
-  if (agIsReis(it)) b.append(el('b', null, `🚗 vertrek ${agHM(it.start)}`));
-  else { const t = el('b'); t.append(el('em', 'ag-sym', agSym(it)), document.createTextNode((it.ticket ? '🎫 ' : '') + (it.mails ? '✉ ' : '') + (it.title || '(zonder titel)'))); b.append(t, el('span', 'ag-tm', agHM(it.start) + ' – ' + agHM(it.end) + (it.loc ? ' · ' + it.loc.split(',')[0] : ''))); }
+  const t = el('b'), doos = mono ? el('div', 'ag-tx') : b;
+  if (reis) t.textContent = `🚗 vertrek ${agHM(it.start)}`;
+  else { if (taak) t.append(agTik(it)); else if (!mono || it.type === 'k') t.append(el('em', 'ag-sym', agSym(it))); t.append(document.createTextNode((it.ticket ? '🎫 ' : '') + (it.mails ? '✉ ' : '') + (it.title || '(zonder titel)'))); }
+  doos.append(t);
+  if (!reis) doos.append(el('span', 'ag-tm' + (vorm.smal && !vorm.dag ? ' sml' : ''), agHM(it.start) + (mono && !vorm.dag ? '' : ' – ' + agHM(it.end) + (it.loc ? ' · ' + it.loc.split(',')[0] : ''))));
   b.title = `${it.title || '(zonder titel)'}\n${agHM(it.start)} – ${agHM(it.end)}` + (it.loc ? '\n' + it.loc : '');
-  if (it.cals.length > 1) { const dots = el('div', 'ag-dots'); it.cals.forEach(c => { const i = el('i'); i.style.background = agCalCol(c); i.title = agCal(c).name; dots.append(i); }); b.append(dots); }
-  agFnTeken(b.querySelector('b'), it);
+  if (mono) {
+    t.style.maxHeight = Math.max(1, Math.floor((vorm.h - 8) / 17)) * 17 + 'px';   // enkel hele regels, nooit een half afgesneden woord
+    b.append(doos);
+    const w = agWie(it); if (w) { b.classList.add('sm'); if (vorm.h > 120) { w.classList.add('in'); doos.append(w); } else b.append(w); }
+  } else if (it.cals.length > 1) { const dots = el('div', 'ag-dots'); it.cals.forEach(c => { const i = el('i'); i.style.background = agCalCol(c); i.title = agCal(c).name; dots.append(i); }); b.append(dots); }
+  agFnTeken(t, it);
   if (!it.rec) b.append(el('i', 'ag-rs'));
   agDraggable(b, it, 'tijd');
   return b;
 }
 // een afspraak als balkje (hele dag, maand)
 function agChip(it, withTime) {
-  const b = el('div', 'ag-chip' + (it.allDay ? ' ad' : '') + (it.po ? ' po' : '') + (it.af ? ' af' : ''));
+  const b = el('div', 'ag-chip' + (it.allDay ? ' ad' : '') + agKlasse(it)), mono = agMono(), reis = agIsReis(it), taak = it.type === '•' && !reis, t = el('span', 'ag-ct');
   b.style.setProperty('--c', agColor(it));
-  b.textContent = agIsReis(it) ? `🚗 vertrek ${agHM(it.start)}` : agSym(it) + '\u00a0' + (withTime && !it.allDay ? `(${agHM(it.start)})\u00a0` : '') + (it.title || '(zonder titel)');
-  agFnTeken(b, it);
+  if (taak) b.append(agTik(it));
+  t.textContent = reis ? `🚗 vertrek ${agHM(it.start)}` : (taak || (mono && it.type !== 'k') ? '' : agSym(it) + '\u00a0') + (withTime && !it.allDay ? (mono ? agHM(it.start) + ' ' : `(${agHM(it.start)})\u00a0`) : '') + (it.title || '(zonder titel)');
+  b.append(t); agFnTeken(t, it);
+  if (mono) { b.title = it.title || ''; const w = agWie(it); if (w) { b.classList.add('sm'); b.append(w); } }
   if (it.cals.length > 1) b.title = it.cals.map(c => agCal(c).name).join(', ');
   agDraggable(b, it, 'dag');
   return b;
@@ -14453,8 +14533,8 @@ function agDraggable(node, it, mode) {
       drag.rand = agRand(ev => agDragMove(drag, it, mode, ev, node), !resize, x0, y0);
       const w0 = agWhere({ clientX: x0, clientY: y0 }); drag.grab = w0 && w0.day;
       node.classList.add('drag'); document.body.classList.add('ag-dragging'); buzz(10);
-      if (mode === 'tijd' && !resize) { const g = node.cloneNode(true); g.classList.add('ag-ghost'); Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0 }); document.body.append(g); drag.g = g; }
-      if (mode === 'dag') { const g = node.cloneNode(true); g.classList.add('ag-ghost'); Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' }); document.body.append(g); drag.g = g; }
+      if (mode === 'tijd' && !resize) { const g = node.cloneNode(true); g.classList.add('ag-ghost'); if (agMono()) g.classList.add('mono'); Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0 }); document.body.append(g); drag.g = g; }
+      if (mode === 'dag') { const g = node.cloneNode(true); g.classList.add('ag-ghost'); if (agMono()) g.classList.add('mono'); Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' }); document.body.append(g); drag.g = g; }
     };
     if (touch) lp = setTimeout(() => { longFired = true; begin(); }, 380);
     const move = ev => {
@@ -15167,8 +15247,8 @@ function agEdit(it0, startAt, allDay, endAt) {
     const drawKind = () => { [...kind.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === (it.type || 'o'))); mvKnop(kind, 'agk'); };
     mvSleep(kind, 'agk');
     const drawAf = () => {   // geannuleerd: blijft staan, maar doorstreept (enkel deze keer)
-      const x = el('button', 'ov-wide', it.af ? 'Gaat toch weer door' : 'Gaat niet door (doorstrepen)'); x.type = 'button';
-      x.onclick = () => { it.af = !it.af; agAfSet(it0, it.af); agSoortApply(); AG.draw(); drawAf(); toast(it.af ? 'Doorstreept: gaat niet door' : 'Gaat weer door'); };
+      const x = el('button', 'ov-wide', it.type === '•' ? (it.af ? 'Toch nog te doen' : 'Afvinken') : it.af ? 'Gaat toch weer door' : 'Gaat niet door (doorstrepen)'); x.type = 'button';
+      x.onclick = () => { it.af = !it.af; agAfSet(it0, it.af); agSoortApply(); AG.draw(); drawAf(); toast(it.type === '•' ? (it.af ? 'Afgevinkt' : 'Weer open') : it.af ? 'Doorstreept: gaat niet door' : 'Gaat weer door'); };
       afBox.replaceChildren(x);
     };
     if (!isNew) drawAf();
