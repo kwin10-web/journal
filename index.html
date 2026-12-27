@@ -616,6 +616,7 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .fb-again { display: flex; flex-direction: column; gap: 6px; }
 .fb-again:empty { display: none; }
 .fb-x { border: 0; background: none; font: 20px var(--sans); color: var(--t-a3402e); cursor: pointer; padding: 0 6px; }
+.fb-agr { display: flex; flex-wrap: wrap; gap: 6px; } .fb-agb.on { color: var(--acc); }
 .fb-agb { align-self: flex-start; border: 1px dashed var(--l-cbbfae); background: none; border-radius: 99px; padding: 5px 12px; font: 600 12px var(--sans); color: var(--t-6b6158); cursor: pointer; }
 .fb-schips { display: flex; flex-wrap: wrap; gap: 5px; }
 .fb-schips[hidden] { display: none; }
@@ -2606,7 +2607,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .fc.big .fb-crit > .fb-lbl, .fc.big .fb-crit span { font: 500 14.5px var(--sans); }
 .fc.big .fb-info { margin: -4px 0 0 18px; color: var(--muted); }
 .fb-dvak { position: relative; display: inline-flex; margin-left: auto; }
-.fc.big .fb-agb { height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: none; box-shadow: none; font: 600 13.5px var(--sans); color: var(--muted); margin-left: -4px; }
+.fc.big .fb-agb { height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: none; box-shadow: none; font: 600 13.5px var(--sans); color: var(--muted); margin-left: -4px; } .fc.big .fb-agb.on { color: var(--acc); }
 .fc.big .fb-x { width: 36px; height: 36px; color: var(--t-b3281f); }
 .fc.big :is(.fb-plus, .fb-min, .fb-done) { height: 44px; padding: 0 16px; border: 0; border-radius: 22px; font: 600 15px var(--sans); }
 .fc.big .fb-plus { background: var(--ink); color: var(--d-fbf7ee); box-shadow: 3px 3px 9px var(--s-rgba_90_70_40_42), -3px -3px 8px var(--licht); }
@@ -10137,9 +10138,17 @@ function watchTegel(it, i, vast) {
   const face = c.querySelector('.fc-front'), ph = { serie: 'tv', game: 'game', boek: 'book' }[it.kind];
   filmFront({ ...it, date: '', scores: {} }, face);
   if (ph) face.querySelector('.fc-ph')?.classList.add(ph);
-  if (!vast) face.append(el('span', 'fc-st', it.kind === 'serie' ? 'serie' : 'film'));
+  if (!vast || it.van) face.append(el('span', 'fc-st', it.van ? 'opnieuw' : it.kind === 'serie' ? 'serie' : 'film'));
   c.onclick = () => watchCard(it, c, vast);
   return c;
+}
+// een film die je al zag, terug op je lijst: `van` wijst naar de film, die gewoon bij Films blijft staan
+const opnieuwVan = id => logItems('watch').find(x => x.van === id);
+async function opnieuwZet(f, aan) {
+  await logLocal('watch');
+  const W = logOf('watch'), oud = opnieuwVan(f.id), id = oud ? oud.id : 'w-' + f.id, nu = nowIso(), it = { id, updated: nu };
+  if (aan) { Object.assign(it, { kind: 'film', van: f.id, title: f.title, added: nu, created: nu }); for (const k of ['cover', 'coverUrl', 'min', 'genre']) if (f[k]) it[k] = f[k]; } else it.del = true;
+  W.items = W.items.filter(x => x.id !== id).concat(it); logSave('watch');
 }
 // gezien of begonnen: van je lijst naar je films, series, games of boeken, en meteen het kaartje open
 async function watchDone(it) {
@@ -10168,12 +10177,16 @@ async function watchDone(it) {
     if (it.genre) nw.genre = it.genre;
   } else {
     kind = 'films';
-    nw = { ...base, id: 'f' + nUid(), date: dayStr(new Date()), scores: {} };
-    if (it.min) nw.min = it.min;
-    if (it.genre) nw.genre = it.genre;
+    const f = it.van && logItems('films').find(x => x.id === it.van), dag = dayStr(new Date());
+    if (f) {   // al eens gezien: een kijkdatum erbij, de rest blijft
+      nw = { ...f, updated: nowIso() };
+      if (!nw.date) nw.date = dag; else if (!filmDates(nw).includes(dag)) nw.again = [...(nw.again || []), dag].sort();
+    } else nw = { ...base, id: 'f' + nUid(), date: dayStr(new Date()), scores: {} };
+    if (it.min && !nw.min) nw.min = it.min;
+    if (it.genre && !nw.genre) nw.genre = it.genre;
   }
   const L = logOf(kind);
-  L.items.push(nw);
+  L.items = L.items.filter(x => x.id !== nw.id).concat(nw);
   logSave(kind);
   MD.view = ''; mediaKies(kind); FL.year = FL.month = GL.year = GL.plat = ''; FL.sort = 'date';
   mediaTeken();
@@ -10194,13 +10207,15 @@ function watchCard(it, fromEl, vast) {   // vast = 'film', 'serie', 'game' of 'b
   if (isNew) { front.style.background = 'transparent'; front.style.border = '2px dashed #cbbfae'; front.style.boxShadow = 'none'; } else filmFront({ ...it, date: '', scores: {} }, front);
   const kind = el('div', 'fl-seg fb-kind');
   const ti = el('input', 'fb-title');
-  const setKind = k => { draft.kind = k; ti.placeholder = doenVan(k).ph; kind.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); done.textContent = doenVan(k).klaar; };
+  const setKind = k => { draft.kind = k; ti.placeholder = doenVan(k).ph; kind.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); done.textContent = vf ? '✓ Nog eens gezien' : doenVan(k).klaar; };
   kind.innerHTML = '<button type="button" data-k="film">Film</button><button type="button" data-k="serie">Serie</button>';
   kind.onclick = e => { const b = e.target.closest('button'); if (b) { setKind(b.dataset.k); z.res.hidden = true; } };
   ti.value = draft.title || '';
   const cov = coverRij(draft);
+  const vf = draft.van && logItems('films').find(x => x.id === draft.van), vd = vf && filmDates(vf).pop(), vr = vf && filmRating(vf);
+  const gezien = vf ? `al gezien${vd ? ' op ' + fmtDMY(vd) : ''}${vr != null ? ', ★ ' + vr.toFixed(1) : ''}` : '';
   const info = el('div', 'fb-info');
-  const showInfo = () => { info.textContent = [draft.author, draft.genre || (draft.genres || []).join(', '), draft.pages ? draft.pages + " pagina's" : '', draft.min ? fmtMin(draft.min) + (draft.kind === 'serie' ? ' per aflevering' : '') : ''].filter(Boolean).join(' · '); info.hidden = !info.textContent; };
+  const showInfo = () => { info.textContent = [draft.author, draft.genre || (draft.genres || []).join(', '), draft.pages ? draft.pages + " pagina's" : '', draft.min ? fmtMin(draft.min) + (draft.kind === 'serie' ? ' per aflevering' : '') : '', gezien].filter(Boolean).join(' · '); info.hidden = !info.textContent; };
   const z = zoekRij(() => draft.kind, ti, async x => {   // zoekt als film, serie, game of boek
     if (draft.kind === 'game') { draft.steam = x.id; const u = await coverProbe(x); if (u) cov.set(u); return; }
     if (x.cover) cov.set(x.cover);
@@ -10287,6 +10302,11 @@ function filmCard(it, fromEl) {
   (draft.again || []).forEach(addAgain);
   const agB = el('button', 'fb-agb', '+ Nog eens gezien'); agB.type = 'button';
   agB.onclick = () => { addAgain(); buzz(6); };
+  // terug op je lijst om opnieuw te bekijken: de film zelf blijft staan, met datum en beoordeling
+  const agR = el('div', 'fb-agr'), lijstB = el('button', 'fb-agb'), opLijst = !isNew && !!opnieuwVan(draft.id); let lijst = opLijst; lijstB.type = 'button';
+  const toonLijst = () => { lijstB.textContent = lijst ? '✓ Staat bij Te kijken' : 'Terug bij Te kijken'; lijstB.classList.toggle('on', lijst); lijstB.setAttribute('aria-pressed', String(lijst)); };
+  lijstB.onclick = () => { lijst = !lijst; toonLijst(); buzz(6); };
+  toonLijst(); agR.append(agB); if (!isNew) agR.append(lijstB);
   const crit = el('div', 'fb-crit'), tot = el('div', 'fb-total');
   const upd = () => { const r = filmRating(draft); tot.innerHTML = `<span>Rating</span><b>${r != null ? '<i>★</i> ' + r.toFixed(1) : '–'}</b>`; };
   for (const [k, lab] of FILM_CRIT) {
@@ -10306,7 +10326,7 @@ function filmCard(it, fromEl) {
   save.type = cancel.type = 'button';
   if (!isNew) { const del = el('button', 'del', 'Verwijderen'); del.type = 'button'; del.onclick = () => { if (del.dataset.sure) finish('del'); else { del.dataset.sure = 1; del.textContent = 'Zeker?'; } }; act.append(del); }
   act.append(cancel, save);
-  back.append(z.row, z.res, info, cov.row, drow, again, agB, el('span', 'fb-lbl', 'Beoordeling (op 5)'), crit, tot, act);
+  back.append(z.row, z.res, info, cov.row, drow, again, agR, el('span', 'fb-lbl', 'Beoordeling (op 5)'), crit, tot, act);
   dlg.append(scrim, big);
   fromEl.style.visibility = 'hidden';
   // van het kaartje in het raster naar groot in het midden, en omdraaien
@@ -10329,7 +10349,7 @@ function filmCard(it, fromEl) {
       draft.again = [...again.querySelectorAll('input')].map(i => i.value).filter(Boolean).sort();
       if (!draft.again.length) delete draft.again;
       if (!draft.title && isNew && !draft.cover && !draft.coverUrl && !filmRating(draft)) how = 'cancel';
-      else { draft.updated = nowIso(); L.items = L.items.filter(x => x.id !== draft.id).concat(draft); logSave('films'); if (!isNew) filmFront(draft, front); }
+      else { draft.updated = nowIso(); L.items = L.items.filter(x => x.id !== draft.id).concat(draft); logSave('films'); if (!isNew) filmFront(draft, front); if (lijst !== opLijst) await opnieuwZet(draft, lijst); }
     }
     if (how === 'del') { L.items = L.items.filter(x => x.id !== draft.id).concat({ id: draft.id, del: true, updated: nowIso() }); logSave('films'); }
     if (how === 'save' && isNew) filmFront(draft, front), front.style.border = '', front.style.boxShadow = '', front.style.background = '';
