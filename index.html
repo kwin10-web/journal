@@ -2960,7 +2960,7 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
 /* agenda in de huisstijl: kaartjes zonder kleur, voorbij = plat en grijs, oranje = nu, rondjes = er is iemand bij */
 .ov.ag.mono .ag-tm.sml { display: none; }
 .ag-ghost.mono { padding: 5px 7px 3px 9px; } .ag-ghost.mono b { display: block; font: 600 13px/17px var(--sans); color: inherit; overflow: hidden; hyphens: auto; } .ag-ghost.mono .ag-tm { display: block; font: 400 12px/17px var(--sans); } .ag-ghost.mono .ag-wie { display: none; } .ag-ghost.mono.ag-chip { display: flex; align-items: center; height: 26px; padding: 0 9px; }
-.ov.ag.mono .ag-ev, .ov.ag.mono .ag-chip, .ag-ghost.mono { border: 0; border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); font: 600 13px/17px var(--sans); }
+.ov.ag.mono .ag-ev, .ov.ag.mono .ag-chip, .ag-ghost.mono { border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); font: 600 13px/17px var(--sans); }
 .ov.ag.mono .ag-ev { padding: 5px 7px 3px 9px; display: block; }
 .ov.ag.mono .ag-tx { display: flex; flex-flow: column wrap; height: 100%; overflow: hidden; }   /* wat er niet volledig bij kan, schuift naar een kolom buiten beeld */
 .ov.ag.mono .ag-tx > * { width: 100%; flex: none; }
@@ -2970,13 +2970,16 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
 .ov.ag.mono .ag-ev.kort { padding: 0 7px 0 9px; } .ov.ag.mono .ag-ev.kort b { white-space: nowrap; text-overflow: ellipsis; } .ov.ag.mono .ag-ev.kort .ag-tx { justify-content: center; }
 .ov.ag.mono .ag-ev > .ag-wie { position: absolute; right: 4px; bottom: 4px; } .ov.ag.mono .ag-wie.in { margin-top: 5px; } .ov.ag.mono .ag-ev.kort.sm { padding-right: 24px; } .ov.ag.mono .ag-ev.kort > .ag-wie { bottom: calc(50% - 8.5px); }
 .ov.ag.mono { --zweef: 6px 12px 34px -8px rgba(60,42,20,.42), inset 1px 1px 0 #fffdf8; } :root[data-nacht] .ov.ag.mono { --zweef: 6px 12px 34px -6px rgba(0,0,0,.7), inset 1px 1px 0 rgba(255,255,255,.1); }
-.ov.ag.mono .ag-ev.ov { box-shadow: var(--op), var(--zweef); }   /* ligt op een ander kaartje: op + zweef uit de stijlgids, licht linksboven en schaduw rechtsonder */
+@media (min-width: 600px) { .ov.ag.mono .ag-ev:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op); } }   /* kaarten: op uit de stijlgids; op de smalle gsm-kolommen op1 */
+.ov.ag.mono .ag-ev.ov:not(.vb):not(.af):not(.po):not(.reis) { box-shadow: var(--op), var(--zweef); }   /* ligt op een ander kaartje: op + zweef uit de stijlgids, licht linksboven en schaduw rechtsonder */
 .ov.ag.mono .ag-ev.vb:not(.po), .ov.ag.mono .ag-chip.vb:not(.po), .ov.ag.mono .ag-ev.af, .ov.ag.mono .ag-chip.af { background: none; box-shadow: none; color: var(--muted); opacity: 1; }
 .ov.ag.mono .ag-ev.vb b, .ov.ag.mono .ag-ev.af b, .ov.ag.mono .ag-chip.vb, .ov.ag.mono .ag-chip.af { font-weight: 500; } .ov.ag.mono .vb .ag-wie i, .ov.ag.mono .af .ag-wie i { background: var(--muted); }
 .ov.ag.mono .ag-ev.ov.vb, .ov.ag.mono .ag-ev.ov.af { background: var(--put); box-shadow: none; }
 .ov.ag.mono .ag-ev.po, .ov.ag.mono .ag-chip.po { background: none; border: 1.5px dashed var(--muted); box-shadow: none; color: var(--ink); } .ov.ag.mono .ag-ev.po b { font-style: italic; font-weight: 400; }
 .ov.ag.mono .ag-ev.reis { background: repeating-linear-gradient(135deg, var(--put) 0 6px, color-mix(in srgb, var(--ink) 7%, var(--put)) 6px 12px); box-shadow: none; color: var(--muted); } .ov.ag.mono .ag-ev.reis b { color: inherit; }
 .ov.ag.mono .ag-chip { display: flex; align-items: center; gap: 0; padding: 0 5px 0 9px; } .ov.ag.mono .ag-chip .ag-wie { margin-left: auto; padding-left: 4px; }
+.ov.ag.mono .ag-span.cut-l.cut-l { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; } .ov.ag.mono .ag-span.cut-r.cut-r { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }   /* loopt door buiten beeld: recht tot aan de rand */
+.ov.ag.mono .ag-span::before, .ov.ag.mono .ag-span::after { content: none; }
 .ov.ag.mono .ag-adfg { grid-auto-rows: 26px; row-gap: 4px; } .ov.ag.mono .ag-mc > .ag-chip { height: 20px; border-radius: 7px; flex: none; font-size: 12px; } .ov.ag.mono .ag-mfg > .ag-chip { border-radius: 7px; font-size: 12px; }
 .ov.ag.mono .ag-mc .ag-wie i, .ov.ag.mono .ag-mfg .ag-wie i { width: 15px; height: 15px; line-height: 15px; font-size: 9px; }
 .ov.ag.mono .ag-col.td { background: none; } .ov.ag.mono .ag-mwh .ag-mw { color: var(--muted); } .ov.ag.mono .ag-mwh .ag-mw:nth-child(n+6) { color: var(--ink); } .ov.ag.mono .ag-md.busy::after { background: var(--muted); }
@@ -2986,7 +2989,7 @@ body:has(> .rc-kook):has(.rc-timer:not(.inkaart)) .rk-stap { margin-bottom: 64px
   .ov.ag.mono .ag-ev { padding: 5px 1px 2px 5px; } .ov.ag.mono .ag-ev.kort { padding: 0 1px 0 5px; }
   .ov.ag.mono .ag-ev.sm { overflow: visible; } .ov.ag.mono .ag-ev > .ag-wie, .ov.ag.mono .ag-ev.kort > .ag-wie { right: -2px; bottom: -5px; } .ov.ag.mono .ag-ev.kort.sm { padding-right: 1px; }
   .ov.ag.mono .ag-wie i { box-shadow: 0 0 0 1.5px var(--put); }
-  .ov.ag.mono .ag-adfg .ag-chip { position: relative; overflow: visible; padding: 0 2px 0 6px; } .ov.ag.mono .ag-adfg .ag-ct { text-overflow: clip; } .ov.ag.mono .ag-adfg .ag-wie { position: absolute; right: -2px; bottom: -5px; }
+  .ov.ag.mono .ag-adfg .ag-chip { position: relative; overflow: visible; padding: 0 2px 0 6px; } .ov.ag.mono .ag-adfg .ag-ct { text-overflow: clip; } .ov.ag.mono .ag-adfg .ag-wie { position: absolute; right: -2px; bottom: -5px; } .ov.ag.mono .ag-adfg .cut-r .ag-wie { right: 5px; }
   .ov.ag.mono .ag-mc > .ag-chip { height: 6px; border-radius: 3px; padding: 0; background: var(--ink); box-shadow: none; } .ov.ag.mono .ag-mc > .ag-chip > * { display: none; }
   .ov.ag.mono .ag-mc > .ag-chip.vb:not(.po), .ov.ag.mono .ag-mc > .ag-chip.af { background: var(--muted); opacity: .5; }
   .ov.ag.mono .ag-mc > .ag-chip.sm:not(.po) { width: 16px; background: radial-gradient(circle, var(--ink) 2.8px, transparent 3.2px) 0 0 / 8px 6px repeat-x; }
@@ -4272,7 +4275,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.27-25';
+const APP_VERSION = '2026.12.27-26';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -14362,12 +14365,12 @@ function agTimeGrid(main, n, keep) {
       g.depth = under.length ? Math.min(4, Math.max(...under.map(o => o.depth)) + 1) : 0;
       const lanes = [], placed = [];
       for (const it of g.items) { let li = lanes.findIndex(end => end <= it.start); if (li < 0) { li = lanes.length; lanes.push(0); } lanes[li] = it.end; placed.push([it, li]); }
-      const w = lanes.length, ind = g.depth * (smal ? 9 : 16);
+      const w = lanes.length, ind = g.depth * (smal ? 9 : 16), lu = !agMono() ? 1 : smal ? 2 : 5;   // lucht rond een kaartje, zodat licht en schaduw hun plaats hebben
       for (const [it, li] of placed) {
         const s = Math.max(it.start, d), e = Math.min(it.end, agAdd(d, 1)), h0 = (s - d) / 36e5, hh = (e - s) / 36e5;
         const b = agBlock(it, { dag: n === 1, smal, h: Math.max(18, hh * AG_H - 2) });
-        Object.assign(b.style, { top: `calc(var(--agh) * ${h0})`, height: `max(18px, calc(var(--agh) * ${hh} - 2px))`,
-          left: `calc(${ind}px + (100% - ${ind}px) * ${li / w} + 1px)`, width: `calc((100% - ${ind}px) / ${w} - ${g.depth && !smal && agMono() ? 9 : 3}px)`, zIndex: 2 + g.depth });
+        Object.assign(b.style, { top: `calc(var(--agh) * ${h0})`, height: `max(18px, calc(var(--agh) * ${hh} - ${agMono() ? 4 : 2}px))`,
+          left: `calc(${ind}px + (100% - ${ind}px) * ${li / w} + ${lu}px)`, width: `calc((100% - ${ind}px) / ${w} - ${lu + (agMono() ? smal ? 2 : g.depth ? 10 : 6 : 2)}px)`, zIndex: 2 + g.depth });
         if (g.depth) b.classList.add('ov');
         if (hh * AG_H < 34) b.classList.add('kort');
         col.append(b);
