@@ -744,6 +744,27 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nt-head { background: var(--punt) 0 calc(100% + var(--lh) * .5) / 100% var(--lh) no-repeat; height: calc(3 * var(--lh)); padding: 0 var(--mr) 0 calc(var(--ml) + .8cqw); box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
 .page.note .nt-meta { display: flex; justify-content: space-between; align-items: flex-end; height: calc(2 * var(--lh)); padding-bottom: 1.2cqw; box-sizing: border-box; font: 3.1cqw var(--sans); color: #9a9087; }
 .page.note .nt-no { font-size: 2.6cqw; color: #b8afa4; }
+/* foto's bij een dag: een klein teken in de kop van je fieldnote en in de hoek van de overgeschreven journalpagina */
+.page.note .df-m, .ag-fnph .df-m { display: inline-flex; align-items: center; gap: .3em; margin-left: auto; padding: 0; border: 0; background: none; position: relative; font: 600 1em/1 var(--sans); color: #a8551a; cursor: pointer; }
+.page.note .df-m { font-size: 3.1cqw; margin-right: 3cqw; }
+.ag-fnph .df-m { font-size: 12px; line-height: var(--g); }
+.df-m::after { content: ''; position: absolute; inset: -12px -10px; }
+.df-m svg { width: 1.5em; height: 1.5em; }
+.df-m svg, #ne-foto svg, .df-hoek svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.df-hoek { position: absolute; z-index: 3; top: 1.6%; right: 2.6%; width: 6.4%; aspect-ratio: 1; color: #a8551a; cursor: pointer; }
+.df-hoek svg { display: block; width: 100%; height: 100%; }
+.df-hoek::after { content: ''; position: absolute; inset: -60%; }
+.dfdlg .oh p { flex: 1; margin: 0; } .dfdlg .oh h3 { flex: none; } .dfdlg .oh p { color: var(--muted); font: 14px var(--sans); }
+.dfdlg .ol { padding: 6px 18px calc(20px + env(safe-area-inset-bottom)); }
+.dfdlg .df-d { display: flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 15px var(--sans); }
+.dfdlg button.df-d { cursor: pointer; } .dfdlg .df-d:first-child { margin-top: 0; }
+.df-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
+.df-t { position: relative; aspect-ratio: 1; }
+.df-t > button:first-child { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: var(--put); box-shadow: var(--op); cursor: pointer; color: var(--acc); font: 400 30px var(--sans); }
+.df-t > button.plus { box-shadow: var(--in); }
+.df-t img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.df-t .weg-x { position: absolute; top: 0; right: 0; width: 40px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.df-t .weg-x::before { content: '×'; width: 24px; height: 24px; border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: 0 1px 4px var(--s-rgba_0_0_0_3); font: 600 16px/23px var(--sans); text-align: center; }
 .page.note .nt-pin { display: none !important; }
 .bk-c .page.note .ppn { text-decoration: underline dotted rgba(47,106,163,.55); text-underline-offset: .25em; cursor: pointer; }
 .page.note .nt-title { height: var(--lh); font: 700 4.6cqw/var(--lh) var(--sans); color: #2d2a26; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
@@ -4014,6 +4035,8 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
         <button type="button" class="weg" data-k="o" title="Afspraak (of typ o en een spatie)"><svg viewBox="0 0 24 24" class="bul"><circle cx="12" cy="12" r="4.6"/></svg></button>
         <button type="button" id="ne-out" title="Minder inspringen (Shift+Tab)" aria-label="Minder inspringen"><svg viewBox="0 0 24 24"><path d="M4 5v14"/><path d="M20 12H8.5"/><path d="M13 7l-5 5 5 5"/></svg></button>
         <button type="button" id="ne-in" title="Inspringen (Tab)" aria-label="Inspringen"><svg viewBox="0 0 24 24"><path d="M20 5v14"/><path d="M4 12h11.5"/><path d="M11 7l5 5-5 5"/></svg></button>
+        <i class="sep"></i>
+        <button type="button" id="ne-foto" title="Foto's bij deze dag" aria-label="Foto's bij deze dag"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.8" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 5 4"/></svg></button>
         <button type="button" class="weg" id="ne-mv" title="Taak verplaatsen naar… (kies de pagina)">↦</button>
         <button type="button" class="weg" id="ne-clean" title="Afgevinkte taken nu verwijderen" hidden>🗑</button>
         <button type="button" class="weg" id="ne-hide" title="Regel verbergen / tonen ">◌</button>
@@ -4373,7 +4396,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-1';
+const APP_VERSION = '2026.12.28-2';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -7449,6 +7472,7 @@ async function loadOcr() {
     if (o && o.pages) S.ocr = o;
   } catch {}
   if (!S.ocr) S.ocr = { pages: {} };
+  dfHoeken();
 }
 const ocrText = (j, p) => (isNotes(j) ? noteText(notePage(p)) : (S.ocr && S.ocr.pages[jkey(j)] && S.ocr.pages[jkey(j)][p]) || '');
 const INK_BLANK = 20;   // zelfde grens als de GitHub-taak: minder inkt is een lege templatepagina
@@ -9732,6 +9756,7 @@ function buildBook(startPage) {
     return d;
   });
   if (!isNotes(j) && !logNet.photos) logLoad('photos').then(refreshPhotos);
+  dfLaad();
 
   // plaatsen: [leeg of cover van het vorige journal] pagina's… [cover van het volgende journal]
   const gh = S.filter.length ? ghostJournals(j, S.filter) : { before: [], after: [] };
@@ -9868,6 +9893,8 @@ function fillNotesIndex(box) {
     if (pg.pin) b.classList.add('pin');
     box.append(b);
   }
+  const nf = logItems('dagfotos').length;   // ook van dagen waarvan de fieldnote al uitgescheurd is
+  if (nf) { const b = el('button'); b.dataset.dfalle = '1'; b.append(el('span', 'n', ''), el('span', 'grow', "Foto's per dag"), el('span', 'n', String(nf))); box.append(b); }
 }
 function openNoteOrder() {
   let d = $('#orddlg');
@@ -10319,9 +10346,9 @@ async function logStuur(n) {
    Botsing: hetzelfde blad of kaartje werd hier én elders aangepast sinds dit toestel het laatst in Drive keek. De nieuwste versie blijft staan,
    de andere gaat naar het logboek "botsingen" (dus ook te zien op je andere toestellen) tot je kiest.
    BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
-const LOG_NAAM = { fieldnotes: 'Fieldnotes', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', people: 'Contacten', recipes: 'Recepten', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', botsingen: 'Meldingen' };
+const LOG_NAAM = { fieldnotes: 'Fieldnotes', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', people: 'Contacten', recipes: 'Recepten', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
 const logNaam = n => LOG_NAAM[n] || n;
-const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'mail', 'klok']);   // daar mag de laatste gewoon winnen
+const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok']);   // daar mag de laatste gewoon winnen
 const BASIS = {};
 const basisLees = n => BASIS[n] || (BASIS[n] = idb.get('kv', 'basis:' + n).catch(() => null).then(b => b || {}));
 // voor wat hier veranderde: welke versies kende dit toestel al? Meteen onthouden dat deze versie vertrekt
@@ -16059,6 +16086,7 @@ function agNotes(split) {
     into.replaceChildren();
     const hd = el('div', 'ag-fnph');
     hd.append(el('b', null, pg ? (pg.ti || fmtDayL(pageDay(pg))) : 'Fieldnotes'), el('span', null, pg ? 'p. ' + pg.n : ''));
+    if (pg) { const m = dfMerk(dfPg(pg).length); if (m) { m.onclick = () => dagFotos({ pg: pg.id, dag: pageDay(pg) }); hd.lastChild.before(m); } }
     const vel = el('div', 'ag-fnb'), body = el('div', 'ag-fnr'); vel.append(body);
     const ae = pg ? agEnd(pg.lines) : -1;
     if (!pg) body.append(el('p', 'empty', 'Nog geen fieldnotes.'));
@@ -17287,6 +17315,119 @@ function gameCard(it, fromEl) {
   filmCard.close = () => finish('save');
 }
 
+/* --- foto's bij een dag: ze hangen aan je fieldnote maar staan niet tussen de tekst. Apart bewaard (data/log-dagfotos.json: dag, pg = de pagina,
+   img), zodat ze blijven als je de fieldnote uitscheurt. De journalpagina met die dag krijgt dan hetzelfde teken in de hoek. --- */
+const DF_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.8" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 5 4"/></svg>';
+const dfTel = n => (n === 1 ? '1 foto' : n + " foto's");
+// de foto's van een pagina; is hun eigen pagina weg, dan horen ze bij de dagpagina van die dag
+function dfPg(pg) {
+  if (!pg) return [];
+  const L = logItems('dagfotos'); if (!L.length) return L;
+  const dag = noteDayPg(pg) && pageDay(pg);
+  return L.filter(x => x.pg === pg.id || (dag && x.dag === dag && !agFnPg(x.pg)));
+}
+function dfMerk(n) {
+  if (!n) return null;
+  const b = el('button', 'df-m'); b.type = 'button'; b.innerHTML = DF_ICO; b.append(String(n));
+  b.title = dfTel(n) + ' bij deze dag'; b.setAttribute('aria-label', b.title); return b;
+}
+function dfKop(head) {   // het teken in de kop zetten of bijwerken
+  const oud = head.querySelector('.df-m'), pg = head._df && head._df(), m = dfMerk(dfPg(pg).length);
+  if (oud) oud.remove();
+  if (!m) return;
+  if (head.closest('#ne-page') || head.querySelector('[contenteditable]')) m.onclick = () => $('#ne-foto').click();   // in het boekje regelt noteTap de tik
+  head.querySelector('.nt-no').before(m);
+}
+// welke dagen beginnen op welke journalpagina (uit het herkende handschrift)
+function dfHoeken() {
+  const j = S.current;
+  if (!j || isNotes(j) || !S.pageEls) return;
+  const met = new Set(logItems('dagfotos').map(x => x.dag)), waar = new Map(), al = new Set();
+  if (met.size) for (const e of textEntries()) if (e.j === j && met.has(e.day) && !al.has(e.day)) { al.add(e.day); waar.set(e.p, [...(waar.get(e.p) || []), e.day]); }
+  S.pageEls.forEach(d => {
+    if (!d || !d.dataset.p) return;
+    const oud = d.querySelector(':scope > .df-hoek'), dagen = waar.get(+d.dataset.p); if (oud) oud.remove();
+    if (!dagen) return;
+    const h = el('span', 'df-hoek'); h.innerHTML = DF_ICO; h._dagen = dagen; h.title = dfTel(logItems('dagfotos').filter(x => dagen.includes(x.dag)).length) + ' bij deze dag'; d.append(h);
+  });
+}
+function dfTeken() {
+  document.querySelectorAll('.page.note .nt-head').forEach(h => { if (h._df) dfKop(h); });
+  if (S.pageEls && isNotes(S.current)) S.pageEls.forEach(d => { const h = d && d.querySelector && d.querySelector('.nt-head'); if (h && h._df && !h.isConnected) dfKop(h); });
+  if (isNotes(S.current) && S.flip) S.flip.slots.forEach(sl => { if (sl && sl.inside && sl._el) fillNotesIndex(sl._el); });
+  dfHoeken();
+  if (AG.fnRedraw) AG.fnRedraw();
+}
+function dfLaad() {   // eerst wat op dit toestel staat, dan het nieuwste uit Drive (bv. net genomen op je gsm)
+  const vers = Date.now() - (dfLaad.t || 0) < 60000; if (!vers) dfLaad.t = Date.now();
+  logLocal('dagfotos').then(() => { dfTeken(); if (!vers) return logLoad('dagfotos').then(dfTeken); }).catch(() => {});
+}
+function dfDag(pg) {   // de pagina kreeg een andere datum: haar foto's gaan mee
+  const dag = pageDay(pg), L = logOf('dagfotos').items.filter(x => !x.del && x.pg === pg.id && x.dag !== dag);
+  if (!L.length) return;
+  L.forEach(x => { x.dag = dag; x.updated = nowIso(); }); logSave('dagfotos');
+}
+function dfKies(q) {   // foto's kiezen of nemen; q: dag, pg, klaar() zodra er een bij is
+  const fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = true; fi.hidden = true;
+  (document.querySelector('dialog[open]') || document.body).append(fi);
+  fi.oncancel = () => fi.remove();
+  fi.onchange = async () => {
+    const F = [...fi.files]; fi.remove(); if (!F.length) return;
+    let goed = 0;
+    if (q.klaar) q.klaar();   // ook als je het venster sluit terwijl de foto nog verwerkt wordt
+    toast(F.length === 1 ? 'Foto toevoegen…' : "Foto's toevoegen…", 20000);
+    await logLocal('dagfotos');
+    for (const f of F) {
+      try {
+        const { data } = await photoFromFile(f), img = 'd' + nUid(); await imgPut(img, data);
+        logPut('dagfotos', { id: 'd' + nUid(), dag: q.dag, pg: q.pg || '', img, created: nowIso() }); goed++;
+      } catch {}
+    }
+    dfTeken(); if (q.na) q.na();
+    if (goed) buzz(10);
+    toast(goed < F.length ? (F.length - goed === 1 ? 'Eén foto kon niet gelezen worden.' : `${F.length - goed} foto's konden niet gelezen worden.`) : `${dfTel(goed)} bij ${fmtDayL(q.dag)}`, 3000);
+  };
+  fi.click();
+}
+// het venster met de foto's: van één pagina (pg + dag), van een paar dagen (dagen, vanuit je journal), of alles per dag
+function dagFotos(q) {
+  let d = $('#dfdlg');
+  if (!d) { d = el('dialog', 'orddlg dfdlg'); d.id = 'dfdlg'; document.body.append(d); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+  if (d.open) return;
+  const lijst = () => {
+    const L = logItems('dagfotos');
+    if (q.pg) return dfPg(agFnPg(q.pg) || { id: q.pg, ti: 'x', created: q.dag }).slice();
+    return q.dagen ? L.filter(x => q.dagen.includes(x.dag)) : L;
+  };
+  const kop = el('div', 'oh'), n = el('p'), klaar = el('button', null, 'Klaar'), ol = el('div', 'ol'); klaar.type = 'button'; klaar.onclick = () => d.close();
+  kop.append(el('h3', null, "Foto's"), n, klaar);
+  const zien = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; zien.unobserve(e.target); imgGet(e.target._id).then(src => { if (src) e.target.src = src; }); }), { root: ol, rootMargin: '200px' });
+  const teken = () => {
+    const L = lijst().sort((a, b) => (a.dag === b.dag ? ((a.created || '') < (b.created || '') ? -1 : 1) : a.dag < b.dag ? 1 : -1)), dagen = [...new Set(L.map(x => x.dag))];
+    if (q.pg && !dagen.length) dagen.push(q.dag);
+    if (!dagen.length) { d.close(); return; }
+    n.textContent = L.length ? String(L.length) : '';
+    ol.replaceChildren();
+    for (const dag of dagen) {
+      const X = L.filter(x => x.dag === dag), e = !q.pg && !q.dagen && textEntries().find(e => e.day === dag && !e.torn && e.j !== NJ), h = el(e ? 'button' : 'div', 'df-d', fmtDayL(dag) + (e ? ' ›' : ''));
+      if (e) { h.type = 'button'; h.title = 'Naar deze dag in je journal'; h.onclick = () => { d.close(); jumpTo(e.j, e.p); }; }
+      const g = el('div', 'df-g');
+      X.forEach((x, i) => {
+        const t = el('div', 'df-t'), b = el('button'), im = el('img'), w = el('button', 'weg-x'); b.type = w.type = 'button';
+        im.alt = ''; im._id = x.img; zien.observe(im); b.append(im); b.setAttribute('aria-label', `Foto ${i + 1} van ${fmtDayL(dag)}`);
+        b.onclick = async () => { const src = await imgGet(x.img); if (!src) { toast('Deze foto kon niet geladen worden.', 3000); return; } fotoGroot({ ids: X.map(y => y.img), i, src, van: () => (b.isConnected ? b : null) }); };
+        w.title = 'Foto weghalen'; w.setAttribute('aria-label', w.title);
+        w.onclick = () => { const oud = { ...x }; logDel('dagfotos', x.id); teken(); dfTeken(); undoBar('Foto weg', () => { logPut('dagfotos', oud); dfTeken(); if (d.open) teken(); }, d.open ? d : document.querySelector('dialog[open]')); };
+        t.append(b, w); g.append(t);
+      });
+      if (q.pg || q.dagen) { const t = el('div', 'df-t'), p = el('button', 'plus', '+'); p.type = 'button'; p.setAttribute('aria-label', "Foto's toevoegen"); p.onclick = () => dfKies({ dag, pg: q.pg, klaar: q.klaar, na: () => { if (d.open) teken(); } }); t.append(p); g.append(t); }
+      ol.append(h, g);
+    }
+  };
+  d.onclose = () => { if (!d.open) zien.disconnect(); };   // meteen opnieuw geopend: dan komt dit seintje nog van de vorige keer
+  d.replaceChildren(kop, ol); d.showModal(); teken();
+}
+
 /* --- foto's op een journalpagina: rechtstreeks in de app (ook op je gsm), bewaard via je script --- */
 const phOf = (j, p) => logOf('photos').items.filter(x => !x.del && x.j === jkey(j) && x.p === p);
 async function photoFromFile(file) {   // max. 1400 px, jpeg; verkleind gedecodeerd en async gecodeerd (geen haperen)
@@ -18346,6 +18487,8 @@ function toggleChrome(force) {
 // tikken op de binnenkant van de achterflap; true = afgehandeld
 function caseTap(target, b) {
   if (noteTap(target, b)) return true;
+  const dfE = target && target.closest && target.closest('.df-hoek, [data-dfalle]');
+  if (dfE) { dagFotos(dfE._dagen ? { dagen: dfE._dagen } : {}); return true; }
   if (target && target.closest && target.closest('.fl-door')) return true;   // filmlog in de deur: gewone klikken
   const phEl = target && target.closest && target.closest('.ph');
   if (phEl) { if (!phEl.classList.contains('edit')) { const it = logOf('photos').items.find(x => x.id === phEl.dataset.ph); if (it) phShow(it); } return true; }
@@ -18962,7 +19105,7 @@ function noteEl(n) {
 function fillNote(d, n) {
   d._lazyN = null;
   const pg = notePage(n);
-  const head = noteHead(pg, n, false);
+  const head = noteHead(pg, n, false); head._df = () => notePage(n); dfKop(head);
   d.classList.toggle('blank', !pg);   // het lege blaadje achteraan: nog geen pagina, enkel om er een te beginnen
   const box = el('div', 'nt-lines');
   const tmCol = !!pg && pg.lines.some(l => l.tm), sigCol = !!pg && pg.lines.some(l => l.sig);
@@ -19843,6 +19986,7 @@ function noteTap(target, b) {
   if (b.mode === 'browse' && r.width < 250) return false;   // klein boekje op de gsm: eerst de pagina openen
   const n = +pe.dataset.p, ln = target.closest('.nl');
   if (ln && target.closest('.nl-b.tap') && !(b.mode === 'browse' && r.width < 250)) { cycleNoteKey(n, +ln.dataset.i); return true; }   // een bullet gaat voor, ook vlak bij de rand
+  if (target.closest('.df-m')) { const pg = notePage(n); if (pg) dagFotos({ pg: pg.id, dag: pageDay(pg) }); return true; }
   if (b.mode === 'focus' && (G.x - r.left < r.width * 0.1 || r.right - G.x < r.width * 0.1)) return false;   // rand: bladeren
   const pn = target.closest('.ppn');
   if (pn) { mensLog(pn.dataset.pid); return true; }   // een naam: de log van die persoon
@@ -20054,7 +20198,7 @@ function openNoteEditor(n, at) {
     const last = lines[lines.length - 1];
     lines.push({ k: last && (last.k === '•' || last.k === 'x') ? '•' : last && last.k === '-' ? '-' : '', t: '', i: last ? last.i : 0, tm: '' });
   }
-  const ed = { n, lines, ti: (pg && pg.ti) || '', pin: pg ? !!pg.pin : true, day: pg ? null : nextNoteDay() };   // nieuwe pagina: standaard vooraan
+  const ed = { n, lines, ti: (pg && pg.ti) || '', pin: pg ? !!pg.pin : true, day: pg ? null : nextNoteDay(), pid: pg ? pg.id : nUid() };   // nieuwe pagina: standaard vooraan
   ed.opruim = true;   // elke pagina: bij Klaar alles opruimen
   ed.mute = new Set((pg && pg.mute) || []);
   $('#ne-clean').hidden = !ed.opruim;
@@ -20210,6 +20354,10 @@ function openNoteEditor(n, at) {
   };
   pinB.onclick = () => { ed.pin = !ed.pin; ed.pinSet = true; pinB.classList.toggle('on', ed.pin); toast(ed.pin ? 'Deze pagina komt vooraan in je fieldnotes' : 'Niet meer vooraan'); };
   const head = noteHead(pg, n, true);
+  dfLaad();
+  const dfPlek = () => ({ pg: ed.pid, dag: pageDay(meNow()), klaar: () => { ed.foto = true; } });
+  head._df = () => ({ id: ed.pid, ti: ed.ti, created: meNow().created, day: meNow().day }); dfKop(head);
+  $('#ne-foto').onclick = () => { if (dfPg(head._df()).length) dagFotos(dfPlek()); else dfKies(dfPlek()); };
   const tEl = head.querySelector('.nt-title'), dEl = head.querySelector('.nt-date');
   const showTi = () => { dEl.textContent = ed.ti && !isDateTitle(ed.ti) ? fmtDay(pg ? pgIso(pg) : ed.day + 'T12:00:00') : ''; };
   tEl.oninput = () => { ed.ti = tEl.textContent.replace(/\s+/g, ' ').trim(); showTi(); if (!ed.ti) tEl.textContent = ''; record('type');
@@ -20342,7 +20490,7 @@ function openNoteEditor(n, at) {
   $('#ne-bar').onpointerdown = e => { if (e.target.closest('button')) e.preventDefault(); };   // cursor in de tekst laten staan
   $('#ne-bar').onclick = e => {
     const b = e.target.closest('button');
-    if (!b || b.id === 'ne-done') return;
+    if (!b || b.id === 'ne-done' || b.id === 'ne-foto') return;
     if (b.id === 'ne-undo') { undo(); return; }
     if (b.id === 'ne-redo') { redo(); return; }
     const i = curI() ?? lines.length - 1;
@@ -20732,9 +20880,9 @@ function commitNote(ed) {
   const wasNew = !pg;
   const ti = (ed.ti || '').trim();
   if (!pg) {
-    if (!ti && clean.every(l => l.ev)) return;   // enkel de afspraken die er vanzelf kwamen: nog geen pagina
+    if (!ti && !ed.foto && clean.every(l => l.ev)) return;   // enkel de afspraken die er vanzelf kwamen: nog geen pagina
     const n = S.notes.pages.some(p => p.n === ed.n) ? Math.max(ed.n, S.notes.next) : ed.n;   // nummer vrij? dan dat
-    pg = { id: nUid(), n, created: nowIso(), updated: nowIso(), lines: clean };
+    pg = { id: ed.pid, n, created: nowIso(), updated: nowIso(), lines: clean };
     if (ed.day && ed.day !== dayStr(new Date())) pg.day = ed.day;
     if (ti) pg.ti = ti;
     S.notes.pages.push(pg);
@@ -20752,9 +20900,10 @@ function commitNote(ed) {
     if (ti) pg.ti = ti; else delete pg.ti;
     if (pinChanged) { if (ed.pin) pg.pin = nowIso(); else delete pg.pin; }
     pg.updated = nowIso();
-    if (pinChanged) { saveNotes(); registerProjects(pg); rebuildNotes(ed.n); return; }   // de volgorde verandert
+    if (pinChanged) { saveNotes(); dfDag(pg); registerProjects(pg); rebuildNotes(ed.n); return; }   // de volgorde verandert
   }
   saveNotes();
+  dfDag(pg);
   registerProjects(pg);
   if (wasNew || moved) rebuildNotes(ed.n); else refreshNotePage(ed.n);
 }
