@@ -4440,7 +4440,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-13';
+const APP_VERSION = '2026.12.28-14';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5839,10 +5839,12 @@ function hkLat() {
     const xi = X + (dag ? 52 : u % 3 ? -8 : u < 10 ? 13 : 20);
     if (w && v && w[1] !== v[1] && xi - vorig > 40) { vorig = xi; s += `<svg class="i" x="${xi}" y="0" width="17" height="17" viewBox="0 0 24 24">${HK_IC[w[1]]}</svg>`; }
   }
-  for (const e of hkAfspraken(2, true)) {
-    if (e.allDay) continue;
+  // vallen afspraken samen, dan worden het dunne lijntjes: de langste of vroegste boven, de andere eronder
+  const L = hkAfspraken(2, true).filter(e => !e.allDay).map(e => ({ e, a: +e.start, z: Math.max(+e.end, +e.start + 6e4), r: 0 })).sort((p, q) => p.a - q.a || q.z - p.z), vrij = [0, 0];
+  for (const p of L) { p.dun = L.some(q => q !== p && q.a < p.z && q.z > p.a); if (p.dun) p.r = vrij[0] <= p.a ? 0 : 1; vrij[p.r] = Math.max(vrij[p.r], p.z); }
+  for (const { e, dun, r } of L) {
     const a = Math.max(0, x(e.start)), z = Math.min(B, x(e.end)), n = eerst && +e.start === +eerst.start && e.title === eerst.title;
-    s += `<rect class="${n ? 'n' : e.end <= nu ? 'v' : ''}" x="${a + 1}" y="19" width="${Math.max(5, z - a - 2)}" height="6" rx="3"/>`;
+    s += `<rect class="${n ? 'n' : e.end <= nu ? 'v' : ''}" x="${a + 1}" y="${dun ? 17 + r * 5 : 19}" width="${Math.max(5, z - a - 2)}" height="${dun ? 3 : 6}" rx="${dun ? 1.5 : 3}"/>`;
   }
   b.type = 'button'; b.setAttribute('aria-label', `Het is ${agHM(nu)}. Open je agenda.`);
   b.innerHTML = `<svg width="${B}" height="40" viewBox="0 0 ${B} 40" aria-hidden="true"><path class="v" d="${P[0]}"/><path d="${P[1]}"/>${s}<path class="nu" d="M${xn} 17v23"/><circle class="nu" cx="${xn}" cy="17" r="3.500"/></svg>`;
