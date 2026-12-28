@@ -4485,7 +4485,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-25';
+const APP_VERSION = '2026.12.28-26';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -14509,12 +14509,12 @@ function openLogPagina(deel) {
 const RC_LOG = 'recipes';
 const rcItems = () => logItems(RC_LOG).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 const rcTagsAll = () => { const m = new Map(); for (const r of rcItems()) for (const t of r.tags || []) m.set(t, (m.get(t) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
-// de gangen, in de volgorde van een menukaart: een gang is gewoon een tag, de eerste die past telt
+// de gangen, in de volgorde van een menukaart: een gang is gewoon een tag, en een gerecht mag er meer dan één hebben (hapje én voorgerecht)
 const RC_GANG = [['ontbijt', 'Ontbijt'], ['hapje', 'Hapjes'], ['voorgerecht', 'Voorgerechten'], ['soep', 'Soepen'], ['hoofdgerecht', 'Hoofdgerechten'], ['bijgerecht', 'Bijgerechten'], ['dessert', 'Desserts']];
 const RC_GANG_OOK = { hapjes: 'hapje', aperitief: 'hapje', voorgerechten: 'voorgerecht', soepen: 'soep', hoofdgerechten: 'hoofdgerecht', bijgerechten: 'bijgerecht', desserts: 'dessert', nagerecht: 'dessert', brunch: 'ontbijt' };
 const rcGangTag = t => { const k = String(t).trim().toLowerCase(), g = RC_GANG_OOK[k] || k; return RC_GANG.some(x => x[0] === g) ? g : ''; };
-const rcGang = r => { const h = (r.tags || []).map(rcGangTag); return (RC_GANG.find(g => h.includes(g[0])) || ['anders'])[0]; };
-const rcGangen = R => [...RC_GANG, ['anders', 'Andere']].map(([k, t]) => [k, t, R.filter(r => rcGang(r) === k)]).filter(x => x[2].length);
+const rcGang = r => { const h = (r.tags || []).map(rcGangTag), g = RC_GANG.map(x => x[0]).filter(k => h.includes(k)); return g.length ? g : ['anders']; };
+const rcGangen = R => [...RC_GANG, ['anders', 'Andere']].map(([k, t]) => [k, t, R.filter(r => rcGang(r).includes(k))]).filter(x => x[2].length);
 // waaraan herken je dit gerecht in je journal: de naam en de woorden die je zelf opgaf
 const rcTerms = r => [...new Set([r.name, ...(r.keys || [])].map(t => normS(t || '').trim()).filter(t => t.length >= 3))];
 const RCH = new Map();
@@ -14628,7 +14628,7 @@ async function openRecipes(focusId) {
         list.replaceChildren();
         const nq = normS(q.trim());
         const okDuur = r => { if (!duur) return true; const m = rcMinutes(r); if (m == null) return false; return duur === 'lang' ? m > 60 : m <= +duur; };
-        let sel = all.filter(r => okDuur(r) && (gb.hidden || !gangUit.has(rcGang(r))) && (!tag || (r.tags || []).includes(tag)) && (!nq || normS([r.name, ...(r.tags || []), ...(r.ingr || []), ...(r.keys || [])].join(' ')).includes(nq)));
+        let sel = all.filter(r => okDuur(r) && (gb.hidden || rcGang(r).some(k => !gangUit.has(k))) && (!tag || (r.tags || []).includes(tag)) && (!nq || normS([r.name, ...(r.tags || []), ...(r.ingr || []), ...(r.keys || [])].join(' ')).includes(nq)));
         const last = new Map(sel.map(r => [r.id, rcLast(r)]));
         if (sort === 'laatst') sel.sort((a, b) => (last.get(b.id) || '') > (last.get(a.id) || '') ? 1 : -1);
         else if (sort === 'lang') sel.sort((a, b) => (last.get(a.id) || '0') > (last.get(b.id) || '0') ? 1 : -1);
@@ -14639,18 +14639,19 @@ async function openRecipes(focusId) {
         if (!all.length) { list.append(el('p', 'empty', 'Nog geen recepten. Tik op + Recept, of plak er een link in om een recept van een website over te nemen.')); return; }
         if (!sel.length) { list.append(el('p', 'empty', !gb.hidden && gn.every(g => gangUit.has(g[0])) ? 'Alles staat uit. Tik op een gang om die gerechten te zien.' : 'Niets gevonden.')); return; }
         // op naam gesorteerd: per gang een kopje; bij een andere volgorde of een zoekopdracht één geheel
-        const per = !nq && sort === 'az' ? rcGangen(sel) : [], kopVoor = new Map();
-        if (per.length > 1) { sel = per.flatMap(g => g[2]); per.forEach(g => kopVoor.set(g[2][0], g)); }
-        for (const r of sel) {
-          const g = kopVoor.get(r); if (g) { const h = el('h4', 'rc-gkop', g[1]); h.append(el('small', null, String(g[2].length))); list.append(h); }
+        // een gerecht met twee gangen staat onder allebei, maar telt bovenaan maar één keer mee
+        const per = !nq && sort === 'az' ? rcGangen(sel).filter(g => gb.hidden || !gangUit.has(g[0])) : [];
+        const rij = per.length > 1 ? per.flatMap(g => g[2].map((r, i) => [r, i ? null : g, rcGang(r)[0] === g[0] ? r.id : r.id + '|' + g[0]])) : sel.map(r => [r, null, r.id]);
+        for (const [r, g, rid] of rij) {
+          if (g) { const h = el('h4', 'rc-gkop', g[1]); h.append(el('small', null, String(g[2].length))); list.append(h); }
           const c = el('button', 'rc-tegel'), t = el('span', 'rc-tt'), min = rcMinutes(r); c.type = 'button';
           const zonder = () => { c.classList.add('zonder'); c.style.setProperty('--h', rcTint(r)); c.prepend(el('i', null, (r.name || '?')[0].toUpperCase())); };
           if (r.img) { const im = el('img'); im.src = r.img; im.alt = ''; im.loading = 'lazy'; im.onerror = () => { im.remove(); zonder(); }; c.append(im); } else zonder();
           const meta = sort === 'laatst' || sort === 'lang' ? (last.get(r.id) ? 'gemaakt ' + rcAgo(last.get(r.id)) : 'nog niet gemaakt') : min != null ? r.tijd.replace(/\s*\(.*\)/, '') : '';
           t.append(el('b', null, r.name || 'Zonder naam')); if (meta) t.append(el('small', null, meta));
           c.append(t);
-          c.dataset.rid = r.id;
-          c.onclick = () => rcOpen(r, draw, () => list.isConnected ? list.querySelector(`[data-rid="${CSS.escape(r.id)}"]`) : body.querySelector(`[data-rid="${CSS.escape(r.id)}"]`));
+          c.dataset.rid = rid;
+          c.onclick = () => rcOpen(r, draw, () => list.isConnected ? list.querySelector(`[data-rid="${CSS.escape(rid)}"]`) : body.querySelector(`[data-rid="${CSS.escape(rid)}"]`));
           list.append(c);
         }
         mvSchuif(list, '.rc-tegel', oud, eerst); eerst = false;
@@ -15028,9 +15029,9 @@ function rcEdit(r0, after) {
     };
     const nm = inp('pj-name rc-nm', 'Naam van het gerecht', r.name || '');
     const tl = el('div', 'rc-tagsed'), ti = inp('pj-new', '+ tag (bv. pasta, Enter)');
-    // de gang: één keuze, bewaard als tag
+    // de gang: één of meer, bewaard als tags
     const gl = el('div', 'rc-tagsed');
-    const drawG = () => { const nu = rcGang(r); gl.replaceChildren(); RC_GANG.forEach(([k, t]) => { const b = chip(t, nu === k); b.onclick = () => { r.tags = [...(nu === k ? [] : [k]), ...(r.tags || []).filter(x => !rcGangTag(x))]; drawT(); }; gl.append(b); }); };
+    const drawG = () => { const nu = rcGang(r); gl.replaceChildren(); RC_GANG.forEach(([k, t]) => { const b = chip(t, nu.includes(k)); b.setAttribute('aria-pressed', nu.includes(k)); b.onclick = () => { const g = RC_GANG.map(x => x[0]).filter(x => x === k ? !nu.includes(k) : nu.includes(x)); r.tags = [...g, ...(r.tags || []).filter(x => !rcGangTag(x))]; drawT(); }; gl.append(b); }); };
     const drawT = () => { drawG(); tl.replaceChildren(); (r.tags || []).filter(t => !rcGangTag(t)).forEach(t => { const b = chip(t + ' ×', true); b.onclick = () => { r.tags = r.tags.filter(x => x !== t); drawT(); }; tl.append(b); }); const sug = rcTagsAll().map(x => x[0]).filter(t => !(r.tags || []).includes(t) && !rcGangTag(t)).slice(0, 8); sug.forEach(t => { const b = chip('+ ' + t, false, 'add'); b.onclick = () => { r.tags = [...(r.tags || []), t]; drawT(); }; tl.append(b); }); };
     ti.onkeydown = e => { if (e.key === 'Enter' && ti.value.trim()) { e.preventDefault(); r.tags = [...new Set([...(r.tags || []), ...ti.value.split(',').map(x => x.trim()).filter(Boolean)])]; ti.value = ''; drawT(); } };
     drawT();
@@ -15048,7 +15049,7 @@ function rcEdit(r0, after) {
     const twee = el('div', 'rc-twee'), t1 = el('div'), t2 = el('div'); twee.append(t1, t2);
     t1.append(el('h5', null, 'Ingrediënten'), ig, el('p', 'rc-note', 'Een lijn die eindigt op ":" wordt een tussenkopje. De hoeveelheden rekent de app om voor het aantal porties.'));
     t2.append(el('h5', null, 'Stappen'), sp, el('p', 'rc-note', 'Tijden zoals "10 min" worden een kookwekker die je met één tik start.'));
-    f.append(imp, pasteBox, lab('Naam', nm), el('h5', null, 'Gang'), gl, el('h5', null, 'Tags'), tl, ti, row, twee, el('h5', null, 'Onderaan'), lab('Foto', im), lab('Bron', br), nt, lab('In je journal', ky));
+    f.append(imp, pasteBox, lab('Naam', nm), el('h5', null, 'Gang (één of meer)'), gl, el('h5', null, 'Tags'), tl, ti, row, twee, el('h5', null, 'Onderaan'), lab('Foto', im), lab('Bron', br), nt, lab('In je journal', ky));
     if (!isNew) { const del = el('button', 'ov-wide danger', 'Recept verwijderen'); del.type = 'button'; let sure = false; del.onclick = () => { if (!sure) { sure = true; del.textContent = 'Zeker? Tik nog eens'; return; } logDel(RC_LOG, r.id); toast('Recept verwijderd'); ov.close(); setTimeout(() => { const o = $('body > .ov.rc-one'); if (o) { o._onClose = () => { rcWake(false); const ix = $('body > .ov.rc'); ix && ix._redraw && ix._redraw(); }; o.close(); } }, 380); }; f.append(del); }
     body.append(f);
     ib.onclick = async () => {
