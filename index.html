@@ -3624,6 +3624,10 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 .ha-tekst b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.3 var(--sans); }
 .ha-tekst small { display: block; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px/1.35 var(--sans); color: var(--stil); }
 .ha-boek.raak small { color: var(--acc); font-weight: 600; }
+.ha-schik { margin: 26px 0 0; text-align: center; font: 13px/1.5 var(--sans); color: var(--stil); } .ha-schik[hidden], .ha-schik button[hidden] { display: none; } .wacht .ha-schik { visibility: hidden; }
+.ha-schik button { min-height: 44px; margin: 0; padding: 0 8px; border: 0; background: none; font: 600 13px var(--sans); color: var(--acc); cursor: pointer; }
+.ha-boek.schik { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .schik img { pointer-events: none; -webkit-user-drag: none; }
+.ha-boek.sleept { z-index: 5; } .schikt, .schikt .ha-boek { cursor: grabbing; } .schikt .ha-boek .ha-kaft { transform: none; } .lijst .ha-boek.sleept { background: var(--paper); box-shadow: var(--zweef); }
 .ha-niets { margin: 28px 0 0; text-align: center; font: 15px var(--sans); color: var(--stil); }
 #h-alles.zoekt:not(.lijst) .ha-boeken { justify-content: start; max-width: 720px; }
 .ha-res { max-width: 720px; margin: 26px auto 0; } .ha-res:empty { display: none; } #h-alles:not(.zoekt, .lijst) .ha-res { max-width: calc(var(--kol) * (var(--cel) + 28px)); }
@@ -3735,6 +3739,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
     </div>
     <div class="ha-boeken"></div>
     <p class="ha-niets" hidden>Niets gevonden.</p>
+    <p class="ha-schik" hidden><span></span> <button type="button">Zet terug op datum</button></p>
     <div class="ha-res"></div>
   </div>
 </section>
@@ -4423,7 +4428,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-4';
+const APP_VERSION = '2026.12.28-5';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5637,9 +5642,19 @@ function byDate(a, b) {
   if (x !== y) return !x ? 1 : !y ? -1 : x < y ? -1 : 1;
   return a.name.localeCompare(b.name);
 }
-// tijdlijn: nieuwste vooraan
+// op de plank: in je eigen volgorde (S.data.plank), anders als tijdlijn met het nieuwste vooraan.
+// een journal dat nog niet in je volgorde zit, komt vlak voor het eerste dat ouder is
+const opDatum = () => S.journals.slice().sort(byDate).reverse();
 function homeBooks() {
-  return S.journals.slice().sort(byDate).reverse();
+  const tijd = opDatum(), eigen = S.data && Array.isArray(S.data.plank) ? S.data.plank : [];
+  if (!eigen.length) return tijd;
+  const plek = new Map(eigen.map((k, i) => [k, i]));
+  const uit = tijd.filter(j => plek.has(jkey(j))).sort((a, b) => plek.get(jkey(a)) - plek.get(jkey(b)));
+  for (const j of tijd) if (!plek.has(jkey(j))) {
+    const i = uit.findIndex(x => tijd.indexOf(x) > tijd.indexOf(j));
+    uit.splice(i < 0 ? uit.length : i, 0, j);
+  }
+  return uit;
 }
 const selectedBook = () => (S.homeKey === NJ.key ? NJ : S.journals.find(j => j.key === S.homeKey) || null);
 
@@ -6233,6 +6248,7 @@ function allesSub(x) {
   return [n && `${n} pagina's`, nw && `${nw} nieuw`, ...labelsOf(x.j)].filter(Boolean).join(' · ');
 }
 function allesTeken() {
+  if (SCHIK.stop) SCHIK.stop();
   const ha = $('#h-alles'), vak = $('.ha-boeken', ha); vak.innerHTML = '';
   for (const x of allesBoeken()) {
     const b = el('button', 'ha-boek' + (x.j && isNotes(x.j) ? ' smal' : '')), k = el('span', 'ha-kaft'), t = el('span', 'ha-tekst');
@@ -6241,7 +6257,8 @@ function allesTeken() {
     else { cv = $(`#c-track .c-item[data-key="${x.key}"] .cover:not(.achter)`).cloneNode(true); cv.querySelectorAll('.c-sch').forEach(e => e.remove()); }
     cv.setAttribute('aria-hidden', 'true');
     k.append(cv); t.append(el('b', null, x.naam), el('small'));
-    b.dataset.key = x.key; b._x = x; b.append(k, t); b.onclick = () => allesKies(b);
+    b.dataset.key = x.key; b._x = x; b.append(k, t); b.onclick = () => { if (performance.now() > SCHIK.stil) allesKies(b); };
+    if (x.j && !isNotes(x.j)) { b.classList.add('schik'); b.onpointerdown = e => schikStart(e, b); b.setAttribute('aria-keyshortcuts', 'Shift+ArrowLeft Shift+ArrowRight'); }
     vak.append(b);
   }
   allesZoek();
@@ -6267,6 +6284,7 @@ function allesSchuif(fn) {
   if (performance.now() < ALLES.spat || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const naar = bs.filter(b => !b.hidden).map(b => ({ b, k: $('.ha-kaft', b), r: $('.ha-kaft', b).getBoundingClientRect() }));
   for (const { b, k, r } of naar) {
+    if (b === SCHIK.b) continue;   // die hangt aan je vinger
     const o = van.get(b);
     if (!o) { b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); continue; }
     if (Math.abs(o.left - r.left) + Math.abs(o.top - r.top) + Math.abs(o.width - r.width) < 1) continue;
@@ -6290,7 +6308,96 @@ function allesFilter() {
     $('small', b).textContent = t ? `${t} gevonden` : allesSub(b._x); b.classList.toggle('raak', t > 0);
   }
   $('.ha-niets', ha).hidden = !!n;
+  schikUitleg(!!q);
   ha.classList.toggle('zoekt', !!q); ha.scrollTop = 0;
+}
+/* ---------- je journals schikken: ingedrukt houden (gsm) of slepen (muis) in het overzicht, of Shift + pijltjes ----------
+   Enkel de journals: de mappen en je fieldnotes houden hun plaats. De volgorde staat in S.data.plank en geldt ook op de plank. */
+const SCHIK = { b: null, stop: null, stil: 0 };
+const schikBoeken = () => $$('#h-alles .ha-boek.schik');
+function schikUitleg(zoekt) {
+  const p = $('#h-alles .ha-schik'), eigen = !!(S.data && Array.isArray(S.data.plank) && S.data.plank.length);
+  p.hidden = zoekt || schikBoeken().length < 2;
+  $('span', p).textContent = matchMedia('(pointer: fine)').matches ? 'Sleep een journal om het te verplaatsen.' : 'Houd een journal ingedrukt en sleep het naar zijn plaats.';
+  $('button', p).hidden = !eigen;
+}
+function schikZet(b, i) {   // b op plaats i tussen de journals, de rest schuift op
+  const rest = schikBoeken().filter(x => x !== b), vak = b.parentNode;
+  allesSchuif(() => { if (rest[i]) vak.insertBefore(b, rest[i]); else rest[rest.length - 1].after(b); });
+}
+function schikBewaar() {
+  const nu = schikBoeken().map(b => jkey(b._x.j)), tijd = opDatum().map(jkey);
+  if (nu.join('\n') === tijd.join('\n')) delete S.data.plank; else S.data.plank = nu;
+  saveData(); schikPlank(); schikUitleg(false);
+}
+function schikPlank() {   // de plank onder het overzicht meteen in dezelfde volgorde
+  const track = $('#c-track');
+  for (const j of homeBooks()) { const it = $(`.c-item[data-key="${CSS.escape(j.key)}"]`, track); if (it) track.append(it); }
+  updateCarousel();
+}
+function schikDatum() {
+  delete S.data.plank;
+  const vak = $('#h-alles .ha-boeken'), bs = schikBoeken(), na = bs[bs.length - 1].nextSibling;
+  allesSchuif(() => { for (const j of homeBooks()) vak.insertBefore(bs.find(b => b._x.j === j), na); });
+  schikBewaar();
+}
+function schikStart(e, b) {
+  const ha = $('#h-alles'), muis = e.pointerType === 'mouse';
+  if (e.button || !e.isPrimary || SCHIK.stop || ha.classList.contains('zoekt') || performance.now() < ALLES.spat || schikBoeken().length < 2) return;
+  const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
+  let x = x0, y = y0, dx = 0, dy = 0, raf = 0, wacht = 0, begin = '';
+  const volg = () => {   // het boek onder je vinger, en de dichtste plaats vrijmaken
+    const r = ha.getBoundingClientRect(), px = x - r.left - dx, py = y - r.top + ha.scrollTop - dy;
+    const mid = o => [o.offsetLeft + o.offsetWidth / 2, o.offsetTop + o.offsetHeight / 2], bs = schikBoeken();
+    const cx = px + b.offsetWidth / 2, cy = py + b.offsetHeight / 2;
+    let best = 0, d = Infinity;
+    bs.forEach((o, i) => { const [a, c] = mid(o), v = Math.hypot(a - cx, c - cy); if (v < d - .5) { d = v; best = i; } });
+    if (bs[best] !== b) { schikZet(b, best); buzz(4); }
+    b.style.transform = `translate(${px - b.offsetLeft}px, ${py - b.offsetTop}px) scale(1.05)`;
+  };
+  const rol = () => {   // aan de rand blijft het overzicht rollen, ook als je vinger stilstaat
+    const r = ha.getBoundingClientRect(), boven = r.top + $('.ha-top', ha).offsetHeight + 30, v = y < boven ? -8 : y > r.bottom - 60 ? 8 : 0, t = ha.scrollTop;
+    if (v) { ha.scrollTop += v; if (ha.scrollTop !== t) volg(); }
+    raf = requestAnimationFrame(rol);
+  };
+  const pak = () => {
+    clearTimeout(wacht);
+    const r = ha.getBoundingClientRect();
+    dx = x0 - r.left - b.offsetLeft; dy = y0 - r.top + ha.scrollTop - b.offsetTop;
+    begin = schikBoeken().map(o => o.dataset.key).join('\n');
+    SCHIK.b = b; b.classList.add('sleept'); ha.classList.add('schikt'); buzz(10);
+    volg(); raf = requestAnimationFrame(rol);
+  };
+  const mv = ev => {
+    if (ev.pointerId !== id) return;
+    x = ev.clientX; y = ev.clientY;
+    if (SCHIK.b) { volg(); return; }
+    if (Math.hypot(x - x0, y - y0) > (muis ? 5 : 9)) { if (muis) pak(); else stop(); }   // eerder bewogen dan vastgepakt: gewoon scrollen
+  };
+  const raak = ev => { if (!SCHIK.b) return; if (ev.cancelable) ev.preventDefault(); if (ev.touches.length > 1) { ev.stopPropagation(); stop(); } };
+  const toets = ev => { if (ev.key === 'Escape' && SCHIK.b) { ev.preventDefault(); ev.stopPropagation(); terug(); } };
+  const menu = ev => { if (!muis) ev.preventDefault(); };
+  const op = ev => { if (ev.pointerId === id) stop(); };
+  const terug = () => {   // toch niet: alles weer zoals het was
+    const oud = begin.split('\n');
+    schikZet(b, oud.indexOf(b.dataset.key)); stop();
+  };
+  const af = ev => { if (ev.pointerId === id) { if (SCHIK.b) terug(); else stop(); } };
+  const stop = () => {
+    clearTimeout(wacht); cancelAnimationFrame(raf); SCHIK.stop = null;
+    window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', op); window.removeEventListener('pointercancel', af);
+    window.removeEventListener('touchmove', raak, true); window.removeEventListener('keydown', toets, true); b.removeEventListener('contextmenu', menu);
+    if (!SCHIK.b) return;
+    SCHIK.b = null; SCHIK.stil = performance.now() + 350;   // loslaten is geen tik
+    const van = b.style.transform; b.style.transform = ''; ha.classList.remove('schikt');
+    if (allesKalm()) b.classList.remove('sleept');
+    else b.animate([{ transform: van }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.85,.25,1)' }).finished.then(() => b.classList.remove('sleept'), () => {});
+    if (b.isConnected && schikBoeken().map(o => o.dataset.key).join('\n') !== begin) schikBewaar();
+  };
+  SCHIK.stop = stop;
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', op); window.addEventListener('pointercancel', af);
+  window.addEventListener('touchmove', raak, { capture: true, passive: false }); window.addEventListener('keydown', toets, true); b.addEventListener('contextmenu', menu);
+  if (!muis) wacht = setTimeout(pak, 380);
 }
 function allesWissel(vorm) {
   const ha = $('#h-alles'), kn = $('.ha-vorm', ha), lijst = vorm === 'lijst';
@@ -6362,6 +6469,7 @@ function allesOpen(typen) {
 const allesDicht = na => { ALLES.na = na || null; closeLayer('alles'); };
 function allesWeg() {   // ook de terugknop komt hier
   const ha = $('#h-alles'), { na, naar } = ALLES, onderweg = ha.classList.contains('wacht');
+  if (SCHIK.stop) SCHIK.stop();
   Object.assign(ALLES, { open: false, na: null, stil: performance.now() + 450 });
   $('input', ha).blur();
   for (const e of $('#view-home').children) e.inert = false;
@@ -6411,6 +6519,8 @@ function allesKlaar() {
   $('.ha-vorm', ha).onclick = () => { const v = allesVorm() === 'lijst' ? 'grid' : 'lijst'; ls.set('journal-alles', v); allesSchuif(() => allesWissel(v)); };
   new ResizeObserver(() => { if (ALLES.open) allesMaat(); }).observe(ha);
   $('.ha-dicht', ha).onclick = () => allesDicht();
+  $('.ha-schik button', ha).onclick = schikDatum;
+  ha.addEventListener('dragstart', e => e.preventDefault());   // anders sleept de browser de afbeelding van de kaft
   ha.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); if (inp.value) { inp.value = ''; allesZoek(); inp.focus(); } else allesDicht(); return; }
@@ -6425,6 +6535,11 @@ function allesKlaar() {
     if (i < 0) return;
     const kol = bs.filter(b => b.offsetTop === bs[0].offsetTop).length, n = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: kol, ArrowUp: -kol }[e.key];
     if (!n) return;
+    if (e.shiftKey) {
+      const js = schikBoeken(), b = bs[i], naar = js.indexOf(b) + n;
+      if (js.includes(b)) { e.preventDefault(); if (js[naar] && !inp.value.trim()) { schikZet(b, naar); b.focus(); schikBewaar(); } }
+      return;
+    }
     e.preventDefault(); if (bs[i + n]) bs[i + n].focus(); else if (e.key === 'ArrowUp') inp.focus();
   });
   // weer inzoomen gaat terug naar de waaier
