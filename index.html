@@ -4440,7 +4440,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-15';
+const APP_VERSION = '2026.12.28-16';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5750,8 +5750,8 @@ function opDezeDag() {
   return [zoek(j, 'een jaar geleden', true), zoek(m, 'een maand geleden')].filter(x => x && x.t);
 }
 
-/* ---------- de kaart onderaan volgt het boek in het midden; bij het journal van dit jaar toont ze vandaag ----------
-   Alles komt uit wat al op het toestel staat: de kaart wacht nooit op Drive en haalt zelf niets op. */
+/* ---------- de kaart onderaan volgt het boek in het midden; bij het journal van dit jaar en bij de fieldnotes toont ze vandaag ----------
+   Alles komt uit wat al op het toestel staat: de kaart wacht nooit op Drive (het weer en je series komen er later bij). */
 const HK = { id: '', open: false, terug: [], t: 0, n: 0, geladen: new Set() };
 const hkPlaats = () => (innerWidth < 700 ? 2 : innerWidth < 1100 ? 4 : 6);   // gsm toont minder dan pc
 const hkDag = d => { const v = Math.round((agDay(d) - agDay(new Date())) / 864e5); return v === 0 ? 'vandaag' : v === 1 ? 'morgen' : `${['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][d.getDay()]} ${d.getDate()} ${MAAND[d.getMonth()].slice(0, 3)}`; };
@@ -5768,14 +5768,6 @@ function hkTaken(pg = vandaagPg()) {
     const P = notePage(pg.n) || pg, k0 = aan ? '•' : 'x', x = P.lines.includes(l) ? l : P.lines.find(y => y.k === k0 && y.t === l.t); if (!x) return false;
     x.k = aan ? 'x' : '•'; P.updated = nowIso(); saveNotes(); try { refreshNotePage(P.n); } catch {} buzz(8); return true;
   } }));
-}
-function hkNoten(alles) {
-  const uit = [];
-  for (const pg of notesLive().slice().sort((a, b) => (pageDay(b) > pageDay(a) ? 1 : -1)).slice(0, alles ? 6 : 1)) for (const l of pg.lines.slice().reverse()) {
-    if (l.hid || !mdStrip(l.t).trim() || uit.length > 6) continue;
-    uit.push({ l: alles ? hkKort(pageDay(pg)) : '–', t: (l.k === 'x' ? '× ' : l.k === '•' ? '• ' : '') + mdStrip(l.t), fn: () => jumpTo(NJ, pg.n) });
-  }
-  return uit;
 }
 /* de kaart Vandaag volgt je dag: 's ochtends ook wat bleef liggen, overdag wat loopt en wat volgt, vanaf 18u ook morgen.
    Bovenaan het weer en hoogstens één ding om op te letten, daaronder een meetlat van de tijd. Less is more: de rest zit achter "Nog". */
@@ -5899,17 +5891,17 @@ const HK_KAART = {
   },
   'x-media'() {
     const rij = (soort, dag, l, x, r) => ({ dag, l, t: x.title, r, fn: () => openLogPagina(soort) });
-    return ['Mee bezig', [...logItems('series').filter(x => serStatus(x) === 'bezig').map(x => rij('series', serLastDay(x), 'serie', x, serSE(x, serPos(x)))),
+    const op = L => L.sort((a, b) => (a.dag < b.dag ? 1 : a.dag > b.dag ? -1 : 0)), ser = st => op(logItems('series').filter(x => serStatus(x) === st).map(x => rij('series', serLastDay(x), 'serie', x, serSE(x, serPos(x)) + (st === 'pauze' ? ', pauze' : ''))));
+    const nu = ser('bezig');   // series eerst; kijk je er nu geen, dan waar je het laatst gestopt bent
+    return ['Mee bezig', [...(nu.length ? nu : ser('pauze').slice(0, 3)), ...op([
       ...logItems('books').filter(x => serStatus(bk(x)) === 'bezig').map(x => rij('books', serLastDay(x), 'boek', x, 'p. ' + serPos(x))),
-      ...logItems('games').filter(x => gameStatus(x) === 'bezig').map(x => rij('games', gameLast(x), 'game', x, hkKort(gameLast(x)))),
-      ...logItems('films').slice().sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 2).map(x => rij('films', '', 'film', x, hkKort(x.date || '')))].sort((a, b) => (a.dag < b.dag ? 1 : a.dag > b.dag ? -1 : 0)), 'Nog niets gelogd'];
+      ...logItems('games').filter(x => gameStatus(x) === 'bezig').map(x => rij('games', gameLast(x), 'game', x, hkKort(gameLast(x))))])], 'Nu nergens mee bezig'];
   },
   'x-mens': () => ['Binnenkort jarig', peopleAll().map(p => ({ p, v: ppJarig(p) })).filter(x => x.v && x.v.over <= 60).sort((a, b) => a.v.over - b.v.over).map(({ p, v }) => ({ l: `${v.d.getDate()} ${MAAND[v.d.getMonth()].slice(0, 3)}`, t: p.name, r: v.over < 2 ? ppOver(v.over) : v.wordt ? 'wordt ' + v.wordt : '', nu: v.over < 2, fn: () => openPeople(p.id) })), 'Niemand jarig de komende twee maanden'],
   'x-kast': () => ['Laatst gekregen', logItems('objects').filter(o => !kastAan(o)).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 7).map(o => ({ l: hkKort(o.date || ''), t: kastTitel(o, 'Zonder naam'), fn: () => openKast() })), 'Nog niets in het kabinet'],
   // enkel wat al in het geheugen zit: je mails staan nooit op dit toestel
   'x-muziek': () => ['Muziek', [MUZ.nu ? { l: MUZ.nu.loopt ? 'nu' : 'pauze', t: MUZ.nu.t, r: MUZ.nu.a, nu: MUZ.nu.loopt, fn: () => openMuziek() } : ls.get('journal-muziek-verder') && { t: 'Verder waar je was', fn: () => openMuziek() }], 'Tik op het boek voor je afspeellijsten'],
   'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
-  notes: () => ['Laatst genoteerd', hkNoten(true), 'Nog niets genoteerd'],
   journal(j) {
     const p = lastPage(j), n = newPages(j);
     return ['In dit journal', [p > 1 && { t: 'Verder waar je was', r: 'p. ' + pno(j, p), fn: () => jumpTo(j, p) }, n > 0 && { t: 'Nieuwe pagina\'s', r: String(n), nu: 1, fn: () => openNewPages(j) },
@@ -5917,7 +5909,7 @@ const HK_KAART = {
   },
 };
 // welke logboeken een kaart nodig heeft bovenop wat de plank al laadt
-const HK_LOG = { 'x-media': ['films', 'series', 'games', 'books'], vandaag: ['agsoort', 'mail'], 'x-agenda': ['agsoort'] };
+const HK_LOG = { 'x-media': ['series', 'games', 'books'], vandaag: ['agsoort', 'mail'], 'x-agenda': ['agsoort'] };
 function homeKaart(blader) {   // blader: er kwam een ander boek in het midden; even wachten tot de plank stilstaat
   clearTimeout(HK.t);
   if ($('#view-home').hidden) return;
@@ -5925,9 +5917,12 @@ function homeKaart(blader) {   // blader: er kwam een ander boek in het midden; 
 }
 function hkTeken() {
   const c = $('#h-kaart'), key = S.homeKey; if (!key || $('#view-home').hidden) return;
-  const j = selectedBook(), cur = pickCurrent(S.journals), soort = HK_KAART[key] ? key : key === NJ.key ? 'notes' : j && j === cur ? 'vandaag' : 'journal', vd = soort === 'vandaag', id = soort + '|' + key + (vd ? hkFase() : '');
+  const j = selectedBook(), cur = pickCurrent(S.journals), soort = HK_KAART[key] ? key : key === NJ.key || (j && j === cur) ? 'vandaag' : 'journal', vd = soort === 'vandaag', id = soort + '|' + (vd ? hkFase() : key);
   const mist = (HK_LOG[soort] || []).filter(n => !logLoaded[n] && !HK.geladen.has(n));
   if (mist.length) { mist.forEach(n => HK.geladen.add(n)); Promise.all(mist.map(n => logLocal(n))).then(() => homeKaart()).catch(() => {}); }
+  if (soort === 'x-media' && !HK.media) {   // op een toestel waar je Media nog niet opende, staan je series er nog niet: één keer op de achtergrond ophalen
+    HK.media = true; Promise.all(HK_LOG['x-media'].filter(n => !logNet[n]).map(n => logLoad(n).catch(() => {}))).then(() => homeKaart());
+  }
   const nieuw = HK.id !== id, H = c.offsetHeight; if (nieuw) HK.open = false; HK.id = id;
   const [kop, r, leeg] = HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = vd ? (innerWidth < 700 ? 1 : innerWidth < 1100 ? 2 : 3) : hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
   if (rest <= 0) HK.open = false;
