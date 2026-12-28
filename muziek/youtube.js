@@ -49,7 +49,7 @@ window.MuziekYT = (clientId, kluis) => {
   async function details(ids) {
     if (!ids.length) return [];
     const r = await vraag('videos', { part: 'snippet,contentDetails,status', id: [...new Set(ids)].join(','), maxResults: 50 });
-    const M = new Map(r.items.map(v => [v.id, { id: v.id, t: v.snippet.title, a: artiest(v.snippet.channelTitle), d: sec(v.contentDetails.duration), h: beeld(v.snippet.thumbnails), dicht: v.status?.embeddable === false }]));
+    const M = new Map(r.items.map(v => [v.id, { id: v.id, t: v.snippet.title, a: artiest(v.snippet.channelTitle), d: sec(v.contentDetails.duration), h: beeld(v.snippet.thumbnails), dicht: v.status?.embeddable === false, ...(v.snippet.liveBroadcastContent === 'live' && { live: true, d: 0 }) }]));
     return ids.map(i => M.get(i)).filter(Boolean);
   }
 

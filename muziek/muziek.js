@@ -45,9 +45,10 @@ function maakSpeler() {
 let P = null;
 function staat(x) {   // 0 gedaan, 1 speelt, 2 pauze, 3 laadt
   if (!st.nu) { if (x === 1) P.stopVideo(); return; }   // de speler is leeg
-  if (wacht) { if (x === 1 && !wacht.klaar) { wacht.klaar = true; P.pauseVideo(); P.seekTo(st.t, true); } return; }
+  if (wacht) { if (x === 1 && !wacht.klaar) { wacht.klaar = true; P.pauseVideo(); if (!st.nu.live) P.seekTo(st.t, true); } return; }
   if (x === 0) { if (st.stop === 'nummer') { zetStop(null); st.loopt = false; stand(); } else if (st.her === 2) { P.seekTo(0, true); P.playVideo(); } else stap(1, true); return; }
-  if (x === 1) { misOpRij = 0; const d = P.getDuration(); if (d && Math.abs(d - st.nu.d) > 2) { st.nu.d = Math.round(d); maakSchuif(); } }
+  if (x === 1 && !st.nu.live && P.getVideoData?.()?.isLive) { Object.assign(st.nu, { live: true, d: 0 }); st.t = 0; maakSchuif(); vulStraks(true); }
+  if (x === 1) { misOpRij = 0; const d = P.getDuration(); if (d && !st.nu.live && Math.abs(d - st.nu.d) > 2) { st.nu.d = Math.round(d); maakSchuif(); } }
   if (x === 1 || x === 2) { const was = st.loopt; st.loopt = x === 1; stand(); loop(); if (was && x === 2) { uitdraaien(); onthoud(); } }
 }
 let misOpRij = 0;
@@ -66,8 +67,8 @@ const kort = t => t.length > 32 ? t.slice(0, 30).trimEnd() + '…' : t;
 
 async function laad(van, nieuw, begin = 0) {
   if (van?.getBoundingClientRect) { const a = van.getBoundingClientRect(); van = { getBoundingClientRect: () => a, hoes: (van.matches('img') ? van : van.querySelector('img'))?.src }; }   // nu meten: de lijst wordt zo dadelijk opnieuw getekend
-  nietWachten(); const n = st.nu, oud = S.el.hidden ? [] : [...S.plaat.childNodes]; const om = !nieuw && st.kant != null && st.kant !== kant().nr; st.kant = kant().nr; landen(); const eerst = S.el.hidden; st.t = begin; st.loopt = true; telt = 0; vulSpeler(); toon(); if (eerst && !pc && st.groot) opkomen(); if (nieuw && vorm === 'groot' && van?.getBoundingClientRect) inleggen(van, oud); else binnen(van, om); if (!ligt) { const w = wacht = {}; setTimeout(() => { if (wacht === w) begin1(); }, 2600); }
-  try { P = await maakSpeler(); if (st.nu === n) { if (wacht && P.mute && !P.isMuted()) { P.mute(); wacht.stil = true; } P.loadVideoById(begin > 1 ? { videoId: n.id, startSeconds: begin } : n.id); loop(); } } catch (e) { st.loopt = false; stand(); meld('Lukt niet: ' + e.message); }
+  nietWachten(); const n = st.nu, oud = S.el.hidden ? [] : [...S.plaat.childNodes]; const om = !nieuw && st.kant != null && st.kant !== kant().nr; st.kant = kant().nr; landen(); const eerst = S.el.hidden; radio = { kop: null, achter: 0, rust: 0 }; st.t = n.live ? 0 : begin; st.loopt = true; telt = 0; vulSpeler(); toon(); if (eerst && !pc && st.groot) opkomen(); if (nieuw && vorm === 'groot' && van?.getBoundingClientRect) inleggen(van, oud); else binnen(van, om); if (!ligt) { const w = wacht = {}; setTimeout(() => { if (wacht === w) begin1(); }, 2600); }
+  try { P = await maakSpeler(); if (st.nu === n) { if (wacht && P.mute && !P.isMuted()) { P.mute(); wacht.stil = true; } P.loadVideoById(begin > 1 && !n.live ? { videoId: n.id, startSeconds: begin } : n.id); loop(); } } catch (e) { st.loopt = false; stand(); meld('Lukt niet: ' + e.message); }
 }
 // o: { uit, lijstId, door, van }; van = waar je op tikte, daar komt de plaat of cassette vandaan
 function speel(rij, i, { uit = '', lijstId = '', door = false, van, hoes = '', groot = true } = {}) {
@@ -79,8 +80,9 @@ function speel(rij, i, { uit = '', lijstId = '', door = false, van, hoes = '', g
 /* een lijst is een plaat of cassette met kanten van hoogstens tien nummers. Elk nummer is een strook op de plaat, zo lang als het duurt */
 const KANT = 10, letter = nr => String.fromCharCode(65 + nr % 26);
 function kant() {
-  const nr = Math.floor(st.i / KANT), a = nr * KANT, r = st.rij.slice(a, a + KANT), d = r.map(n => (n.dicht ? 0 : n.d || 1)), tot = d.reduce((x, y) => x + y, 0) || 1, voor = d.slice(0, st.i - a).reduce((x, y) => x + y, 0);
-  return { nr, a, r, d, tot, deel: Math.min(1, (voor + (st.los ? d[st.i - a] : Math.min(st.t, d[st.i - a] || 0))) / tot) };
+  const nr = Math.floor(st.i / KANT), a = nr * KANT, r = st.rij.slice(a, a + KANT), lang = Math.max(1, ...r.map(n => (n.live ? 0 : n.d || 0))), d = r.map(n => (n.dicht ? 0 : n.live ? lang : n.d || 1)),   // een radio heeft geen einde: even breed als het langste nummer
+    tot = d.reduce((x, y) => x + y, 0) || 1, voor = d.slice(0, st.i - a).reduce((x, y) => x + y, 0);
+  return { nr, a, r, d, tot, deel: Math.min(1, (voor + (st.los ? d[st.i - a] : st.nu?.live ? d[st.i - a] / 2 : Math.min(st.t, d[st.i - a] || 0))) / tot) };
 }
 // waar op deze kant ligt deel f: welk nummer, en hoe ver erin
 function opKant(f) { const k = kant(); let t = f * k.tot; for (let i = 0; i < k.r.length; i++) { if (t < k.d[i]) return { i: k.a + i, t, n: k.r[i] }; t -= k.d[i]; } const i = k.d.findLastIndex(x => x); return { i: k.a + i, t: Math.max(0, k.d[i] - 5), n: k.r[i] }; }
@@ -93,7 +95,7 @@ function zetDoor(aan) {
 }
 function stap(d, vanzelf) {
   if (!st.nu) return;
-  if (d < 0 && st.t > 4) { spoel(0, true); return; }
+  if (d < 0 && st.t > 4 && !st.nu.live) { spoel(0, true); return; }
   if (d > 0 && st.hierna.length) { st.nu = st.hierna.shift(); st.los = true; laad('volgende'); return; }
   if (d < 0 && st.los) { st.los = false; st.nu = st.rij[st.i]; laad('vorige'); return; }
   const n = st.rij.length; let i = st.i;
@@ -114,9 +116,10 @@ let telt = 0, tikNr = 0;
 function zetStop(v) { st.stop = v; if (P?.setVolume && volume != null) { P.setVolume(volume); volume = null; } stand(); }
 let volume = null;
 setInterval(() => {
+  if (st.nu?.live && P && !wacht) meetLive();
   if (!st.nu || !st.loopt || !P) return;
   if (P.getPlayerState() === 1 && ++telt === 30) { gehoord[st.nu.id] = Date.now(); bewaar.zet('gehoord', gehoord); }
-  if (++tikNr % 10 === 0) { st.t = P.getCurrentTime() || st.t; onthoud(); }
+  if (++tikNr % 10 === 0) { if (!st.nu.live) st.t = P.getCurrentTime() || st.t; onthoud(); }
   if (typeof st.stop === 'number') {
     const over = (st.stop - Date.now()) / 1000;
     if (over <= 0) { P.pauseVideo(); setTimeout(() => zetStop(null), 400); } else if (over < 12) { if (volume == null) volume = P.getVolume?.() ?? 100; P.setVolume?.(Math.round(volume * over / 12)); }
@@ -135,7 +138,7 @@ function slaap(b) {
 }
 function onthoud() {
   if (!st.nu) return; const a = Math.max(0, st.i - 20), r = st.rij.slice(a, a + 200);
-  bewaar.zet('verder', { op: Date.now(), ids: r.map(n => n.id), i: st.i - a, t: Math.floor(st.los ? 0 : st.t), uit: st.uit, lijstId: st.lijstId });
+  bewaar.zet('verder', { op: Date.now(), ids: r.map(n => n.id), i: st.i - a, t: Math.floor(st.los || st.nu.live ? 0 : st.t), uit: st.uit, lijstId: st.lijstId });
 }
 // de speler begint altijd leeg. Bij de lijst die je het laatst hoorde, staat "Verder waar je was"
 function laatst() { const v = bewaar.lees('verder', null); if (v?.lijstId === 'LM') v.uit = graagL.n; return v?.ids?.length && Date.now() - v.op < 14 * DAG ? v : null; }
@@ -234,7 +237,18 @@ function plof() {
 }
 let extra = 0; function uitdraaien() { if (rustig.matches || S.cas) return; const van = extra, t0 = performance.now(), f = nu => { const p = Math.min(1, (nu - t0) / 700); extra = van + 22 * (1 - (1 - p) ** 3); if (st.loopt) return; draai(); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 function wissel(aan = !st.loopt) { if (!P || !st.nu) return; if (wacht) { st.loopt = aan; stand(); return; } aan ? P.playVideo() : P.pauseVideo(); }
-function spoel(t, los) { st.t = Math.max(0, Math.min(st.nu.d - 1, t)); if (P) P.seekTo(st.t, los); sec = -1; draai(); }
+/* live radio: de schuif loopt van een uur geleden tot nu. We onthouden waar nu lag toen het begon, zo telt een pauze vanzelf mee.
+   Laat de zender terugspoelen niet toe, dan springt de schuif terug naar waar YouTube echt is */
+const UUR = 3600; let radio = { kop: null, achter: 0, rust: 0 };
+const liveNu = () => radio.kop.t + (Date.now() - radio.kop.op) / 1000;
+function meetLive() {
+  if (Date.now() < radio.rust) return; const t = P.getCurrentTime() || 0; if (!t) return;
+  if (!radio.kop || t > liveNu()) radio.kop = { t, op: Date.now() }; radio.achter = liveNu() - t; toonLive();
+}
+function toonLive() { if (!schuif || S.tijd.querySelector('.vast')) return; S.tijd.classList.toggle('nu', radio.achter < 45); schuif.zet(-Math.min(UUR, radio.achter)); }
+function spoelLive(x) { if (!P || !radio.kop) { schuif.zet(0); return; } radio.achter = x < 45 ? 0 : x; radio.rust = Date.now() + 2500; P.seekTo(liveNu() - radio.achter, true); toonLive(); }
+const zegLive = x => { const a = x <= -UUR ? Math.max(UUR, radio.achter) : -x, m = Math.round(a / 60); return a < 45 ? 'Live' : m < 60 ? `- ${m} min` : `- ${Math.floor(m / 60)}u${String(m % 60).padStart(2, '0')}`; };
+function spoel(t, los) { if (st.nu.live) return; st.t = Math.max(0, Math.min(st.nu.d - 1, t)); if (P) P.seekTo(st.t, los); sec = -1; draai(); }
 
 /* de plaat draait mee met de tijd van YouTube; tussen twee metingen tellen we zelf verder */
 const rustig = matchMedia('(prefers-reduced-motion: reduce)');
@@ -243,7 +257,8 @@ function loop() {
   cancelAnimationFrame(raf); if (!st.loopt || !P) return; vorige = performance.now(); meting = 0;
   const f = nu => {
     if (!st.loopt || sleept) return;
-    if (nu - meting > 500) { meting = nu; if (P.getPlayerState() === 1) { const t = P.getCurrentTime() || 0; if (Math.abs(t - st.t) > .3) st.t = t; } }
+    if (st.nu.live) { if (P.getPlayerState() === 1) st.t += (nu - vorige) / 1000; }
+    else if (nu - meting > 500) { meting = nu; if (P.getPlayerState() === 1) { const t = P.getCurrentTime() || 0; if (Math.abs(t - st.t) > .3) st.t = t; } }
     else if (P.getPlayerState() === 1) st.t = Math.min(st.nu.d, st.t + (nu - vorige) / 1000);
     vorige = nu; draai(); raf = requestAnimationFrame(f);
   }; raf = requestAnimationFrame(f);
@@ -255,7 +270,7 @@ function draai() {
     const maat = v => Math.sqrt(144 + 340 * v); S.cas.band[0].setAttribute('r', maat(1 - deel)); S.cas.band[1].setAttribute('r', maat(deel));
     if ((!rustig.matches || sleept) && ligt) for (const w of S.cas.wiel) w.style.transform = `rotate(${-st.t * 70}deg)`;
   } else if ((!rustig.matches || sleept) && ligt) S.schijf.style.transform = `rotate(${st.t * 60 + extra}deg)`;
-  const s = Math.floor(st.t); if (s !== sec) { sec = s; if (schuif && !S.tijd.querySelector('.vast')) schuif.zet(s); }
+  const s = Math.floor(st.t); if (s !== sec) { sec = s; if (schuif && !st.nu.live && !S.tijd.querySelector('.vast')) schuif.zet(s); }
   if (!armVast) S.arm.style.transform = `rotate(${(st.loopt && ligt) || sleept ? armHoek(deel) : RUST}deg)`;
 }
 /* de arm klopt echt: de naald ligt op de strook van het nummer dat speelt. Alles in stralen van de plaat, met het midden als nul.
@@ -269,7 +284,7 @@ function bouwArm() {   // de arm vastnemen en op een nummer zetten; naast de pla
   const hoekVan = e => { const b = S.plaat.getBoundingClientRect(), R = b.width / 2; return Math.atan2(e.clientY - (b.top + R + AS[1] * R), e.clientX - (b.left + R + AS[0] * R)) * GR; };
   S.arm.onclick = e => e.stopPropagation();
   S.arm.onpointerdown = e => { if (!st.nu || vorm !== 'groot') return; e.stopPropagation(); g = { a: hoekVan(e), h: st.loopt ? armHoek(kant().deel) : RUST }; armVast = true; S.arm.classList.add('vast'); S.arm.setPointerCapture(e.pointerId); };
-  S.arm.onpointermove = e => { if (!g) return; let d = hoekVan(e) - g.a; d -= 360 * Math.round(d / 360); g.nu = Math.max(RUST, Math.min(armHoek(1), g.h + d)); const q = armStraal(g.nu); g.f = q > 1.01 ? null : Math.max(0, Math.min(.999, (BUITEN - q) / (BUITEN - BINNEN))); S.arm.style.transform = `rotate(${g.nu}deg)`; const w = g.f == null ? null : opKant(g.f); N.hidden = !w; if (w) N.textContent = `${kort(w.n.t)}, ${mmss(w.t)}`; };
+  S.arm.onpointermove = e => { if (!g) return; let d = hoekVan(e) - g.a; d -= 360 * Math.round(d / 360); g.nu = Math.max(RUST, Math.min(armHoek(1), g.h + d)); const q = armStraal(g.nu); g.f = q > 1.01 ? null : Math.max(0, Math.min(.999, (BUITEN - q) / (BUITEN - BINNEN))); S.arm.style.transform = `rotate(${g.nu}deg)`; const w = g.f == null ? null : opKant(g.f); N.hidden = !w; if (w) N.textContent = `${kort(w.n.t)}, ${w.n.live ? 'live' : mmss(w.t)}`; };
   S.arm.onpointerup = S.arm.onpointercancel = e => {
     if (!g) return; const q = g; g = null; armVast = false; N.hidden = true; S.arm.classList.remove('vast'); if (q.nu == null || e.type === 'pointercancel') { draai(); return; }
     if (q.f == null) { wissel(false); draai(); return; }
@@ -295,12 +310,17 @@ function bouwSpeler() {
   let vx = null; w.onpointerdown = e => { if (!e.target.closest('button')) vx = e.clientX; }; w.onpointerup = e => { const dx = e.clientX - vx; if (vx != null && Math.abs(dx) > 50) { geveegd = Date.now(); if (dx > 0) st.t = 0; stap(dx < 0 ? 1 : -1); } vx = null; }; w.onpointercancel = () => { vx = null; };
   // aan de plaat draaien = spoelen: één toer is zes seconden. Over de cassette vegen ook: vier punten is één seconde
   let vorig = null; const hoek = e => { const r = S.plaat.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
-  S.plaat.onpointerdown = e => { if (s.classList.contains('klein')) return; vorig = S.cas ? e.clientX : hoek(e); sleept = true; S.plaat.setPointerCapture(e.pointerId); };
+  S.plaat.onpointerdown = e => { if (s.classList.contains('klein') || st.nu?.live) return; vorig = S.cas ? e.clientX : hoek(e); sleept = true; S.plaat.setPointerCapture(e.pointerId); };
   S.plaat.onpointermove = e => { if (vorig == null) return; const h = S.cas ? e.clientX : hoek(e); let v = h - vorig; if (S.cas) v *= 15; else v -= 360 * Math.round(v / 360); vorig = h; st.t = Math.max(0, Math.min(st.nu.d - 1, st.t + v / 60)); draai(); };
   S.stopVeeg = () => { vorig = null; sleept = false; loop(); };
   S.plaat.onpointerup = S.plaat.onpointercancel = () => { if (vorig == null) return; vorig = null; sleept = false; spoel(st.t, true); loop(); };
 }
 function maakSchuif() {
+  S.tijd.classList.toggle('live', !!st.nu.live); S.tijd.classList.toggle('nu', !!st.nu.live);
+  if (st.nu.live) {
+    const inp = el('input'); Object.assign(inp, { type: 'range', min: -UUR, max: 0, step: 60 }); inp.value = 0; inp.setAttribute('aria-label', 'Terugspoelen in de live radio'); S.tijd.replaceChildren(inp); schuif = K.schuif(inp, { toon: zegLive });
+    inp.addEventListener('input', () => S.tijd.classList.toggle('nu', +inp.value === 0)); inp.addEventListener('change', () => spoelLive(-inp.value)); return;
+  }
   const inp = el('input'); Object.assign(inp, { type: 'range', min: 0, max: Math.max(1, st.nu.d), step: 1 }); inp.value = Math.floor(st.t); inp.setAttribute('aria-label', 'Tijd'); S.tijd.replaceChildren(inp); schuif = K.schuif(inp, { toon: mmss });
   inp.addEventListener('input', () => { st.t = +inp.value; spoel(st.t, false); }); inp.addEventListener('change', () => spoel(+inp.value, true));
 }
@@ -350,7 +370,7 @@ function vulStraks(glij) {
   const na = st.rij.slice(st.i + 1), rond = st.her === 1 || !na.length ? st.rij.slice(0, st.i) : [], r = [...na, ...rond], l = el('div', 'rijen'), weg = st.hierna.length;
   st.hierna.forEach(n => l.append(rij(n, () => { st.hierna = st.hierna.slice(st.hierna.indexOf(n)); stap(1); }, () => { st.hierna = st.hierna.filter(x => x !== n); vulStraks(true); })));
   r.slice(0, 40).forEach((n, k) => l.append(rij(n, () => { st.hierna = []; st.los = false; st.i = (st.i + 1 + k) % st.rij.length; st.nu = st.rij[st.i]; if (n.dicht) stap(1); else laad('volgende'); }, () => { const j = st.rij.indexOf(n); st.rij.splice(j, 1); if (j < st.i) st.i--; st.bron = st.bron.filter(x => x !== n); vulStraks(true); })));   // meer dan 40 zie je hier toch niet, en zo blijft het vlot
-  const tekst = weg || r.length ? `${st.rij.length > KANT ? `Kant ${letter(kant().nr)}, straks` : 'Straks,'} nog ${duur([...st.hierna, ...na])}` : 'Dit is het laatste nummer', y = S.straks.scrollTop;
+  const nog = [...st.hierna, ...(na.length ? na : rond)], tekst = weg || r.length ? (st.rij.length > KANT ? `Kant ${letter(kant().nr)}, straks` : 'Straks') + (nog.some(n => n.d) ? `${st.rij.length > KANT ? '' : ','} nog ${duur(nog)}` : '') : 'Dit is het laatste nummer', y = S.straks.scrollTop;
   if (!pc && st.open) l.replaceChildren(...heleLijst());
   const kop = pc ? el('span', 'k-klein', tekst) : el('button', 'k-klein nkop'); if (!pc) { kop.append(el('span', '', st.open ? nummerWoord(st.rij.length + weg) : tekst), icoon('neer')); kop.setAttribute('aria-expanded', !!st.open); kop.setAttribute('aria-label', st.open ? 'Lijst inklappen' : 'Alle nummers tonen'); kop.onclick = () => klapLijst(!st.open); }
   S.straks.replaceChildren(kop, l); if (st.open) { if (glij) S.straks.scrollTop = y; else naarNu(); } else S.straks.scrollTop = 0; if (!glij) S.lijf.scrollTop = 0;
@@ -391,7 +411,7 @@ async function inLijst(l, n) { try { await YTM.voegToe(l.id, n.id); l.aantal++; 
 /* een nummer in een lijst. Rechts vegen = hierna spelen, links vegen = uit de rij. Lang drukken, rechts klikken of de puntjes = menu */
 function rij(n, fn, weg) {
   const nu = st.nu && n.id === st.nu.id, v = el('div', 'vg'), b = el('button', 'rij' + (nu ? ' nu' : '') + (n.dicht ? ' dicht' : '')), m = el('span', 'm'); b.dataset.id = n.id; m.append(el('span', '', n.t), el('span', 'k-klein', n.a)); b.append(plaatje(n.h), m);
-  if (nu) { const g = el('span', 'golf'); g.append(...'1234'.split('').map(() => el('i'))); b.append(g); } else b.append(el('span', 'k-klein duur', n.dicht ? 'Enkel in YouTube Music' : mmss(n.d)));
+  if (nu) { const g = el('span', 'golf'); g.append(...'1234'.split('').map(() => el('i'))); b.append(g); } else b.append(el('span', 'k-klein duur' + (n.live && !n.dicht ? ' live' : ''), n.dicht ? 'Enkel in YouTube Music' : n.live ? 'Live' : mmss(n.d)));
   v.append(el('span', 'links', 'Hierna'), el('span', 'rechts', weg ? 'Uit de rij' : ''), b, knop('meer', 'Meer over ' + n.t, x => rijMenu(x, n, weg)));
   let x0 = null, y0 = 0, dx = 0, klok = 0, stil = false;
   const los = () => { clearTimeout(klok); x0 = null; v.classList.remove('ja', 'sleep'); if (dx) { beweeg(b, [{ transform: `translateX(${dx}px)` }, { transform: 'none' }], 260); b.style.transform = ''; } dx = 0; };
