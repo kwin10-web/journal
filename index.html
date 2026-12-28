@@ -4010,12 +4010,12 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 <dialog id="settings">
   <form method="dialog" class="settings">
     <div class="set-tabs" role="tablist">
-      <button type="button" role="tab" id="set-tab-j" aria-controls="set-pane-j">Journal</button>
+      <button type="button" role="tab" id="set-tab-j" aria-controls="set-pane-j">Boek</button>
       <button type="button" role="tab" id="set-tab-a" aria-controls="set-pane-a">Algemeen</button>
     </div>
 
     <div id="set-pane-j" class="set-pane" role="tabpanel" aria-labelledby="set-tab-j">
-      <select id="js-kies" class="js-kies" aria-label="Kies een journal"></select>
+      <select id="js-kies" class="js-kies" aria-label="Kies een boek"></select>
       <section class="set-card">
         <div class="cover-row">
           <img id="js-cover" alt="">
@@ -4028,8 +4028,8 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
         <label class="field"><span>Titel</span><input id="js-title" maxlength="60" autocomplete="off"></label>
         <div class="field"><span>Labels</span><div id="js-labels" class="js-seg"></div></div>
       </section>
-      <section class="set-card">
-        <label class="toggle"><input type="checkbox" id="js-slot"> <span>Slot met pincode <button type="button" class="set-i" data-info="Dit journal vraagt je pincode. Daarna blijft het open tot je de app sluit, herlaadt of op het slotje op de kaft tikt. Wat erin staat blijft weg uit zoeken, het beginscherm en Schetsen zolang het dicht is. Na 3 foute codes verdwijnt het journal tot je de app opnieuw laadt. Het slot geldt enkel in deze app: de PDF in je Google Drive zelf is niet versleuteld." aria-label="Uitleg">i</button></span></label>
+      <section class="set-card" id="js-slotvak">
+        <label class="toggle"><input type="checkbox" id="js-slot"> <span>Slot met pincode <button type="button" class="set-i" data-info="Dit boek vraagt je pincode. Daarna blijft het open tot je de app sluit, herlaadt of op het slotje op de kaft tikt. Wat erin staat blijft weg uit zoeken, het beginscherm en Schetsen zolang het dicht is. Na 3 foute codes verdwijnt het boek tot je de app opnieuw laadt. Het slot geldt enkel in deze app: in je Google Drive zelf is niets versleuteld." aria-label="Uitleg">i</button></span></label>
         <div class="set-actions row" id="js-slot-rij" hidden><button type="button" id="js-slot-w">Pincode wijzigen</button></div>
       </section>
       <section class="set-card">
@@ -4607,7 +4607,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-28';
+const APP_VERSION = '2026.12.28-29';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5832,11 +5832,15 @@ function homeBooks() {
    Bewaard als settings.slot (enkel een hash), dus het geldt op al je toestellen. Eens open blijft een journal open tot je de app sluit, herlaadt of op het slotje op de kaft tikt.
    Zolang het dicht is, telt het nergens mee: zoeken, beginscherm, Schetsen, plaatsen… Het verbergt, het versleutelt niets: de PDF staat gewoon in Drive.
    Lees je ergens de inhoud van al je journals, neem dan openBoeken() in plaats van S.journals.
-   Werkt ook op een map op de plank: slotMap('x-…') geeft wat slotVan, opSlot, slotVraag en slotKies nodig hebben; fxBoek en de kaart doen de rest. */
+   Je fieldnotes (NJ) en elke map op de plank kunnen ook op slot. Een nieuw scherm van een map begint met slotEerst; toon je iets uit een map op een andere plek, kijk dan eerst mapDicht na.
+   Voor een map op de plank: slotMap('x-…') geeft wat slotVan, opSlot, slotVraag en slotKies nodig hebben; fxBoek en de kaart doen de rest. */
 const slotMap = key => ({ key, dataKey: key, name: (HOME_EXTRA[key] || {}).title || '', map: true });
 const SLOT = { open: new Set(), weg: new Set(), fout: new Map(), x: 0, y: 0 };   // enkel in het geheugen: na herladen is alles weer dicht en staat een verborgen journal er terug
-const slotVan = j => (isNotes(j) ? null : ((S.data.journals[jkey(j)] || {}).settings || {}).slot || null);
+const slotVan = j => ((S.data.journals[jkey(j)] || {}).settings || {}).slot || null;
 const opSlot = j => !!slotVan(j) && !SLOT.open.has(jkey(j));
+const mapDicht = key => opSlot(key === NJ.key ? NJ : slotMap(key));
+// bovenaan een scherm: is het boek dicht, dan eerst de pincode en daarna opnieuw
+function slotEerst(key, fn) { if (!mapDicht(key)) return false; slotOpen(key === NJ.key ? NJ : slotMap(key)).then(ok => { if (ok) fn(); }); return true; }
 const slotVerborgen = j => SLOT.weg.has(jkey(j)) && !!slotVan(j);
 const openBoeken = () => S.journals.filter(j => !opSlot(j));
 const SLOT_ICO = '<svg class="slot-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="beugel" d="M8 11V8a4 4 0 0 1 8 0v3"/><g class="kast"><rect x="5" y="11" width="14" height="9.500" rx="2.500"/><path class="gat" d="M12 14.600v2.300"/></g></svg>';
@@ -6035,13 +6039,14 @@ const hkPlaats = () => (innerWidth < 700 ? 1 : innerWidth < 1100 ? 2 : 3);   // 
 const hkDag = d => { const v = Math.round((agDay(d) - agDay(new Date())) / 864e5); return v === 0 ? 'vandaag' : v === 1 ? 'morgen' : `${['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][d.getDay()]} ${d.getDate()} ${MAAND[d.getMonth()].slice(0, 3)}`; };
 const hkKort = ds => { const d = new Date(ds + 'T12:00:00'); return isNaN(d) ? '' : `${d.getDate()} ${MAAND[d.getMonth()].slice(0, 3)}`; };
 function hkAfspraken(dagen, alles) {   // alles: ook wat vandaag al voorbij is
+  if (mapDicht('x-agenda')) return [];
   const nu = new Date(), van = agDay(nu), tot = agAdd(van, dagen), uit = ls.get('journal-ag-on');
   let aan = AG.on; if (!aan && uit) try { aan = new Set(JSON.parse(uit)); } catch {}
   return agGroup(agUnie(van, tot)).filter(x => x.end > (alles ? van : nu) && x.start < tot && !agIsReis(x) && !AG.soortUit.has(x.type || 'o') && (!aan || x.cals.some(c => aan.has(c))));
 }
 const hkAfspraak = (x, r) => ({ l: x.allDay ? 'dag' : agHM(x.start), t: x.title, r, fn: () => { AG.at = agDay(x.start > new Date() ? x.start : new Date()); openAgenda(); } });
 function hkTaken(pg = vandaagPg()) {
-  if (!pg) return [];
+  if (!pg || opSlot(NJ)) return [];
   return pg.lines.filter(l => l.k === '•' && !l.hid && mdStrip(l.t).trim()).map(l => ({ t: mdStrip(l.t), taak: aan => {
     const P = notePage(pg.n) || pg, k0 = aan ? '•' : 'x', x = P.lines.includes(l) ? l : P.lines.find(y => y.k === k0 && y.t === l.t); if (!x) return false;
     x.k = aan ? 'x' : '•'; P.updated = nowIso(); saveNotes(); try { refreshNotePage(P.n); } catch {} buzz(8); return true;
@@ -6134,15 +6139,15 @@ function hkBleef(nu) {
 }
 // hoogstens één ding, en enkel als het telt: iemand jarig, een project dat bijna klaar moet zijn, of een mail die je vandaag wou opvolgen
 function hkLetOp() {
-  const jarig = peopleAll().map(p => ({ p, v: ppJarig(p) })).filter(x => x.v && x.v.over <= 1).sort((a, b) => a.v.over - b.v.over);
+  const jarig = (mapDicht('x-mens') ? [] : peopleAll()).map(p => ({ p, v: ppJarig(p) })).filter(x => x.v && x.v.over <= 1).sort((a, b) => a.v.over - b.v.over);
   if (jarig.length) {
     const { p, v } = jarig[0], n = jarig.filter(x => x.v.over === v.over).length - 1;
     return { ic: 'cadeau', t: `${String(p.name || '').split(' ')[0]}${n ? ' +' + n : ''}${v.over ? ' morgen' : ''}${v.over && innerWidth < 380 ? '' : ' jarig'}`, r: '', fn: () => openPeople(p.id) };
   }
-  const pr = pjItems().filter(p => pjSt(p) === 'lopend' && p.deadline).map(p => ({ p, over: -daysAgo(String(p.deadline).slice(0, 10)) })).filter(x => x.over >= 0 && x.over <= 2).sort((a, b) => a.over - b.over)[0];
+  const pr = (mapDicht('x-proj') ? [] : pjItems()).filter(p => pjSt(p) === 'lopend' && p.deadline).map(p => ({ p, over: -daysAgo(String(p.deadline).slice(0, 10)) })).filter(x => x.over >= 0 && x.over <= 2).sort((a, b) => a.over - b.over)[0];
   if (pr) return { ic: 'vlag', t: pr.p.name, r: ppOver(pr.over), fn: () => openProjects(pr.p.id) };
   const dag = dayStr(new Date()), volg = logOf('mail').items.filter(x => x.d === dag && !x.del), st = MAIL.geheugen.st;
-  if (volg.length) {   // de titel is er enkel als je mails al open waren: die staan nooit op dit toestel
+  if (volg.length && !mapDicht('x-mail')) {   // de titel is er enkel als je mails al open waren: die staan nooit op dit toestel
     const m = st && st.opv && st.opv.find(m => volg.some(x => x.id === 'm|' + m.id || (x.id.startsWith('b|') && x.id === 'b|' + ((logOf('mail').items.find(y => y.id === 'm|' + m.id) || {}).b || ''))));
     if (m || !MAIL.geheugen.klaar) return { ic: 'mail', t: m ? String(m.s || 'Mail').slice(0, 40) : 'Mail opvolgen', r: '', fn: () => openMail() };
   }
@@ -6150,16 +6155,16 @@ function hkLetOp() {
 }
 const HK_KAART = {
   vandaag() {
-    const nu = new Date(), fase = hkFase(), a = hkAfspraken(1), uur = a.filter(x => !x.allDay), taken = hkTaken();
+    const dicht = mapDicht('x-agenda') && 'Je agenda staat op slot', nu = new Date(), fase = hkFase(), a = hkAfspraken(1), uur = a.filter(x => !x.allDay), taken = hkTaken();
     const rij = (x, i) => { const w = x.start - nu; return { ...hkAfspraak(x, w <= 0 ? 'nog ' + hkDuur(x.end - nu) : w < 72e5 ? 'over ' + hkDuur(w) : ''), nu: i === 0 }; };
     if (fase === 'avond') {
       const m = agAdd(agDay(nu), 1), mo = hkAfspraken(2).filter(x => x.start >= m).sort((x, y) => !!x.allDay - !!y.allDay || x.start - y.start);
-      return [uur.length ? 'Vanavond' : 'Morgen', [...uur.map(rij), ...mo.map((x, i) => ({ ...hkAfspraak(x, uur.length ? 'morgen' : ''), nu: !uur.length && !i })), ...taken], 'Morgen niets gepland'];
+      return [uur.length ? 'Vanavond' : 'Morgen', [...uur.map(rij), ...mo.map((x, i) => ({ ...hkAfspraak(x, uur.length ? 'morgen' : ''), nu: !uur.length && !i })), ...taken], dicht || 'Morgen niets gepland'];
     }
-    const pg = vandaagPg(), noot = pg && pg.lines.filter(l => l.k !== '•' && l.k !== 'x' && !l.hid && mdStrip(l.t).trim()).pop(), bleef = hkBleef(taken);
+    const pg = opSlot(NJ) ? null : vandaagPg(), noot = pg && pg.lines.filter(l => l.k !== '•' && l.k !== 'x' && !l.hid && mdStrip(l.t).trim()).pop(), bleef = hkBleef(taken);
     const einde = [...a.filter(x => x.allDay).map(x => hkAfspraak(x)), HK.terug[0], noot && { l: '–', t: mdStrip(noot.t), fn: () => jumpTo(NJ, pg.n) }];
     return ['Vandaag', fase === 'dag' ? [...uur.slice(0, 2).map(rij), ...taken, ...uur.slice(2).map(x => hkAfspraak(x)), ...bleef, ...einde]
-      : [uur[0] && rij(uur[0], 0), bleef[0], ...taken, ...uur.slice(1).map(x => hkAfspraak(x)), ...bleef.slice(1), ...einde], 'Niets gepland vandaag'];
+      : [uur[0] && rij(uur[0], 0), bleef[0], ...taken, ...uur.slice(1).map(x => hkAfspraak(x)), ...bleef.slice(1), ...einde], dicht || 'Niets gepland vandaag'];
   },
   'x-agenda'() { const a = hkAfspraken(21), u = a.filter(x => !x.allDay); const nu = new Date(), loopt = x => x.allDay && x.start < agDay(nu); return ['Wat eraan komt', a.slice().sort((x, y) => loopt(x) - loopt(y) || x.start - y.start).slice(0, 7).map(x => ({ ...hkAfspraak(x, hkDag(x.start < new Date() ? new Date() : x.start)), nu: x === u[0] })), 'Niets gepland de komende weken']; },
   'x-proj': () => ['Lopend', pjItems().filter(p => pjSt(p) === 'lopend').map(p => { const s = pjStand(p); return { t: p.name, balk: [s.pct, s.tot2 - s.pct], r: s.pct + '%', fn: () => openProjects(p.id) }; }), 'Geen lopende projecten'],
@@ -6205,7 +6210,7 @@ function hkTeken() {
     HK.media = true; Promise.all(HK_LOG['x-media'].filter(n => !logNet[n]).map(n => logLoad(n).catch(() => {}))).then(() => homeKaart());
   }
   const nieuw = HK.id !== id, H = c.offsetHeight; if (nieuw) HK.open = false; HK.id = id;
-  const [kop, r, leeg] = HK_KAART[key] && key !== 'x-droom' && opSlot(slotMap(key)) ? HK_KAART.journal(slotMap(key)) : HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
+  const [kop, r, leeg] = (HK_KAART[key] && key !== 'x-droom' || key === NJ.key) && mapDicht(key) ? HK_KAART.journal(key === NJ.key ? NJ : slotMap(key)) : HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
   if (rest <= 0) HK.open = false;
   c.hidden = false; c.classList.toggle('open', HK.open);
   for (const x of alle.slice(0, HK.open ? 7 : n0)) {
@@ -6431,6 +6436,7 @@ const mailApi = {
   dicht: () => closeLayer('mail'), nest() {},
 };
 async function openMail() {
+  if (slotEerst('x-mail', () => openMail())) return;
   if (MAIL.dicht) return;
   const d = el('dialog', 'deel'), f = el('iframe'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, stil = false;
   d.setAttribute('aria-label', 'Mail'); f.title = 'Mail'; f.allow = 'clipboard-write'; d.append(f);
@@ -6496,7 +6502,7 @@ addEventListener('pagehide', muzOnthoud); document.addEventListener('visibilityc
 function muzHerstel() {
   let x = null; try { x = JSON.parse(ls.get('journal-muziek-scherm') || 'null'); } catch {}
   if (!x || MUZ.el || Date.now() - x.op > 36e5 || !muziekApi.toegang() || $('#view-home').hidden || document.querySelector('dialog[open]')) return;
-  if (x.v === 'groot') openMuziek(); else if (muzKan()) { muzMaak(); muzVorm('klein'); }
+  if (x.v === 'groot' && !mapDicht('x-muziek')) openMuziek(); else if (muzKan()) { muzMaak(); muzVorm('klein'); }
 }
 const muzWeg = () => muzVorm(MUZ.nu && MUZ.nu.loopt && muzKan() ? 'klein' : 'dicht');   // de terugknop komt hier
 const muziekApi = {
@@ -6559,6 +6565,7 @@ function muzMaak() {
   f.src = src; m.append(b, f); document.body.append(m);
 }
 function openMuziek() {
+  if (slotEerst('x-muziek', () => openMuziek())) return;
   if (MUZ.vorm === 'groot') return;
   muzAanmelden(); if (!MUZ.el) muzMaak();
   pushLayer('muziek', muzWeg); muzVorm('groot'); MUZ.f.focus(); setTimeout(() => muzZeg('muziekNest'), 80);
@@ -6615,13 +6622,13 @@ function renderHome() {
   cancelAnimationFrame(PLANK.raf); allesRust(); PLANK.k = 1; PLANK.anker = null; track.style.padding = ''; $('#carousel').classList.remove('ruggen', 'knijp');
   if (!logNet.projects) logLoad('projects').then(homeExtrasLabels);
   homeExtras(track);   // de kast, mensen, recepten, media en projecten
-  {   // fieldnotes: een smal boekje (traveler's notebook) tussen je projecten en je agenda
+  if (!slotVerborgen(NJ)) {   // fieldnotes: een smal boekje (traveler's notebook) tussen je projecten en je agenda
     const b = el('button', 'book c-item pocket');
     b.dataset.key = NJ.key;
     b.title = 'Fieldnotes';
     const ncv = coverEl(NJ);
     b.append(bookEl(ncv, NJ));
-    b.onclick = () => { if (!b.classList.contains('center')) { scrollToBook(NJ.key, true); return; } openReader(NJ, notesStartPage(), [], ncv); syncNotes(false).then(agendaToday); };
+    b.onclick = () => { if (!b.classList.contains('center')) { scrollToBook(NJ.key, true); return; } slotOpen(NJ).then(ok => { if (!ok) return; openReader(NJ, notesStartPage(), [], ncv); syncNotes(false).then(agendaToday); }); };
     track.append(b);
   }
   homeAgenda(track);   // vlak naast het journal van dit jaar
@@ -6672,8 +6679,7 @@ function allesBoeken() {   // eerst je journals, dan de mappen en je fieldnotes 
   return homeBooks().map(j => ({ key: j.key, j, naam: titleOf(j) })).concat(mapVolgorde().map(key => (key === NJ.key ? { key, j: NJ, naam: 'Fieldnotes' } : { key, naam: HOME_EXTRA[key].title })));
 }
 function allesSub(x) {
-  if (!x.j) return HOME_EXTRA[x.key].sub();
-  if (isNotes(x.j)) return notesCount();
+  if (!x.j || isNotes(x.j)) return mapDicht(x.key) ? 'op slot' : x.j ? notesCount() : HOME_EXTRA[x.key].sub();
   const n = pageCountCached(x.j), nw = n ? newPages(x.j) : 0;
   return [n && `${n} pagina's`, nw && `${nw} nieuw`, ...labelsOf(x.j)].filter(Boolean).join(' · ');
 }
@@ -8153,7 +8159,7 @@ function searchAll(q, max = 300) {
   const terms = normS(q).split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   const out = [];
-  for (const j of [...(notesLive().length ? [NJ] : []), ...openBoeken().sort(byDate).reverse()]) {
+  for (const j of [...(notesLive().length && !opSlot(NJ) ? [NJ] : []), ...openBoeken().sort(byDate).reverse()]) {
     const texts = isNotes(j) ? Object.fromEntries(notesLive().map(pg => [pg.n, noteText(pg)])) : (S.ocr.pages || {})[jkey(j)] || {};
     const marks = new Map(bookmarksOf(j).map(b => [b.page, b.title]));
     const pages = new Set([...Object.keys(texts), ...Object.keys(jd(j).pages), ...marks.keys()].map(Number));
@@ -8188,6 +8194,7 @@ function zoekOveral(q) {
   const terms = normS(q).split(/\s+/).filter(Boolean), uit = [];
   if (!terms.length || q.length < 2) return uit;
   const kijk = (key, kop, items, naam, open) => {
+    if (mapDicht(key)) return;
     const h = items.map(x => ({ x, n: String(naam(x) || '') })).filter(({ x, n }) => { const t = normS(n + ' ' + (typeof x.note === 'string' ? x.note : '')); return n && terms.every(w => t.includes(w)); });
     if (h.length) uit.push({ key, kop, n: h.length, hits: h.slice(0, 8).map(({ x, n }) => ({ n, open: () => open(x) })) });
   };
@@ -9290,13 +9297,13 @@ function updateHomeTitle() {
 }
 function homeTitel() {
   const x = HOME_EXTRA[S.homeKey];
-  if (x) { $('#c-title').textContent = x.title; $('#c-sub').textContent = x.sub(); return; }
+  if (x) { $('#c-title').textContent = x.title; $('#c-sub').textContent = mapDicht(S.homeKey) ? 'op slot' : x.sub(); return; }
   const j = selectedBook();
   $('#c-title').textContent = j ? titleOf(j) : '';
   if (!j) { $('#c-sub').textContent = ''; return; }
   const n = pageCountCached(j), lp = lastPage(j);
   const sub = $('#c-sub');
-  sub.textContent = isNotes(j) ? notesCount() : [n && `${n} pagina's`, ...labelsOf(j)].filter(Boolean).join(' · ');
+  sub.textContent = isNotes(j) ? (opSlot(j) ? 'op slot' : notesCount()) : [n && `${n} pagina's`, ...labelsOf(j)].filter(Boolean).join(' · ');
   const k = n ? newPages(j) : 0;
   if (k) {
     const b = el('button', 'c-newbtn', `${k} nieuwe pagina${k === 1 ? '' : "'s"}`);
@@ -9383,6 +9390,8 @@ function setTab(t) {
 function setJournal() {
   const j = !$('#view-reader').hidden ? S.current : selectedBook();
   const L = homeBooks();
+  if ($('#view-reader').hidden && HOME_EXTRA[S.homeKey]) return slotMap(S.homeKey);
+  if (isNotes(j) && $('#view-reader').hidden) return NJ;
   return j && !isNotes(j) && L.includes(j) ? j : pickCurrent(L) || L[0] || null;
 }
 function openJournalSettings(j) {
@@ -9391,9 +9400,22 @@ function openJournalSettings(j) {
   const dlg = $('#settings');
   dlg._j = j;
   const kies = $('#js-kies');
-  kies.replaceChildren(...homeBooks().map(x => new Option(titleOf(x), x.key)));
+  const boeken = [...homeBooks(), ...mapVolgorde().map(k => (k === NJ.key ? NJ : slotMap(k))).filter(x => !slotVerborgen(x))], los = j.map || isNotes(j);   // los: geen journal, dus enkel een slot
+  kies.replaceChildren(...boeken.map(x => new Option(titleOf(x), x.key)));
   kies.value = j.key;
-  kies.onchange = () => { const n = S.journals.find(x => x.key === kies.value); if (n) openJournalSettings(n); };
+  kies.onchange = () => { const n = boeken.find(x => x.key === kies.value); if (n) openJournalSettings(n); };
+  for (const v of $('#set-pane-j').children) if (v !== kies && v.id !== 'js-slotvak') v.hidden = los;
+  // het slot, voor elk boek
+  const slot = $('#js-slot'), slotStand = () => { slot.checked = !!slotVan(j); $('#js-slot-rij').hidden = !slot.checked; };
+  slotStand();
+  slot.onchange = async () => {
+    if (slot.checked) await slotKies(j);
+    else if (await slotVraag(j, 'Geef je pincode om het slot weg te halen')) { const d = jd(j); d.settings = { ...(d.settings || {}) }; delete d.settings.slot; SLOT.open.delete(jkey(j)); TE.sig = null; saveData(); }
+    dlg._voor = '';   // de plank hertekenen bij het sluiten
+    if (dlg._j === j) slotStand();
+  };
+  $('#js-slot-w').onclick = async () => { if (await slotVraag(j, 'Geef eerst je huidige pincode')) await slotKies(j); };
+  if (los) { setTab('j'); return; }
   const lab = $('#js-labels');
   const drawLab = () => {
     const mine = labelsOf(j);
@@ -9412,14 +9434,6 @@ function openJournalSettings(j) {
   drawLab();
   $('#js-del').hidden = isNotes(j);
   $('#js-del').onclick = async () => { if (await slotVraag(j, 'Geef je pincode om te verwijderen')) askDeleteJournal(j); };
-  const slot = $('#js-slot'), slotStand = () => { slot.checked = !!slotVan(j); $('#js-slot-rij').hidden = !slot.checked; };
-  slotStand();
-  slot.onchange = async () => {
-    if (slot.checked) await slotKies(j);
-    else if (await slotVraag(j, 'Geef je pincode om het slot weg te halen')) { const d = jd(j); d.settings = { ...(d.settings || {}) }; delete d.settings.slot; SLOT.open.delete(jkey(j)); TE.sig = null; saveData(); }
-    if (dlg._j === j) slotStand();
-  };
-  $('#js-slot-w').onclick = async () => { if (await slotVraag(j, 'Geef eerst je huidige pincode')) await slotKies(j); };
   const title = $('#js-title');
   title.value = settingsOf(j).title || '';
   title.placeholder = defaultTitle(j);
@@ -11059,7 +11073,8 @@ function meldBotsing(n, blijft, oud) {
 }
 const botsLijst = () => logOf('botsingen').items.filter(x => !x.del && x.oud);
 const botsDoel = b => (b.soort === 'fieldnotes' ? S.notes.pages : logOf(b.soort).items).find(x => x.id === b.doel);
-const botsTitel = b => { const o = botsDoel(b) || b.oud; return b.soort === 'fieldnotes' ? 'Fieldnotes ' + (o.ti || fmtDay(pgIso(o))) : o.title || o.name || o.t || logNaam(b.soort); };
+const BOTS_BOEK = { fieldnotes: 'fieldnotes', dreams: 'x-droom', films: 'x-media', series: 'x-media', games: 'x-media', books: 'x-media', watch: 'x-media', people: 'x-mens', objects: 'x-kast', recipes: 'x-rec', projects: 'x-proj' };
+const botsTitel = b => { const m = BOTS_BOEK[b.soort]; if (m && mapDicht(m)) return m === NJ.key ? 'Fieldnotes' : HOME_EXTRA[m].title; const o = botsDoel(b) || b.oud; return b.soort === 'fieldnotes' ? 'Fieldnotes ' + (o.ti || fmtDay(pgIso(o))) : o.title || o.name || o.t || logNaam(b.soort); };
 function botsKlaar(b, wat) {   // wat: 'zo' = laten staan, 'oud' = de andere versie, 'beide' = de ontbrekende regels erbij
   const nu = nowIso(), D = b.soort === 'fieldnotes' ? S.notes.pages : logOf(b.soort).items, i = D.findIndex(x => x.id === b.doel), cur = D[i];
   if (wat === 'beide' && cur) { const er = new Set(cur.lines.map(l => mdStrip(l.t).trim())); cur.lines = cur.lines.concat(kopie(b.oud.lines).filter(l => mdStrip(l.t).trim() && !er.has(mdStrip(l.t).trim()))); cur.updated = nu; }
@@ -11070,7 +11085,7 @@ function botsKlaar(b, wat) {   // wat: 'zo' = laten staan, 'oud' = de andere ver
 }
 async function openBotsing() {
   const b = botsLijst()[0]; if (!b) return;
-  if (b.soort === 'dreams' && !await slotOpen(drSlot())) return;
+  { const m = BOTS_BOEK[b.soort]; if (m && !await slotOpen(m === NJ.key ? NJ : slotMap(m))) return; }
   if (b.soort !== 'fieldnotes') await logLocal(b.soort);
   const d = $('#botsing'), cur = botsDoel(b), noot = b.soort === 'fieldnotes', leeg = !cur || cur.del || cur.torn;
   const wanneer = u => { const x = new Date(u); return isNaN(x) ? '' : hkKort(dayStr(x)) + ' ' + agHM(x); };
@@ -11963,7 +11978,7 @@ function textEntries() {
     }
   }
   const nl = pg => [noteDayPg(pg) ? '' : pg.ti || '', ...pg.lines.map(l => (l.k === 'p' ? '△ ' : '') + mdStrip(l.t))].filter(x => x.trim());
-  for (const pg of S.notes.pages) { if (!pg.lines || !pg.lines.length) continue; out.push({ j: NJ, p: pg.n, day: pageDay(pg), lines: nl(pg), torn: !!pg.torn }); }
+  if (!opSlot(NJ)) for (const pg of S.notes.pages) { if (!pg.lines || !pg.lines.length) continue; out.push({ j: NJ, p: pg.n, day: pageDay(pg), lines: nl(pg), torn: !!pg.torn }); }
   TE = { sig, list: out };
   return out;
 }
@@ -12239,6 +12254,7 @@ function pjTelEl(n, a, b) {
 }
 const PJ_BREED = matchMedia('(min-width: 900px)');   // pc: eerst een dashboard, en na een tik het overzicht links met het project en zijn kanban rechts
 async function openProjects(focusId) {
+  if (slotEerst('x-proj', () => openProjects(focusId))) return;
   await logLocal('projects');
   let q = '', tagF = ls.get('journal-pm-tag') || '', filt = !!tagF;
   ovOpen('pj pn-ov zacht', 'Projecten', ov => {
@@ -13103,6 +13119,7 @@ function ppSchijf(opt) {
   return bel;
 }
 async function openPeople(focusId) {
+  if (slotEerst('x-mens', () => openPeople(focusId))) return;
   await Promise.all([logLocal('people'), logLocal('objects'), contactsLoad(false, true)]);
   let q = '', only = ls.get('journal-ppl-filter') || 'alle', sort = ls.get('journal-ppl-sort') || 'az';
   let open = false, eerst = true, reeks = []; delete MV.tel.ppl;
@@ -13246,6 +13263,7 @@ const giftTagBtn = (cur, onPick, cls = '') => {
   return b;
 };
 async function openGifts() {
+  if (slotEerst('x-mens', () => openGifts())) return;
   await Promise.all([logLocal('people'), contactsLoad(false, true)]);
   let occ = ls.get('journal-gift-occ') || '', yr = String(new Date().getFullYear());
   ovOpen('gifts zacht', 'Cadeaus', ov => {
@@ -13652,6 +13670,7 @@ function ppTegel(pp, merk, m) {
 }
 // de kaart van één persoon: het gezicht groeit open uit zijn tegel. opts.back: meteen bij de cadeaus (vanuit het cadeau-overzicht)
 function ppCard(pp, fromEl, redraw, opts = {}) {
+  if (slotEerst('x-mens', () => ppCard(pp, fromEl, redraw, opts))) return;
   let own = pplOwn(pp), dirty = false, tab = opts.back ? 1 : 0, weg = false; own.gifts = own.gifts || [];
   const bewaar = () => { if (!dirty) return; dirty = false; if (!own.name && !pp.c) own.name = pp.name; logPut('people', own); own = JSON.parse(JSON.stringify(own)); };
   delete MV.knop.ppk;
@@ -13877,6 +13896,7 @@ function ppEdit(pp, own, front, done) {
 }
 // waar vernoem je deze persoon in je journals? Zoeken met namen, extra woorden, woorden die niet mogen, en alles/één
 async function mensLog(id) {
+  if (slotEerst('x-mens', () => mensLog(id))) return;
   await Promise.all([logLocal('people'), contactsLoad(false, true)]);
   const pp = peopleAll().find(x => x.id === id);
   if (pp) ppJournal(pp, pplOwn(pp));
@@ -13996,6 +14016,7 @@ const kastImgs = o => (o.imgs && o.imgs.length ? o.imgs.slice() : o.img ? [o.img
 // de kast als houten zetkast: vakjes in verschillende maten, donkere achterwand, papieren etiketjes
 const ZET_SPANS = [[2, 2], [1, 1], [1, 2], [1, 1], [2, 1], [1, 1], [1, 1], [2, 2], [1, 2], [1, 1], [1, 1], [2, 1]];
 async function openKast(personId, kant0) {   // kant: '' = alles, 'van' = gekregen, 'aan' = gegeven
+  if (slotEerst('x-kast', () => openKast(personId, kant0))) return;
   await Promise.all([logLocal('objects'), logLocal('people'), contactsLoad(false, true)]);
   let who = personId || '', kant = kant0 || '', zoek = '', open = false, eerst = true; delete MV.tel.kast;
   ovOpen('kast-ov zacht', 'Rariteitenkabinet', ov => {
@@ -14512,6 +14533,7 @@ const drSoortTekst = o => [DR_SOORT.find(s => s[0] === (o.soort || 'gewoon'))[1]
 const drGroei = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 
 function openDromen() {
+  if (slotEerst('x-droom', () => openDromen())) return;
   const breed = matchMedia('(min-width: 900px)');
   let jaar = new Date().getFullYear(), zicht0 = ls.get('journal-droom-zicht') || 'jaar', maand = zicht0 === 'maand' ? new Date().getMonth() : -1, alles = false, zelf = false, zoek = '', soort = '', tag = '', open = '';
   ovOpen('dr zacht', 'Dreamjournal', ov => {
@@ -14755,8 +14777,8 @@ function drBlad(host, o, na) {
   host.append(sc);
   // wat er de dag ervoor gebeurde: je agenda en je fieldnotes van die dag
   const g = agAdd(new Date(o.d + 'T00:00:00'), -1), gs = dayStr(g), voor = el('div', 'dr-voor');
-  const af = agGroup(agUnie(g, agAdd(g, 1))).filter(x => !x.allDay && dayStr(x.start) === gs && !agIsReis(x)).sort((a, b) => a.start - b.start).slice(0, 3);
-  const nt = notesLive().filter(p => isDayPage(p) && pageDay(p) === gs).flatMap(p => p.lines.filter(l => !l.hid && mdStrip(l.t).trim()).map(l => ({ p, l }))).slice(0, 4);
+  const af = (mapDicht('x-agenda') ? [] : agGroup(agUnie(g, agAdd(g, 1)))).filter(x => !x.allDay && dayStr(x.start) === gs && !agIsReis(x)).sort((a, b) => a.start - b.start).slice(0, 3);
+  const nt = (opSlot(NJ) ? [] : notesLive()).filter(p => isDayPage(p) && pageDay(p) === gs).flatMap(p => p.lines.filter(l => !l.hid && mdStrip(l.t).trim()).map(l => ({ p, l }))).slice(0, 4);
   af.forEach(x => { const r = el('p'); r.append(el('em', null, agHM(x.start)), x.title); voor.append(r); });
   nt.forEach(({ p, l }) => { const r = el('button'); r.type = 'button'; r.append(el('em', null, l.k === 'x' ? '×' : l.k), mdStrip(l.t)); r.onclick = () => jumpTo(NJ, p.n); voor.append(r); });
   if (af.length || nt.length) { voor.prepend(el('h4', null, 'De dag ervoor')); host.append(voor); }
@@ -14813,6 +14835,7 @@ async function skPlaatje({ j, p }, w, soort) {
   return cachedUrl(j, p, w) || pageUrl(j, p, w, soort);
 }
 function openSchetsen(begin = 0) {
+  if (slotEerst('x-schets', () => openSchetsen(begin))) return;
   let L = [], b = null, slots = [], balk = null, t = 0;
   const bladen = new Map(), licht = new Map(), bezig = new Set();   // op journal en pagina: blijven bestaan als het boek na het uitscheuren opnieuw gemaakt wordt
   ovOpen('sk zacht', 'Schetsen', ov => {
@@ -15036,6 +15059,7 @@ function skGebaren(ov, vlak, b, scherp) {
 let logHost = null;
 const MEDIA = ['films', 'series', 'games', 'books'];
 function openLogPagina(deel) {
+  if (slotEerst('x-media', () => openLogPagina(deel))) return;
   const k = MEDIA.includes(deel) ? deel : MEDIA.includes(ls.get('journal-media')) ? ls.get('journal-media') : MEDIA.includes(FL.kind) ? FL.kind : 'films';
   Object.assign(MD, { view: '', y: 0, m: '', t: '' });
   ovOpen('log-ov zacht', 'Media', ov => {
@@ -15136,6 +15160,7 @@ const rcIsHead = l => /:\s*$/.test(l.trim()) || /^#\s*/.test(l.trim());
 const rcTint = r => { let h = 0; for (const c of String(r.name || r.id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return [14, 28, 42, 78, 118, 158, 350][h % 7]; };
 // ---------- de index ----------
 async function openRecipes(focusId) {
+  if (slotEerst('x-rec', () => openRecipes(focusId))) return;
   await logLocal(RC_LOG);
   let eerst = true; delete MV.tel.rec;
   const gangUit = new Set();   // de gangen die je uitzette; begint met alles aan
@@ -15292,6 +15317,7 @@ function rcStepHtml(t) {
 function mdEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 function rcOpen(r0, after, tegel) {
+  if (slotEerst('x-rec', () => rcOpen(r0, after, tegel))) return;
   let r = r0, por = r.porties || 2;
   const st = { ing: new Set(), step: new Set() }; let por0 = null; delete MV.knop.por;
   ovOpen('rc-one zacht', r.name || 'Recept', ov => {
@@ -15815,6 +15841,7 @@ function agFnVak(titel, id0, koppel) {
     box.replaceChildren(el('span', 'ag-reisl', 'Fieldnote'), lijst, zoek); vul();
   };
   const teken = () => {
+    if (opSlot(NJ)) { const b = el('button', 'nieuw', 'Fieldnotes openen'); b.type = 'button'; b.onclick = () => slotEerst(NJ.key, teken); const l = el('div', 'ag-fnk2'); l.append(b); box.replaceChildren(el('span', 'ag-reisl', 'Fieldnote'), l); return; }
     const pg = agFnPg(id); if (!pg) { kies(); return; }
     const kop = el('div', 'ag-fnkop'), nm = el('button', 'nm', (pg.ti || fmtDayL(pageDay(pg))) + ' ›'), x = el('button', 'x', '×'), L = el('div', 'ag-fnlijst');
     nm.type = x.type = 'button'; nm.title = 'Openen in je fieldnotes'; x.title = 'Loskoppelen (de fieldnote zelf blijft)'; x.setAttribute('aria-label', x.title);
@@ -16082,6 +16109,7 @@ const agVisible = () => AG.items.filter(it => it.cals.some(c => AG.on.has(c)) &&
 const agOverlaps = (it, a, b) => it.start < b && it.end > a;
 
 async function openAgenda() {
+  if (slotEerst('x-agenda', () => openAgenda())) return;
   await logLocal('agsoort');
   logLoad('agsoort').then(() => { if (AG.ov && AG.ov.isConnected) { AG.refresh(); } }).catch(() => {});
   const [c0] = await Promise.all([idb.get('kv', 'ag:cals').catch(() => null), agStukken()]);
@@ -16693,6 +16721,7 @@ function agTimeGrid(main, n, keep) {
 }
 // de open taken van die dag uit je fieldnotes, boven de uren: tik op het teken = gedaan, slepen naar een uur = inplannen
 function agTaken(ds) {
+  if (opSlot(NJ)) return [];
   const pg = notesLive().find(p => isDayPage(p) && pageDay(p) === ds), open = pg ? pg.lines.filter(l => l.k === '•' && !l.hid && mdStrip(l.t || '').trim()) : [];
   if (!open.length) return [];
   const box = el('div', 'ag-tkn');
@@ -17434,6 +17463,7 @@ function agNotes(split) {
   nw.onclick = () => { const n = S.notes.next; after(); openNoteEditor(n); cur = n; };
   // de knop 'Fieldnotes' bovenaan: erbij nemen en weer wegleggen
   AG.fnWissel = open => {
+    if (open && slotEerst(NJ.key, () => AG.fnWissel(true))) return;
     if (open) { cur = pick(); draw(); }
     split.classList.toggle('fn-open', open);
     const k = AG.ov && AG.ov.querySelector('.ag-fnk'); if (k) { k.classList.toggle('on', open); k.setAttribute('aria-pressed', String(open)); }
@@ -20553,7 +20583,7 @@ function registerProjects(pg) {
 // alle projectvermeldingen: fieldnotes (△-regels) en je journals (een regel die begint met een driehoekje of ruit in de herkende tekst)
 function projectMentions() {
   const out = new Map(), add = (n, j, p) => { n = projectName(n); if (!out.has(n)) out.set(n, []); out.get(n).push({ j, p }); };
-  for (const pg of notesLive()) for (const l of pg.lines) if (l.k === 'p' && projectOf(l.t)) add(projectOf(l.t), NJ, pg.n);
+  if (!opSlot(NJ)) for (const pg of notesLive()) for (const l of pg.lines) if (l.k === 'p' && projectOf(l.t)) add(projectOf(l.t), NJ, pg.n);
   for (const j of openBoeken()) {
     const pages = (S.ocr.pages || {})[jkey(j)] || {};
     for (const [p, txt] of Object.entries(pages)) for (const line of txt.split('\n')) {
@@ -21521,6 +21551,7 @@ function knownPlacesX() {
     .map(([n]) => ({ n, k: n.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '') }));
 }
 function openNoteEditor(n, at) {
+  if (slotEerst('fieldnotes', () => openNoteEditor(n, at))) return;
   const d = $('#notedlg'), box = $('#ne-page');
   const pg = notePage(n);
   const lines = pg ? pg.lines.map(l => ({ k: l.k || '', t: l.t || '', i: l.i || 0, tm: l.tm || '', plan: l.plan || '', ev: l.ev || '', sig: l.sig || '', xd: l.xd || '', hid: l.hid || 0, af: l.af || 0, wv: l.wv || 0 })) : [];
@@ -22546,6 +22577,7 @@ function undoBar(msg, fn, host) {
   setTimeout(() => bar.remove(), 7000);
 }
 function openTorn() {
+  if (slotEerst('fieldnotes', () => openTorn())) return;
   const d = $('#torndlg'), list = $('#torn-list');
   const draw = () => {
     const torn = S.notes.pages.filter(p => p.torn && p.lines.length).sort((a, b) => (a.torn < b.torn ? 1 : -1));
@@ -22934,7 +22966,7 @@ function bindUI() {
   // home
   $('#btn-menu').onclick = homeMenu;
   homeTyp();
-  $('#set-tab-j').onclick = () => openJournalSettings($('#settings')._j && S.journals.includes($('#settings')._j) ? $('#settings')._j : null);
+  $('#set-tab-j').onclick = () => openJournalSettings($('#settings')._j && ($('#settings')._j.map || isNotes($('#settings')._j) || S.journals.includes($('#settings')._j)) ? $('#settings')._j : null);
   $('#set-tab-a').onclick = () => openSettings();
   $('#settings').addEventListener('close', () => {
     const d = $('#settings'), nu = JSON.stringify(S.journals.map(j => settingsOf(j))), anders = d._voor != null && d._voor !== nu;
