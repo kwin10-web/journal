@@ -94,3 +94,38 @@ html,body{margin:0;height:100%}body{background:var(--paper);overflow:hidden;box-
 .inlog .weg{position:absolute;left:8px;top:16px}
 /* tijdens het inleggen gaat de plaat over de arm heen */
 .vliegt .deck{z-index:3}
+/* het rek: bladeren door platen of cassettes, zoals door de boeken op het homescreen */
+.kop{position:relative;z-index:2}.k .bieb.plank{display:flex;flex-direction:column;overflow:visible;padding:0;position:relative}.pc.stilte .bieb.plank{margin-left:0}
+.sfeer{position:absolute;z-index:0;left:-60px;right:-60px;top:-160px;height:520px;pointer-events:none;filter:blur(60px) saturate(1.25);opacity:.32;-webkit-mask:linear-gradient(#000 45%,transparent);mask:linear-gradient(#000 45%,transparent)}.sfeer i{position:absolute;inset:0;background:center/cover no-repeat}[data-theme=antraciet] .sfeer{opacity:.24}
+.pc:not(.podium):not(.stilte) .sfeer{left:-444px}
+.rek{position:relative;z-index:1;flex:1;min-height:110px;overflow:clip;overflow-clip-margin:0;touch-action:none;outline:none;user-select:none;-webkit-user-select:none;cursor:grab}.sleept,.sleept .rek{cursor:grabbing}
+.rek-baan{position:absolute;inset:0;perspective:1100px;--kx:0;--ky:0}
+.k .rek-stuk{position:absolute;left:50%;top:50%;width:var(--b);height:var(--h);margin:calc(var(--h)/-2) 0 0 calc(var(--b)/-2);padding:0;border:0;background:none;will-change:transform;-webkit-tap-highlight-color:transparent;cursor:inherit}.k .rek-stuk:focus-visible{outline:none}.k .rek-stuk:focus-visible .vak{outline:2px solid var(--accent);outline-offset:6px;border-radius:8px}
+.rek-stuk .vak{height:100%;transition:transform .25s var(--uit)}.rek-stuk .vinyl{transform:none}.rek-stuk.midden .vinyl,.rek-hand .vinyl{transform:translateX(24%)}.rek-stuk .vak img{pointer-events:none}
+@media(hover:hover){.rek-stuk.midden .vak{transform:perspective(900px) rotateY(calc(var(--kx)*16deg)) rotateX(calc(var(--ky)*-12deg))}}
+.rek-stuk.weg .vak{opacity:0}.cassette .rek-stuk .leegv{aspect-ratio:auto;border-radius:8px;box-shadow:var(--op)}.rek-stuk .leegv{background:var(--paper);box-shadow:var(--op)}
+.zegel{position:absolute;z-index:1;right:8%;top:8%;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent-vlak);color:var(--op-accent);box-shadow:1px 2px 5px rgba(50,32,10,.4)}.k .zegel svg{width:18px;height:18px;fill:currentColor}.cassette .zegel{right:auto;left:50%;top:auto;bottom:9%;width:26px;height:26px;margin-left:-13px}.k.k .cassette .zegel svg{width:14px;height:14px}.lkop .zegel{display:none}
+.rek-hand{position:absolute;z-index:1;left:0;top:0;pointer-events:none;will-change:transform}.app>.rek-hand{z-index:7}.rek-hand .vak{height:100%;filter:drop-shadow(8px 16px 16px rgba(40,26,10,.35))}.rek-hand.wacht .vak{animation:zweeft .9s ease-in-out infinite alternate}@keyframes zweeft{to{transform:translateY(-7px)}}
+.rek-onder{position:relative;z-index:1;flex:none;text-align:center;padding:0 20px 14px;line-height:1.35}.rek-onder .k-titel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rek-onder .k-rij{justify-content:center;gap:14px;margin-top:10px}
+.gleuf{display:none}.gsm.stilte .gleuf{position:relative;z-index:0;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:118px;margin:4px 24px 22px;border-radius:20px;background:var(--put);box-shadow:var(--in);transition:box-shadow .2s,transform .2s var(--uit)}
+.gleuf i{width:min(210px,70%);height:12px;border-radius:6px;background:#1d1a18;box-shadow:inset 0 3px 4px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.4)}[data-theme=antraciet] .gleuf i{box-shadow:inset 0 3px 4px #000,0 1px 0 rgba(255,255,255,.12)}
+.k .raak:not(.rek-hand){box-shadow:0 0 0 2px var(--accent-vlak),var(--in)!important}.k .deck.raak{box-shadow:0 0 0 2px var(--accent-vlak),var(--op)!important}.klein .slijf.raak{border-radius:16px}
+.gsm.speelt .bieb.plank{padding-bottom:292px}@media(max-height:690px){.gsm.speelt .rek-onder .k-rij{display:none}.gsm.speelt .rek-onder{padding-bottom:6px}}
+@media(orientation:landscape) and (max-height:499px){.gsm.speelt .bieb.plank{padding-bottom:216px}.gsm.speelt .rek-onder{display:none}.gsm .rek{min-height:60px}.gsm.stilte .gleuf{height:52px;margin-bottom:10px}.gleuf .k-klein{display:none}.gsm.stilte .rek-onder .k-rij{display:none}}
+/* arm en stroken */
+.k .arm{pointer-events:none}.pc .arm{transform-origin:75% 12.5%}.pc .speler:not(.klein) .arm path{pointer-events:stroke}.pc .speler:not(.klein) .arm{cursor:grab;touch-action:none}.k .arm.vast{transition:none;cursor:grabbing}.vliegt .arm{z-index:0}
+.naald{position:absolute;z-index:4;left:0;right:0;bottom:8px;width:max-content;max-width:92%;margin:0 auto;padding:7px 14px;border-radius:18px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--zweef);pointer-events:none}
+.banden,.k .banden svg{position:absolute;inset:0;width:100%;height:100%}.banden circle{fill:none}.banden .glad{stroke:#0b0908;filter:drop-shadow(0 0 .3px rgba(255,255,255,.45))}.banden .nu{stroke:rgba(255,196,120,.13)}
+.hint{display:none}
+/* het podium op pc: links wat er speelt, in het midden de draaitafel, rechts het beeld en wat er straks komt */
+.app{--podium:clamp(330px,45vh,480px)}
+.pc.podium .bieb.plank{margin:0 0 var(--podium)}
+.pc.podium .speler{left:0;top:auto;bottom:0;width:100%;height:var(--podium);box-sizing:border-box;padding:0 36px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:44px;--pl:calc(var(--podium) - 72px)}
+.podium :is(.slijf,.draai){display:contents}
+.podium .deck{grid-area:1/2/-1/3;align-self:center;padding:24px calc(var(--pl)*.27) 24px 24px;border-radius:28px;background:var(--paper);box-shadow:var(--op);transition:box-shadow .2s}.podium .mat{inset:auto;left:calc(24px + var(--pl)*.015);top:calc(24px + var(--pl)*.015);width:calc(var(--pl)*.97);height:calc(var(--pl)*.97);box-shadow:var(--in)}
+.pc.podium .plaat.oud{inset:auto;left:24px;top:24px}.podium .arm{left:calc(24px + var(--pl)*.86);top:calc(24px + var(--pl)*.06)}
+.podium .deck::after{content:'';position:absolute;right:calc(var(--pl)*.07);bottom:26px;width:12px;height:12px;border-radius:50%;background:var(--put);box-shadow:var(--in)}.podium.loopt .deck::after{background:var(--accent-vlak);box-shadow:0 0 10px var(--accent-vlak)}
+.podium :is(.wat,.tijd,.toetsen,.hint){grid-column:1;justify-self:end;width:min(100%,360px)}.podium .wat{grid-row:2;padding:0;flex:none}.podium .wat .k-titel{font-size:24px}.podium .tijd{grid-row:3}.podium .toetsen{grid-row:4;margin-bottom:0}
+.pc.podium .beeld{grid-area:1/3/-1/4;align-self:start;width:min(100%,356px);height:200px;min-height:200px;aspect-ratio:auto;margin:0}.podium .straks{grid-area:1/3/-1/4;margin-top:212px;width:min(100%,356px);overflow-y:auto;scrollbar-width:none;border-top:0;padding-top:0}
+.pc.podium .gloed{left:0;right:0;top:-40px;height:auto;bottom:0;opacity:.22;-webkit-mask:radial-gradient(60% 70% at 50% 60%,#000,transparent);mask:radial-gradient(60% 70% at 50% 60%,#000,transparent)}
+.podium .leeg :is(.wat,.tijd,.toetsen,.straks,.beeld,.plaat){visibility:hidden}.podium .leeg .hint{display:block;grid-row:2/5;align-self:center;color:var(--mut);text-align:right}
