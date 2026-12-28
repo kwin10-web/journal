@@ -9,7 +9,7 @@ const el = (t, k, tekst) => { const e = document.createElement(t); if (k) e.clas
 const IC = { foto: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.500 16.500l4.700-4.700a1.500 1.500 0 0 1 2.100 0l6.700 6.700M14 15.500l1.700-1.700a1.500 1.500 0 0 1 2.100 0l2.900 2.900M15.500 9.200v.1', eject: 'M12 5l7 8.500H5zM5 18.500h14', raster: 'M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z', rek: 'M9 5h6v14H9zM5 7.5v9M19 7.5v9M2 10v4M22 10v4', steen: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01', lijst: 'M4 7h16M4 12h16M4 17h10', maan: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', her1: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1M11 10.5l1.5-1v5', band: 'M12 5v14M5 12h14', uit: 'M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4', plaat: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', vink: 'M5 12.5l4.5 4.5L19 7.5', cassette: 'M5 5.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM15.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 18.5l1-2.5h6l1 2.5', terug: 'M15 5l-7 7 7 7', neer: 'M5 9l7 7 7-7', zoek: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5', speel: 'M8 5.2v13.6L19 12z', pauze: 'M8.5 5.5v13M15.5 5.5v13', vor: 'M18 6v12L9 12zM6 6v12', vol: 'M6 6v12l9-6zM18 6v12', door: 'M3 7h3.5c5 0 6 10 11 10H21M18 14l3 3-3 3M3 17h3.5c1.7 0 2.9-1.1 3.9-2.6M13.4 9.6C14.5 8.1 15.7 7 17.5 7H21M18 4l3 3-3 3', her: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1', hart: 'M12 20C5 15.5 3.5 12 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3-1.5 6.5-8.5 11z', meer: 'M5 12h.01M12 12h.01M19 12h.01', kruis: 'M6 6l12 12M18 6L6 18' };
 const icoon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); if (n === 'hart') s.classList.add('hart'); if (n === 'speel') s.style.fill = 'currentColor'; if (n === 'pauze' || n === 'meer') s.style.strokeWidth = 3.4; if (n === 'steen') s.style.strokeWidth = 2.1; p.setAttribute('d', IC[n]); s.append(p); return s; };
 const knop = (ic, naam, fn, k = 'stil rond') => { const b = el('button', 'k-knop ' + k); if (ic) b.append(icoon(ic)); if (/rond/.test(k)) b.setAttribute('aria-label', naam); else b.append(naam); b.onclick = e => { e.stopPropagation(); fn(b); }; return b; };
-const BEELD = /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)[^"\\\s]+$/;
+const BEELD = /^(https:\/\/|covers\/|data:image\/(jpeg|png|webp);base64,)[^"\\\s]+$/;
 const plaatje = u => { const i = el('img'); i.alt = ''; i.draggable = false; i.loading = 'lazy'; i.decoding = 'async'; if (BEELD.test(u)) i.src = u; return i; };
 const mmss = s => { const u = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = String(Math.floor(s % 60)).padStart(2, '0'); return u ? `${u}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`; };
 const muziekLink = (n, lijst) => 'https://music.youtube.com/watch?' + new URLSearchParams({ v: n.id, ...(lijst && { list: lijst }) });
@@ -31,7 +31,10 @@ const bib = { lijsten: null, graag: null, graagIds: new Set(), yt: null };   // 
 /* een eigen cover per lijst: een foto (via de journal, bij je andere beelden in Drive) of het beeld van een nummer. Hier staat enkel welke */
 const omslag = { m: null, foto: new Map() };
 const leesOmslag = () => omslag.m || (omslag.m = (() => { try { return JSON.parse((J ? J.covers() : localStorage.getItem('muziek-covers')) || '{}') || {}; } catch { return {}; } })());
-function cover(id) { const c = leesOmslag()[id]; return !c ? '' : c[0] === 'v' ? `https://i.ytimg.com/vi/${encodeURIComponent(c.slice(2))}/mqdefault.jpg` : omslag.foto.get(c.slice(2)) || ''; }
+// covers die bij de app horen: een lijst met die naam krijgt ze vanzelf, wat je zelf kiest gaat altijd voor
+const MEE = ['new-stuff', 'lofi', 'jazzy', 'ambient', 'rock', 'metal', 'sleep-token', 'klassiek'], meeVan = l => MEE.find(x => x === l.n.trim().toLowerCase().replace(/\s+/g, '-')) || '', meeUrl = x => `covers/${x}.webp`;
+const omslagVan = l => { const c = leesOmslag()[l.id], m = meeVan(l); return cover(l.id) || (m && c !== 'o:' ? meeUrl(m) : l.h0); };   // o: = toch de cover van YouTube
+function cover(id) { const c = leesOmslag()[id]; return !c || c === 'o:' ? '' : c[0] === 'm' ? (MEE.includes(c.slice(2)) ? meeUrl(c.slice(2)) : '') : c[0] === 'v' ? `https://i.ytimg.com/vi/${encodeURIComponent(c.slice(2))}/mqdefault.jpg` : omslag.foto.get(c.slice(2)) || ''; }
 function haalFotos() { omslag.m = null; for (const c of Object.values(leesOmslag())) if (c[0] === 'f' && !omslag.foto.has(c.slice(2)) && J?.foto) J.foto(c.slice(2)).then(d => { if (d) { omslag.foto.set(c.slice(2), d); hoesNieuw(); } }, () => {}); }
 function zetCover(l, c) { omslag.m = null; const m = { ...leesOmslag() }; if (c) m[l.id] = c; else delete m[l.id]; omslag.m = m; const t = JSON.stringify(m); if (J) J.covers(t); else localStorage.setItem('muziek-covers', t); hoesNieuw(); }
 function hoesNieuw() {
@@ -51,12 +54,14 @@ async function kiesFoto(l) {
 // de keuze komt in de lijst zelf te staan, want over het beeld van YouTube mag niets liggen
 function coverKeuze(l) {
   const g = el('div', 'covers'), c = leesOmslag()[l.id] || '', eerst = l.h0 || l.r?.[0]?.h || '', tegel = (naam, u, aan, fn, ic) => { const b = el('button', 'cvr'); b.setAttribute('aria-label', naam); b.title = naam; b.setAttribute('aria-pressed', aan); b.append(ic ? icoon(ic) : plaatje(u)); if (ic) b.append(el('span', 'k-klein', naam)); b.onclick = fn; return b; };
-  g.append(tegel('Eigen foto', '', false, () => kiesFoto(l), 'foto'), tegel('Gewone cover', eerst, !c, () => zetCover(l, '')));
+  g.append(tegel('Eigen foto', '', false, () => kiesFoto(l), 'foto'));
   if (c[0] === 'f' && cover(l.id)) g.append(tegel('Jouw foto', cover(l.id), true, () => {}));
+  const m = meeVan(l); for (const x of [...MEE].sort((a, b) => (b === m) - (a === m))) g.append(tegel(x[0].toUpperCase() + x.slice(1).replace(/-/g, ' '), meeUrl(x), c ? c === 'm:' + x : x === m, () => zetCover(l, x === m ? '' : 'm:' + x)));
+  if (eerst) g.append(tegel('Cover van YouTube', eerst, c ? c === 'o:' : !m, () => zetCover(l, m ? 'o:' : '')));
   const al = new Set([eerst]); for (const n of l.r || []) { if (al.has(n.h) || al.size > 60) continue; al.add(n.h); g.append(tegel(n.t, n.h, c === 'v:' + n.id, () => zetCover(l, 'v:' + n.id))); }
   return g;
 }
-const graagL = { id: 'LM', n: 'New stuff', graag: true, eigen: false, get r() { return bib.graag?.r; }, get bezig() { return !bib.graag || !!bib.graag.bezig; }, get fout() { return bib.graag?.fout; }, get aantal() { return bib.graag?.r.length || 0; }, get h0() { return bib.graag?.r[0]?.h || ''; }, get h() { return cover('LM') || this.h0; } };
+const graagL = { id: 'LM', n: 'New stuff', graag: true, eigen: false, get r() { return bib.graag?.r; }, get bezig() { return !bib.graag || !!bib.graag.bezig; }, get fout() { return bib.graag?.fout; }, get aantal() { return bib.graag?.r.length || 0; }, get h0() { return bib.graag?.r[0]?.h || ''; }, get h() { return omslagVan(this); } };
 let pc = true, vorm = 'groot', hoofd, bieb, S, schuif, raf = 0, speler = null;
 
 /* de YouTube-speler: één keer gemaakt en daarna nooit verplaatst in de pagina, anders herlaadt hij */
@@ -628,7 +633,7 @@ async function laadGraag() {
 async function laadAlles() {
   haalFotos();
   bib.fout = null; bib.lijsten = null; if (thuis()) { vulKop(); vulBieb(); }
-  try { bib.lijsten = (await YTM.lijsten()).map(l => { l.h0 = l.h; Object.defineProperty(l, 'h', { get: () => cover(l.id) || l.h0, enumerable: true }); return l; }); } catch (e) { bib.fout = e; } if (thuis()) { vulKop(); vulBieb(); }
+  try { bib.lijsten = (await YTM.lijsten()).map(l => { l.h0 = l.h; Object.defineProperty(l, 'h', { get: () => omslagVan(l), enumerable: true }); return l; }); } catch (e) { bib.fout = e; } if (thuis()) { vulKop(); vulBieb(); }
   if (!bib.fout) { laadGraag(); }
 }
 
