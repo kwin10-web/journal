@@ -2552,7 +2552,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ov.zacht .z-log .fc.add .fc-front span { color: var(--muted); }
 /* media: te doen en jaaroverzicht */
 .fc-back .fb-plus.md-klaar { flex: none; height: 48px; margin-top: 4px; }
-.fc-back .md-klaar ~ .fb-act { margin-top: auto; }
+.fc-back .md-klaar ~ .fb-act, .fc-back.md-nieuw .fb-act { margin-top: auto; }
 @media (max-width: 480px) { .fc.big .fb-act { gap: 6px; } .fc.big .fb-act button { padding: 0 8px !important; min-width: 0; font-size: 14px !important; } }
 .md-rij { display: flex; gap: 10px; margin: 0 0 16px; }
 .md-rij button { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--paper); box-shadow: var(--op); font: 600 13.5px var(--sans); color: var(--ink); white-space: nowrap; cursor: pointer; transition: box-shadow .2s, color .2s; }
@@ -4428,7 +4428,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-9';
+const APP_VERSION = '2026.12.28-10';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -10927,10 +10927,10 @@ function watchTegel(it, i, vast) {
 }
 // een film die je al zag, terug op je lijst: `van` wijst naar de film, die gewoon bij Films blijft staan
 const opnieuwVan = id => logItems('watch').find(x => x.van === id);
-async function opnieuwZet(f, aan) {
+async function opnieuwZet(f, aan, los) {   // los: de film zelf verdwijnt bij Films, dus geen verwijzing
   await logLocal('watch');
   const W = logOf('watch'), oud = opnieuwVan(f.id), id = oud ? oud.id : 'w-' + f.id, nu = nowIso(), it = { id, updated: nu };
-  if (aan) { Object.assign(it, { kind: 'film', van: f.id, title: f.title, added: nu, created: nu }); for (const k of ['cover', 'coverUrl', 'min', 'genre']) if (f[k]) it[k] = f[k]; } else it.del = true;
+  if (aan) { Object.assign(it, { kind: 'film', van: f.id, title: f.title, added: nu, created: nu }); for (const k of ['cover', 'coverUrl', 'min', 'genre']) if (f[k]) it[k] = f[k]; if (los) delete it.van; } else it.del = true;
   W.items = W.items.filter(x => x.id !== id).concat(it); logSave('watch');
 }
 // gezien of begonnen: van je lijst naar je films, series, games of boeken, en meteen het kaartje open
@@ -11014,7 +11014,8 @@ function watchCard(it, fromEl, vast) {   // vast = 'film', 'serie', 'game' of 'b
   save.type = cancel.type = 'button';
   if (!isNew) { const del = el('button', 'del', 'Verwijderen'); del.type = 'button'; del.onclick = () => { if (del.dataset.sure) finish('del'); else { del.dataset.sure = 1; del.textContent = 'Zeker?'; } }; act.append(del); }
   act.append(cancel, save);
-  back.append(...(vast ? [] : [kind]), z.row, z.res, info, cov.row, done, act);
+  back.append(...(vast ? [] : [kind]), z.row, z.res, info, cov.row, ...(isNew ? [] : [done]), act);
+  back.classList.toggle('md-nieuw', isNew);   // iets nieuws voor later: dan kan je het nog niet gezien hebben, dus geen knop daarvoor
   setKind(draft.kind || 'film'); showInfo();
   document.body.append(scrim, big);
   fromEl.style.visibility = 'hidden';
@@ -11090,6 +11091,9 @@ function filmCard(it, fromEl) {
   const toonLijst = () => { lijstB.textContent = lijst ? '✓ Staat bij Te kijken' : 'Terug bij Te kijken'; lijstB.classList.toggle('on', lijst); lijstB.setAttribute('aria-pressed', String(lijst)); };
   lijstB.onclick = () => { lijst = !lijst; toonLijst(); buzz(6); };
   toonLijst(); agR.append(agB); if (!isNew) agR.append(lijstB);
+  if (!isNew && filmRating(draft) == null && !(draft.again || []).length) {   // per ongeluk op gezien gezet: weg bij Films, terug op je lijst
+    const nietB = el('button', 'fb-agb', 'Toch niet gezien'); nietB.type = 'button'; nietB.onclick = () => finish('niet'); agR.append(nietB);
+  }
   const crit = el('div', 'fb-crit'), tot = el('div', 'fb-total');
   const upd = () => { const r = filmRating(draft); tot.innerHTML = `<span>Rating</span><b>${r != null ? '<i>★</i> ' + r.toFixed(1) : '–'}</b>`; };
   for (const [k, lab] of FILM_CRIT) {
@@ -11134,16 +11138,18 @@ function filmCard(it, fromEl) {
       if (!draft.title && isNew && !draft.cover && !draft.coverUrl && !filmRating(draft)) how = 'cancel';
       else { draft.updated = nowIso(); L.items = L.items.filter(x => x.id !== draft.id).concat(draft); logSave('films'); if (!isNew) filmFront(draft, front); if (lijst !== opLijst) await opnieuwZet(draft, lijst); }
     }
-    if (how === 'del') { L.items = L.items.filter(x => x.id !== draft.id).concat({ id: draft.id, del: true, updated: nowIso() }); logSave('films'); }
+    if (how === 'niet') { draft.title = ti.value.trim() || draft.title; await opnieuwZet(draft, true, true); }
+    if (how === 'del' || how === 'niet') { L.items = L.items.filter(x => x.id !== draft.id).concat({ id: draft.id, del: true, updated: nowIso() }); logSave('films'); }
     if (how === 'save' && isNew) filmFront(draft, front), front.style.border = '', front.style.boxShadow = '', front.style.background = '';
     scrim.classList.remove('on');
-    if (how === 'del') await big.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.6) rotate(-6deg)', opacity: 0 }], { duration: 320, fill: 'forwards' }).finished;
+    if (how === 'del' || how === 'niet') await big.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.6) rotate(-6deg)', opacity: 0 }], { duration: 320, fill: 'forwards' }).finished;
     else await anim('none', from, 180, 0, 520);
     scrim.remove(); big.remove();
     fromEl.style.visibility = '';
     if (dlg === document.body && hasLayer('filmcard')) closeLayer('filmcard');
     if (S.rebuildLater) { S.rebuildLater = false; setTimeout(() => window.dispatchEvent(new Event('resize')), 50); }
     if (how !== 'cancel') { filmRerender(); buzz(8); }
+    if (how === 'niet') toast(`${draft.title || 'De film'} staat weer bij Te kijken`);
   };
   save.onclick = () => finish('save');
   cancel.onclick = () => finish('cancel');
