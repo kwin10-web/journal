@@ -30,7 +30,7 @@ window.MuziekYT = clientId => {
 
   async function vraag(pad, q, o) {
     if (!geldig()) throw fout('je toegang is verlopen', 'login');
-    let r; try { r = await fetch(API + pad + '?' + new URLSearchParams(q), { ...o, headers: { Authorization: 'Bearer ' + token } }); } catch { throw fout('YouTube is niet bereikbaar', 'net'); }
+    let r; try { r = await fetch(API + pad + '?' + new URLSearchParams(q), { ...o, headers: { ...o?.headers, Authorization: 'Bearer ' + token } }); } catch { throw fout('YouTube is niet bereikbaar', 'net'); }
     if (r.ok) return r.status === 204 ? null : r.json();
     const e = (await r.json().catch(() => ({}))).error || {}, reden = [e.errors?.[0]?.reason, ...(e.details || []).map(d => d.reason)].join(' ');
     if (r.status === 401) { token = ''; throw fout('je toegang is verlopen', 'login'); }
@@ -81,8 +81,18 @@ window.MuziekYT = clientId => {
     return details(r.items.map(x => x.id.videoId));
   }
   async function hart(id, aan) {
-    if (!geldig(SCHRIJF)) await inlog(SCHRIJF);   // pas bij je eerste hartje vragen we of we iets mogen aanpassen
+    await magSchrijven();   // pas bij je eerste hartje vragen we of we iets mogen aanpassen
     await vraag('videos/rate', { id, rating: aan ? 'like' : 'none' }, { method: 'POST' });
   }
-  return { klaar, inlog, geldig, lijsten, nummers, graag, zoek, hart, sec, apiLink: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=' + clientId.split('-')[0] };
+  const stuur = (pad, body) => vraag(pad, { part: Object.keys(body).join(',') }, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const magSchrijven = async () => { if (!geldig(SCHRIJF)) await inlog(SCHRIJF); };
+  async function voegToe(lijst, id) { await magSchrijven(); await stuur('playlistItems', { snippet: { playlistId: lijst, resourceId: { kind: 'youtube#video', videoId: id } } }); }
+  // een nieuwe privélijst; de nummers gaan er één voor één in, want samen kan niet
+  async function maakLijst(naam, ids, bij = () => {}) {
+    await magSchrijven(); const l = await stuur('playlists', { snippet: { title: naam }, status: { privacyStatus: 'private' } });
+    let n = 0; try { for (const id of ids) { await stuur('playlistItems', { snippet: { playlistId: l.id, resourceId: { kind: 'youtube#video', videoId: id } } }); bij(++n); } } catch (e) { e.lijst = l.id; e.gelukt = n; throw e; }
+    return l.id;
+  }
+  async function haal(ids) { const uit = []; for (let i = 0; i < ids.length; i += 50) uit.push(...await details(ids.slice(i, i + 50))); return uit; }
+  return { voegToe, maakLijst, haal, klaar, inlog, geldig, lijsten, nummers, graag, zoek, hart, sec, apiLink: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=' + clientId.split('-')[0] };
 };
