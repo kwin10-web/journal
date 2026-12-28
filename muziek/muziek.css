@@ -1,0 +1,96 @@
+/* Muziek: vormen die niet in de stijlgids (../mail/stijl.css) zitten */
+@font-face{font-family:Montserrat;font-weight:100 900;font-display:swap;src:url(../mail/m.woff2) format("woff2")}
+:root{color-scheme:light;--font-titel:Montserrat,system-ui,sans-serif;--font-tekst:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r-vak:18px;--r-venster:26px;--r-pil:23px;
+--paper:#f3eee5;--put:#ece5d9;--ink:#26221e;--mut:#645b51;--accent:#a94a06;--accent-vlak:#d9651a;--op-accent:#26221e;--rood:#b3281f;--greep:#fbf7ef;--lijn:rgba(38,34,30,.1);--waas:rgba(48,36,22,.34);--schaduw:rgba(122,99,66,.3);--li2:#fffdf8;
+--in2:inset 1px 2px 4px rgba(90,35,5,.4),inset 0 0 0 transparent;--knopje:1px 2px 5px rgba(90,70,40,.4),inset 1px 1px 0 #fffdf8;--zweef:6px 12px 34px -8px rgba(60,42,20,.42),inset 1px 1px 0 #fffdf8}
+:root[data-theme=antraciet]{color-scheme:dark;--paper:#2a2c2f;--put:#232527;--ink:#f1f1f2;--mut:#b3b6bb;--accent:#ff9d45;--accent-vlak:#f08a35;--rood:#ff8f83;--greep:#d5d7da;--lijn:rgba(255,255,255,.09);--waas:rgba(0,0,0,.5);--schaduw:rgba(0,0,0,.5);--li2:rgba(255,255,255,.075);
+--in2:inset 1px 2px 4px rgba(60,25,0,.5),inset 0 0 0 transparent;--knopje:2px 2px 6px rgba(0,0,0,.55),inset 1px 1px 0 rgba(255,255,255,.18);--zweef:6px 12px 34px -6px rgba(0,0,0,.7),inset 1px 1px 0 rgba(255,255,255,.1)}
+:root,:root[data-theme]{--plat:0 0 0 transparent,0 0 0 transparent,inset 0 0 0 transparent,inset 0 0 0 transparent;--op:3px 3px 8px var(--schaduw),-3px -3px 8px var(--li2),inset 0 0 0 transparent,inset 0 0 0 transparent;--in:0 0 0 transparent,0 0 0 transparent,inset 2px 2px 6px var(--schaduw),inset -2px -2px 6px var(--li2);--op1:2px 2px 6px var(--schaduw),-1px -1px 4px var(--li2)}
+html,body{margin:0;height:100%}body{background:var(--paper);display:flex;flex-direction:column;height:100dvh;overflow-x:clip}
+[hidden]{display:none!important}
+
+html,body{margin:0;height:100%}body{background:var(--paper);overflow:hidden;box-sizing:border-box;padding:var(--veilig-b,0px) 0 var(--veilig-o,0px)}[hidden]{display:none!important}
+.app{position:relative;overflow:hidden;width:100%;height:100%;background:var(--paper)}
+.zicht{position:absolute;inset:0;display:flex;flex-direction:column}
+.rolt{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.rolt::-webkit-scrollbar{display:none}
+
+/* kop en bibliotheek */
+.kop{flex:none;display:flex;align-items:center;gap:10px;padding:16px 16px 12px 8px;min-height:80px}.pc .kop{padding:16px 28px 10px 14px}
+.kop .k-cijfer{flex:none}.kop .w{flex:1;line-height:1.3}.kop .w b{display:block;font-weight:600}.kop .k-veld{flex:1}.pc .kop .k-veld{flex:0 1 320px}
+.bieb{flex:1;min-height:0;padding:4px 16px 24px}.pc .bieb{margin-left:444px;padding:4px 28px 28px 16px}.pc.stilte .bieb{margin-left:0;padding-left:28px}.gsm.speelt .bieb{padding-bottom:312px}
+.k-seg{margin-bottom:20px}.pc .k-seg{width:320px}
+.hoezen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 30px;padding-right:14px}.pc .hoezen{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:26px 40px;padding-right:22px}
+.hoezen{align-items:start}.k .hoes{text-align:left;display:flex;flex-direction:column;align-items:stretch}.hoes b{display:block;margin-top:10px;font-weight:600;font-size:15px;line-height:1.3}.hoes.nu b{color:var(--accent)}
+.vak{position:relative;display:block;aspect-ratio:1}.vak img{object-fit:cover;position:relative;display:block;width:100%;height:100%;border-radius:5px;box-shadow:2px 3px 8px rgba(50,32,10,.42)}
+.vinyl{position:absolute;border-radius:50%;background:radial-gradient(circle,var(--paper) 0 2.6%,transparent 3%),radial-gradient(circle,transparent 0 17%,rgba(0,0,0,.5) 17.4% 18.4%,transparent 18.8%),repeating-radial-gradient(circle,rgba(255,255,255,.075) 0 .6px,transparent 1.1px 3px),#1d1a18}[data-theme=antraciet] .vinyl{box-shadow:0 0 0 1px rgba(255,255,255,.13)}
+.vak .vinyl{inset:4%;transform:translateX(11%);transition:transform .42s var(--uit)}.hoes.nu .vinyl,.lkop .vinyl{transform:translateX(24%)}@media(hover:hover){.hoes:hover .vinyl{transform:translateX(24%)}}
+.lkop{display:flex;gap:44px;align-items:center;margin-bottom:18px}.lkop .vak{flex:none;width:118px}.pc .lkop .vak{width:150px}.lkop .k-titel{line-height:1.2}.lkop .k-rij{margin-top:14px;gap:12px}
+.rijen{margin:0 -8px}
+.k .rij{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:7px 10px 7px 8px;text-align:left;border-radius:14px;transition:background-color .15s}.vg+.vg .rij::before{content:'';position:absolute;left:66px;right:10px;top:0;height:1px;background:var(--lijn)}
+.k .rij:active{background:var(--put)}@media(hover:hover){.k .rij:hover{background:var(--put)}}
+.rij img{object-fit:cover;flex:none;width:44px;height:44px;border-radius:4px;box-shadow:1px 2px 4px rgba(50,32,10,.35)}.rij .m{flex:1;line-height:1.35}.rij .m>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rij .duur{flex:none;font-variant-numeric:tabular-nums}
+.rij.nu .m span:first-child{color:var(--accent);font-weight:600}
+.golf{flex:none;display:flex;align-items:flex-end;gap:3px;height:16px;width:21px}.golf i{width:3px;height:100%;border-radius:2px;background:var(--accent-vlak);transform-origin:bottom;transform:scaleY(.3)}.loopt .golf i{animation:golf .9s ease-in-out infinite alternate}.golf i:nth-child(2){animation-delay:-.5s!important;animation-duration:.7s!important}.golf i:nth-child(3){animation-delay:-.2s!important;animation-duration:1.1s!important}.golf i:nth-child(4){animation-delay:-.7s!important}@keyframes golf{to{transform:scaleY(1)}}
+.tk{margin:18px 0 6px!important}.leeg{padding:26px 0;color:var(--mut)}
+
+/* de speler: altijd hetzelfde element. De plaat of cassette ligt groot bovenaan, het beeld van YouTube klein maar helemaal zichtbaar onderaan */
+.speler{position:absolute;z-index:5;isolation:isolate;display:flex;flex-direction:column}
+.pc .speler{left:28px;top:84px;width:400px;bottom:0;--pl:clamp(170px,calc(100dvh - 600px),230px)}
+.beeld{position:relative;z-index:2;flex:none;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:12px;overflow:hidden;background:#111;box-shadow:3px 5px 14px -2px rgba(40,25,8,.5)}.pc .beeld{margin:12px 0 20px}.gsm .beeld{margin-bottom:8px}
+.beeld iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.slijf{flex:1;min-height:0}.pc .slijf{margin:0 -14px;padding:4px 14px 0}.slijf.vliegt{overflow:visible}
+.draai{position:relative;display:flex}
+.k .plaat{position:relative;z-index:1;flex:none;width:var(--pl);height:var(--pl);border-radius:50%;box-shadow:3px 5px 12px rgba(30,18,6,.45);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.k .plaat:active{cursor:grabbing}
+.plaat .vinyl{inset:0}.plaat img{object-fit:cover;position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;clip-path:circle(50%)}.plaat .gat{position:absolute;inset:48%;border-radius:50%;background:var(--paper);z-index:1}
+.glans{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0 6%,rgba(255,255,255,.16) 11%,transparent 17% 54%,rgba(255,255,255,.11) 60%,transparent 67%);pointer-events:none}
+.k .arm{position:absolute;z-index:2;left:calc(var(--pl)*.86);top:calc(var(--pl)*.06);width:calc(var(--pl)*.233);height:calc(var(--pl)*.65);overflow:visible;transform-origin:75% 12.5%;transition:transform .5s var(--uit),opacity .2s;color:var(--mut);pointer-events:none}
+.wat{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 0 0 calc(var(--pl)*.2);line-height:1.35;touch-action:pan-y}.wat .k-titel{line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.wat .k-klein{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.wat .doe{display:flex;margin:4px 0 0 -12px}.k [data-aan=true]{color:var(--accent)!important}.k [data-aan=true] .hart{fill:var(--accent-vlak);stroke:var(--accent-vlak)}
+.snel{display:none;gap:10px;align-items:center;flex:none}
+.tijd{margin:16px 0 0}.toetsen{display:flex;align-items:center;justify-content:space-between;margin:14px 0 12px}.k .toetsen .hoofd{width:64px;height:64px;border-radius:50%}.toetsen .hoofd svg{width:24px;height:24px}.k .toetsen .k-knop.stil{width:44px;padding:0}
+.straks{border-top:1px solid var(--lijn);padding-top:10px}.straks .rij{min-height:54px}
+.spkop{display:none;flex:none;align-items:center;justify-content:space-between;padding:12px 0 8px}
+.gsm .speler{left:0;right:0;bottom:0;height:100%;padding:0 8px;background:var(--paper);transition:height .38s var(--uit);--pl:clamp(112px,calc(100dvh - 580px),200px)}.gsm .slijf{padding:0 12px}.gsm .spkop{display:flex;margin:0 4px}
+.gsm .speler:not(.klein) .draai{flex-direction:column;align-items:center;padding-top:4px}.gsm .speler:not(.klein) .wat{flex:none;width:100%;flex-direction:row;align-items:center;gap:8px;padding:12px 0 0;min-height:60px}.gsm .speler:not(.klein) .wt{flex:1}.gsm .speler:not(.klein) .doe{flex:none;margin:0 -12px 0 0}.gsm .tijd{margin-top:8px}
+.k .cassette .plaat{width:calc(var(--pl)*1.58);border-radius:8px;box-shadow:none;cursor:ew-resize;touch-action:pan-y}.cassette .arm{display:none}
+/* klein: op gsm onderaan terwijl je bladert. Het beeld blijft daarbij op zijn plaats */
+.klein :is(.tijd,.toetsen,.straks,.arm,.doe){display:none}.klein .slijf{overflow:hidden}.klein .draai{align-items:center;height:76px;gap:14px}.klein .wat{padding:0}.klein .wat .k-titel{font-size:15px;-webkit-line-clamp:1}.klein .snel{display:flex}
+.gsm .speler.klein{height:292px;padding-top:4px;border-radius:20px 20px 0 0;box-shadow:0 -8px 26px -8px rgba(60,42,20,.4);--pl:52px}.gsm .klein .spkop{display:none}
+.meld{position:absolute;z-index:9;left:0;right:0;top:16px;display:flex;justify-content:center;pointer-events:none;padding:0 16px}.meld>*{pointer-events:auto}
+/* de melding staat bovenaan, zo komt ze nooit over het beeld */
+@media(prefers-reduced-motion:reduce){.speler,.speler *{transition:none!important}}
+.rijen{max-width:920px}.rij{content-visibility:auto;contain-intrinsic-size:auto 60px}.rij.dicht :is(img,.m){opacity:.5}.k .rij.dicht .duur{white-space:nowrap}
+.vak img,.rij img,.plaat img{background:var(--put)}
+.inlog{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}.inlog .vinyl{position:relative;width:190px;height:190px;margin-bottom:18px}.inlog p{max-width:36ch;margin-bottom:16px;color:var(--mut)}
+.midden{display:flex;justify-content:center;padding:18px 0}
+/* als cassettespeler: de cassette ligt vrij onder de speler */
+.k svg.cas{width:100%;height:100%;stroke:none;overflow:visible;filter:drop-shadow(2px 3px 4px rgba(50,32,10,.42))}.cas .huis{fill:#2b2725;stroke:rgba(255,255,255,.16);stroke-width:1}.cas .voet{fill:#383330;stroke:rgba(255,255,255,.08);stroke-width:1}.cas .naam{fill:#26221e;font:600 11px var(--font-titel)}
+.cassette .vak{aspect-ratio:1.58}.cassette .hoezen{padding-right:0;gap:22px 20px}.pc.cassette .hoezen{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:28px 30px;padding-right:0}.cassette .lkop{gap:24px}.cassette .lkop .vak{width:150px}.pc.cassette .lkop .vak{width:220px}
+/* rijen: vegen en menu */
+.vg{position:relative;border-radius:14px}.vg>span{position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:15px;font-weight:600;color:var(--mut);opacity:0;padding:0 20px}.vg>.rechts{right:0}.vg.sleep[data-kant=l]>.links,.vg.sleep[data-kant=r]>.rechts{opacity:1}.vg.ja>span{color:var(--accent)}
+.k .rij{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.k .vg.sleep .rij{background:var(--paper)}.k .vg>.k-knop{display:none;position:absolute;right:2px;top:50%;margin-top:-22px}
+.vg:has([aria-expanded=true]) .duur{opacity:0}@media(hover:hover){.vg:hover .duur{opacity:0}.k .vg:hover>.k-knop,.k .vg>.k-knop:focus-visible,.k .vg>.k-knop[aria-expanded=true]{display:inline-flex}.vg:hover .golf{opacity:0}}
+.k-pop.kortm{max-height:min(340px,60vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+/* gloed van de hoes achter de speler, nooit ervoor */
+.gloed{position:absolute;z-index:-1;left:0;right:0;top:0;height:420px;background:center/cover no-repeat;filter:blur(46px) saturate(1.3);opacity:.34;-webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent);transition:background-image .8s;pointer-events:none}.pc .gloed{left:-90px;right:-40px;top:-90px;height:560px;-webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent)}[data-theme=antraciet] .gloed{opacity:.24}.gsm .klein .gloed{border-radius:20px 20px 0 0}
+/* mixtape */
+.vak.leegv{border-radius:8px;background:var(--put);box-shadow:var(--in);display:grid;place-items:center;color:var(--mut)}.k .leegv svg{width:28px;height:28px}.pc .leegv{border-radius:5px}
+.mixk{display:flex;gap:14px;align-items:center;margin-bottom:22px}.k .mixk .k-seg{flex:1;margin:0;max-width:320px}
+.hoes[aria-pressed]{transition:opacity var(--rustig)}.hoes[aria-pressed=false]{opacity:.42}.vinkje{position:absolute;z-index:1;right:8px;top:8px;width:26px;height:26px;border-radius:9px;background:var(--accent-vlak);color:var(--op-accent);display:grid;place-items:center;box-shadow:var(--in2);transition:transform var(--rustig) var(--veer)}.k .vinkje svg{width:16px;height:16px;stroke-width:2.6}[aria-pressed=false] .vinkje{transform:scale(0)}
+.casl{display:block;width:240px;height:152px;margin-bottom:18px}
+/* gsm op zijn kant: beeld links, de rest rechts */
+@media(orientation:landscape) and (max-height:499px){.gsm .speler:not(.klein){--pl:92px;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,min(54vw,calc((100dvh - 24px)*1.777))) minmax(0,1fr);column-gap:8px}.gsm .speler:not(.klein) .beeld{grid-area:1/1/3/2;margin-top:12px;align-self:start}.gsm .speler:not(.klein)>:is(.spkop,.slijf){grid-column:2}.gsm .speler:not(.klein) .draai{flex-direction:row;gap:14px}.gsm .speler:not(.klein) .wat{flex:1;width:auto;flex-direction:column;align-items:flex-start;gap:0;padding:0}.gsm .speler:not(.klein) .wt{flex:none;max-width:100%}.gsm .speler:not(.klein) .doe{margin-left:-12px}.gsm .toetsen{margin:8px 0 6px}
+.gsm .speler.klein{height:216px;flex-direction:row-reverse;align-items:center}.gsm .klein .beeld{width:356px;margin:0}.gsm.speelt .bieb{padding-bottom:236px}.gsm.speelt:has(.speler:not(.klein)) .meld{left:calc(54vw + 8px)}}
+.gsm .lkop{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto 1fr auto;column-gap:22px}.gsm .lkop>.vak{grid-area:1/1/5/2}.gsm .lkop>div{display:contents}.gsm .lkop .k-titel{grid-area:1/2/3/3;align-self:end}.gsm .lkop .k-klein{grid-area:3/2/5/3;align-self:start}.gsm .lkop .k-rij{grid-area:5/1/6/3}
+/* waar de plaat op ligt: een draaitafel met een vilten mat. Waar de cassette in zit: een vak met een glazen klep */
+.deck{position:relative;flex:none}.mat{position:absolute;inset:1.5%;border-radius:50%;background:radial-gradient(circle,var(--mut) 0 1.6%,transparent 2%),radial-gradient(circle,var(--put) 0 62%,transparent 62.4%),var(--paper);box-shadow:var(--op)}
+.klep{display:none}.plaat.oud{position:absolute!important;pointer-events:none}.pc .plaat.oud{inset:0}
+.losse{position:absolute;z-index:3;pointer-events:none}.losse img{display:block;width:100%;height:100%;object-fit:cover;border-radius:5px;background:var(--put);box-shadow:3px 5px 14px rgba(50,32,10,.45)}
+.gsm.cassette .speler:not(.klein) .deck{padding:10px 12px 16px;border-radius:16px;background:var(--put);box-shadow:var(--in)}.gsm.cassette .speler:not(.klein) .mat{inset:10px 12px 16px;border-radius:9px;background:rgba(0,0,0,.16);box-shadow:inset 2px 3px 8px rgba(30,18,6,.35)}.klein .mat{display:none}
+.gsm.cassette .speler:not(.klein) .klep{display:block;position:absolute;z-index:2;inset:4px 5px 5px;border-radius:12px;pointer-events:none;transform-origin:50% 100%;border:1px solid rgba(255,255,255,.35);border-bottom:12px solid var(--paper);background:linear-gradient(112deg,rgba(255,255,255,.2) 0 16%,transparent 16.5% 24%,rgba(255,255,255,.12) 24.5% 31%,transparent 31.5%);box-shadow:0 2px 5px rgba(50,32,10,.28)}[data-theme=antraciet] .gsm.cassette .speler:not(.klein) .klep{border-color:rgba(255,255,255,.14);border-bottom-color:var(--paper)}
+.gsm .speler:not(.klein){--pl:clamp(104px,calc(100dvh - 606px),190px)}.gsm.cassette .plaat.oud{left:12px;top:10px}
+/* het venstertje op pc: de plaat, de titel en het beeld */
+.gsm.mini .speler.klein{height:100%;border-radius:0;box-shadow:none;padding:0 8px;--pl:54px;transition:none;flex-direction:column}.mini .zicht,.mini .gloed,.mini .meld{visibility:hidden}.gsm.mini .klein .beeld{width:100%;margin:0 0 8px}.mini .klein .draai{height:70px;cursor:pointer}
+.inlog .weg{position:absolute;left:8px;top:16px}
+/* tijdens het inleggen gaat de plaat over de arm heen */
+.vliegt .deck{z-index:3}

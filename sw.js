@@ -25,6 +25,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin === location.origin) {
     if (req.mode === 'navigate') {
+      if (/\/muziek\/$/.test(u.pathname)) return;   // Muziek is een eigen pagina in een frame: YouTube wil een echt adres zien
       const key = new URL('./', self.registration.scope).href;
       e.respondWith((async () => {
         const oud = await caches.match(key);

@@ -3565,9 +3565,21 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 .deel-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .deel.stil .deel-x:not(:hover, :focus-visible) { opacity: .4; } .deel.stil.leeg .deel-x:not(:hover, :focus-visible) { opacity: 0; pointer-events: none; }
 .deel-x:active { transform: scale(.94); } .deel-x:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+/* Muziek: volledig scherm, of een klein venster in een hoek (pc). Er mag nooit iets over het beeld van YouTube liggen */
+.muz { position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
+.muz:popover-open { display: flex; flex-direction: column; }
+.muz iframe { flex: 1; min-height: 0; display: block; width: 100%; border: 0; } .muz iframe { opacity: 0; transition: opacity .2s; } .muz.klaar iframe { opacity: 1 !important; }   /* ook binnen een ander venster, dat zijn eigen frames laat vervagen */
+.muz-balk { display: none; flex: none; height: 34px; align-items: center; justify-content: space-between; padding: 0 6px; cursor: grab; touch-action: none; } .muz-balk i { width: 40px; height: 4px; border-radius: 2px; background: var(--put); box-shadow: var(--in); }
+.muz-balk button { width: 44px; height: 34px; padding: 0; border: 0; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; border-radius: 12px; } .muz-balk svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.muz-balk button:hover { color: var(--ink); } .muz-balk button:focus-visible { outline: 2px solid var(--acc); outline-offset: -3px; }
+.muz.klein { inset: auto 20px 20px auto; width: 376px; height: 330px; border-radius: 22px; box-shadow: 0 18px 44px -14px rgba(40,26,10,.6), 0 2px 8px rgba(40,26,10,.22); } .muz.klein .muz-balk { display: flex; }
+.muz.klein[data-hoek^=l] { left: 20px; right: auto; } .muz.klein[data-hoek$=b] { top: 64px; bottom: auto; }
+.muz.sleept { cursor: grabbing; } .muz.sleept iframe { pointer-events: none; }
+:root.muz-groot body .toast { bottom: auto !important; top: calc(16px + var(--safe-top, 0px)); }
 @media (min-width: 700px) { .h-rijen { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; } .h-onder { width: min(860px, calc(100% - 48px)); } }
 @media (min-width: 900px) { #view-home { --cw: min(22vw, 300px, calc((100dvh - 392px) * .705)); padding: 0; } #view-home .home-top { padding: 16px 24px 0; } .h-onder { margin-bottom: 20px; } }
 @media (min-width: 1100px) { .h-onder { width: min(1180px, calc(100% - 64px)); } .h-rijen { grid-template-columns: repeat(3, 1fr); } .h-typ { width: min(620px, 100%); align-self: center; } }
+@media (min-width: 1100px) { .muz-klein[data-muz=ro] .h-onder { width: auto; align-self: stretch; margin-left: 32px; margin-right: 416px; } .muz-klein[data-muz=lo] .h-onder { width: auto; align-self: stretch; margin-left: 416px; margin-right: 32px; } .muz-klein:is([data-muz=ro], [data-muz=lo]) .h-rijen { grid-template-columns: 1fr 1fr; } }
 /* gsm liggend: enkel de plank, met de titel tussen de knoppen */
 @media (orientation: landscape) and (max-height: 560px) {
   #view-home { --cw: min(27vw, calc((100dvh - 110px) * .705)); }
@@ -4396,7 +4408,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-2';
+const APP_VERSION = '2026.12.28-3';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5755,6 +5767,7 @@ const HK_KAART = {
   'x-mens': () => ['Binnenkort jarig', peopleAll().map(p => ({ p, v: ppJarig(p) })).filter(x => x.v && x.v.over <= 60).sort((a, b) => a.v.over - b.v.over).map(({ p, v }) => ({ l: `${v.d.getDate()} ${MAAND[v.d.getMonth()].slice(0, 3)}`, t: p.name, r: v.over < 2 ? ppOver(v.over) : v.wordt ? 'wordt ' + v.wordt : '', nu: v.over < 2, fn: () => openPeople(p.id) })), 'Niemand jarig de komende twee maanden'],
   'x-kast': () => ['Laatst gekregen', logItems('objects').filter(o => !kastAan(o)).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 7).map(o => ({ l: hkKort(o.date || ''), t: kastTitel(o, 'Zonder naam'), fn: () => openKast() })), 'Nog niets in het kabinet'],
   // enkel wat al in het geheugen zit: je mails staan nooit op dit toestel
+  'x-muziek': () => ['Muziek', [MUZ.nu ? { l: MUZ.nu.loopt ? 'nu' : 'pauze', t: MUZ.nu.t, r: MUZ.nu.a, nu: MUZ.nu.loopt, fn: () => openMuziek() } : ls.get('journal-muziek-verder') && { t: 'Verder waar je was', fn: () => openMuziek() }], 'Tik op het boek voor je afspeellijsten'],
   'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
   notes: () => ['Laatst genoteerd', hkNoten(true), 'Nog niets genoteerd'],
   journal(j) {
@@ -6023,6 +6036,84 @@ async function openMail() {
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); }; f.srcdoc = h;
   } catch { toast('Mail openen lukt nu niet'); closeLayer('mail'); }
 }
+/* ---------- Muziek: je YouTube Music als platenspeler (pc) of cassettespeler (gsm) ----------
+   Het scherm staat in muziek/ en draait in een webframe. Dat frame wordt één keer gemaakt en nooit herladen, anders valt de muziek stil.
+   Sluit je Muziek op pc terwijl er iets speelt, dan blijft het als klein venster in een hoek staan. YouTube vraagt dat zijn beeld altijd
+   volledig te zien is: daarom ligt het venster boven alles, en stopt de muziek zodra het weg is (dus ook op gsm, waar er geen plaats is). */
+const MUZ = { el: null, f: null, vorm: 'dicht', nu: null, vensters: [], stil: false };
+const muzKan = () => innerWidth >= 820 && innerHeight >= 500;
+const muzZeg = (naam, ...a) => { try { return MUZ.f.contentWindow[naam](...a); } catch {} };
+// een open dialoog maakt al de rest onbereikbaar: het venster verhuist dan mee. moveBefore herlaadt het frame niet
+function muzPlaats() {
+  const m = MUZ.el; if (!m) return;
+  MUZ.vensters = MUZ.vensters.filter(d => d.open && d.isConnected);
+  const doel = (MUZ.vorm !== 'dicht' && MUZ.vensters[MUZ.vensters.length - 1]) || document.body;
+  if (m.parentNode !== doel && doel.moveBefore) doel.moveBefore(m, null);
+  if (m.matches(':popover-open')) m.hidePopover();
+  if (MUZ.vorm !== 'dicht') m.showPopover();
+}
+{
+  const D = HTMLDialogElement.prototype, toon = D.showModal, sluit = D.close;
+  const uit = d => { if (!MUZ.el || !d.contains(MUZ.el)) return; MUZ.vensters = MUZ.vensters.filter(x => x !== d); muzPlaats(); };
+  D.showModal = function () { toon.call(this); MUZ.vensters.push(this); if (MUZ.vorm !== 'dicht') muzPlaats(); };
+  D.close = function (v) { uit(this); v === undefined ? sluit.call(this) : sluit.call(this, v); };
+  D.remove = function () { uit(this); Element.prototype.remove.call(this); };
+  document.addEventListener('close', e => { if (e.target instanceof HTMLDialogElement) uit(e.target); }, true);
+}
+function muzVorm(v) {
+  if (MUZ.vorm === v || !MUZ.el) return;
+  const m = MUZ.el; MUZ.vorm = v; m.classList.toggle('klein', v === 'klein');
+  document.documentElement.classList.toggle('muz-klein', v === 'klein'); document.documentElement.classList.toggle('muz-groot', v === 'groot');
+  muzZeg('muziekVorm', v); muzPlaats();
+  if (v !== 'groot') { MUZ.f.blur(); window.focus(); homeExtrasLabels(); homeKaart(); }
+  if (v !== 'dicht' && !matchMedia('(prefers-reduced-motion: reduce)').matches) m.animate(v === 'groot' ? [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
+}
+const muzWeg = () => muzVorm(MUZ.nu && MUZ.nu.loopt && muzKan() ? 'klein' : 'dicht');   // de terugknop komt hier
+const muziekApi = {
+  dicht: () => closeLayer('muziek'),
+  groot: () => openMuziek(),
+  // staat er in Muziek iets open, dan sluit de terugknop eerst dat (zelfde manier als bij Mail)
+  nest(aan) {
+    if (MUZ.vorm !== 'groot' || aan === hasLayer('muziek-in')) return;
+    if (aan) pushLayer('muziek-in', () => { if (MUZ.stil) MUZ.stil = false; else if (MUZ.vorm === 'groot') muzZeg('muziekTerug'); setTimeout(() => muzZeg('muziekNest'), 60); }); else { MUZ.stil = true; closeLayer('muziek-in'); }
+  },
+  stand(nu) { const anders = !MUZ.nu || MUZ.nu.t !== nu.t || MUZ.nu.loopt !== nu.loopt; MUZ.nu = nu; if (anders && MUZ.vorm !== 'groot') { homeExtrasLabels(); homeKaart(); } },
+  async noteer(t) {
+    const l = { k: '-', t }; await naarVandaag(l); homeKaart();
+    return () => { const pg = S.notes.pages.find(p => p.lines.includes(l)); if (!pg) return; pg.lines = pg.lines.filter(x => x !== l); pg.updated = nowIso(); saveNotes(); try { refreshNotePage(pg.n); } catch {} homeKaart(); };
+  },
+};
+function muzMaak() {
+  const m = MUZ.el = el('section', 'muz'), f = MUZ.f = el('iframe'), b = el('div', 'muz-balk'), src = 'muziek/?v=' + APP_VERSION;
+  const knop = (naam, pad, fn) => { const k = el('button'); k.type = 'button'; k.title = naam; k.setAttribute('aria-label', naam); k.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pad}"/></svg>`; k.onclick = fn; return k; };
+  m.setAttribute('popover', 'manual'); m.setAttribute('aria-label', 'Muziek'); f.title = 'Muziek'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock; clipboard-write';
+  b.append(knop('Muziek groot openen', 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7', () => openMuziek()), el('i'), knop('Muziek stoppen', 'M6 6l12 12M18 6L6 18', () => muzVorm('dicht')));
+  const hoek = h => { m.dataset.hoek = document.documentElement.dataset.muz = h; }; hoek(ls.get('journal-muziek-hoek') || 'ro');
+  // aan de balk naar een andere hoek slepen
+  let x0 = null, y0 = 0;
+  b.onpointerdown = e => { if (e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; b.setPointerCapture(e.pointerId); m.classList.add('sleept'); };
+  b.onpointermove = e => { if (x0 != null) m.style.transform = `translate(${e.clientX - x0}px,${e.clientY - y0}px)`; };
+  b.onpointerup = b.onpointercancel = () => {
+    if (x0 == null) return; x0 = null; const a = m.getBoundingClientRect(); m.classList.remove('sleept'); m.style.transform = '';
+    const h = (a.left + a.width / 2 < innerWidth / 2 ? 'l' : 'r') + (a.top + a.height / 2 < innerHeight / 2 ? 'b' : 'o'); hoek(h); ls.set('journal-muziek-hoek', h);
+    const n = m.getBoundingClientRect(); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) m.animate([{ transform: `translate(${a.left - n.left}px,${a.top - n.top}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  };
+  // een service worker van een vorige versie geeft hier nog de journal zelf: dan even vernieuwen en opnieuw
+  let keer = 0;
+  f.onload = async () => {
+    if (f.contentWindow && f.contentWindow.muziekVorm) { m.classList.add('klaar'); muzZeg('muziekVorm', MUZ.vorm); if (MUZ.vorm === 'groot') f.contentWindow.focus(); return; }
+    if (++keer > 4) { m.remove(); MUZ.el = MUZ.f = null; if (hasLayer('muziek')) closeLayer('muziek'); MUZ.vorm = 'dicht'; toast('Muziek openen lukt nu niet'); return; }
+    try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {}
+    setTimeout(() => { try { f.contentWindow.location.replace(src + '&k=' + keer); } catch { f.src = src + '&k=' + keer; } }, 700 * keer);
+  };
+  f.src = src; m.append(b, f); document.body.append(m);
+}
+function openMuziek() {
+  if (MUZ.vorm === 'groot') return;
+  if (!MUZ.el) muzMaak();
+  pushLayer('muziek', muzWeg); muzVorm('groot'); MUZ.f.focus(); setTimeout(() => muzZeg('muziekNest'), 80);
+}
+window.addEventListener('resize', () => { if (MUZ.vorm === 'klein' && !muzKan()) muzVorm('dicht'); });
 // de typbalk: met een dag of uur in je agenda, anders in je fieldnotes van vandaag
 function homeTyp() {
   const f = $('#h-typ'), i = $('input', f), naar = $('span', f);
@@ -13754,6 +13845,7 @@ async function openA6(y) {
 // ---------- op de boekenplank: kleine dingen naast je fieldnotes ----------
 const HOME_EXTRA = {};
 const homeSub = {
+  muziek: () => (MUZ.nu ? (MUZ.nu.loopt ? 'speelt nu' : 'op pauze') : 'je YouTube Music'),
   mail: () => { const n = mailNieuw().length; return !MAIL.geheugen.klaar ? 'je Gmail' : n ? `${n} nieuw` : 'niets nieuws'; },
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
   proj: () => { const n = pjItems().filter(p => (p.status || 'lopend') === 'lopend').length; return n ? `${n} lopend` : 'notebook'; },
@@ -13776,6 +13868,7 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-mens', 'Contacten', homeSub.mens, '#a9cdb8', '#26221e', () => openPeople());
   fxBoek(track, 'x-rec', 'Recepten', homeSub.rec, '#f0b49a', '#26221e', () => openRecipes());
   fxBoek(track, 'x-media', 'Media', homeSub.media, '#5f86ad', '#fbf4e6', () => openLogPagina());   // films, series, games en boeken samen
+  fxBoek(track, 'x-muziek', 'Muziek', homeSub.muziek, '#ecc25f', '#26221e', () => openMuziek());
   fxBoek(track, 'x-mail', 'Mail', homeSub.mail, '#dcebee', '#26221e', () => openMail());
   fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#b5b8dd', '#26221e', () => openProjects());
   for (const n of ['films', 'games', 'objects', 'people']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
@@ -22564,7 +22657,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { mail: mailApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { mail: mailApi, muziek: muziekApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
