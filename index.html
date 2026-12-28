@@ -3147,7 +3147,7 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 .pn-body > * { flex-shrink: 0; }
 .pn-top { display: grid; gap: 14px 44px; align-items: center; }
 .pn-balkbox { display: flex; flex-direction: column; gap: 8px; } .pn-balkbox .pn-balk { flex: none; height: 14px; border-radius: 14px; }
-.pn-onder { display: flex; justify-content: space-between; gap: 12px; font: 400 14px/1.4 var(--sans); color: var(--t-6d6258); } .pn-onder b { font-weight: 600; color: var(--ink); }
+.pn-onder { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 400 14px/1.4 var(--sans); color: var(--t-6d6258); } .pn-onder b { font-weight: 600; color: var(--ink); }
 .pn-dot { flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--b-e0d6c5); box-shadow: inset 1px 1px 2px var(--s-rgba_122_99_66_6); }
 .pn-dot.k1 { background: #e39a2d; box-shadow: none; } .pn-dot.k2 { background: #3e6a43; box-shadow: none; } .pn-dot.k3 { background: none; box-shadow: inset 0 0 0 2.5px #3e6a43; }
 .pn-stil { min-height: 40px; padding: 0 8px; border: 0; background: none; font: 500 14px/1.3 var(--sans); color: var(--t-6d6258); cursor: pointer; text-align: left; } .pn-stil.weg { color: var(--t-b3281f); }
@@ -4485,7 +4485,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-24';
+const APP_VERSION = '2026.12.28-25';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -12203,9 +12203,16 @@ function pjEdit(p0, after, vak) {
     /* ---- bovenaan: het grote getal en de voortgangsbalk ---- */
     const top = el('div', 'pn-top'), telBox = el('div'), balkBox = el('div', 'pn-balkbox'), balk = pjBalk(p), onder = el('div', 'pn-onder');
     balkBox.append(balk, onder); top.append(telBox, balkBox);
+    const arch = el('button', 'pn-naar', 'Archiveren'); arch.type = 'button'; arch.title = 'Naar Afgewerkt verplaatsen';
+    arch.onclick = () => {
+      p.status = 'klaar'; p.doneAt = nowIso(); delete p.revived; touch(); save(); buzz(14);
+      toast(`${p.name || 'Het project'} staat nu bij Afgewerkt`);
+      if (vak) after(null); else ov.close();
+    };
     const drawTop = () => {
       const st = pjStand(p); telBox.replaceChildren(pjTelEl(...pjTel(p, st))); balk._zet(st);
-      onder.replaceChildren(el('b', null, st.pct + '% klaar'), el('span', null, st.tot ? `${st.klaar} van ${st.tot}${st.bezig ? `, ${st.bezig} bezig` : ''}` : 'nog geen taken'));
+      const rond = st.tot && st.klaar === st.tot && pjSt(p) !== 'klaar';   // alles gedaan: het project mag naar Afgewerkt
+      onder.replaceChildren(el('b', null, st.pct + '% klaar'), rond ? arch : el('span', null, st.tot ? `${st.klaar} van ${st.tot}${st.bezig ? `, ${st.bezig} bezig` : ''}` : 'nog geen taken'));
     };
 
     /* ---- achter ⋮: naam, foto, tags, status, datum ---- */
