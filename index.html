@@ -4428,7 +4428,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-7';
+const APP_VERSION = '2026.12.28-8';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6098,7 +6098,7 @@ const muziekApi = {
     if (MUZ.vorm !== 'groot' || aan === hasLayer('muziek-in')) return;
     if (aan) pushLayer('muziek-in', () => { if (MUZ.stil) MUZ.stil = false; else if (MUZ.vorm === 'groot') muzZeg('muziekTerug'); setTimeout(() => muzZeg('muziekNest'), 60); }); else { MUZ.stil = true; closeLayer('muziek-in'); }
   },
-  stand(nu) { const anders = !MUZ.nu || MUZ.nu.t !== nu.t || MUZ.nu.loopt !== nu.loopt; MUZ.nu = nu; if (anders && MUZ.vorm !== 'groot') { homeExtrasLabels(); homeKaart(); } },
+  stand(nu) { const anders = !MUZ.nu !== !nu || (nu && (MUZ.nu.t !== nu.t || MUZ.nu.loopt !== nu.loopt)); MUZ.nu = nu; if (anders && MUZ.vorm !== 'groot') { homeExtrasLabels(); homeKaart(); } },
   async noteer(t) {
     const l = { k: '-', t }; await naarVandaag(l); homeKaart();
     return () => { const pg = S.notes.pages.find(p => p.lines.includes(l)); if (!pg) return; pg.lines = pg.lines.filter(x => x !== l); pg.updated = nowIso(); saveNotes(); try { refreshNotePage(pg.n); } catch {} homeKaart(); };

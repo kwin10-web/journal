@@ -1,7 +1,7 @@
 /* Het rek: door je platen of cassettes bladeren zoals door de boeken op het homescreen.
    Zijwaarts vegen, scrollen of de pijltjes = bladeren. Naar beneden trekken = eruit nemen en naar de speler slepen. Lang drukken of rechts klikken = menu.
    o: { maak(x) tekent één stuk, breed(vorm, W, H) = breedte, midden(x, i), tik(x, el), doel(x, y) = boven de speler?, laag() = waar het gesleepte stuk in ligt,
-        lang(x, el) = menu, leg(x, el) = losgelaten op de speler (mag een belofte teruggeven), rustig() } */
+        lang(x, el) = menu, plek() = waar het stuk in de speler past, rol(pos) = het rek beweegt, leg(x, el) = losgelaten op de speler (mag een belofte teruggeven), rustig() } */
 window.MuziekRek = o => {
   const el = (k, t = 'div') => { const e = document.createElement(t); e.className = k; return e; };
   const host = el('rek'), baan = el('rek-baan'), klem = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -16,6 +16,7 @@ window.MuziekRek = o => {
       n.style.transform = `translate3d(${x}px,0,${-k * B * .55 - Math.max(0, a - 1) * B * .08}px) rotateY(${-s * k * (plaat ? 52 : 46) + kantel}deg)`;
       n.style.zIndex = 100 - Math.round(a * 10); n.style.opacity = klem(7.2 - a, 0, 1); n.classList.toggle('midden', a < .5);
     });
+    o.rol?.(pos);
     const m = klem(Math.round(pos), 0, X.length - 1); if (m !== laatst && X.length) { laatst = m; o.midden(X[m], m); }
   }
   function stap(nu) {
@@ -32,7 +33,14 @@ window.MuziekRek = o => {
   const loop = () => { if (!raf) raf = requestAnimationFrame(stap); };
   const start = () => { if (!raf) t0 = performance.now(); loop(); };
   function naar(i, meteen) { doel = klem(i, 0, X.length - 1); if (meteen || o.rustig()) { pos = doel; v = 0; teken(); } else start(); }
-  function meet() { const W = host.clientWidth, h = host.clientHeight; if (!W || !h) return; B = o.breed(vorm, W, h); hoog = vorm === 'plaat' ? B : B / 1.58; baan.style.setProperty('--b', B + 'px'); baan.style.setProperty('--h', hoog + 'px'); teken(); }
+  // verandert de plaats voor het rek, dan schuift het zacht mee; stil = meteen, om te kunnen meten
+  let mt = 0, mid = null;
+  function meet(stil) {
+    const W = host.clientWidth, h = host.clientHeight; if (!W || !h) return; const oud = B, r = host.getBoundingClientRect(), m = r.top + h / 2;
+    maten(W, h); if (stil !== true && mt === W && mid != null && Math.abs(m - mid) > 2 && !o.rustig()) baan.animate([{ transform: `translateY(${mid - m}px) scale(${oud / B})` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    mt = W; mid = m;
+  }
+  function maten(W, h) { B = o.breed(vorm, W, h); hoog = vorm === 'plaat' ? B : B / 1.58; baan.style.setProperty('--b', B + 'px'); baan.style.setProperty('--h', hoog + 'px'); teken(); }
   new ResizeObserver(meet).observe(host);
 
   /* slepen: zijwaarts = bladeren, naar beneden = eruit nemen */
@@ -69,10 +77,13 @@ window.MuziekRek = o => {
   let hand = null;
   function neem(e) {
     const n = p.n, r = n.firstChild.getBoundingClientRect(), L = o.laag(), k = el('rek-hand'); k.append(n.firstChild.cloneNode(true)); naar(N.indexOf(n));
-    k.style.width = B + 'px'; k.style.height = hoog + 'px'; L.append(k); const q = L.getBoundingClientRect(); n.classList.add('weg'); navigator.vibrate?.(8);
-    hand = { k, n, L: q, ox: (e.clientX - r.left) / r.width * B, oy: (e.clientY - r.top) / r.height * hoog, r, zwaai: 0 }; k.animate([{ scale: '.96' }, { scale: '1.05' }], { duration: 160, fill: 'forwards' }); document.body.classList.add('sleept'); o.neem?.(n.x); volg(e);
+    k.style.width = B + 'px'; k.style.height = hoog + 'px'; L.append(k); const q = L.getBoundingClientRect(); n.classList.add('weg'); k.style.transformOrigin = `${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`; navigator.vibrate?.(8);
+    hand = { k, n, L: q, ox: (e.clientX - r.left) / r.width * B, oy: (e.clientY - r.top) / r.height * hoog, r, zwaai: 0, y0: e.clientY, plek: o.plek?.() }; document.body.classList.add('sleept'); o.neem?.(n.x); volg(e);
   }
-  function volg(e) { const h = hand; h.zwaai = h.zwaai * .8 + klem(p.v * 9, -16, 16) * .2; h.x = e.clientX - h.L.left - h.ox; h.y = e.clientY - h.L.top - h.oy; h.k.style.transform = `translate(${h.x}px,${h.y}px) rotate(${h.zwaai}deg)`; const op = o.doel(e.clientX, e.clientY); if (op && !h.op) navigator.vibrate?.(8); h.op = op; h.k.classList.toggle('raak', op); }
+  function volg(e) { const h = hand; h.zwaai = h.zwaai * .8 + klem(p.v * 9, -16, 16) * .2; h.x = e.clientX - h.L.left - h.ox; h.y = e.clientY - h.L.top - h.oy; const op = o.doel(e.clientX, e.clientY);
+    // hoe dichter bij de speler, hoe meer het stuk al de maat van de speler krijgt en rechtop komt
+    const g = h.plek, ver = g ? klem((e.clientY - h.y0) / Math.max(60, g.top + g.height / 2 - h.y0), 0, 1) : 0, s = 1.05 + ((g ? g.width / B : 1) - 1.05) * ver * ver;
+    h.k.style.transform = `translate(${h.x}px,${h.y}px) rotate(${op ? h.zwaai * .3 : h.zwaai}deg) scale(${s})`; if (op && !h.op) navigator.vibrate?.(8); h.op = op; h.k.classList.toggle('raak', op); }
   async function laat(q, stop) {
     const h = hand; hand = null; document.body.classList.remove('sleept'); const klaar = () => { h.k.remove(); h.n.classList.remove('weg'); };
     if (h.op && !stop) { h.k.classList.add('wacht'); try { await o.leg(h.n.x, h.k.firstChild); } finally { klaar(); if (!o.rustig()) h.n.animate([{ opacity: 0 }, { opacity: 1 }], 500); } return; }
@@ -84,6 +95,13 @@ window.MuziekRek = o => {
 
   return {
     host, meet, stap: d => { if (!draait) naar(Math.round(doel) + d); }, nu: () => X[klem(Math.round(doel), 0, X.length - 1)], bezig: () => !!(p || hand || draait),
+    // de stukken waarvoor test(x) waar is, zitten in de speler: hun plaats in het rek blijft leeg
+    merk(test) { N.forEach(n => n.classList.toggle('uit', test(n.x))); },
+    ga: x => { const i = X.indexOf(x); if (i >= 0) naar(i); return i >= 0; },
+    // het middelste vak van het rek, ook als het rek er nog naartoe schuift
+    vak() { meet(true); const r = host.getBoundingClientRect(); return { left: r.left + (r.width - B) / 2, top: r.top + (r.height - hoog) / 2, width: B, height: hoog }; },
+    // één voor één op hun plaats vallen
+    val() { if (o.rustig()) return; N.forEach((n, i) => { const d = Math.abs(i - pos); if (d < 5) n.firstChild.animate([{ opacity: 0, transform: 'translateY(-70px) rotate(-5deg)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: d * 75, fill: 'backwards', easing: 'cubic-bezier(.25,1.35,.45,1)' }); }); },
     zet(items, v2, i) {
       vorm = v2; X = items; laatst = -1; N = X.map(x => { const n = el('rek-stuk', 'button'); n.type = 'button'; n.x = x; n.append(o.maak(x)); n.setAttribute('aria-label', x.n); n.onfocus = () => { if (n.matches(':focus-visible')) naar(N.indexOf(n)); }; n.onclick = e => { if (!e.detail) o.tik(x, n.firstChild); }; return n; });
       baan.replaceChildren(...N); pos = doel = klem(i, 0, X.length - 1); v = 0; draait = null; teken(); requestAnimationFrame(meet);

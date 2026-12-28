@@ -147,3 +147,13 @@ html,body{margin:0;height:100%}body{background:var(--paper);overflow:hidden;box-
 .k .beeld{z-index:6}
 @media(max-height:690px){.kast-vak .k-klein{bottom:8px;font-size:11px;white-space:nowrap}.gsm.rekt .speler.klein{height:310px;--pl:58px}.gsm.rekt.speelt .bieb.plank{padding-bottom:310px}.gsm.rekt .klein .draai{height:96px;padding:6px 0;gap:4px 14px}.gsm.rekt .klein .wat .k-klein{display:none}.pc.podium .rek-onder .k-rij{display:none}.gsm.stilte .gleuf{margin-bottom:12px;padding:12px}.kast-vak{width:min(160px,48vw)}.k .kast-toetsen .k-knop{min-height:42px}.kast-toetsen .k-rij{margin-top:10px}}
 @media(orientation:landscape) and (max-height:499px){.gsm.stilte .gleuf{display:flex;align-items:center;gap:16px;width:min(520px,94vw);margin:0 auto 8px;padding:8px 14px}.gsm.stilte .kast-boven{flex:1}.kast-vak{width:110px}.kast-vak .k-klein{display:none}.gsm.stilte .kast-toetsen{flex:1.4}.gsm.stilte .kast-toetsen .k-rij{margin:0}.gsm.rekt .speler.klein{height:216px}.gsm.rekt.speelt .bieb.plank{padding-bottom:216px}}
+/* eject: de knop, wat er uit de speler komt, en de lege plaats in het rek */
+.k .k-knop:is(.ejd,.ejs,.ejw){display:none}.k .podium .k-knop.ejd{display:grid;place-items:center;position:absolute;z-index:2;right:16px;bottom:50px;width:44px;height:44px;min-height:0;padding:0}.k .podium .leeg .ejd{visibility:hidden}.k .gsm.rekt .klein .k-knop.ejs{display:inline-flex}.k .pc:not(.podium) .speler:not(.klein) .k-knop.ejw{display:inline-flex}.k .app :is(.ejd,.ejs,.ejw,.spkop) svg{stroke-width:2}
+.k .plaat.los{position:absolute;z-index:7;margin:0;pointer-events:none;will-change:transform}.k .cassette .plaat.los{box-shadow:none}
+.gsm.rekt .klein .deck{touch-action:none;cursor:grab}.gsm.rekt .klein .klep{transition:transform .25s var(--uit)}
+.rek-stuk .vinyl{transition:transform .42s var(--uit),opacity .2s}.k .rek-stuk.uit .vinyl{transform:none;opacity:0}.k .rek-stuk.uit svg.cas{opacity:.3;filter:none}.k .rek-stuk.uit .vak{border-radius:8px}.cassette .rek-stuk.uit .vak{background:var(--put);box-shadow:var(--in)}
+.k .verder{display:inline-block;margin:-12px -8px;padding:12px 8px;font-weight:600;color:var(--accent)}
+.gsm.stilte .gleuf{animation:kast .5s var(--uit)}@keyframes kast{from{transform:translateY(60px);opacity:0}}
+.loopt .gloed{animation:adem 7s ease-in-out infinite alternate}@keyframes adem{to{transform:scale(1.14) translateX(3%);}}
+@media(prefers-reduced-motion:reduce){.gleuf,.loopt .gloed{animation:none!important}}
+.k .slijf.vliegt{overflow:visible}
