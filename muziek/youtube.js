@@ -1,7 +1,7 @@
 /* Praat met YouTube: inloggen, lijsten, nummers, zoeken en hartjes.
-   De toegang geldt ongeveer een uur en staat enkel in het geheugen, net als je lijsten: niets op dit toestel, niets in Drive.
+   De toegang geldt van Google ongeveer een uur. De journal onthoudt ze op een vertrouwd toestel (kluis), elders staat ze enkel in het geheugen. Nooit in Drive.
    YouTube Music heeft geen eigen koppeling voor apps. De gewone YouTube-koppeling geeft wel dezelfde afspeellijsten. */
-window.MuziekYT = clientId => {
+window.MuziekYT = (clientId, kluis) => {
   const API = 'https://www.googleapis.com/youtube/v3/', LEES = 'https://www.googleapis.com/auth/youtube.readonly', SCHRIJF = 'https://www.googleapis.com/auth/youtube';
   const fout = (tekst, code) => Object.assign(new Error(tekst), { code });
   let token = '', exp = 0, mag = '', gsi = null, bezig = null;
@@ -11,6 +11,8 @@ window.MuziekYT = clientId => {
     s.onload = ja; s.onerror = () => { gsi = null; s.remove(); nee(fout('Google is niet bereikbaar')); }; document.head.append(s);
   }));
   const geldig = (scope = LEES) => !!token && Date.now() < exp - 3e4 && (mag === SCHRIJF || scope === LEES);
+  function neem(x) { if (!x) return false; token = x.t; exp = x.exp; mag = x.mag; return geldig(); }
+  const hervat = () => neem(kluis?.toegang());   // wat dit toestel nog weet van daarnet
   // enkel oproepen terwijl je op iets tikt, anders houdt de browser het venster van Google tegen
   function inlog(scope = LEES) {
     if (bezig) return bezig;
@@ -21,7 +23,7 @@ window.MuziekYT = clientId => {
         callback: r => {
           if (r.error) return nee(fout(r.error === 'access_denied' ? 'je gaf geen toestemming' : 'Google zegt ' + r.error, 'login'));
           if (!google.accounts.oauth2.hasGrantedAllScopes(r, scope)) return nee(fout('vink bij Google ook YouTube aan', 'login'));
-          token = r.access_token; exp = Date.now() + r.expires_in * 1000; mag = scope; ja();
+          neem({ t: r.access_token, exp: Date.now() + r.expires_in * 1000, mag: scope }); kluis?.toegang({ t: token, exp, mag }); ja();
         },
         error_callback: e => nee(fout(e.type === 'popup_failed_to_open' ? 'je browser hield het venster van Google tegen' : 'het inloggen is niet afgerond', 'login')),
       }).requestAccessToken({ prompt: '' });
@@ -33,7 +35,7 @@ window.MuziekYT = clientId => {
     let r; try { r = await fetch(API + pad + '?' + new URLSearchParams(q), { ...o, headers: { ...o?.headers, Authorization: 'Bearer ' + token } }); } catch { throw fout('YouTube is niet bereikbaar', 'net'); }
     if (r.ok) return r.status === 204 ? null : r.json();
     const e = (await r.json().catch(() => ({}))).error || {}, reden = [e.errors?.[0]?.reason, ...(e.details || []).map(d => d.reason)].join(' ');
-    if (r.status === 401) { token = ''; throw fout('je toegang is verlopen', 'login'); }
+    if (r.status === 401) { token = ''; kluis?.toegang(null); throw fout('je toegang is verlopen', 'login'); }
     if (/accessNotConfigured|SERVICE_DISABLED/.test(reden)) throw fout('de YouTube-toegang staat nog uit in Google Cloud', 'api');
     if (/quota|rateLimit/i.test(reden)) throw fout('je hebt vandaag te veel opgevraagd, probeer morgen opnieuw', 'quota');
     if (r.status === 404) throw fout('deze lijst bestaat niet meer', 'weg');
@@ -94,5 +96,5 @@ window.MuziekYT = clientId => {
     return l.id;
   }
   async function haal(ids) { const uit = []; for (let i = 0; i < ids.length; i += 50) uit.push(...await details(ids.slice(i, i + 50))); return uit; }
-  return { voegToe, maakLijst, haal, klaar, inlog, geldig, lijsten, nummers, graag, zoek, hart, sec, apiLink: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=' + clientId.split('-')[0] };
+  return { voegToe, maakLijst, haal, klaar, inlog, neem, hervat, geldig, lijsten, nummers, graag, zoek, hart, sec, apiLink: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=' + clientId.split('-')[0] };
 };

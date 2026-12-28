@@ -6091,6 +6091,13 @@ function muzVorm(v) {
 const muzWeg = () => muzVorm(MUZ.nu && MUZ.nu.loopt && muzKan() ? 'klein' : 'dicht');   // de terugknop komt hier
 const muziekApi = {
   weg(v) { if (v != null) ls.set('journal-muziek-weg', v); return ls.get('journal-muziek-weg'); },   // welke lijsten niet in het rek staan (enkel codes), op al je toestellen gelijk
+  // de toegang tot YouTube, enkel op een vertrouwd toestel, net als die van Drive. Google laat ze een uur gelden
+  toegang(v) {
+    if (window.GAST) return null;
+    if (v) { ls.set('journal-muziek-toegang', JSON.stringify(v)); ls.set('journal-muziek-mag', v.mag); } else if (v === null) ls.set('journal-muziek-toegang', '');
+    try { const x = JSON.parse(ls.get('journal-muziek-toegang') || 'null'); return x && x.exp > Date.now() + 6e4 ? x : null; } catch { return null; }
+  },
+  vernieuw: () => MUZ.vraag,
   dicht: () => closeLayer('muziek'),
   groot: () => openMuziek(),
   // staat er in Muziek iets open, dan sluit de terugknop eerst dat (zelfde manier als bij Mail)
@@ -6104,6 +6111,16 @@ const muziekApi = {
     return () => { const pg = S.notes.pages.find(p => p.lines.includes(l)); if (!pg) return; pg.lines = pg.lines.filter(x => x !== l); pg.updated = nowIso(); saveNotes(); try { refreshNotePage(pg.n); } catch {} homeKaart(); };
   },
 };
+// was je hier al eens ingelogd en is dat uur om, dan vraagt je tik op Muziek meteen nieuwe toegang: het venster van Google gaat vanzelf weer dicht
+function muzAanmelden() {
+  const mag = !window.GAST && ls.get('journal-muziek-mag'); if (!mag || MUZ.vraag || (MUZ.nu && MUZ.nu.loopt) || muziekApi.toegang()) return;
+  MUZ.vraag = loadScript('https://accounts.google.com/gsi/client').then(() => new Promise(ja => {
+    google.accounts.oauth2.initTokenClient({
+      client_id: CFG.googleClientId, scope: mag, include_granted_scopes: false, error_callback: () => ja(null),
+      callback: r => ja(r.error || !google.accounts.oauth2.hasGrantedAllScopes(r, mag) ? null : muziekApi.toegang({ t: r.access_token, exp: Date.now() + r.expires_in * 1000, mag })),
+    }).requestAccessToken({ prompt: '' });
+  })).catch(() => null).then(t => { MUZ.vraag = null; if (t) muzZeg('muziekToegang', t); return t; });
+}
 function muzMaak() {
   const m = MUZ.el = el('section', 'muz'), f = MUZ.f = el('iframe'), b = el('div', 'muz-balk'), src = 'muziek/?v=' + APP_VERSION;
   const knop = (naam, pad, fn) => { const k = el('button'); k.type = 'button'; k.title = naam; k.setAttribute('aria-label', naam); k.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pad}"/></svg>`; k.onclick = fn; return k; };
@@ -6131,7 +6148,7 @@ function muzMaak() {
 }
 function openMuziek() {
   if (MUZ.vorm === 'groot') return;
-  if (!MUZ.el) muzMaak();
+  muzAanmelden(); if (!MUZ.el) muzMaak();
   pushLayer('muziek', muzWeg); muzVorm('groot'); MUZ.f.focus(); setTimeout(() => muzZeg('muziekNest'), 80);
 }
 window.addEventListener('resize', () => { if (MUZ.vorm === 'klein' && !muzKan()) muzVorm('dicht'); });
