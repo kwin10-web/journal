@@ -3601,7 +3601,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 .h-lat path { stroke: var(--stil); stroke-width: 1; } .h-lat .i path, .h-lat .i circle { stroke: var(--ink); stroke-width: 1.700; } .h-lat path.v { opacity: .35; }
 .h-lat text { fill: var(--stil); font: 400 12px var(--sans); font-variant-numeric: tabular-nums; } .h-lat text.v { opacity: .5; } .h-lat text.dag { fill: var(--ink); font-weight: 600; }
 .h-lat rect { fill: var(--stil); opacity: .6; } .h-lat rect.v { opacity: .22; } .h-lat rect.n { fill: var(--acc-vlak); opacity: 1; }
-.h-lat path.nu { stroke: var(--acc); stroke-width: 2; opacity: 1; } .h-lat circle.nu { fill: var(--acc); }
+.h-lat path.nu { stroke: var(--acc); stroke-width: 2; opacity: 1; } .h-lat circle.nu { fill: var(--acc); } .h-lat text.nu { fill: var(--acc); font-weight: 600; font-size: 13px; }
 .h-lo { display: flex; min-width: 0; gap: 7px; min-height: 44px; margin: 0 0 0 14px; padding: 0 10px; align-items: center; border: 0; background: none; color: var(--acc); font: 400 13px var(--sans); cursor: pointer; }  .h-lo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .h-lo > span:last-child { flex: none; } @media (max-width: 699px) { .h-kop { gap: 8px; } .h-lo { margin-left: 0; padding: 0 4px; } .h-lo > span:last-child { display: none; } }
 @media (min-width: 700px) { .h-rijen { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; } .h-onder { width: min(860px, calc(100% - 48px)); } }
 @media (min-width: 900px) { #view-home { --cw: min(22vw, 300px, calc((100dvh - 392px) * .705)); padding: 0; } #view-home .home-top { padding: 16px 24px 0; } .h-onder { margin-bottom: 20px; } }
@@ -4440,7 +4440,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-18';
+const APP_VERSION = '2026.12.28-19';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5753,7 +5753,7 @@ function opDezeDag() {
 /* ---------- de kaart onderaan volgt het boek in het midden; bij het journal van dit jaar en bij de fieldnotes toont ze vandaag ----------
    Alles komt uit wat al op het toestel staat: de kaart wacht nooit op Drive (het weer en je series komen er later bij). */
 const HK = { id: '', open: false, terug: [], t: 0, n: 0, geladen: new Set() };
-const hkPlaats = () => (innerWidth < 700 ? 2 : innerWidth < 1100 ? 4 : 6);   // gsm toont minder dan pc
+const hkPlaats = () => (innerWidth < 700 ? 1 : innerWidth < 1100 ? 2 : 3);   // gsm toont minder dan pc
 const hkDag = d => { const v = Math.round((agDay(d) - agDay(new Date())) / 864e5); return v === 0 ? 'vandaag' : v === 1 ? 'morgen' : `${['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][d.getDay()]} ${d.getDate()} ${MAAND[d.getMonth()].slice(0, 3)}`; };
 const hkKort = ds => { const d = new Date(ds + 'T12:00:00'); return isNaN(d) ? '' : `${d.getDate()} ${MAAND[d.getMonth()].slice(0, 3)}`; };
 function hkAfspraken(dagen, alles) {   // alles: ook wat vandaag al voorbij is
@@ -5827,9 +5827,9 @@ function hkLat() {
   for (let t = +d0; t < +eind; t += 9e5) { const d = new Date(t), m = d.getMinutes(), X = Math.round(x(d)) + .5; P[X < xn ? 0 : 1] += `M${X} 40v-${m ? 5 : d.getHours() % 3 ? 9 : 13}`; }
   for (let t = +d0; t < +eind; t += 36e5) {
     const d = new Date(t), u = d.getHours(), X = x(d), dag = !u && t > +d0, w = t > +nu && weerOp(d), v = weerOp(t - 36e5);
-    if (u % 3 === 0) s += `<text x="${X + 1}" y="13" class="${dag ? 'dag' : X < xn - 8 ? 'v' : ''}">${dag ? 'morgen' : u}</text>`;
+    if (u % 3 === 0 && (X > xn + 26 || X + (dag ? 48 : u < 10 ? 9 : 16) < xn - 26)) s += `<text x="${X + 1}" y="13" class="${dag ? 'dag' : X < xn - 8 ? 'v' : ''}">${dag ? 'morgen' : u}</text>`;
     const xi = X + (dag ? 52 : u % 3 ? -8 : u < 10 ? 13 : 20);
-    if (w && v && w[1] !== v[1] && xi - vorig > 40) { vorig = xi; s += `<svg class="i" x="${xi}" y="0" width="17" height="17" viewBox="0 0 24 24">${HK_IC[w[1]]}</svg>`; }
+    if (w && v && w[1] !== v[1] && xi - vorig > 40 && xi > xn + 24) { vorig = xi; s += `<svg class="i" x="${xi}" y="0" width="17" height="17" viewBox="0 0 24 24">${HK_IC[w[1]]}</svg>`; }
   }
   // vallen afspraken samen, dan worden het dunne lijntjes: de langste of vroegste boven, de andere eronder
   const L = hkAfspraken(2, true).filter(e => !e.allDay).map(e => ({ e, a: +e.start, z: Math.max(+e.end, +e.start + 6e4), r: 0 })).sort((p, q) => p.a - q.a || q.z - p.z), vrij = [0, 0];
@@ -5839,7 +5839,7 @@ function hkLat() {
     s += `<rect class="${n ? 'n' : e.end <= nu ? 'v' : ''}" x="${a + 1}" y="${dun ? 17 + r * 5 : 19}" width="${Math.max(5, z - a - 2)}" height="${dun ? 3 : 6}" rx="${dun ? 1.5 : 3}"/>`;
   }
   b.type = 'button'; b.setAttribute('aria-label', `Het is ${agHM(nu)}. Open je agenda.`);
-  b.innerHTML = `<svg width="${B}" height="40" viewBox="0 0 ${B} 40" aria-hidden="true"><path class="v" d="${P[0]}"/><path d="${P[1]}"/>${s}<path class="nu" d="M${xn} 17v23"/><circle class="nu" cx="${xn}" cy="17" r="3.500"/></svg>`;
+  b.innerHTML = `<svg width="${B}" height="40" viewBox="0 0 ${B} 40" aria-hidden="true"><path class="v" d="${P[0]}"/><path d="${P[1]}"/>${s}<path class="nu" d="M${xn} 18v22"/><circle class="nu" cx="${xn}" cy="19" r="3.500"/><text class="nu" x="${Math.max(xn, 46)}" y="12" text-anchor="middle">${agHM(nu)}</text></svg>`;
   b.onclick = () => { AG.at = agDay(new Date()); openAgenda(); };
   b._zet = oud => {   // nu staat vooraan; had je de lat net zelf verschoven, dan blijft ze nog even daar
     const thuis = Math.max(0, xn - b.clientWidth * .2), zelf = oud && Date.now() - (oud._op || 0) < 12e4;
@@ -5909,7 +5909,7 @@ const HK_KAART = {
   },
 };
 // welke logboeken een kaart nodig heeft bovenop wat de plank al laadt
-const HK_LOG = { 'x-media': ['series', 'games', 'books'], vandaag: ['agsoort', 'mail'], 'x-agenda': ['agsoort'] };
+const HK_LOG = { 'x-media': ['series', 'games', 'books'], vandaag: ['mail'] };   // en agsoort altijd, voor de meetlat
 function homeKaart(blader) {   // blader: er kwam een ander boek in het midden; even wachten tot de plank stilstaat
   clearTimeout(HK.t);
   if ($('#view-home').hidden) return;
@@ -5918,13 +5918,13 @@ function homeKaart(blader) {   // blader: er kwam een ander boek in het midden; 
 function hkTeken() {
   const c = $('#h-kaart'), key = S.homeKey; if (!key || $('#view-home').hidden) return;
   const j = selectedBook(), cur = pickCurrent(S.journals), soort = HK_KAART[key] ? key : key === NJ.key || (j && j === cur) ? 'vandaag' : 'journal', vd = soort === 'vandaag', id = soort + '|' + (vd ? hkFase() : key);
-  const mist = (HK_LOG[soort] || []).filter(n => !logLoaded[n] && !HK.geladen.has(n));
+  const mist = ['agsoort', ...(HK_LOG[soort] || [])].filter(n => !logLoaded[n] && !HK.geladen.has(n));
   if (mist.length) { mist.forEach(n => HK.geladen.add(n)); Promise.all(mist.map(n => logLocal(n))).then(() => homeKaart()).catch(() => {}); }
   if (soort === 'x-media' && !HK.media) {   // op een toestel waar je Media nog niet opende, staan je series er nog niet: één keer op de achtergrond ophalen
     HK.media = true; Promise.all(HK_LOG['x-media'].filter(n => !logNet[n]).map(n => logLoad(n).catch(() => {}))).then(() => homeKaart());
   }
   const nieuw = HK.id !== id, H = c.offsetHeight; if (nieuw) HK.open = false; HK.id = id;
-  const [kop, r, leeg] = HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = vd ? (innerWidth < 700 ? 1 : innerWidth < 1100 ? 2 : 3) : hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
+  const [kop, r, leeg] = HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
   if (rest <= 0) HK.open = false;
   c.hidden = false; c.classList.toggle('open', HK.open);
   for (const x of alle.slice(0, HK.open ? 7 : n0)) {
@@ -5943,9 +5943,9 @@ function hkTeken() {
   }
   if (!alle.length) box.append(el('p', 'h-rij', leeg || ''));
   const k = el('div', 'h-kop'); k.append(el('h2', null, kop));
-  const lat = vd && hkLat(), oud = !nieuw && $('.h-lat', c);
+  const lat = hkLat(), oud = $('.h-lat', c);   // de meetlat blijft staan bij elk boek, enkel wat eronder staat verandert
+  weerHaal();
   if (vd) {
-    weerHaal();
     const w = hkWeer(kop === 'Morgen'), lo = hkLetOp(); if (w) k.append(w);
     if (lo) { const b = el('button', 'h-lo'); b.type = 'button'; b.append(hkIcoon(lo.ic), el('b', null, lo.t)); if (lo.r) b.append(el('span', null, lo.r)); b.onclick = lo.fn; k.append(b); }
   }
@@ -5954,11 +5954,11 @@ function hkTeken() {
     m.onclick = () => { HK.open = !HK.open; hkTeken(); $('.h-meer', c).focus({ preventScroll: true }); };
     k.append(m);
   }
-  if (lat) { const was = oud && { scrollLeft: oud.scrollLeft, _thuis: oud._thuis, _op: oud._op }; c.replaceChildren(k, lat, box); lat._zet(was); } else c.replaceChildren(k, box);
+  const was = oud && { scrollLeft: oud.scrollLeft, _thuis: oud._thuis, _op: oud._op }; c.replaceChildren(k, lat, box); lat._zet(was);
   if (!H || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const h = c.offsetHeight;
   if (h !== H) c.animate([{ height: H + 'px', overflow: 'hidden' }, { height: h + 'px', overflow: 'hidden' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  if (nieuw) for (const q of c.children) q.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+  if (nieuw) for (const q of [k, box]) q.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
 }
 // de afspraken van de vorige keer uit de opslag van dit toestel; wat nieuw is komt via agVoorladen
 async function homeAgendaKlaar() {
@@ -6312,7 +6312,14 @@ function homeTyp() {
   };
   document.addEventListener('pointerdown', e => { if (HK.open && !e.target.closest('#h-kaart')) { HK.open = false; hkTeken(); } });
   HK.n = hkPlaats(); window.addEventListener('resize', () => { if (HK.n !== hkPlaats()) { HK.n = hkPlaats(); HK.open = false; homeKaart(); } });
-  setInterval(() => { if (!document.hidden && !HK.open) homeKaart(); }, 60000);   // een afspraak die voorbij is, schuift weg
+  // elke minuut, net op de minuut: het klokje klopt, en een afspraak die voorbij is schuift weg. Staat de kaart open, dan enkel de meetlat
+  const tik = () => {
+    setTimeout(tik, 60050 - Date.now() % 60000);
+    if (document.hidden || $('#view-home').hidden) return;
+    const o = $('#h-kaart .h-lat'); if (HK.open && o) { const n = hkLat(), was = { scrollLeft: o.scrollLeft, _thuis: o._thuis, _op: o._op }; o.replaceWith(n); n._zet(was); } else homeKaart();
+  };
+  setTimeout(tik, 60050 - Date.now() % 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !HK.open) homeKaart(); });
 }
 function renderHome() {
   if (!MUZ.start) { MUZ.start = true; setTimeout(muzHerstel, 700); }
