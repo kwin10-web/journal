@@ -26,8 +26,8 @@ const bewaar = { lees(k, d) { try { return JSON.parse(opslag().getItem(SLEUTEL +
 const gehoord = Object.fromEntries(Object.entries(bewaar.lees('gehoord', {})).filter(([, t]) => Date.now() - t < 14 * DAG));
 st.raster = !!bewaar.lees('raster', false);
 const bib = { lijsten: null, graag: null, graagIds: new Set(), yt: null };   // yt: { q, r } van de laatste zoekopdracht
-// "Graag gehoord" doet mee als gewone lijst
-const graagL = { id: 'LM', n: 'Graag gehoord', graag: true, eigen: false, get r() { return bib.graag?.r; }, get bezig() { return !bib.graag || !!bib.graag.bezig; }, get fout() { return bib.graag?.fout; }, get aantal() { return bib.graag?.r.length || 0; }, get h() { return bib.graag?.r[0]?.h || ''; } };
+// je hartjes doen mee als gewone lijst. YouTube laat die naam niet wijzigen, hier heet ze zoals Kwinten vroeg
+const graagL = { id: 'LM', n: 'New stuff', graag: true, eigen: false, get r() { return bib.graag?.r; }, get bezig() { return !bib.graag || !!bib.graag.bezig; }, get fout() { return bib.graag?.fout; }, get aantal() { return bib.graag?.r.length || 0; }, get h() { return bib.graag?.r[0]?.h || ''; } };
 let pc = true, vorm = 'groot', hoofd, bieb, S, schuif, raf = 0, speler = null;
 
 /* de YouTube-speler: één keer gemaakt en daarna nooit verplaatst in de pagina, anders herlaadt hij */
@@ -138,7 +138,7 @@ function onthoud() {
   bewaar.zet('verder', { op: Date.now(), ids: r.map(n => n.id), i: st.i - a, t: Math.floor(st.los ? 0 : st.t), uit: st.uit, lijstId: st.lijstId });
 }
 // de speler begint altijd leeg. Bij de lijst die je het laatst hoorde, staat "Verder waar je was"
-function laatst() { const v = bewaar.lees('verder', null); return v?.ids?.length && Date.now() - v.op < 14 * DAG ? v : null; }
+function laatst() { const v = bewaar.lees('verder', null); if (v?.lijstId === 'LM') v.uit = graagL.n; return v?.ids?.length && Date.now() - v.op < 14 * DAG ? v : null; }
 async function verder(x, van) {
   const v = laatst(); if (!v || legt) return; legt = x; plankTekst(rek.nu());
   let r, fout; try { r = await YTM.haal(v.ids); } catch (e) { fout = e; } legt = null; if (plankOp) plankTekst(rek.nu()); if (fout) { meldFout('Verdergaan lukt niet', fout); return; }
