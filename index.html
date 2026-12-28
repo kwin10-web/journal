@@ -2646,7 +2646,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .ov.zacht .rc-index { display: grid; grid-template-columns: var(--raster, repeat(auto-fill, minmax(150px, 1fr))); gap: 14px; padding-top: 4px; }
 .rc-index .empty, .rc-gkop { grid-column: 1 / -1; }
 .rc-gkop { margin: 14px 2px 0; font: 600 18px/1.3 var(--serif); color: var(--ink); } .rc-gkop:first-child { margin-top: 0; } .rc-gkop small { margin-left: 8px; font: 500 13px var(--sans); color: var(--muted); }
-.ov.zacht .rc-gang { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 8px; } .rc-gang::-webkit-scrollbar { display: none; } .rc-gang .ov-chip { flex: none; } .rc-gang[hidden] { display: none; }
+.ov.zacht .rc-gang { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 8px; } .rc-gang::-webkit-scrollbar { display: none; } .rc-gang .ov-chip { flex: none; } .ov.zacht .rc-galles { background: none; box-shadow: none; color: var(--ink); min-width: 88px; } .rc-gang[hidden] { display: none; }
 /* kleine tegels na het zoomen: kleinere letters, en onder een bepaalde maat enkel nog het beeld */
 .raster-k .rc-tt { padding: 26px 8px 7px; } .raster-k .rc-tt b { font-size: 13px; } .raster-k .rc-tt small { display: none; } .raster-k .rc-tegel { border-radius: 14px; } .raster-k .rc-tegel > i { font-size: 56px; }
 .raster-m .rc-tt b { font-size: 11px; } .raster-m .rc-tt { padding: 18px 6px 5px; } .raster-m .rc-tegel { border-radius: 11px; }
@@ -14578,7 +14578,8 @@ const rcTint = r => { let h = 0; for (const c of String(r.name || r.id)) h = (h 
 async function openRecipes(focusId) {
   await logLocal(RC_LOG);
   let eerst = true; delete MV.tel.rec;
-  let open = false, q = '', gang = '', tag = ls.get('journal-rc-tag') || '', sort = ls.get('journal-rc-sort') || 'az', duur = ls.get('journal-rc-duur') || '';
+  const gangUit = new Set();   // de gangen die je uitzette; begint met alles aan
+  let open = false, q = '', tag = ls.get('journal-rc-tag') || '', sort = ls.get('journal-rc-sort') || 'az', duur = ls.get('journal-rc-duur') || '';
   ovOpen('rc zacht', 'Recepten', ov => {
     const add = el('button', 'ov-btn', '+ Recept'); add.type = 'button';
     add.onclick = () => rcEdit(null, r => { draw(); rcOpen(r, draw); });
@@ -14604,18 +14605,21 @@ async function openRecipes(focusId) {
       const puntje = () => fi.classList.toggle('iets', !!tag || !!duur || sort !== 'az');
       flt.append(tg, du, so); kop.append(tel, zoom.knoppen, fi); puntje();
       flt.addEventListener('click', () => puntje());
-      // de gangen: Alles toont ze onder elkaar, een tik toont er één
+      // de gangen: elke knop zet er één aan of uit, de eerste knop zet ze allemaal aan of uit
       const gn = rcGangen(all), gb = el('div', 'ov-seg rc-gang'); gb.hidden = gn.length < 2;
       if (rcGangTag(tag)) { tag = ''; ls.set('journal-rc-tag', ''); }   // een gang kies je nu hier, niet meer bij de tags
-      if (!gn.some(g => g[0] === gang)) gang = '';
-      for (const [k, t] of [['', 'Alles'], ...gn]) { const b = chip(t, gang === k); b.setAttribute('aria-pressed', gang === k); b.onclick = () => { gang = k; gb.querySelectorAll('.ov-chip').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: ovStil() ? 'auto' : 'smooth' }); drawList(); }; gb.append(b); }
+      const gAlles = chip('', false, 'rc-galles'), gKnop = gn.map(([k, t]) => { const b = chip(t, false); b.onclick = () => { if (!gangUit.delete(k)) gangUit.add(k); gZet(); drawList(); }; return [k, b]; });
+      const gVol = () => !gn.some(g => gangUit.has(g[0]));
+      const gZet = () => { gAlles.textContent = gVol() ? 'Alles uit' : 'Alles aan'; for (const [k, b] of gKnop) { b.classList.toggle('on', !gangUit.has(k)); b.setAttribute('aria-pressed', !gangUit.has(k)); } };
+      gAlles.onclick = () => { if (gVol()) gn.forEach(g => gangUit.add(g[0])); else gangUit.clear(); gZet(); drawList(); };
+      gb.append(gAlles, ...gKnop.map(x => x[1])); gZet();
       body.append(kop, sq, gb, flt, list); zoom.pas();
       const drawList = oud => {
         oud = oud || mvPlek(list, '.rc-tegel');
         list.replaceChildren();
         const nq = normS(q.trim());
         const okDuur = r => { if (!duur) return true; const m = rcMinutes(r); if (m == null) return false; return duur === 'lang' ? m > 60 : m <= +duur; };
-        let sel = all.filter(r => okDuur(r) && (!gang || rcGang(r) === gang) && (!tag || (r.tags || []).includes(tag)) && (!nq || normS([r.name, ...(r.tags || []), ...(r.ingr || []), ...(r.keys || [])].join(' ')).includes(nq)));
+        let sel = all.filter(r => okDuur(r) && (gb.hidden || !gangUit.has(rcGang(r))) && (!tag || (r.tags || []).includes(tag)) && (!nq || normS([r.name, ...(r.tags || []), ...(r.ingr || []), ...(r.keys || [])].join(' ')).includes(nq)));
         const last = new Map(sel.map(r => [r.id, rcLast(r)]));
         if (sort === 'laatst') sel.sort((a, b) => (last.get(b.id) || '') > (last.get(a.id) || '') ? 1 : -1);
         else if (sort === 'lang') sel.sort((a, b) => (last.get(a.id) || '0') > (last.get(b.id) || '0') ? 1 : -1);
@@ -14624,9 +14628,9 @@ async function openRecipes(focusId) {
         const gt = el('b'); mvTel(gt, sel.length, 'rec');
         tel.replaceChildren(gt, el('span', null, sel.length === 1 ? 'recept' : 'recepten')); tel.lastChild.append(el('small', null, tag || (sel.length < all.length ? 'van de ' + all.length : 'in je kookboek')));
         if (!all.length) { list.append(el('p', 'empty', 'Nog geen recepten. Tik op + Recept, of plak er een link in om een recept van een website over te nemen.')); return; }
-        if (!sel.length) { list.append(el('p', 'empty', 'Niets gevonden.')); return; }
-        // op naam gesorteerd: per gang een kopje; bij een andere volgorde, een gang of een zoekopdracht één geheel
-        const per = !gang && !nq && sort === 'az' ? rcGangen(sel) : [], kopVoor = new Map();
+        if (!sel.length) { list.append(el('p', 'empty', !gb.hidden && gn.every(g => gangUit.has(g[0])) ? 'Alles staat uit. Tik op een gang om die gerechten te zien.' : 'Niets gevonden.')); return; }
+        // op naam gesorteerd: per gang een kopje; bij een andere volgorde of een zoekopdracht één geheel
+        const per = !nq && sort === 'az' ? rcGangen(sel) : [], kopVoor = new Map();
         if (per.length > 1) { sel = per.flatMap(g => g[2]); per.forEach(g => kopVoor.set(g[2][0], g)); }
         for (const r of sel) {
           const g = kopVoor.get(r); if (g) { const h = el('h4', 'rc-gkop', g[1]); h.append(el('small', null, String(g[2].length))); list.append(h); }
