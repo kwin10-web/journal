@@ -3500,6 +3500,17 @@ button.pk-sub { margin-top: 22px; } button.pk-sub:not(:disabled) { cursor: point
 .c-spine { font-family: var(--titel); letter-spacing: 0; background-image: linear-gradient(rgba(0,0,0,.13), rgba(0,0,0,.13)); }
 .c-spine::after, .c-vloer { display: none; }
 :root { --blad: #f6f1e7; }   /* het papier in een boekje op de plank, ook 's nachts */
+/* Schetsen: een notebook met de schetsen uit al je journals */
+.ov.sk { background: var(--tafel-licht); color: var(--op-tafel); } .ov.sk .ov-top { background: none; border: 0; }
+.ov.sk .ov-body { position: relative; display: block; padding: 0; overflow: hidden; }
+.sk-vlak { position: absolute; inset: 0 10px calc(18px + var(--safe-bot)); touch-action: none; user-select: none; -webkit-user-select: none; }
+@media (pointer: fine) { .sk-vlak { left: 64px; right: 64px; } }
+.ov.sk .nav { color: var(--op-tafel); }
+.page.sk-blad { position: relative; } .page.sk-blad > img { height: 94%; }
+.sk-waar { position: absolute; left: 0; right: 0; bottom: 0; height: 6%; min-height: 0; padding: 0; border: 0; background: none; color: #6b625a; font: 500 2.9cqw/1 var(--sans); text-align: center; cursor: pointer; }
+.sk-waar:hover, .sk-waar:focus-visible { color: #26221e; }
+.page.sk-kaft { position: relative; color: #26221e; background: url(kaft/schets.webp) center / 100% 100%; } .sk-kaft b { position: absolute; left: 13%; top: 7.7%; font: 600 8.6cqw/1.1 var(--titel); letter-spacing: -.01em; }
+.sk .endpaper button { cursor: pointer; }
 .ov-blad { position: absolute; inset: 0; z-index: 99; background: var(--blad); opacity: 0; }
 .c-blad { inset: 1px 2px 1px 3px; border-radius: 0 6px 6px 0; background: var(--blad); box-shadow: 10px 12px 24px -6px var(--schaduw), 4px 5px 9px -2px var(--schaduw); }
 .carousel.ruggen .c-blad { box-shadow: none; }
@@ -5548,7 +5559,7 @@ async function pump() {
       R.queue.forEach((it, i) => { const pr = prioOf(it); if (pr < bp) { bp = pr; bi = i; } });
       const it = R.queue.splice(bi, 1)[0];
       // niet tekenen terwijl een blad omslaat: dan blijft de animatie vloeiend (hooguit 1,5 s wachten)
-      for (let w = 0; w < 25 && S.flip && S.flip.anim; w++) await sleep(60);
+      for (let w = 0; w < 25 && (S.flip && S.flip.anim || SK.b && SK.b.anim); w++) await sleep(60);
       try {
         const blob = await withDoc(it.j, doc => renderToBlob(doc, it.j, it.p, it.w));
         await idb.set('pages', it.key, blob);
@@ -5898,6 +5909,7 @@ const HK_KAART = {
       ...logItems('games').filter(x => gameStatus(x) === 'bezig').map(x => rij('games', gameLast(x), 'game', x, hkKort(gameLast(x))))])], 'Nu nergens mee bezig'];
   },
   'x-mens': () => ['Binnenkort jarig', peopleAll().map(p => ({ p, v: ppJarig(p) })).filter(x => x.v && x.v.over <= 60).sort((a, b) => a.v.over - b.v.over).map(({ p, v }) => ({ l: `${v.d.getDate()} ${MAAND[v.d.getMonth()].slice(0, 3)}`, t: p.name, r: v.over < 2 ? ppOver(v.over) : v.wordt ? 'wordt ' + v.wordt : '', nu: v.over < 2, fn: () => openPeople(p.id) })), 'Niemand jarig de komende twee maanden'],
+  'x-schets'() { const L = skLijst(); return ['Uit je journals', L.flatMap((x, i) => (i && L[i - 1].j === x.j ? [] : [{ t: skWaar(x.j), r: String(L.filter(y => y.j === x.j).length), fn: () => openSchetsen(i) }])), 'Nog geen schetsen']; },
   'x-kast': () => ['Laatst gekregen', logItems('objects').filter(o => !kastAan(o)).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 7).map(o => ({ l: hkKort(o.date || ''), t: kastTitel(o, 'Zonder naam'), fn: () => openKast() })), 'Nog niets in het kabinet'],
   // enkel wat al in het geheugen zit: je mails staan nooit op dit toestel
   'x-muziek': () => ['Muziek', [MUZ.nu ? { l: MUZ.nu.loopt ? 'nu' : 'pauze', t: MUZ.nu.t, r: MUZ.nu.a, nu: MUZ.nu.loopt, fn: () => openMuziek() } : ls.get('journal-muziek-verder') && { t: 'Verder waar je was', fn: () => openMuziek() }], 'Tik op het boek voor je afspeellijsten'],
@@ -9651,7 +9663,7 @@ class Book {
   emit(ev, data) { (this.handlers[ev] || []).forEach(f => f({ data })); }
   slot(i) { return i >= 0 && i < this.slots.length ? this.slots[i] : null; }
   isPage(i) { const sl = this.slot(i); return !!sl && sl.page != null; }
-  canFocus(i) { const sl = this.slot(i); return !!sl && (sl.page != null || !!sl.backIn || (!!sl.inside && isNotes(S.current))); }
+  canFocus(i) { const sl = this.slot(i); return !!sl && (sl.page != null || !!sl.backIn || (!!sl.inside && (isNotes(S.current) || !!this.o.binnen))); }
   cur() { return clampN(Math.round(this.pos), 0, this.nS - 1); }
 
   // pagina's die nu open liggen (in de leesweergave enkel de pagina die je leest)
@@ -11519,7 +11531,7 @@ function mvLand(pane) {
 }
 // terug naar het beginscherm: het scherm wordt weer een blad papier, krimpt in zijn boekje op de plank en de kaft klapt dicht.
 // Enkel transform en opacity, zodat het ook op de gsm vlot loopt; tikken kan intussen al.
-const OV_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast' };
+const OV_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets' };
 function ovNaarBoek(ov, key) {
   if (!key || ovStil() || $('#view-home').hidden || document.querySelector('dialog[open]') || $$('body > .ov').some(o => o !== ov && !o._weg)) return false;
   const b = $(`.c-item[data-key="${CSS.escape(key)}"]`), blad = b && b.querySelector('.c-blad'), cv = b && b.querySelector('.cover');
@@ -11570,7 +11582,7 @@ function ovOpen(cls, title, build, opt) {
     ov.animate(nu ? [{ opacity: 1, transform: nu }, { opacity: 0, transform: nu + ' scale(.85)' }] : [{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px)' }], { duration: 180, fill: 'forwards' }).finished.then(() => ov.remove());
   });
   ovBalk(ov, head);
-  if (!/^(ag|log-ov)\b|^(rc|ppl|kast-ov) /.test(cls)) ovKnijp(ov);   // agenda: knijpen zoomt op de uren; media, recepten, contacten en kabinet: de grootte van de kaartjes
+  if (!/^(ag|log-ov|sk)\b|^(rc|ppl|kast-ov) /.test(cls)) ovKnijp(ov);   // agenda: knijpen zoomt op de uren; media, recepten, contacten en kabinet: de grootte van de kaartjes
   ov.close = () => closeLayer(name);
   back.onclick = () => ov.close();
   ov.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('.fc.big')) { e.preventDefault(); ov.close(); } e.stopPropagation(); });
@@ -14127,6 +14139,7 @@ async function openA6(y) {
 // ---------- op de boekenplank: kleine dingen naast je fieldnotes ----------
 const HOME_EXTRA = {};
 const homeSub = {
+  schets: () => { const n = skLijst().length; return n ? `${n} schets${n === 1 ? '' : 'en'}` : 'leeg'; },
   muziek: () => (MUZ.nu ? (MUZ.nu.loopt ? 'speelt nu' : 'op pauze') : 'je YouTube Music'),
   mail: () => { const n = mailNieuw().length; return !MAIL.geheugen.klaar ? 'je Gmail' : n ? `${n} nieuw` : 'niets nieuws'; },
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
@@ -14152,6 +14165,7 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-media', 'Media', homeSub.media, '#5f86ad', '#fbf4e6', () => openLogPagina());   // films, series, games en boeken samen
   fxBoek(track, 'x-muziek', 'Muziek', homeSub.muziek, '#ecc25f', '#26221e', () => openMuziek());
   fxBoek(track, 'x-mail', 'Mail', homeSub.mail, '#dcebee', '#26221e', () => openMail());
+  fxBoek(track, 'x-schets', 'Schetsen', homeSub.schets, '#bcc08c', '#26221e', () => openSchetsen());   // alle pagina's met het onderwerp Schetsen, uit al je journals
   fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#b5b8dd', '#26221e', () => openProjects());
   for (const n of ['films', 'games', 'objects', 'people']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
@@ -14173,6 +14187,148 @@ function fxBoek(track, key, title, sub, bg, fg, open) {
 function homeAgenda(track) {
   fxBoek(track, 'x-agenda', 'Agenda', () => fmtDayL(dayStr(new Date())), '#f7a45a', '#26221e', () => openAgenda());
 }
+// ---------- Schetsen: alle pagina's met het onderwerp Schetsen, uit al je journals, in één notebook ----------
+// Niets wordt gekopieerd: het notebook volgt de onderwerpen van je pagina's. Nieuwste journal eerst, en daarin de laatste pagina eerst.
+const SK = { b: null };
+const SK_TAG = /^schets(en)?$/i;
+const skWaar = j => { const t = titleOf(j); return j.year && !t.includes(String(j.year)) ? `${t} · ${j.year}` : t; };
+function skLijst() {
+  return homeBooks().flatMap(j => Object.entries(((S.data.journals || {})[jkey(j)] || {}).pages || {})
+    .filter(([, t]) => t.some(x => SK_TAG.test(x))).map(([p]) => ({ j, p: +p })).sort((a, b) => b.p - a.p));
+}
+function openSchetsen(begin = 0) {
+  const L = skLijst();
+  let b = null;
+  ovOpen('sk zacht', 'Schetsen', ov => {
+    if (!L.length) { ov._body.append(el('p', 'empty', 'Nog geen schetsen. Geef een pagina in een journal het onderwerp Schetsen en ze komt hier terecht.')); ov._body.firstChild.style.padding = '14px 20px'; return; }
+    const vlak = el('div', 'sk-vlak'), boek = el('div'); vlak.append(boek); ov._body.append(vlak);
+    const naar = i => { if (b.mode === 'focus') b.toBrowse(); b.go(Math.floor(slots.findIndex(sl => sl && sl.page === i) / 2)); };
+    // elk blad: de pagina bovenaan, en eronder uit welk journal ze komt
+    const bladen = L.map(x => {
+      const d = el('div', 'page sk-blad'), img = el('img'), w = el('button', 'sk-waar', skWaar(x.j));
+      img.alt = 'Schets uit ' + skWaar(x.j) + ', pagina ' + pno(x.j, x.p); img.draggable = false;
+      w.type = 'button'; w.title = 'Open in je journal'; w._doe = () => jumpTo(x.j, x.p);
+      d.append(img, w); return d;
+    });
+    const kaft = el('div', 'page sk-kaft'); kaft.append(el('b', null, 'Schetsen'));
+    const binnen = el('div', 'endpaper'); binnen.append(el('h4', null, 'Schetsen'));
+    L.forEach((x, i) => {
+      if (i && L[i - 1].j === x.j) return;
+      const k = el('button'), n = L.filter(y => y.j === x.j).length; k.type = 'button';
+      k.append(el('span', 'grow', skWaar(x.j)), el('span', 'n', String(n))); k._doe = () => naar(i); binnen.append(k);
+    });
+    const slots = [null, { cover: true, board: true, el: kaft }, { inside: true, board: true, el: binnen }, ...L.map((x, i) => ({ page: i }))];
+    if (slots.length % 2 === 0) slots.push({ blank: true });
+    slots.push({ backIn: true, board: true, el: el('div', 'endpaper') }, { backOut: true, board: true });
+    if (slots.length % 2) slots.push(null);
+
+    // plaatjes: eerst de lichte versie, de scherpe van wat openligt zodra je stilstaat
+    const metas = new Map(), meta = j => { if (!metas.has(j)) metas.set(j, viewMeta(j).catch(e => { metas.delete(j); throw e; })); return metas.get(j); };
+    const haal = async (i, w, soort) => { const { j, p } = L[i]; await meta(j); return cachedUrl(j, p, w) || pageUrl(j, p, w, soort); };
+    // een journal dat nog niet op dit toestel staat, wordt pas opgehaald als je er bijna bent
+    const mag = async i => Math.abs(i - nu()) <= 2 || L[i].j === L[nu()].j || await opToestel(L[i].j);
+    const nu = () => (b ? b.getCurrentPageIndex() : begin), leeft = () => ov.isConnected && !ov._weg;
+    const bezig = new Set(), licht = new Map();
+    const laadLicht = async (i, klaar) => {
+      if (licht.has(i)) return;
+      if (bezig.has(i) || !(await mag(i)) || bezig.has(i)) return;
+      bezig.add(i);
+      try { const u = await haal(i, THUMB_W, 'proxy'); licht.set(i, u); const im = bladen[i].firstChild; if (!im.src) im.src = u; klaar(); } catch {} finally { bezig.delete(i); }
+    };
+    let t = 0;
+    const scherp = maat => b.visible().forEach(async i => {
+      const d = bladen[i]; if (+(d.dataset.w || 0) >= maat) return;
+      try { const u = await haal(i, maat, 'full'); if (leeft() && +(d.dataset.w || 0) < maat) { d.dataset.w = maat; d.firstChild.src = u; } } catch {}
+    });
+    const teken = () => { if (b) b.cards.l.concat(b.cards.r).forEach(c => { c._i = null; }); if (b) b.drawSoon(); };
+    const laad = () => {
+      const i = nu(); R.focusKey = L[i].j.key; R.focusPage = L[i].p;
+      for (let k = Math.max(0, i - 4); k <= Math.min(L.length - 1, i + 5); k++) laadLicht(k, teken);
+      clearTimeout(t); t = setTimeout(() => { if (leeft()) scherp(b.mode === 'focus' ? 1600 : 800); }, 160);
+    };
+    S.onePage = false;
+    b = SK.b = new Book(boek, { slots, ratio: A5, start: 1, binnen: true,
+      node: sl => (sl.page != null ? bladen[sl.page] : sl.el || null),
+      thumb: (sl, klaar) => { if (sl.page == null) return null; const u = licht.get(sl.page); if (!u) laadLicht(sl.page, klaar); return u || null; } });
+    boek.style.setProperty('--board', '#9da36a');
+    b.on('flip', laad);
+    b.on('mode', e => {
+      if (e.data === 'focus') { b.locked = true; if (!hasLayer('sk-blad')) pushLayer('sk-blad', () => { if (b.mode === 'focus') b.toBrowse(); }); }
+      else { b.locked = false; if (hasLayer('sk-blad')) closeLayer('sk-blad'); }
+    });
+    if (begin) b.turnToPage(begin);
+    laad();
+    skGebaren(ov, vlak, b, scherp);
+    const stap = d => (b.mode === 'focus' ? b.focusStep(d) : b.step(d));
+    for (const [c, pijl, naam, d] of [['prev', '‹', 'Vorige', -1], ['next', '›', 'Volgende', 1]]) { const k = el('button', 'nav ' + c, pijl); k.type = 'button'; k.setAttribute('aria-label', naam); k.onclick = () => stap(d); ov._body.append(k); }
+    ov._onKey = e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); stap(e.key === 'ArrowRight' ? 1 : -1); }
+      else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); if (b.mode === 'focus') b.toBrowse(); else b.focus(b.isPage(2 * b.cur()) ? 'L' : 'R'); }
+    };
+    ov.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && b.mode === 'focus') { e.preventDefault(); e.stopImmediatePropagation(); b.toBrowse(); } else ov._onKey(e);
+    }, true);
+    ov.tabIndex = -1; ov.focus({ preventScroll: true });
+    ov._onClose = () => { clearTimeout(t); b.emit('weg'); b.destroy(); if (SK.b === b) SK.b = null; };
+  });
+}
+// tikken = een blad groot, knijpen = zoomen (dichtknijpen in het open boek sluit het), vegen = bladeren
+function skGebaren(ov, vlak, b, scherp) {
+  const P = new Map(); let een = null, knijp = null, raak = null, wielT = 0, wielS = 0;
+  const plek = (x, y) => { const r = boekVak(); return { x: x - r.left, y: y - r.top }; }, boekVak = () => b.root.getBoundingClientRect();
+  const twee = () => { const [p, q] = [...P.values()]; return { d: Math.hypot(p.x - q.x, p.y - q.y) || 1, m: plek((p.x + q.x) / 2, (p.y + q.y) / 2) }; };
+  const zet = v => { const c = b.clampView(v.z, v.tx, v.ty); b.setView(c.z, c.tx, c.ty); };
+  const rond = (v0, m0, z, m) => zet({ z, tx: m.x - (m0.x - v0.tx) / v0.z * z, ty: m.y - (m0.y - v0.ty) / v0.z * z });
+  const land = m => {
+    const z = b.z, f = b.focusZ();
+    if (z < 1 + (f - 1) * .5) { b.toBrowse(); b.locked = false; }
+    else if (z < f * 1.04) b.focus(b.fside || b.sideAt(m));
+    else { b.focus(b.fside || b.sideAt(m), 'keep'); scherp(2400); }
+  };
+  vlak.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button) return;
+    if (e.isPrimary) P.clear();
+    raak = null; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 1) een = { x: e.clientX, y: e.clientY, t: performance.now(), v: b.getView(), doel: e.target };
+    else if (P.size === 2) { een = null; b.cancelDrag(); b.locked = true; const k = twee(); knijp = { ...k, v: b.getView(), s: 1, laatst: k.m }; }
+  }, true);
+  const beweeg = e => {
+    if (!P.has(e.pointerId)) return;
+    P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (knijp && P.size > 1) { const k = twee(); knijp.s = k.d / knijp.d; knijp.laatst = k.m; rond(knijp.v, knijp.m, clampN(knijp.v.z * knijp.s, 1, 8), k.m); return; }
+    if (!een) return;
+    const dx = e.clientX - een.x, dy = e.clientY - een.y;
+    if (Math.hypot(dx, dy) > 8) een.weg = true;
+    if (een.weg && b.mode === 'focus' && een.v.z > b.focusZ() * 1.03) zet({ z: een.v.z, tx: een.v.tx + dx, ty: een.v.ty + dy });
+  };
+  const los = e => {
+    if (!P.delete(e.pointerId)) return;
+    if (knijp) { const k = knijp; knijp = null; if (b.mode === 'browse' && k.v.z <= 1.01 && k.s < .8) { buzz(5); ov.close(); } else land(k.laatst); return; }
+    const g = een; een = null;
+    if (!g || e.type === 'pointercancel') return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (g.weg) { if (b.mode === 'focus' && g.v.z <= b.focusZ() * 1.03 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) b.focusStep(dx < 0 ? 1 : -1); return; }
+    if (performance.now() - g.t > 500) return;
+    const knop = g.doel.closest('.sk-waar, .endpaper button');
+    if (knop && b.g.pw * b.z >= 250) { raak = knop; return; }   // op een klein blad is het lijntje te klein om te raken: dan eerst groot
+    if (b.mode === 'focus') { b.toBrowse(); return; }
+    const h = b.hit(e.clientX, e.clientY); if (!h) return;
+    if (b.canFocus(2 * b.cur() + (h.side === 'R' ? 1 : 0)) && !h.backIn) b.focus(h.side); else if (b.cur() === 0) b.step(1);
+  };
+  window.addEventListener('pointermove', beweeg, true); window.addEventListener('pointerup', los, true); window.addEventListener('pointercancel', los, true);
+  b.on('weg', () => { window.removeEventListener('pointermove', beweeg, true); window.removeEventListener('pointerup', los, true); window.removeEventListener('pointercancel', los, true); });
+  // pas bij de klik zelf: anders is dit scherm al weg en komt de klik op de boekenplank eronder terecht (zonder detail = met het toetsenbord)
+  vlak.addEventListener('click', e => { const k = e.target.closest('.sk-waar, .endpaper button'), goed = k && (!e.detail || k === raak); raak = null; if (goed) k._doe(); });
+  vlak.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (e.ctrlKey) { b.locked = true; const m = plek(e.clientX, e.clientY); rond(b.getView(), m, clampN(b.z * Math.exp(-e.deltaY * .006), 1, 8), m); clearTimeout(wielT); wielT = setTimeout(() => land(m), 160); return; }
+    if (b.mode !== 'focus') { b.wheel(e); return; }
+    const v = b.getView(), c = b.clampView(v.z, v.tx - e.deltaX, v.ty - e.deltaY);
+    if (Math.abs(c.tx - v.tx) > .5 || Math.abs(c.ty - v.ty) > .5) { zet(c); return; }
+    const nu = performance.now(); if (nu - wielS > 450) { wielS = nu; b.focusStep((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1); }
+  }, { passive: false });
+}
+
 // de map Media in het groot, zoals de agenda: films, series, games en boeken achter één schuifje
 let logHost = null;
 const MEDIA = ['films', 'series', 'games', 'books'];
