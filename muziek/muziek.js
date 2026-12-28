@@ -66,7 +66,7 @@ const kort = t => t.length > 32 ? t.slice(0, 30).trimEnd() + '…' : t;
 
 async function laad(van, nieuw, begin = 0) {
   if (van?.getBoundingClientRect) { const a = van.getBoundingClientRect(); van = { getBoundingClientRect: () => a, hoes: (van.matches('img') ? van : van.querySelector('img'))?.src }; }   // nu meten: de lijst wordt zo dadelijk opnieuw getekend
-  nietWachten(); const n = st.nu, oud = S.el.hidden ? [] : [...S.plaat.childNodes]; const om = !nieuw && st.kant != null && st.kant !== kant().nr; st.kant = kant().nr; landen(); st.t = begin; st.loopt = true; telt = 0; vulSpeler(); toon(); if (nieuw && vorm === 'groot' && van?.getBoundingClientRect) inleggen(van, oud); else binnen(van, om); if (!ligt) { const w = wacht = {}; setTimeout(() => { if (wacht === w) begin1(); }, 1600); }
+  nietWachten(); const n = st.nu, oud = S.el.hidden ? [] : [...S.plaat.childNodes]; const om = !nieuw && st.kant != null && st.kant !== kant().nr; st.kant = kant().nr; landen(); const eerst = S.el.hidden; st.t = begin; st.loopt = true; telt = 0; vulSpeler(); toon(); if (eerst && !pc && st.groot) opkomen(); if (nieuw && vorm === 'groot' && van?.getBoundingClientRect) inleggen(van, oud); else binnen(van, om); if (!ligt) { const w = wacht = {}; setTimeout(() => { if (wacht === w) begin1(); }, 1600); }
   try { P = await maakSpeler(); if (st.nu === n) { if (wacht && P.mute && !P.isMuted()) { P.mute(); wacht.stil = true; } P.loadVideoById(begin > 1 ? { videoId: n.id, startSeconds: begin } : n.id); loop(); } } catch (e) { st.loopt = false; stand(); meld('Lukt niet: ' + e.message); }
 }
 // o: { uit, lijstId, door, van }; van = waar je op tikte, daar komt de plaat of cassette vandaan
@@ -143,7 +143,7 @@ async function verder(x, van) {
   const v = laatst(); if (!v || legt) return; legt = x; plankTekst(rek.nu());
   let r, fout; try { r = await YTM.haal(v.ids); } catch (e) { fout = e; } legt = null; if (plankOp) plankTekst(rek.nu()); if (fout) { meldFout('Verdergaan lukt niet', fout); return; }
   const i = r.findIndex(n => n.id === v.ids[v.i]); if (i < 0 || r[i].dicht) { meld('Dat nummer kan hier niet meer spelen'); return; }
-  Object.assign(st, { bron: r, rij: [...r], i, nu: r[i], uit: x.n, lijstId: x.id, hoes: x.h, door: false, los: false, hierna: [], groot: false }); laad(van?.isConnected ? van : null, true, v.t || 0);
+  Object.assign(st, { bron: r, rij: [...r], i, nu: r[i], uit: x.n, lijstId: x.id, hoes: x.h, door: false, los: false, hierna: [], groot: true }); laad(van?.isConnected ? van : null, true, v.t || 0);
 }
 // de muziek stopt als het scherm uitgaat, dus op gsm houden we het aan zolang er iets speelt
 let wakker = null;
@@ -161,6 +161,11 @@ function binnen(van, om) {
 }
 /* een andere lijst: eerst gaat eruit wat erin zat. Op pc komt de hoes aangevlogen, schuift de plaat eruit en gaat ze op de draaitafel liggen.
    Op gsm gaat de klep van de speler open, zakt de cassette erin en klapt de klep dicht. De muziek begint zodra ze erin zit */
+// op gsm vult de speler het scherm zodra er een cassette in gaat: het rek vervaagt en alles onder de cassette schuift omhoog
+function opkomen() {
+  beweeg(S.el, [{ backgroundColor: 'transparent' }, {}], 260); for (const e of [S.kop, S.gloed]) beweeg(e, [{ opacity: 0 }, {}], 260);
+  [S.wat, S.beeld, S.tijd, S.toetsen, S.straks].forEach((e, i) => beweeg(e, [{ opacity: 0, transform: 'translateY(46px)' }, { opacity: 1, transform: 'none' }], 300, { delay: i * 25, fill: 'backwards' }));
+}
 let bezigMet = [], ligt = true;
 function landen() { ligt = true; const L = bezigMet; bezigMet = []; for (const a of L) typeof a === 'function' ? a() : a.cancel(); S.lijf.classList.remove('vliegt'); }
 function inleggen(van, oud) {
@@ -209,11 +214,11 @@ async function uitwerpen() {
   else await beweeg(k, [{ ...o, transform: 'none' }, { ...o, transform: `translate(${dx * .5}px,${dy * .75}px) scale(${(1 + s) / 2}) rotate(-7deg)`, offset: .5 }, { ...o, transform: `translate(${dx}px,${dy}px) scale(${s})` }], 360, { easing: 'cubic-bezier(.4,0,.3,1)', fill: 'forwards' }).finished;
   in1(); navigator.vibrate?.(6); const e = rek.stuk(x); if (e) beweeg(e, [{ scale: '1' }, { scale: '1.045', offset: .35 }, { scale: '1' }], 200);
 }
-// de cassette in de speler onder het rek kan je er ook gewoon uit trekken, naar boven
+// de cassette kan je er ook gewoon uit trekken, naar boven
 function bouwTrek() {
-  let g = null; const klein = () => !pc && vorm === 'groot' && st.nu && S.cas && S.el.classList.contains('klein') && app.classList.contains('rekt');
-  S.deck.addEventListener('pointerdown', e => { if (klein() && !werpt && ligt) g = { y: e.clientY, d: 0, id: e.pointerId }; });
-  S.deck.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const d = Math.min(0, e.clientY - g.y); if (!g.aan) { if (d > -8) return; g.aan = true; S.deck.setPointerCapture(g.id); S.lijf.classList.add('vliegt'); S.klep.style.transform = 'perspective(1300px) rotateX(-62deg)'; } g.d = d; S.plaat.style.transform = `translateY(${d}px)`; });
+  let g = null; const mag = () => !pc && vorm === 'groot' && st.nu && S.cas;
+  S.deck.addEventListener('pointerdown', e => { if (mag() && !werpt && ligt) g = { x: e.clientX, y: e.clientY, d: 0, id: e.pointerId }; });
+  S.deck.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const d = Math.min(0, e.clientY - g.y); if (!g.aan) { if (Math.abs(e.clientX - g.x) > 10) { g = null; return; } if (d > -9) return; g.aan = true; S.stopVeeg(); S.deck.setPointerCapture(g.id); S.lijf.classList.add('vliegt'); S.klep.style.transform = 'perspective(1300px) rotateX(-62deg)'; } g.d = d; S.plaat.style.transform = `translateY(${d}px)`; });
   const los = e => { if (!g || e.pointerId !== g.id) return; const q = g; g = null; if (!q.aan) return; geveegd = Date.now(); S.klep.style.transform = ''; if (e.type === 'pointerup' && q.d < -46) { uitwerpen(); return; } S.plaat.style.transform = ''; beweeg(S.plaat, [{ transform: `translateY(${q.d}px)` }, { transform: 'none' }], 260)?.finished.finally(() => S.lijf.classList.remove('vliegt')).catch(() => {}); if (rustig.matches) S.lijf.classList.remove('vliegt'); };
   S.deck.addEventListener('pointerup', los); S.deck.addEventListener('pointercancel', los);
 }
@@ -265,7 +270,7 @@ function bouwArm() {   // de arm vastnemen en op een nummer zetten; naast de pla
 let geveegd = 0;
 function bouwSpeler() {
   S = {}; const s = S.el = el('section', 'speler'); s.hidden = true; s.setAttribute('aria-label', 'Speler');
-  S.kop = el('div', 'spkop'); S.kop.append(knop('neer', 'Terug naar je muziek', () => { st.groot = false; toon(); }), S.uit = el('span', 'k-klein'), knop('eject', 'Eruit halen', uitwerpen));
+  S.kop = el('div', 'spkop'); S.kop.append(knop('neer', 'Terug naar je muziek', () => { st.groot = false; toon(); }), S.uit = el('span', 'k-klein'), el('span')); S.kop.lastChild.style.width = '44px';
   S.beeld = el('div', 'beeld'); S.beeld.append(el('div'));
   const d = el('div', 'draai'); S.deck = el('div', 'deck'); S.klep = el('div', 'klep'); S.plaat = el('div', 'plaat'); S.deck.append(el('div', 'mat'), S.plaat, S.klep); S.schijf = el('div'); S.schijf.style.cssText = 'position:absolute;inset:0'; 
   S.arm = icoon('kruis'); S.arm.setAttribute('class', 'arm'); S.arm.setAttribute('viewBox', '0 0 40 112'); S.arm.innerHTML = '<path d="M30 6L27 78L8 108" stroke="transparent" stroke-width="26" fill="none"/><circle cx="30" cy="14" r="9" fill="var(--paper)" stroke="var(--mut)" stroke-width="2"/><path d="M30 14L27 78L13 98" stroke="var(--mut)" stroke-width="3.5" fill="none"/><path d="M15 95L8 105" stroke="var(--accent-vlak)" stroke-width="7"/>';
@@ -273,8 +278,8 @@ function bouwSpeler() {
   const sn = el('div', 'snel'); S.speel2 = knop('pauze', 'Pauze', () => wissel(), 'rond'); sn.append(S.speel2, knop('vol', 'Volgende', () => stap(1)), knop('eject', 'Eruit halen', uitwerpen, 'stil rond ejs')); S.wat = w; S.deck.append(S.arm); bouwArm(); S.deck.append(knop('eject', 'Eruit halen', uitwerpen, 'rond ejd')); bouwTrek(); d.append(S.deck, w, sn);
   d.onclick = () => { if (Date.now() - geveegd < 300) return; if (vorm === 'klein') { J.groot(); return; } if (s.classList.contains('klein')) { st.groot = true; toon(); } };
   S.tijd = el('div', 'tijd');
-  const k = el('div', 'toetsen'); S.door = knop('door', 'Door elkaar', () => zetDoor(!st.door)); S.speel = knop('pauze', 'Pauze', () => wissel(), 'hoofd rond'); S.her = knop('her', 'Herhalen', () => { st.her = (st.her + 1) % 3; stand(); meld(['Stopt na de laatste', 'Begint opnieuw na de laatste', 'Herhaalt dit nummer'][st.her]); });
-  k.append(S.door, knop('vor', 'Vorige', () => stap(-1), 'rond'), S.speel, knop('vol', 'Volgende', () => stap(1), 'rond'), S.her);
+  const k = S.toetsen = el('div', 'toetsen'); S.door = knop('door', 'Door elkaar', () => zetDoor(!st.door)); S.speel = knop('pauze', 'Pauze', () => wissel(), 'hoofd rond'); S.her = knop('her', 'Herhalen', () => { st.her = (st.her + 1) % 3; stand(); meld(['Stopt na de laatste', 'Begint opnieuw na de laatste', 'Herhaalt dit nummer'][st.her]); });
+  k.append(S.door, knop('vor', 'Vorige', () => stap(-1), 'rond'), S.speel, knop('vol', 'Volgende', () => stap(1), 'rond'), S.her, knop('eject', 'Eruit halen', uitwerpen, 'stil rond ejk'));
   S.straks = el('div', 'straks'); S.gloed = el('div', 'gloed'); S.lijf = el('div', 'slijf rolt'); S.lijf.append(d, S.tijd, k, S.straks); s.append(S.gloed, S.kop, S.lijf, S.hint = el('p', 'hint', 'Sleep een plaat naar de draaitafel.'), S.beeld);
   // over de titel vegen: volgende of vorige
   let vx = null; w.onpointerdown = e => { if (!e.target.closest('button')) vx = e.clientX; }; w.onpointerup = e => { const dx = e.clientX - vx; if (vx != null && Math.abs(dx) > 50) { geveegd = Date.now(); if (dx > 0) st.t = 0; stap(dx < 0 ? 1 : -1); } vx = null; }; w.onpointercancel = () => { vx = null; };
@@ -282,6 +287,7 @@ function bouwSpeler() {
   let vorig = null; const hoek = e => { const r = S.plaat.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
   S.plaat.onpointerdown = e => { if (s.classList.contains('klein')) return; vorig = S.cas ? e.clientX : hoek(e); sleept = true; S.plaat.setPointerCapture(e.pointerId); };
   S.plaat.onpointermove = e => { if (vorig == null) return; const h = S.cas ? e.clientX : hoek(e); let v = h - vorig; if (S.cas) v *= 15; else v -= 360 * Math.round(v / 360); vorig = h; st.t = Math.max(0, Math.min(st.nu.d - 1, st.t + v / 60)); draai(); };
+  S.stopVeeg = () => { vorig = null; sleept = false; loop(); };
   S.plaat.onpointerup = S.plaat.onpointercancel = () => { if (vorig == null) return; vorig = null; sleept = false; spoel(st.t, true); loop(); };
 }
 function maakSchuif() {
@@ -353,8 +359,9 @@ function menu(anker, acties) {
   p.style.top = (b.top > innerHeight / 2 ? Math.max(8, b.top - 8 - a.height) : b.bottom + 8) + 'px'; if (b.top <= innerHeight / 2) p.style.maxHeight = innerHeight - b.bottom - 16 + 'px';
 }
 const lijstMenu = (anker, n) => menu(anker, (bib.lijsten || []).filter(l => l.eigen !== false).map(l => [l.n, () => inLijst(l, n)]));
-// een menu dat opengaat terwijl je vinger nog op het scherm ligt: de tik waarmee je loslaat, mag het niet meteen weer sluiten
-function menuVast(anker, acties) { menu(anker, acties); const dek = [...document.querySelectorAll('.k-dek')].pop(); dek.style.pointerEvents = 'none'; const los = () => setTimeout(() => { dek.style.pointerEvents = ''; }, 120); addEventListener('pointerup', los, { once: true }); setTimeout(los, 1500); }
+// een menu dat opengaat terwijl je vinger nog op het scherm ligt: de tik waarmee je loslaat, mag het niet meteen weer sluiten of er iets in kiezen
+function menuVast(anker, acties) { menu(anker, acties); nogVast(); }
+function nogVast() { const E = [...document.querySelectorAll('.k-dek,.k-pop')]; for (const e of E) e.style.pointerEvents = 'none'; const los = () => setTimeout(() => { for (const e of E) e.style.pointerEvents = ''; }, 120); addEventListener('pointerup', los, { once: true }); setTimeout(los, 1500); }
 function rijMenu(anker, n, weg) {
   menu(anker, [['Hierna spelen', () => zetHierna(n)], ...(weg ? [['Uit de rij', weg]] : []), ['In een lijst zetten', () => setTimeout(() => lijstMenu(anker, n), 200)], ...(J ? [['Bij vandaag noteren', () => noteer(n)]] : []), ['Openen in YouTube Music', () => { wissel(false); naarYTM(muziekLink(n)); }]].filter(([t]) => t !== 'In een lijst zetten' || bib.lijsten?.length));
 }
@@ -366,7 +373,7 @@ function rij(n, fn, weg) {
   v.append(el('span', 'links', 'Hierna'), el('span', 'rechts', weg ? 'Uit de rij' : ''), b, knop('meer', 'Meer over ' + n.t, x => rijMenu(x, n, weg)));
   let x0 = null, y0 = 0, dx = 0, klok = 0, stil = false;
   const los = () => { clearTimeout(klok); x0 = null; v.classList.remove('ja', 'sleep'); if (dx) { beweeg(b, [{ transform: `translateX(${dx}px)` }, { transform: 'none' }], 260); b.style.transform = ''; } dx = 0; };
-  b.onpointerdown = e => { stil = false; if (e.pointerType === 'mouse') return; x0 = e.clientX; y0 = e.clientY; klok = setTimeout(() => { stil = true; x0 = null; navigator.vibrate?.(8); rijMenu(b, n, weg); const dek = [...document.querySelectorAll('.k-dek')].pop(); dek.style.pointerEvents = 'none'; addEventListener('pointerup', () => setTimeout(() => { dek.style.pointerEvents = ''; }, 120), { once: true }); }, 480);   // de tik waarmee je loslaat, mag het menu niet meteen weer sluiten
+  b.onpointerdown = e => { stil = false; if (e.pointerType === 'mouse') return; x0 = e.clientX; y0 = e.clientY; klok = setTimeout(() => { stil = true; x0 = null; navigator.vibrate?.(8); rijMenu(b, n, weg); nogVast(); }, 480);
   };
   b.onpointermove = e => { if (x0 == null) return; const d = e.clientX - x0; if (Math.abs(d) > 8 || Math.abs(e.clientY - y0) > 8) clearTimeout(klok); if (!dx && Math.abs(d) < 12) return; if (!dx) b.setPointerCapture(e.pointerId); stil = true; dx = Math.max(weg ? -130 : 0, Math.min(n.dicht ? 0 : 130, d)); b.style.transform = `translateX(${dx}px)`; v.classList.add('sleep'); v.classList.toggle('ja', Math.abs(dx) > 76); v.dataset.kant = dx > 0 ? 'l' : 'r'; };
   b.onpointerup = () => { const d = dx; los(); if (d > 76) zetHierna(n); else if (d < -76 && weg) weg(); }; b.onpointercancel = los;
@@ -457,11 +464,11 @@ function plankTekst(x) {
   rek.merk(l => l !== mixItem && l.n === (st.nu ? st.uit : komt));
   P2.knoppen.replaceChildren(...(m ? [knop('band', 'Mixtape maken', openMix, 'hoofd')] : [knop('door', 'Door elkaar', () => speelLijst(x, true, rek.stuk(x)), 'rond'), knop('speel', 'Speel', () => speelLijst(x, false, rek.stuk(x)), st.nu ? '' : 'hoofd'), knop('lijst', 'Nummers bekijken', () => opent(x, rek.stuk(x).getBoundingClientRect()), 'rond')]));
 }
-async function speelLijst(l, door, van, groot = false) {
+async function speelLijst(l, door, van) {
   if (legt) return; const hier = van?.getBoundingClientRect(), img = van?.querySelector('img')?.src;
   if (!l.r || l.bezig) { legt = l; if (plankOp) plankTekst(rek.nu()); await laadLijst(l); legt = null; if (plankOp) plankTekst(rek.nu()); }
   const r = (l.r || []).filter(n => !n.dicht); if (!r.length) { if (l.fout) meldFout('Deze lijst laadt niet', l.fout); else meld('Hier staat niets in dat kan spelen'); if (l.fout && !l.graag) l.r = null; return; }
-  const o = { uit: l.n, lijstId: l.id, hoes: l.h, groot, van: hier && { getBoundingClientRect: () => hier, matches: () => false, querySelector: () => ({ src: img || l.h }) } }; if (door) speelDoor(r, o); else speel(r, 0, o);
+  const o = { uit: l.n, lijstId: l.id, hoes: l.h, van: hier && { getBoundingClientRect: () => hier, matches: () => false, querySelector: () => ({ src: img || l.h }) } }; if (door) speelDoor(r, o); else speel(r, 0, o);
 }
 // het rek draait rond en stopt bij een lijst die je niet zelf kiest, door elkaar geschud
 async function verras() { const K = inRek().filter(l => l.aantal && l.n !== st.uit); if (!K.length || rek.bezig() || legt) return; const l = K[Math.floor(Math.random() * K.length)]; await rek.draai(l); if (plankOp) speelLijst(l, true, rek.stuk(l)); }
