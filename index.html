@@ -3739,7 +3739,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
     </div>
     <div class="ha-boeken"></div>
     <p class="ha-niets" hidden>Niets gevonden.</p>
-    <p class="ha-schik" hidden><span></span> <button type="button">Zet terug op datum</button></p>
+    <p class="ha-schik" hidden><span></span> <button type="button">Gewone volgorde</button></p>
     <div class="ha-res"></div>
   </div>
 </section>
@@ -5642,19 +5642,9 @@ function byDate(a, b) {
   if (x !== y) return !x ? 1 : !y ? -1 : x < y ? -1 : 1;
   return a.name.localeCompare(b.name);
 }
-// op de plank: in je eigen volgorde (S.data.plank), anders als tijdlijn met het nieuwste vooraan.
-// een journal dat nog niet in je volgorde zit, komt vlak voor het eerste dat ouder is
-const opDatum = () => S.journals.slice().sort(byDate).reverse();
+// tijdlijn: nieuwste vooraan
 function homeBooks() {
-  const tijd = opDatum(), eigen = S.data && Array.isArray(S.data.plank) ? S.data.plank : [];
-  if (!eigen.length) return tijd;
-  const plek = new Map(eigen.map((k, i) => [k, i]));
-  const uit = tijd.filter(j => plek.has(jkey(j))).sort((a, b) => plek.get(jkey(a)) - plek.get(jkey(b)));
-  for (const j of tijd) if (!plek.has(jkey(j))) {
-    const i = uit.findIndex(x => tijd.indexOf(x) > tijd.indexOf(j));
-    uit.splice(i < 0 ? uit.length : i, 0, j);
-  }
-  return uit;
+  return S.journals.slice().sort(byDate).reverse();
 }
 const selectedBook = () => (S.homeKey === NJ.key ? NJ : S.journals.find(j => j.key === S.homeKey) || null);
 
@@ -6197,6 +6187,8 @@ function renderHome() {
     track.append(b);
   }
   homeAgenda(track);   // vlak naast het journal van dit jaar
+  SCHIK.std = [...track.children].map(b => b.dataset.key);
+  schikPlank();   // je eigen volgorde, als je die hebt
   for (const j of books) {
     const b = el('button', 'book c-item');
     b.dataset.key = j.key;
@@ -6237,9 +6229,8 @@ function scrollToBook(key, smooth) {
    Als grid of als lijst. Typen filtert de boeken en zet eronder waar het gevonden is. */
 const ALLES = { open: false, na: null, naar: 1, stil: 0, spat: 0, raf: 0 };
 const allesVorm = () => (ls.get('journal-alles') === 'lijst' ? 'lijst' : 'grid');
-function allesBoeken() {   // eerst waar je in schrijft, dan de rest zoals op de plank
-  const extra = $$('#c-track .c-item').map(b => b.dataset.key).filter(k => HOME_EXTRA[k]);
-  return [...homeBooks(), NJ].map(j => ({ key: j.key, j, naam: isNotes(j) ? 'Fieldnotes' : titleOf(j) })).concat(extra.map(key => ({ key, naam: HOME_EXTRA[key].title })));
+function allesBoeken() {   // eerst je journals, dan de mappen en je fieldnotes zoals op de plank
+  return homeBooks().map(j => ({ key: j.key, j, naam: titleOf(j) })).concat(mapVolgorde().map(key => (key === NJ.key ? { key, j: NJ, naam: 'Fieldnotes' } : { key, naam: HOME_EXTRA[key].title })));
 }
 function allesSub(x) {
   if (!x.j) return HOME_EXTRA[x.key].sub();
@@ -6258,7 +6249,7 @@ function allesTeken() {
     cv.setAttribute('aria-hidden', 'true');
     k.append(cv); t.append(el('b', null, x.naam), el('small'));
     b.dataset.key = x.key; b._x = x; b.append(k, t); b.onclick = () => { if (performance.now() > SCHIK.stil) allesKies(b); };
-    if (x.j && !isNotes(x.j)) { b.classList.add('schik'); b.onpointerdown = e => schikStart(e, b); b.setAttribute('aria-keyshortcuts', 'Shift+ArrowLeft Shift+ArrowRight'); }
+    if (!x.j || isNotes(x.j)) { b.classList.add('schik'); b.onpointerdown = e => schikStart(e, b); b.setAttribute('aria-keyshortcuts', 'Shift+ArrowLeft Shift+ArrowRight'); }
     vak.append(b);
   }
   allesZoek();
@@ -6311,34 +6302,39 @@ function allesFilter() {
   schikUitleg(!!q);
   ha.classList.toggle('zoekt', !!q); ha.scrollTop = 0;
 }
-/* ---------- je journals schikken: ingedrukt houden (gsm) of slepen (muis) in het overzicht, of Shift + pijltjes ----------
-   Enkel de journals: de mappen en je fieldnotes houden hun plaats. De volgorde staat in S.data.plank en geldt ook op de plank. */
-const SCHIK = { b: null, stop: null, stil: 0 };
+/* ---------- je mappen schikken: ingedrukt houden (gsm) of slepen (muis) in het overzicht, of Shift + pijltjes ----------
+   De mappen en je fieldnotes; de journals blijven op datum. De volgorde staat in S.data.plank en geldt ook op de plank. */
+const SCHIK = { b: null, stop: null, stil: 0, std: [] };   // std: de gewone volgorde
+function mapVolgorde() {
+  const eigen = S.data && Array.isArray(S.data.plank) ? S.data.plank.filter(k => SCHIK.std.includes(k)) : [];
+  if (!eigen.length) return SCHIK.std.slice();
+  SCHIK.std.forEach((k, i) => { if (!eigen.includes(k)) eigen.splice(i ? eigen.indexOf(SCHIK.std[i - 1]) + 1 : 0, 0, k); });   // een nieuwe map komt achter haar gewone buur
+  return eigen;
+}
 const schikBoeken = () => $$('#h-alles .ha-boek.schik');
 function schikUitleg(zoekt) {
   const p = $('#h-alles .ha-schik'), eigen = !!(S.data && Array.isArray(S.data.plank) && S.data.plank.length);
   p.hidden = zoekt || schikBoeken().length < 2;
-  $('span', p).textContent = matchMedia('(pointer: fine)').matches ? 'Sleep een journal om het te verplaatsen.' : 'Houd een journal ingedrukt en sleep het naar zijn plaats.';
+  $('span', p).textContent = matchMedia('(pointer: fine)').matches ? 'Sleep een map om ze te verplaatsen.' : 'Houd een map ingedrukt en sleep ze naar haar plaats.';
   $('button', p).hidden = !eigen;
 }
-function schikZet(b, i) {   // b op plaats i tussen de journals, de rest schuift op
+function schikZet(b, i) {   // b op plaats i tussen de mappen, de rest schuift op
   const rest = schikBoeken().filter(x => x !== b), vak = b.parentNode;
   allesSchuif(() => { if (rest[i]) vak.insertBefore(b, rest[i]); else rest[rest.length - 1].after(b); });
 }
 function schikBewaar() {
-  const nu = schikBoeken().map(b => jkey(b._x.j)), tijd = opDatum().map(jkey);
-  if (nu.join('\n') === tijd.join('\n')) delete S.data.plank; else S.data.plank = nu;
-  saveData(); schikPlank(); schikUitleg(false);
+  const nu = schikBoeken().map(b => b.dataset.key);
+  if (nu.join('\n') === SCHIK.std.join('\n')) delete S.data.plank; else S.data.plank = nu;
+  saveData(); schikPlank(); updateCarousel(); schikUitleg(false);
 }
-function schikPlank() {   // de plank onder het overzicht meteen in dezelfde volgorde
-  const track = $('#c-track');
-  for (const j of homeBooks()) { const it = $(`.c-item[data-key="${CSS.escape(j.key)}"]`, track); if (it) track.append(it); }
-  updateCarousel();
+function schikPlank() {   // de mappen op de plank in dezelfde volgorde, voor de journals
+  const track = $('#c-track'), its = new Map([...track.children].map(it => [it.dataset.key, it])), na = [...track.children].find(it => !SCHIK.std.includes(it.dataset.key)) || null;
+  for (const k of mapVolgorde()) track.insertBefore(its.get(k), na);
 }
-function schikDatum() {
+function schikStandaard() {
   delete S.data.plank;
-  const vak = $('#h-alles .ha-boeken'), bs = schikBoeken(), na = bs[bs.length - 1].nextSibling;
-  allesSchuif(() => { for (const j of homeBooks()) vak.insertBefore(bs.find(b => b._x.j === j), na); });
+  const vak = $('#h-alles .ha-boeken'), bs = schikBoeken();
+  allesSchuif(() => { for (const k of SCHIK.std) vak.append(bs.find(b => b.dataset.key === k)); });
   schikBewaar();
 }
 function schikStart(e, b) {
@@ -6519,7 +6515,7 @@ function allesKlaar() {
   $('.ha-vorm', ha).onclick = () => { const v = allesVorm() === 'lijst' ? 'grid' : 'lijst'; ls.set('journal-alles', v); allesSchuif(() => allesWissel(v)); };
   new ResizeObserver(() => { if (ALLES.open) allesMaat(); }).observe(ha);
   $('.ha-dicht', ha).onclick = () => allesDicht();
-  $('.ha-schik button', ha).onclick = schikDatum;
+  $('.ha-schik button', ha).onclick = schikStandaard;
   ha.addEventListener('dragstart', e => e.preventDefault());   // anders sleept de browser de afbeelding van de kaft
   ha.addEventListener('keydown', e => {
     e.stopPropagation();
