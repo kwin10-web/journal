@@ -3700,6 +3700,24 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 @media (min-width: 900px) { #h-alles { padding: 0 24px 32px; } .ha-top { margin: 0 -24px; padding: 16px 24px 18px; justify-content: flex-end; } .ha-top .h-typ { flex: 0 1 560px; margin: 0 auto; } .ha-top::before { content: ''; width: 100px; flex: none; } .ha-boeken { gap: 30px 28px; } }
 @media (prefers-reduced-motion: reduce) { .ha-kaft { transition: none; } }
 
+/* slot op een journal: slotje op de kaft en het klavier voor de pincode */
+.slotje { position: absolute; z-index: 2; right: 7%; bottom: 5%; width: clamp(16px, 19%, 30px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--ink); box-shadow: 1px 2px 5px rgba(0,0,0,.35); }
+.slotje svg { width: 58%; height: 58%; } .achter .slotje { display: none; }
+.slot-ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .slot-ico .beugel { transition: transform .28s cubic-bezier(.3,1.32,.5,1); }
+.pindlg { width: min(340px, calc(100% - 32px)); padding: 26px 24px 20px; border-radius: 30px; background: var(--put); box-shadow: 0 22px 60px -12px var(--s-rgba_40_28_12_55); text-align: center; outline: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.pindlg::backdrop { background: rgba(48,36,22,.42); } .pindlg[open] { animation: zVenster .28s cubic-bezier(.2,.8,.2,1); }
+.pindlg > .slot-ico { display: block; width: 26px; height: 26px; margin: 0 auto 10px; } .pindlg.los .beugel { transform: translateY(-3px); }
+.pindlg h2 { margin: 0; font: 600 20px/1.3 var(--titel); overflow-wrap: anywhere; } .pindlg p { margin: 4px 0 0; min-height: 20px; font: 400 13px/1.5 var(--sans); color: var(--stil); }
+.pd-stip { display: flex; justify-content: center; gap: 16px; margin: 16px 0 20px; } .pd-stip i { width: 16px; height: 16px; border-radius: 50%; box-shadow: var(--in); transition: background-color .14s, transform .28s cubic-bezier(.3,1.32,.5,1); }
+.pd-stip i.aan { background: var(--acc-vlak); box-shadow: none; transform: scale(1.08); } .pd-stip.fout { animation: pinshake .35s; }
+.pd-toets { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: clamp(46px, 8vh, 58px); gap: 12px; }
+.pd-toets button { border: 0; padding: 0; border-radius: 22px; background: var(--paper); color: var(--ink); box-shadow: var(--op); font: 400 24px var(--titel); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform .28s cubic-bezier(.3,1.32,.5,1), box-shadow .28s; }
+.pd-toets button:active { transform: scale(.95); box-shadow: var(--in); transition-duration: .05s; } .pd-toets .hulp { background: none; box-shadow: none; color: var(--stil); font: 500 15px var(--sans); } .pd-toets svg { width: 24px; height: 24px; }
+.pd-toets button:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+@media (max-width: 600px) { .pindlg { width: 100%; max-width: 460px; margin: auto auto 0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 30px 30px 0 0; } .pindlg[open] { animation-name: pdOp; } }
+@keyframes pdOp { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .pindlg, .pindlg * { animation: none !important; transition: none !important; } }
+
 /* 's nachts: wat niet met een kleur alleen te vangen is */
 :root[data-nacht] :is(.settings, .setup-gast, .zacht .ag-tog, .zacht .pm-coldn) input[type=checkbox]::after { background: var(--greep) !important; }
 :root[data-nacht] :is(.toast, .undo-bar, .progress, .set-pop) { background: #383b3f; box-shadow: 0 10px 28px -6px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07); }
@@ -3909,6 +3927,10 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
         </div>
         <label class="field"><span>Titel</span><input id="js-title" maxlength="60" autocomplete="off"></label>
         <div class="field"><span>Labels</span><div id="js-labels" class="js-seg"></div></div>
+      </section>
+      <section class="set-card">
+        <label class="toggle"><input type="checkbox" id="js-slot"> <span>Slot met pincode <button type="button" class="set-i" data-info="Dit journal vraagt je pincode telkens je het opent. Wat erin staat blijft weg uit zoeken, het beginscherm en Schetsen zolang het dicht is. Na 3 foute codes verdwijnt het journal tot je de app opnieuw laadt. Het slot geldt enkel in deze app: de PDF in je Google Drive zelf is niet versleuteld." aria-label="Uitleg">i</button></span></label>
+        <div class="set-actions row" id="js-slot-rij" hidden><button type="button" id="js-slot-w">Pincode wijzigen</button></div>
       </section>
       <section class="set-card">
         <label class="toggle"><input type="checkbox" id="js-tickets"> <span>Tickets in de achterflap</span></label>
@@ -5170,7 +5192,7 @@ function pagesWithTag(j, tag) {
 function tagCounts(j) { // j = null: over alle journals
   const counts = new Map();
   const add = d => Object.values(d.pages || {}).forEach(a => a.forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
-  if (j) add(jd(j)); else S.journals.forEach(x => add(jd(x)));
+  if (j) { if (!opSlot(j)) add(jd(j)); } else openBoeken().forEach(x => add(jd(x)));
   Object.keys(S.data.tags).forEach(t => { if (!counts.has(t)) counts.set(t, 0); });
   return [...counts.entries()].sort((a, b) => (a[0] === BOOKMARK ? -1 : b[0] === BOOKMARK ? 1 : b[1] - a[1] || a[0].localeCompare(b[0])));
 }
@@ -5214,6 +5236,7 @@ function topicsAt(j, p) { return tagsOf(j, p).filter(t => t !== BOOKMARK); }
 
 // pagina's die AL deze onderwerpen hebben (meerdere tags in de index = combineren)
 function pagesWithAll(j, tags) {
+  if (opSlot(j)) return [];
   const pg = jd(j).pages;
   return Object.keys(pg).map(Number).filter(p => tags.every(t => pg[p].includes(t))).sort((a, b) => a - b);
 }
@@ -5221,6 +5244,7 @@ function pagesWithAll(j, tags) {
 /* Bladwijzers: snelkoppelingen in een journal (Index, Augustus, …), los van de index-onderwerpen.
    Bewaard als journals["2026"].bookmarks = [{ page: 5, title: "Augustus" }] */
 function bookmarksOf(j) {
+  if (opSlot(j)) return [];
   return jd(j).bookmarks.filter(b => b && b.page > 0).slice().sort((a, b) => a.page - b.page);
 }
 const bookmarkAt = (j, pages) => bookmarksOf(j).find(b => pages.includes(b.page)) || null;
@@ -5657,6 +5681,7 @@ const hasLayer = name => layers.some(l => l.name === name);
 window.addEventListener('popstate', e => {
   const depth = (e.state && e.state.layer) || 0;
   while (layers.length > depth) layers.pop().close();
+  if (!layers.length && !S.current && !$('#view-home').hidden) slotZet(null);   // een map met slot gaat dicht zodra je terug op de plank bent
 });
 
 /* ================================================================ WEERGAVEN */
@@ -5673,6 +5698,7 @@ function coverEl(j, cls = '') {
   const img = el('img');
   img.alt = titleOf(j);
   c.append(ph, img);
+  slotTeken(c, j);
   pageUrl(j, 1, COVER_W, 'cover').then(url => {
     img.onload = () => { img.classList.add('loaded'); ph.remove(); };
     img.src = url;
@@ -5701,8 +5727,103 @@ function byDate(a, b) {
 }
 // tijdlijn: nieuwste vooraan
 function homeBooks() {
-  return S.journals.slice().sort(byDate).reverse();
+  return S.journals.filter(j => !slotVerborgen(j)).sort(byDate).reverse();
 }
+/* ---------- slot op een journal: een pincode van 4 cijfers, in de instellingen van het journal ----------
+   Bewaard als settings.slot (enkel een hash), dus het geldt op al je toestellen. Een journal is maar open zolang je erin leest.
+   Zolang het dicht is, telt het nergens mee: zoeken, beginscherm, Schetsen, plaatsen… Het verbergt, het versleutelt niets: de PDF staat gewoon in Drive.
+   Lees je ergens de inhoud van al je journals, neem dan openBoeken() in plaats van S.journals.
+   Werkt ook op een map op de plank: slotMap('x-…') geeft wat slotVan, opSlot, slotVraag en slotKies nodig hebben; fxBoek en de kaart doen de rest. */
+const slotMap = key => ({ key, dataKey: key, name: (HOME_EXTRA[key] || {}).title || '', map: true });
+const SLOT = { open: null, weg: new Set(), fout: new Map(), sinds: 0 };   // weg en fout enkel in het geheugen: herladen zet het journal terug
+const slotVan = j => (isNotes(j) ? null : ((S.data.journals[jkey(j)] || {}).settings || {}).slot || null);
+const opSlot = j => !!slotVan(j) && SLOT.open !== jkey(j);
+const slotVerborgen = j => SLOT.weg.has(jkey(j)) && !!slotVan(j);
+const openBoeken = () => S.journals.filter(j => !opSlot(j));
+const SLOT_ICO = '<svg class="slot-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="beugel" d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5" y="11" width="14" height="9.500" rx="2.500"/></svg>';
+function slotTeken(kaft, j) { if (!slotVan(j)) return; const s = el('i', 'slotje'); s.title = 'Op slot'; s.innerHTML = SLOT_ICO; kaft.append(s); }
+function slotZet(k) { if (SLOT.open === k) return; SLOT.open = k; TE.sig = null; PLACE_MEMO.clear(); KNOWN_PLACES = null; }
+async function slotMaak(pin) { const s = b64e(crypto.getRandomValues(new Uint8Array(16))); return { s, it: 150000, h: await pwHash(pin, s, 150000) }; }
+// het klavier; klaar(pin) geeft een tekst terug (fout: die komt onder de titel) of niets (klaar). Antwoord: gelukt of niet
+function slotKlavier(titel, tekst, klaar) {
+  if ($('.pindlg')) return Promise.resolve(false);
+  return new Promise(res => {
+    const d = el('dialog', 'pindlg'), stip = el('div', 'pd-stip'), pad = el('div', 'pd-toets'), zeg = el('p', null, tekst); let pin = '', bezig = false, goed = false;
+    d.tabIndex = -1; d.setAttribute('aria-label', 'Pincode'); d.innerHTML = SLOT_ICO; zeg.setAttribute('role', 'status');
+    for (let i = 0; i < 4; i++) stip.append(el('i'));
+    const teken = () => [...stip.children].forEach((x, i) => x.classList.toggle('aan', i < pin.length));
+    const wis = () => { if (!bezig) { pin = pin.slice(0, -1); teken(); } };
+    const cijfer = async c => {
+      if (bezig || pin.length > 3) return;
+      pin += c; teken(); buzz(6);
+      if (pin.length < 4) return;
+      bezig = true;
+      let f; try { [f] = await Promise.all([klaar(pin), sleep(160)]); } catch (e) { f = 'Dat lukte niet: ' + e.message; }
+      if (!d.open) return;
+      if (f == null) { goed = true; d.classList.add('los'); buzz(12); setTimeout(() => d.close(), 260); return; }
+      if (f === false) { d.close(); return; }
+      zeg.textContent = f.t || f; if (!f.t) { stip.classList.remove('fout'); void stip.offsetWidth; stip.classList.add('fout'); buzz(30); }
+      setTimeout(() => { pin = ''; bezig = false; teken(); }, f.t ? 120 : 350);
+    };
+    for (const c of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'x', '0', 'w']) {
+      const b = el('button', c > '9' ? 'hulp' : '', c === 'x' ? 'Sluiten' : c === 'w' ? '' : c); b.type = 'button';
+      if (c === 'w') { b.setAttribute('aria-label', 'Laatste cijfer wissen'); b.innerHTML = '<svg class="slot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="m11.500 9.500 5 5m0-5-5 5"/></svg>'; }
+      b.onclick = c === 'x' ? () => d.close() : c === 'w' ? wis : () => cijfer(c);
+      pad.append(b);
+    }
+    d.append(el('h2', null, titel), zeg, stip, pad);
+    d.onkeydown = e => { e.stopPropagation(); if (/^\d$/.test(e.key)) { e.preventDefault(); cijfer(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); wis(); } };
+    d.onclick = e => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right || e.clientY > r.bottom) d.close(); } };
+    d.onclose = () => { d.remove(); res(goed); };
+    document.body.append(d); d.showModal(); d.focus();
+  });
+}
+// de pincode vragen; na 3 foute codes verdwijnt het journal tot de app opnieuw geladen wordt
+async function slotVraag(j, tekst = 'Geef je pincode') {
+  const c = slotVan(j), k = jkey(j); if (!c) return true;
+  if (slotVerborgen(j)) return false;
+  const ok = await slotKlavier(titleOf(j), tekst, async pin => {
+    if (await pwHash(pin, c.s, c.it) === c.h) { SLOT.fout.delete(k); return null; }
+    const n = (SLOT.fout.get(k) || 0) + 1; SLOT.fout.set(k, n);
+    if (n > 2) { SLOT.weg.add(k); return false; }
+    return n === 1 ? 'Niet juist, nog 2 pogingen' : 'Niet juist, nog 1 poging';
+  });
+  if (slotVerborgen(j)) await slotVerberg(j);
+  return ok;
+}
+async function slotVerberg(j) {
+  if ($('#settings').open) $('#settings').close();
+  slotZet(null);
+  if (S.current === j) { closeLayer('reader'); return; }
+  if ($('#view-home').hidden) return;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await Promise.all($$(`:is(.c-item, .ha-boek)[data-key="${CSS.escape(j.key)}"]`).map(b => b.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {})));
+  if (S.homeKey === j.key) S.homeKey = null;
+  renderHome();
+}
+async function slotOpen(j) {
+  if (!opSlot(j)) return true;
+  if (!await slotVraag(j)) return false;
+  slotZet(jkey(j)); return true;
+}
+// een pincode kiezen (twee keer ingeven)
+async function slotKies(j) {
+  let een = '', nieuw = null;
+  const ok = await slotKlavier(titleOf(j), 'Kies een pincode van 4 cijfers', async pin => {
+    if (!een) { een = pin; return { t: 'Nog eens, ter controle' }; }
+    if (pin !== een) { een = ''; return 'Niet dezelfde code. Kies opnieuw'; }
+    nieuw = await slotMaak(pin); return null;
+  });
+  if (!ok || !nieuw) return false;
+  const d = jd(j); d.settings = { ...(d.settings || {}), slot: nieuw };
+  SLOT.fout.delete(jkey(j)); TE.sig = null; if (S.current === j) slotZet(jkey(j));
+  saveData(); return true;
+}
+// app langer dan 5 minuten weg terwijl een journal met slot openligt: weer dicht
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { SLOT.sinds = Date.now(); return; }
+  if (!SLOT.open || !layers.length || Date.now() - SLOT.sinds < 3e5) return;
+  $$('dialog[open]').forEach(d => d.close()); closeLayer(layers[0].name);
+});
 const selectedBook = () => (S.homeKey === NJ.key ? NJ : S.journals.find(j => j.key === S.homeKey) || null);
 
 // een boek met dikte: achter de cover een blok papier en de achterflap, schuin naar rechts. Dikker naarmate er meer pagina's zijn.
@@ -5949,6 +6070,7 @@ const HK_KAART = {
   'x-muziek': () => ['Muziek', [MUZ.nu ? { l: MUZ.nu.loopt ? 'nu' : 'pauze', t: MUZ.nu.t, r: MUZ.nu.a, nu: MUZ.nu.loopt, fn: () => openMuziek() } : ls.get('journal-muziek-verder') && { t: 'Verder waar je was', fn: () => openMuziek() }], 'Tik op het boek voor je afspeellijsten'],
   'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
   journal(j) {
+    if (opSlot(j)) return ['Op slot', [], 'Tik op het boek en geef je pincode'];
     const p = lastPage(j), n = newPages(j);
     return ['In dit journal', [p > 1 && { t: 'Verder waar je was', r: 'p. ' + pno(j, p), fn: () => jumpTo(j, p) }, n > 0 && { t: 'Nieuwe pagina\'s', r: String(n), nu: 1, fn: () => openNewPages(j) },
       ...HK.terug.filter(x => x.j === j), ...bookmarksOf(j).map(b => ({ t: b.title || 'Bladwijzer', r: 'p. ' + pno(j, b.page), fn: () => jumpTo(j, b.page) }))], 'Tik op het boek om het te openen'];
@@ -5970,7 +6092,7 @@ function hkTeken() {
     HK.media = true; Promise.all(HK_LOG['x-media'].filter(n => !logNet[n]).map(n => logLoad(n).catch(() => {}))).then(() => homeKaart());
   }
   const nieuw = HK.id !== id, H = c.offsetHeight; if (nieuw) HK.open = false; HK.id = id;
-  const [kop, r, leeg] = HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
+  const [kop, r, leeg] = HK_KAART[key] && opSlot(slotMap(key)) ? HK_KAART.journal(slotMap(key)) : HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
   if (rest <= 0) HK.open = false;
   c.hidden = false; c.classList.toggle('open', HK.open);
   for (const x of alle.slice(0, HK.open ? 7 : n0)) {
@@ -6402,9 +6524,10 @@ function renderHome() {
       const open = () => openReader(j, Math.max(2, lastPage(j)), [], cv);
       if (b.querySelector('.c-laad')) return;
       if (!b.classList.contains('center')) { scrollToBook(j.key, true); return; }
+      if (!await slotOpen(j)) return;
       if (await opToestel(j)) return open();
       S.laadDoel = j.key;   // eerst ophalen, met een ringetje op de cover; daarna pas openen
-      if (await laadRing(b, j) && S.laadDoel === j.key && !$('#view-home').hidden) open();
+      if (await laadRing(b, j) && S.laadDoel === j.key && !$('#view-home').hidden) open(); else if (!S.current) slotZet(null);
     };
     track.append(b);
   }
@@ -7894,7 +8017,7 @@ async function loadOcr() {
   if (!S.ocr) S.ocr = { pages: {} };
   dfHoeken();
 }
-const ocrText = (j, p) => (isNotes(j) ? noteText(notePage(p)) : (S.ocr && S.ocr.pages[jkey(j)] && S.ocr.pages[jkey(j)][p]) || '');
+const ocrText = (j, p) => (opSlot(j) ? '' : isNotes(j) ? noteText(notePage(p)) : (S.ocr && S.ocr.pages[jkey(j)] && S.ocr.pages[jkey(j)][p]) || '');
 const INK_BLANK = 20;   // zelfde grens als de GitHub-taak: minder inkt is een lege templatepagina
 
 async function ocrStatus() {
@@ -7917,7 +8040,7 @@ function searchAll(q, max = 300) {
   const terms = normS(q).split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   const out = [];
-  for (const j of [...(notesLive().length ? [NJ] : []), ...S.journals.slice().sort(byDate).reverse()]) {
+  for (const j of [...(notesLive().length ? [NJ] : []), ...openBoeken().sort(byDate).reverse()]) {
     const texts = isNotes(j) ? Object.fromEntries(notesLive().map(pg => [pg.n, noteText(pg)])) : (S.ocr.pages || {})[jkey(j)] || {};
     const marks = new Map(bookmarksOf(j).map(b => [b.page, b.title]));
     const pages = new Set([...Object.keys(texts), ...Object.keys(jd(j).pages), ...marks.keys()].map(Number));
@@ -8041,7 +8164,7 @@ function autoPlaces() {
   const reg = placeReg(), cat = 'eten & drinken';
   if (!placeCats().includes(cat)) return false;
   let changed = false;
-  for (const j of S.journals) {
+  for (const j of S.journals.filter(j => !slotVan(j))) {   // plaatsen uit een journal met slot komen niet in je algemene lijst
     const pages = (S.ocr && S.ocr.pages && S.ocr.pages[jkey(j)]) || {};
     for (const p of Object.keys(pages)) {
       const text = pages[p];
@@ -8706,7 +8829,7 @@ function migrateAll(mg) {
 // eerste bezoek van elke plaats, over alle journals heen (oudste journal eerst, dan paginanummer)
 function firstVisits() {
   const first = new Map();
-  for (const j of S.journals.slice().sort(byDate)) {
+  for (const j of openBoeken().sort(byDate)) {
     const key = jkey(j), ocr = (S.ocr && S.ocr.pages && S.ocr.pages[key]) || {}, man = jd(j).places || {};
     const pages = [...new Set([...Object.keys(ocr), ...Object.keys(man)].map(Number))].sort((a, b) => a - b);
     for (const p of pages) for (const n of placesAt(j, p)) if (!first.has(n)) first.set(n, { key, page: p });
@@ -8768,7 +8891,7 @@ async function addPlaceHere() {
    categorie en de volgende komt. Op de pc kan het ook met de cijfertoetsen. */
 function unsortedPlaces() {
   const reg = placeReg(), m = new Map();
-  for (const j of S.journals.slice().sort(byDate).reverse()) {
+  for (const j of openBoeken().sort(byDate).reverse()) {
     const key = jkey(j), ocr = (S.ocr && S.ocr.pages && S.ocr.pages[key]) || {}, man = jd(j).places || {};
     const pages = [...new Set([...Object.keys(ocr), ...Object.keys(man)].map(Number))].sort((a, b) => b - a);
     for (const p of pages) for (const n of placesAt(j, p)) {
@@ -9094,7 +9217,7 @@ function toggleLabel(j, l) {
 function openThread(t) {
   const has = j => pagesWithAll(j, [t]).length > 0;
   const sel = selectedBook();
-  const j = sel && has(sel) ? sel : S.journals.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).find(has);
+  const j = sel && has(sel) ? sel : openBoeken().sort((a, b) => (b.year || 0) - (a.year || 0)).find(has);
   if (!j) return;
   const item = $(`.c-item[data-key="${CSS.escape(j.key)}"].center .cover`);
   openReader(j, pagesWithAll(j, [t])[0], [t], item);
@@ -9146,7 +9269,8 @@ function setTab(t) {
 // over welk journal gaat het: het open of gekozen journal, anders dat van dit jaar
 function setJournal() {
   const j = !$('#view-reader').hidden ? S.current : selectedBook();
-  return j && !isNotes(j) && S.journals.includes(j) ? j : pickCurrent(S.journals) || S.journals[0] || null;
+  const L = homeBooks();
+  return j && !isNotes(j) && L.includes(j) ? j : pickCurrent(L) || L[0] || null;
 }
 function openJournalSettings(j) {
   j = j || setJournal();
@@ -9154,7 +9278,7 @@ function openJournalSettings(j) {
   const dlg = $('#settings');
   dlg._j = j;
   const kies = $('#js-kies');
-  kies.replaceChildren(...S.journals.slice().sort(byDate).reverse().map(x => new Option(titleOf(x), x.key)));
+  kies.replaceChildren(...homeBooks().map(x => new Option(titleOf(x), x.key)));
   kies.value = j.key;
   kies.onchange = () => { const n = S.journals.find(x => x.key === kies.value); if (n) openJournalSettings(n); };
   const lab = $('#js-labels');
@@ -9174,7 +9298,15 @@ function openJournalSettings(j) {
   };
   drawLab();
   $('#js-del').hidden = isNotes(j);
-  $('#js-del').onclick = () => askDeleteJournal(j);
+  $('#js-del').onclick = async () => { if (await slotVraag(j, 'Geef je pincode om te verwijderen')) askDeleteJournal(j); };
+  const slot = $('#js-slot'), slotStand = () => { slot.checked = !!slotVan(j); $('#js-slot-rij').hidden = !slot.checked; };
+  slotStand();
+  slot.onchange = async () => {
+    if (slot.checked) await slotKies(j);
+    else if (await slotVraag(j, 'Geef je pincode om het slot weg te halen')) { const d = jd(j); d.settings = { ...(d.settings || {}) }; delete d.settings.slot; if (SLOT.open === jkey(j)) SLOT.open = null; TE.sig = null; saveData(); }
+    if (dlg._j === j) slotStand();
+  };
+  $('#js-slot-w').onclick = async () => { if (await slotVraag(j, 'Geef eerst je huidige pincode')) await slotKies(j); };
   const title = $('#js-title');
   title.value = settingsOf(j).title || '';
   title.placeholder = defaultTitle(j);
@@ -9385,6 +9517,8 @@ function resetPanel() {
 }
 
 async function openReader(j, page = 1, filter = [], fromEl = null, opts = {}) {
+  if (!await slotOpen(j)) return;
+  if (SLOT.open && SLOT.open !== jkey(j)) slotZet(null);
   resetPanel(); closeSheetNow();
   // op de pc het zijpaneel meteen vast openen als je dat de vorige keer zo liet
   const dock = wideScreen() && ls.get('journal-docked') === '1';
@@ -11689,10 +11823,10 @@ function entryRow(e, terms) {
 const WDRE = /^\s*(ma|di|wo|do|vr|za|zo)[a-z]{0,6}[.\s,]*(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?\s*$/i;
 let TE = { sig: null, list: [] };
 function textEntries() {
-  const sig = (S.ocr && S.ocr.updated || '') + '|' + Object.keys((S.ocr && S.ocr.pages) || {}).map(k => k + Object.keys(S.ocr.pages[k]).length).join(',') + '|' + S.notes.pages.length + '|' + (S.notes.updated || '') + '|' + S.journals.length + '|' + notesLive().length + S.notes.pages.reduce((a, p) => (p.updated > a ? p.updated : a), '');
+  const sig = (S.ocr && S.ocr.updated || '') + '|' + Object.keys((S.ocr && S.ocr.pages) || {}).map(k => k + Object.keys(S.ocr.pages[k]).length).join(',') + '|' + S.notes.pages.length + '|' + (S.notes.updated || '') + '|' + S.journals.length + '|' + SLOT.open + '|' + openBoeken().length + '|' + notesLive().length + S.notes.pages.reduce((a, p) => (p.updated > a ? p.updated : a), '');
   if (sig === TE.sig) return TE.list;
   const out = [];
-  for (const j of S.journals) {
+  for (const j of openBoeken()) {
     const pages = (S.ocr && S.ocr.pages && S.ocr.pages[jkey(j)]) || {};
     let y = j.year || +(((settingsOf(j) || {}).created || '').slice(0, 4)) || new Date(j.modified || Date.now()).getFullYear(), lastM = 0, day = null;
     for (const p of Object.keys(pages).map(Number).sort((a, b) => a - b)) {
@@ -12518,7 +12652,7 @@ function pjEdit(p0, after, vak) {
     const pickJr = () => {
       pickBox.hidden = false; pickBox.replaceChildren(kopje('Welke journalpagina?'));
       const sel = el('select', 'pm-sel');
-      S.journals.forEach(j => { const o = el('option'); o.value = jkey(j); o.textContent = titleOf(j); sel.append(o); });
+      homeBooks().forEach(j => { const o = el('option'); o.value = jkey(j); o.textContent = titleOf(j); sel.append(o); });
       const pn = inp('pj-q', 'Paginanummer'); pn.inputMode = 'numeric';
       const ok = chip('Toevoegen', true), x = chip('Annuleren', false), r = el('div', 'pm-prow');
       ok.onclick = () => { const n = parseInt(pn.value, 10); if (!n) { pn.focus(); return; } erbij({ kind: 'jr', j: sel.value, p: n }); };
@@ -14138,7 +14272,7 @@ async function yearStats(y) {
   const games = logItems('games').map(g => ({ g, n: (g.days || []).filter(inY).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
   // plaatsen: uit je herkende @-namen; nieuw = dit jaar voor het eerst
   const pl = new Map(), first = typeof firstVisits === 'function' ? firstVisits() : new Map();
-  for (const j of S.journals.filter(j => j.year === y)) { const pages = (S.ocr && S.ocr.pages && S.ocr.pages[jkey(j)]) || {}; const man = jd(j).places || {}; for (const p of new Set([...Object.keys(pages), ...Object.keys(man)].map(Number))) for (const n of placesAt(j, p)) pl.set(n, (pl.get(n) || 0) + 1); }
+  for (const j of openBoeken().filter(j => j.year === y)) { const pages = (S.ocr && S.ocr.pages && S.ocr.pages[jkey(j)]) || {}; const man = jd(j).places || {}; for (const p of new Set([...Object.keys(pages), ...Object.keys(man)].map(Number))) for (const n of placesAt(j, p)) pl.set(n, (pl.get(n) || 0) + 1); }
   const newPl = [...pl.keys()].filter(n => { const f = first.get(n); const j = f && S.journals.find(x => jkey(x) === f.key); return j && j.year === y; });
   const pjs = pjItems().map(p => ({ p, n: pjInfo(p).days.filter(inY).length })).filter(x => x.n || (x.p.doneAt || '').startsWith(Y)).sort((a, b) => b.n - a.n);
   const gifts = logItems('people').flatMap(p => (p.gifts || []).filter(g => !g.del && g.k === 'x' && inY(g.datum)));
@@ -14222,12 +14356,14 @@ function fxBoek(track, key, title, sub, bg, fg, open) {
   const cv = el('div', 'cover fx'); cv.style.setProperty('--fb', bg); cv.style.setProperty('--fi', fg);
   cv.style.backgroundImage = `url(${kaftUrl(key.slice(2))})`;
   cv.append(el('b', title.length > 12 ? 'lang' : null, title));
+  HOME_EXTRA[key] = { title, sub };
+  const map = slotMap(key); if (slotVerborgen(map)) return null;
+  slotTeken(cv, map);
   const b = el('button', 'book c-item'); b.dataset.key = key; b.title = title;
   b.style.setProperty('--rug', bg);
   const bk = bookEl(cv, { key, name: title }, title); bk.querySelector('.c-spine').style.color = fg;
   b.append(bk);
-  b.onclick = () => openBoekje(b, open);
-  HOME_EXTRA[key] = { title, sub };
+  b.onclick = async () => { if (!opSlot(map) || await slotOpen(map)) openBoekje(b, open); };
   track.append(b);
   return b;
 }
@@ -14243,7 +14379,7 @@ const skWaar = j => { const t = titleOf(j); return j.year && !t.includes(String(
 const SK_KNOP = '.sk-waar, .sk-scheur, .endpaper button';
 const skId = x => jkey(x.j) + '|' + x.p;
 function skAlles() {
-  return homeBooks().flatMap(j => { const d = (S.data.journals || {})[jkey(j)] || {}, weg = d.schetsWeg || {};
+  return homeBooks().filter(j => !opSlot(j)).flatMap(j => { const d = (S.data.journals || {})[jkey(j)] || {}, weg = d.schetsWeg || {};
     return Object.entries(d.pages || {}).filter(([, t]) => t.some(x => SK_TAG.test(x))).map(([p]) => ({ j, p: +p, weg: weg[p] || '' })).sort((a, b) => b.p - a.p); });
 }
 const skLijst = () => skAlles().filter(x => !x.weg);
@@ -20003,7 +20139,7 @@ function registerProjects(pg) {
 function projectMentions() {
   const out = new Map(), add = (n, j, p) => { n = projectName(n); if (!out.has(n)) out.set(n, []); out.get(n).push({ j, p }); };
   for (const pg of notesLive()) for (const l of pg.lines) if (l.k === 'p' && projectOf(l.t)) add(projectOf(l.t), NJ, pg.n);
-  for (const j of S.journals) {
+  for (const j of openBoeken()) {
     const pages = (S.ocr.pages || {})[jkey(j)] || {};
     for (const [p, txt] of Object.entries(pages)) for (const line of txt.split('\n')) {
       const m = line.match(/^\s*(?:\d{1,2}[:.u]\d{2}\s+)?[△▲▵Δ∆◇◆♢♦◊□■▢口]\s*(.+)$/);
@@ -20960,7 +21096,7 @@ function knownPlaces() {
 function knownPlacesX() {
   const reg = placeReg(), cnt = new Map();
   const add = n => { if (n && !(reg[n] && (reg[n].hide || reg[n].alias))) cnt.set(n, (cnt.get(n) || 0) + 1); };
-  for (const j of [...S.journals, NJ]) {
+  for (const j of [...openBoeken(), NJ]) {
     const pages = isNotes(j) ? notesLive().map(p => p.n) : Object.keys((S.ocr.pages || {})[jkey(j)] || {}).map(Number);
     for (const p of pages) placesAt(j, p).forEach(add);
     for (const arr of Object.values(jd(j).places || {})) arr.forEach(r => add(placeName(r)));
@@ -22267,6 +22403,7 @@ function leaveReader() {
   const go = async () => {
     if (!b3 && j && hadBook) { b3 = await makeBook3D(j, page, sp); b3.setBg(1); b3.setQ(1); }
     showView('home');
+    if (!S.current) slotZet(null);
     renderHome();
     if (b3) await book3dToShelf(j, b3, vel);
   };
@@ -22287,6 +22424,7 @@ function goHome() {
   S.current = null;
   S.filter = [];
   R.focusKey = null;
+  slotZet(null);
   showView('home');
   renderHome();
 }
