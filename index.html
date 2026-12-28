@@ -1643,8 +1643,8 @@ body.no-hints .hint, body.no-hints .idx-hint { display: none !important; }
 .pj-pct { font: 12px var(--sans); color: var(--muted); }
 .pj-tlbox { border: 1px solid var(--l-ece4d7); border-radius: 12px; background: var(--b-fbf8f2); padding: 4px 12px 8px; }
 .pj-tl { width: 100%; height: auto; display: block; }
-.pj-tl .g { stroke: #e6dfd3; stroke-width: 1; }
-.pj-tl .r { stroke: #e0d8ca; stroke-width: 1; stroke-dasharray: 2 3; }
+.pj-tl .g { stroke: var(--w-rgba_122_99_66_2); stroke-width: 1; }
+.pj-tl .r { stroke: var(--w-rgba_122_99_66_2); stroke-width: 1; stroke-dasharray: 2 3; }
 .pj-tl .n { font: 600 9.5px var(--sans); fill: var(--t-4a433c); }
 .pj-tl .m { font: 9px var(--sans); fill: var(--t-9a8f82); }
 .pj-sug { border: 1px dashed var(--l-cbbfae); border-radius: 12px; padding: 4px 12px 10px; margin-top: 10px; }
@@ -3110,6 +3110,7 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 
 /* ---------- projecten: overzicht met voortgangsbalk, kanban op pc, lijst op gsm ---------- */
 .pn-telbox { flex: 1; min-width: 0; }
+.pn-kaarten { display: flex; flex-direction: column; gap: 16px; }
 .pn-list { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
 .pn-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pn-kaart { display: flex; flex-direction: column; gap: 11px; width: 100%; padding: 14px 18px 15px; border: 0; border-radius: 20px; background: var(--paper); box-shadow: var(--op); color: var(--ink); text-align: left; cursor: pointer; transition: box-shadow .2s, background .2s; }
@@ -3184,8 +3185,13 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 .pn-ink .z-seg { margin: 0 !important; flex: none; } .pn-ink .z-seg button { border: 0; background: none; cursor: pointer; } .pn-ink .z-seg button.on { background: var(--paper); }
 @media (max-width: 899px) { .pn-inst { padding-bottom: 8px; } .pn-ink .pj-row span { min-width: 104px; } }
 @media (min-width: 900px) {
-  .pn-ov .ov-top, .pn-ov .ov-body { width: 344px; box-sizing: border-box; }
-  .pn-ov .ov-body { padding: 6px 16px 40px; scrollbar-width: none; }
+  .pn-ov:not(.dash) .ov-top, .pn-ov:not(.dash) .ov-body { width: 344px; box-sizing: border-box; }
+  .pn-ov:not(.dash) .ov-body { padding: 6px 16px 40px; scrollbar-width: none; }
+  .pn-ov.dash .pn-een { display: none; }
+  .pn-ov.dash .ov-body { padding-left: max(28px, calc(50vw - 600px)); padding-right: max(28px, calc(50vw - 600px)); }
+  .pn-ov.dash .pn-list { gap: 36px; }
+  .pn-ov.dash .pn-kaarten { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; } .pn-ov.dash .pn-kaart { justify-content: space-between; gap: 18px; padding: 20px 22px; }
+  .pn-dash2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 32px 40px; align-items: start; } .pn-dcol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .pn-een { position: absolute; left: 344px; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; background: var(--paper); }
   .pn-een .pn-top { grid-template-columns: auto minmax(0, 1fr); }
   .pn-een .pn-inst { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); padding: 20px; border-radius: 24px; box-shadow: var(--op); }
@@ -4476,7 +4482,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-21';
+const APP_VERSION = '2026.12.28-22';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -11981,10 +11987,10 @@ function pjTel(p, st) {
 function pjTelEl(n, a, b) {
   const t = el('div', 'z-tel'), s = el('span', null, a); s.append(el('small', null, b)); t.append(el('b', null, n), s); return t;
 }
-const PJ_BREED = matchMedia('(min-width: 900px)');   // pc: overzicht links, project met kanban rechts
+const PJ_BREED = matchMedia('(min-width: 900px)');   // pc: eerst een dashboard, en na een tik het overzicht links met het project en zijn kanban rechts
 async function openProjects(focusId) {
   await logLocal('projects');
-  let q = '', tagF = ls.get('journal-pm-tag') || '', filt = !!tagF, naar = focusId || null;
+  let q = '', tagF = ls.get('journal-pm-tag') || '', filt = !!tagF;
   ovOpen('pj pn-ov zacht', 'Projecten', ov => {
     const add = el('button', 'z-knop pn-plus'); add.type = 'button'; add.title = 'Nieuw project'; add.setAttribute('aria-label', 'Nieuw project');
     add.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
@@ -11994,19 +12000,16 @@ async function openProjects(focusId) {
     const los = () => { if (een._pn) een._pn.save(); };
     const kies = p => {
       if (!breed) { pjEdit(p, draw); return; }
-      los(); pjEdit(p, id => { if (id === null) { een._pn = null; toonEen(); } draw(); }, een);
-      if (p) ls.set('journal-pn-open', p.id);
+      const stond = !!een._pn; los();
+      pjEdit(p, id => { if (id === null) closeLayer('pn-een'); else draw(); }, een);
+      if (!stond) pushLayer('pn-een', naarDash);   // terug (pijl, Esc of terugknop) gaat eerst naar het dashboard
       draw();
     };
-    // op pc staat er altijd een project open: het laatste, of het eerste dat loopt
-    const toonEen = () => {
-      const l = pjItems(), p = l.find(x => x.id === naar) || l.find(x => x.id === ls.get('journal-pn-open')) || l.find(x => pjSt(x) !== 'klaar' && pjSt(x) !== 'gepland') || l[0];
-      naar = null;
-      if (p) kies(p); else { een._pn = null; een.replaceChildren(); }
-    };
+    const naarDash = () => { los(); een._pn = null; een.replaceChildren(); draw(); if (breed && !ov._weg) { ov._body.scrollTo({ top: 0 }); mvIn(list, 0, 8); } };
+    ov.close = () => closeLayer(hasLayer('pn-een') ? 'pn-een' : ov._name);
     add.onclick = () => kies(null);
     ov._onClose = () => { los(); PJ_BREED.removeEventListener('change', wissel); };
-    const wissel = () => { los(); breed = PJ_BREED.matches; ov.classList.toggle('breed', breed); een.replaceChildren(); een._pn = null; if (breed) toonEen(); draw(); };
+    const wissel = () => { breed = PJ_BREED.matches; ov.classList.toggle('breed', breed); if (een._pn) closeLayer('pn-een'); else draw(); };
     PJ_BREED.addEventListener('change', wissel);
     ov.classList.toggle('breed', breed);
     const sortKey = p => dayMs((p.start && p.end ? p.start : p.deadline || p.start || '9999-01-01').slice(0, 10));
@@ -12030,6 +12033,7 @@ async function openProjects(focusId) {
     const klaarOpen = { klaar: false, tl: false, sug: false };
     const vouw = (k, t, inhoud) => { const d = el('details', 'pn-vouw'); d.open = klaarOpen[k]; d.ontoggle = () => { klaarOpen[k] = d.open; }; d.append(el('summary', null, t), inhoud); return d; };
     const draw = () => {
+      const dash = breed && !een._pn; ov.classList.toggle('dash', dash);
       pjRevive();
       const all = pjItems(), nq = normS(q);
       const sel = all.filter(p => (!tagF || pjTags(p).includes(tagF)) && (!nq || normS(p.name + ' ' + pjTags(p).join(' ') + ' ' + (p.keys || []).join(' ')).includes(nq)));
@@ -12037,11 +12041,12 @@ async function openProjects(focusId) {
       telBox.replaceChildren(pjTelEl(loopt.length, loopt.length === 1 ? 'project loopt' : 'projecten lopen', later.length ? later.length + ' voor later' : 'niets voor later'));
       fi.classList.toggle('iets', !!tagF || !!nq);
       tags.replaceChildren(...['', ...pjAllTags()].map(t => { const b = chip(t ? '#' + t : 'Alles', tagF === t); b.onclick = () => { tagF = t; ls.set('journal-pm-tag', t); draw(); }; return b; }));
-      list.replaceChildren(...loopt.map(kaart));
+      const kaarten = el('div', 'pn-kaarten'); kaarten.append(...loopt.map(kaart)); list.replaceChildren(...(loopt.length ? [kaarten] : []));
       if (!all.length) list.append(el('p', 'empty', 'Nog geen projecten. Tik bovenaan op + om er een te maken.'));
       else if (!sel.length) list.append(el('p', 'empty', 'Geen project gevonden.'));
-      if (later.length) { const g = el('div', 'pn-later'); g.append(el('h4', null, 'Later'), ...later.map(p => { const w = pjWhen(p); return regel(p, w ? pjVoluit(w.t) : ''); })); list.append(g); }
-      if (af.length) { const g = el('div', 'pn-later'); g.append(...af.map(p => regel(p, p.doneAt ? pjDagKort(p.doneAt.slice(0, 10)) : ''))); list.append(vouw('klaar', `Afgewerkt · ${af.length}`, g)); }
+      const onder = dash ? el('div', 'pn-dash2') : null, links = dash ? el('div', 'pn-dcol') : list; if (dash) { onder.append(links); list.append(onder); }
+      if (later.length) { const g = el('div', 'pn-later'); g.append(el('h4', null, 'Later'), ...later.map(p => { const w = pjWhen(p); return regel(p, w ? pjVoluit(w.t) : ''); })); links.append(g); }
+      if (af.length) { const g = el('div', 'pn-later'); g.append(...af.map(p => regel(p, p.doneAt ? pjDagKort(p.doneAt.slice(0, 10)) : ''))); links.append(vouw('klaar', `Afgewerkt · ${af.length}`, g)); }
       if (nq) return;
       const sug = pjSuggest();
       if (sug.length) {
@@ -12055,19 +12060,19 @@ async function openProjects(focusId) {
           pjSugDrag(r, s, draw);
           box.append(r);
         }
-        list.append(vouw('sug', `Gevonden in je notities · ${sug.length}`, box));
+        links.append(vouw('sug', `Gevonden in je notities · ${sug.length}`, box));
       }
       if (loopt.length) {
         const box = el('div', 'pn-tl'); box.innerHTML = pjTimeline(loopt.slice().sort((a, b) => ((pjInfo(b).days.slice(-1)[0] || '') > (pjInfo(a).days.slice(-1)[0] || '') ? 1 : -1)));
-        list.append(vouw('tl', 'Wanneer je eraan werkte', box));
+        if (dash) { const g = el('div', 'pn-dcol'); g.append(el('h4', null, 'Wanneer je eraan werkte'), box); onder.append(g); if (!links.childElementCount) links.remove(); }
+        else list.append(vouw('tl', 'Wanneer je eraan werkte', box));
       }
     };
     // iets nieuws van Drive: het open project enkel vernieuwen als je er niet in bezig was
-    ov._redraw = () => { if (breed && !(een._pn && een._pn.bezig())) toonEen(); else draw(); };
+    ov._redraw = () => { const nu = een._pn, p = nu && !nu.bezig() && pjItems().find(x => x.id === nu.id); if (p) kies(p); else draw(); };
     draw();
-    if (breed) toonEen();
     ovRefresh(ov, ['projects']);
-    if (!breed && naar) { const p = pjItems().find(x => x.id === naar); naar = null; if (p) pjEdit(p, draw); }
+    const p0 = focusId && pjItems().find(x => x.id === focusId); if (p0) kies(p0);   // vanuit zoeken of het homescreen: meteen dat project
   });
 }
 /* --- zoeken in de notities van een project: woorden, maar ook "ma", "maandag", "24 dec" of "24/12" --- */
