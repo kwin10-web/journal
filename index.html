@@ -3515,6 +3515,94 @@ button.pk-sub { margin-top: 22px; } button.pk-sub:not(:disabled) { cursor: point
 .c-spine { font-family: var(--titel); letter-spacing: 0; background-image: linear-gradient(rgba(0,0,0,.13), rgba(0,0,0,.13)); }
 .c-spine::after, .c-vloer { display: none; }
 :root { --blad: #f6f1e7; }   /* het papier in een boekje op de plank, ook 's nachts */
+/* Dreamjournal: je dromen, met bovenaan de hemel van het jaar. De hemel en het schrijfscherm zijn altijd nacht, de rest volgt de app */
+.ov.dr { --hemel: #0a0b14; --maan: #f3e2b4; --ster: #b9bedc; }
+.dr .ov-body { gap: 18px; padding-bottom: calc(96px + var(--safe-bot)); }
+.dr-kop { display: flex; align-items: center; gap: 12px; }
+.dr-kop > button:disabled { opacity: .35; }
+.dr-zoek { display: flex; flex-direction: column; gap: 12px; } .dr-zoek[hidden] { display: none; }
+.dr-zoek input { width: 100%; box-sizing: border-box; font: 16px var(--sans); color: var(--ink); }
+.dr-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; padding: 14px 18px; border-radius: 22px; background: var(--put); box-shadow: var(--in); } .dr-slot[hidden] { display: none; }
+.dr-slot p, .dr-slot small { flex: 1 0 100%; margin: 0; font: 15px/1.45 var(--sans); color: var(--ink); } .dr-slot small { font-size: 13px; color: var(--muted); }
+.dr-slot button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--acc); font: 600 15px var(--sans); cursor: pointer; } .dr-slot .wis { color: var(--rood); }
+.dr-maan { display: block; flex: none; width: 28px; height: 28px; overflow: visible; }
+.dr-lucht { position: relative; height: 210px; border-radius: 22px; background: var(--hemel); color: var(--maan); overflow: hidden; }
+.dr-lucht canvas { display: block; width: 100%; } .dr-lucht button:focus-visible { outline: 2px solid var(--maan); outline-offset: -2px; }
+.dr .dr-lucht.ster { height: 400px; }
+.dr-mnds { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); height: 32px; padding: 0 12px; } .dr-mnds button { padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ster); font: 500 12px var(--sans); cursor: pointer; } .dr-mnds button:hover { background: rgba(185,190,220,.14); color: var(--maan); }
+.dr-kleuren { display: flex; justify-content: center; gap: 12px; height: 30px; align-items: center; font: 11px/1 var(--sans); color: var(--ster); white-space: nowrap; } .dr-kleuren span { display: flex; align-items: center; gap: 5px; } .dr-kleuren i { width: 8px; height: 8px; border-radius: 50%; }
+.dr-naam { position: absolute; padding: 6px 11px; border-radius: 14px; background: #23253a; color: #f1ead8; font: 500 13px/1.2 var(--sans); white-space: nowrap; pointer-events: none; } .dr-naam[hidden] { display: none; }
+@media (max-width: 420px) { .dr-kleuren { gap: 8px; letter-spacing: -.02em; } }
+.dr .dr-lucht.heat, .dr.mnd .dr-lucht { height: auto; }
+.dr-heat { display: flex; flex-direction: column; padding: 14px 14px 0; } .dr-hr { display: grid; grid-template-columns: 34px repeat(31, minmax(0, 1fr)); gap: 2px; align-items: center; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; } .dr-hr:hover { background: rgba(185,190,220,.12); }
+.dr-hr span { text-align: left; font: 12px/1 var(--sans); color: var(--ster); }
+.dr-hr i { height: 16px; border-radius: 4px; background: rgba(185,190,220,.05); } .dr-hr i.geen { visibility: hidden; } .dr-lucht i[data-h="1"] { background: #5d5d86; } .dr-lucht i[data-h="2"] { background: #8d7f86; } .dr-lucht i[data-h="3"] { background: #d3b67c; } .dr-lucht i[data-h="4"] { background: #fff0bd; } .dr-hr i.uit { opacity: .22; } .dr-hr i.nu { box-shadow: 0 0 0 1.5px #ffb27a; }
+.dr-uitleg i { width: 12px; height: 12px; border-radius: 3px; } .dr-uitleg { display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding: 8px 14px 12px; text-align: right; font: 12px/1 var(--sans); color: var(--ster); }
+.dr-kal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 12px 8px 8px; max-width: 640px; margin: 0 auto; } .dr-kal small { padding-bottom: 4px; text-align: center; font: 12px var(--sans); color: var(--ster); }
+.dr-dag { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; height: 52px; padding: 0 0 5px; border: 0; border-radius: 14px; background: none; color: var(--maan); cursor: default; } button.dr-dag { cursor: pointer; } button.dr-dag:hover { background: rgba(185,190,220,.1); }
+.dr-dag span { font: 11px/1 var(--sans); color: var(--ster); font-variant-numeric: tabular-nums; } div.dr-dag span { opacity: .6; } .dr-dag.nu span { color: #ffb27a; font-weight: 700; opacity: 1; }
+.dr-dag.uit { opacity: .25; } .dr-dag[aria-current=true] { color: #ffb27a; background: rgba(185,190,220,.14); } .dr-dag em { position: absolute; left: calc(50% + 13px); top: 5px; font: 600 11px/1 var(--sans); color: var(--ster); }
+.ov.zacht .dr-seg { margin: 0; } .dr-seg button { border: 0; padding: 0; cursor: pointer; } .ov.zacht .dr-seg button:not(.on) { background: none; } .dr-meer { min-height: 44px; width: 100%; border: 0; background: none; color: var(--acc); font: 600 15px var(--sans); cursor: pointer; }
+.dr-lucht p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--ster); font: 15px var(--sans); }
+.dr-chips { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.dr-chips small { font: 400 13px var(--sans); color: var(--muted); }
+.dr-lijst h3 { margin: 18px 0 4px; font: 600 16px var(--titel); } .dr-lijst h3:first-child { margin-top: 0; }
+.dr-rij { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; width: 100%; min-height: 64px; padding: 10px 12px; border: 0; border-radius: 18px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.dr-rij .dr-maan { grid-row: span 2; } .dr-rij b { font: 600 16px/1.3 var(--sans); } .dr-rij em { font: 13px var(--sans); color: var(--muted); }
+.dr-rij span { grid-column: 2 / -1; font: 14px/1.4 var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dr-rij[aria-current=true] { background: var(--put); box-shadow: var(--in); }
+.ov.dr .dr-op { position: absolute; z-index: 3; left: 50%; bottom: calc(18px + var(--safe-bot)); transform: translateX(-50%); min-height: 50px; padding: 0 24px; border: 0; border-radius: 25px; background: var(--ink); color: var(--paper); box-shadow: 0 10px 24px -8px rgba(30,20,10,.5); font: 600 15px var(--sans); white-space: nowrap; cursor: pointer; }
+/* één droom */
+.dr-een { display: flex; flex-direction: column; gap: 20px; }
+.dr-een > * { flex: none; }
+.dr-een small.dr-nacht { font: 400 14px var(--sans); color: var(--muted); }
+.dr-een textarea { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); resize: none; overflow: hidden; caret-color: var(--acc-vlak); }
+.dr-een .dr-ti { margin-top: 4px; font: 600 26px/1.25 var(--titel); } .dr-een .dr-tx { font: 17px/1.65 var(--sans); }
+.dr-een textarea::placeholder { color: var(--muted); opacity: 1; }
+.dr-soort { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 22px; background: var(--put); box-shadow: var(--in); }
+.dr-soort button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 8px; border: 0; border-radius: 18px; background: none; color: var(--muted); font: 500 11.5px/1.2 var(--sans); cursor: pointer; transition: background-color .2s, box-shadow .2s, color .2s; }
+.dr-soort button[aria-pressed=true] { background: var(--paper); box-shadow: var(--op1); color: var(--ink); } .dr-soort button[aria-pressed=true] .dr-maan { color: var(--acc-vlak); }
+.dr-tag { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; align-items: baseline; } .dr-tag + .dr-tag { margin-top: 14px; }
+.dr-tag > span, .dr-sc > span { font: 14px var(--sans); color: var(--muted); }
+.dr-tag > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dr-tag input { width: 116px; height: 36px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 18px; outline: 0; background: none; color: var(--ink); font: 16px var(--sans); transition: background-color .2s, box-shadow .2s; }
+.dr-tag input:focus { background: var(--put); box-shadow: var(--in); } .dr-tag input::placeholder { color: var(--muted); opacity: 1; }
+.dr-tag .idee { opacity: .65; }
+.dr-score summary { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; cursor: pointer; font: 600 16px var(--titel); } .dr-score summary::-webkit-details-marker { display: none; }
+.dr-score summary b { margin-left: auto; font: 300 30px/1 var(--titel); font-variant-numeric: tabular-nums; } .dr-score summary svg { width: 16px; color: var(--muted); transition: transform .28s; } .dr-score[open] summary svg { transform: scaleY(-1); }
+.dr-scs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 20px; padding: 8px 6px 6px; } .dr-sc > span { display: block; margin-bottom: 7px; }
+.dr-voor h4 { margin: 0 0 6px; font: 600 16px var(--titel); }
+.dr-voor button, .dr-voor p { display: flex; gap: 12px; width: 100%; margin: 0; padding: 7px 0; border: 0; background: none; color: var(--ink); text-align: left; font: 15px/1.4 var(--sans); } .dr-voor button { cursor: pointer; } .dr-voor em { flex: none; width: 48px; font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dr-een img { width: 100%; max-height: 340px; object-fit: cover; border-radius: 18px; }
+.dr-voet { display: flex; gap: 14px; justify-content: space-between; } .dr-voet button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: 500 15px var(--sans); cursor: pointer; } .dr-voet .wis { color: var(--rood); }
+@media (min-width: 900px) {
+  .ov.dr .ov-body { display: grid; grid-template-columns: 380px minmax(0, 1fr); align-content: start; grid-template-rows: repeat(4, max-content) minmax(max-content, 1fr); gap: 20px 32px; padding: 12px max(28px, calc(50vw - 600px)) 48px; }
+  .dr .dr-kop, .dr .dr-lucht, .dr .dr-zoek { grid-column: 1 / -1; } .dr .dr-kop { grid-row: 1; } .dr .dr-zoek { grid-row: 2; } .dr .dr-slot { grid-column: 1 / -1; grid-row: 2; } .dr .dr-seg { grid-row: 1; grid-column: 1 / -1; justify-self: center; width: 300px; align-self: center; } .dr .dr-lucht { grid-row: 3; } .dr .dr-lucht.ster { height: 330px; }
+  .dr .dr-kaart { grid-column: 2; grid-row: 4 / span 2; align-self: start; position: sticky; top: 60px; max-height: calc(100dvh - 130px); box-sizing: border-box; overflow-y: auto; scrollbar-width: none; padding: 30px 34px 22px; border-radius: 24px; background: var(--b-fbf8f3); box-shadow: var(--op); }
+  .dr.mnd .dr-lucht { grid-column: 1; } .dr.mnd .dr-kaart { grid-row: 3 / span 3; }
+  .dr .dr-chips.top { grid-column: 1; grid-row: 4; } .dr .dr-lijst { grid-column: 1; grid-row: 5; }
+  .ov.dr .dr-op { left: auto; right: max(28px, calc(50vw - 600px)); bottom: auto; top: calc(7px + var(--safe-top)); transform: none; min-height: 44px; box-shadow: none; }
+}
+@media (max-width: 899px) { .dr .dr-kaart { display: none; } }
+/* opschrijven in het donker */
+.ov.dr-wk { background: #0d0f1e; color: #d9c79c; } .dr-wk .ov-top { background: none; border: 0; } .dr-wk .ov-top :is(h2, .ov-back) { color: #8e8a93; background: none; box-shadow: none; }
+.dr-wk .ov-body { gap: 14px; }
+.dr-wk textarea { flex: 1; min-height: 160px; padding: 0; border: 0; outline: 0; background: none; color: #d9c79c; caret-color: #d9651a; resize: none; font: 20px/1.6 var(--sans); } .dr-wk textarea::placeholder { color: #8e8a93; opacity: 1; }
+.dr-wk p { margin: 0; font: 14px/1.5 var(--sans); color: #8e8a93; }
+.ov.dr-wk .dr-klaar { align-self: center; flex: none; min-height: 48px; padding: 0 30px; border: 0; border-radius: 24px; background: #23263f; color: #d9c79c; font: 600 15px var(--sans); cursor: pointer; }
+@media (max-width: 480px) { .dr-soort { gap: 0; } .dr-soort button { font-size: 11px; letter-spacing: -.02em; } }
+/* voorstellen na een / */
+.dr-slash { position: fixed; z-index: 5; min-width: 230px; max-width: calc(100vw - 20px); padding: 6px; border-radius: 22px; background: var(--paper); box-shadow: var(--zweef); }
+.dr-slash button { display: flex; align-items: center; justify-content: space-between; gap: 22px; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; color: var(--ink); text-align: left; cursor: pointer; } .dr-slash button:hover, .dr-slash [aria-selected=true] { background: var(--put); }
+.dr-slash b { font: 600 15px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dr-slash span { flex: none; font: 13px var(--sans); color: var(--muted); }
+.dr-wk .dr-slash { --paper: #1b1e36; --put: #2a2e4c; --ink: #d9c79c; --muted: #8e8a93; box-shadow: 0 14px 34px -8px rgba(0,0,0,.7); }
+.ov.dr-wk textarea:focus-visible, .ov .dr-een textarea:focus-visible { outline: none !important; box-shadow: none !important; }   /* het oranje streepje toont al waar je typt */
+/* gekleurde woorden in de tekst */
+.dr-verf { position: relative; } .dr-kopie { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font: 17px/1.65 var(--sans); white-space: pre-wrap; overflow-wrap: break-word; color: var(--ink); }
+.dr-verf > textarea, .dr-een .dr-verf > textarea { position: relative; color: transparent; overflow-wrap: break-word; } .dr-verf > textarea::selection { background: rgba(217,101,26,.28); }
+.ov { --wie: #9c4f12; --waar: #2f6690; --wat: #4c7435; } :root[data-nacht] .ov, .ov.dr-wk { --wie: #f0b27c; --waar: #94c3ea; --wat: #a9d394; }
+.dr-kopie .dr-wie { color: var(--wie); } .dr-kopie .dr-waar { color: var(--waar); } .dr-kopie .dr-wat { color: var(--wat); }
+.dr-wk .dr-verf { flex: 1; min-height: 160px; display: flex; } .dr-wk .dr-verf > textarea { width: 100%; box-sizing: border-box; color: transparent; scrollbar-width: none; } .dr-wk .dr-kopie { font: 20px/1.6 var(--sans); color: #d9c79c; }
 /* Schetsen: een notebook met de schetsen uit al je journals */
 .ov.sk { background: var(--tafel-licht); color: var(--op-tafel); } .ov.sk .ov-top { background: none; border: 0; }
 .ov.sk .ov-body { position: relative; display: block; padding: 0; overflow: hidden; }
@@ -4519,7 +4607,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-27';
+const APP_VERSION = '2026.12.28-28';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6088,6 +6176,7 @@ const HK_KAART = {
       ...logItems('games').filter(x => gameStatus(x) === 'bezig').map(x => rij('games', gameLast(x), 'game', x, hkKort(gameLast(x))))])], 'Nu nergens mee bezig'];
   },
   'x-mens': () => ['Binnenkort jarig', peopleAll().map(p => ({ p, v: ppJarig(p) })).filter(x => x.v && x.v.over <= 60).sort((a, b) => a.v.over - b.v.over).map(({ p, v }) => ({ l: `${v.d.getDate()} ${MAAND[v.d.getMonth()].slice(0, 3)}`, t: p.name, r: v.over < 2 ? ppOver(v.over) : v.wordt ? 'wordt ' + v.wordt : '', nu: v.over < 2, fn: () => openPeople(p.id) })), 'Niemand jarig de komende twee maanden'],
+  'x-droom': () => [opSlot(drSlot()) ? 'Op slot' : 'Dreamjournal', [{ t: 'Droom opschrijven', nu: 1, fn: () => openDrWakker() }], ''],   // nooit iets uit je dromen tonen; opschrijven mag ook als het op slot is
   'x-schets'() { const L = skLijst(); return ['Uit je journals', L.flatMap((x, i) => (i && L[i - 1].j === x.j ? [] : [{ t: skWaar(x.j), r: String(L.filter(y => y.j === x.j).length), fn: () => openSchetsen(i) }])), 'Nog geen schetsen']; },
   'x-kast': () => ['Laatst gekregen', logItems('objects').filter(o => !kastAan(o)).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 7).map(o => ({ l: hkKort(o.date || ''), t: kastTitel(o, 'Zonder naam'), fn: () => openKast() })), 'Nog niets in het kabinet'],
   // enkel wat al in het geheugen zit: je mails staan nooit op dit toestel
@@ -6116,7 +6205,7 @@ function hkTeken() {
     HK.media = true; Promise.all(HK_LOG['x-media'].filter(n => !logNet[n]).map(n => logLoad(n).catch(() => {}))).then(() => homeKaart());
   }
   const nieuw = HK.id !== id, H = c.offsetHeight; if (nieuw) HK.open = false; HK.id = id;
-  const [kop, r, leeg] = HK_KAART[key] && opSlot(slotMap(key)) ? HK_KAART.journal(slotMap(key)) : HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
+  const [kop, r, leeg] = HK_KAART[key] && key !== 'x-droom' && opSlot(slotMap(key)) ? HK_KAART.journal(slotMap(key)) : HK_KAART[soort](j), alle = [...hkMeldingen(), ...r.filter(Boolean)], n0 = hkPlaats(), rest = alle.length - n0, box = el('div', 'h-rijen');
   if (rest <= 0) HK.open = false;
   c.hidden = false; c.classList.toggle('open', HK.open);
   for (const x of alle.slice(0, HK.open ? 7 : n0)) {
@@ -10923,7 +11012,7 @@ async function logStuur(n) {
    Botsing: hetzelfde blad of kaartje werd hier én elders aangepast sinds dit toestel het laatst in Drive keek. De nieuwste versie blijft staan,
    de andere gaat naar het logboek "botsingen" (dus ook te zien op je andere toestellen) tot je kiest.
    BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
-const LOG_NAAM = { fieldnotes: 'Fieldnotes', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', people: 'Contacten', recipes: 'Recepten', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
+const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', people: 'Contacten', recipes: 'Recepten', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
 const logNaam = n => LOG_NAAM[n] || n;
 const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok']);   // daar mag de laatste gewoon winnen
 const BASIS = {};
@@ -10981,6 +11070,7 @@ function botsKlaar(b, wat) {   // wat: 'zo' = laten staan, 'oud' = de andere ver
 }
 async function openBotsing() {
   const b = botsLijst()[0]; if (!b) return;
+  if (b.soort === 'dreams' && !await slotOpen(drSlot())) return;
   if (b.soort !== 'fieldnotes') await logLocal(b.soort);
   const d = $('#botsing'), cur = botsDoel(b), noot = b.soort === 'fieldnotes', leeg = !cur || cur.del || cur.torn;
   const wanneer = u => { const x = new Date(u); return isNaN(x) ? '' : hkKort(dayStr(x)) + ' ' + agHM(x); };
@@ -11729,7 +11819,7 @@ function mvLand(pane) {
 }
 // terug naar het beginscherm: het scherm wordt weer een blad papier, krimpt in zijn boekje op de plank en de kaft klapt dicht.
 // Enkel transform en opacity, zodat het ook op de gsm vlot loopt; tikken kan intussen al.
-const OV_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets' };
+const OV_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets', dr: 'x-droom' };
 function ovNaarBoek(ov, key) {
   if (!key || ovStil() || $('#view-home').hidden || document.querySelector('dialog[open]') || $$('body > .ov').some(o => o !== ov && !o._weg)) return false;
   const b = $(`.c-item[data-key="${CSS.escape(key)}"]`), blad = b && b.querySelector('.c-blad'), cv = b && b.querySelector('.cover');
@@ -14343,6 +14433,7 @@ async function openA6(y) {
 // ---------- op de boekenplank: kleine dingen naast je fieldnotes ----------
 const HOME_EXTRA = {};
 const homeSub = {
+  droom: () => 'je dromen',   // geen aantal en geen titels op het homescreen
   schets: () => { const n = skLijst().length; return n ? `${n} schets${n === 1 ? '' : 'en'}` : 'leeg'; },
   muziek: () => (MUZ.nu ? (MUZ.nu.loopt ? 'speelt nu' : 'op pauze') : 'je YouTube Music'),
   mail: () => { const n = mailNieuw().length; return !MAIL.geheugen.klaar ? 'je Gmail' : n ? `${n} nieuw` : 'niets nieuws'; },
@@ -14370,6 +14461,7 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-muziek', 'Muziek', homeSub.muziek, '#ecc25f', '#26221e', () => openMuziek());
   fxBoek(track, 'x-mail', 'Mail', homeSub.mail, '#dcebee', '#26221e', () => openMail());
   fxBoek(track, 'x-schets', 'Schetsen', homeSub.schets, '#bcc08c', '#26221e', () => openSchetsen());   // alle pagina's met het onderwerp Schetsen, uit al je journals
+  fxBoek(track, 'x-droom', 'Dreamjournal', homeSub.droom, '#2f3560', '#fbf4e6', () => openDromen());
   fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#b5b8dd', '#26221e', () => openProjects());
   for (const n of ['films', 'games', 'objects', 'people']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
@@ -14392,6 +14484,306 @@ function fxBoek(track, key, title, sub, bg, fg, open) {
 }
 function homeAgenda(track) {
   fxBoek(track, 'x-agenda', 'Agenda', () => fmtDayL(dayStr(new Date())), '#f7a45a', '#26221e', () => openAgenda());
+}
+// ---------- Dreamjournal: je dromen. Bewaard als logboek "dreams", zoals films en recepten ----------
+// { d: de ochtend waarop je wakker werd, ti, tx, soort: gewoon | half | lucide, terug, nacht, waar[], wie[], wat[], sc: { locatie, ervaring, personages, persoonlijk }, img }
+const DR = { af: null };
+const drSlot = () => slotMap('x-droom');
+const DR_SOORT = [['gewoon', 'Gewoon'], ['half', 'Half-lucide'], ['lucide', 'Lucide'], ['terug', 'Komt terug'], ['nacht', 'Nachtmerrie']];
+const DR_KLEUR = { gewoon: '#737a8c', half: '#f1f2f5', lucide: '#74b0ff', terug: '#74d79b', nacht: '#b48cf2' };   // de stippen aan de sterrenhemel
+const DR_SC = [['locatie', 'Locatie'], ['ervaring', 'Ervaring'], ['personages', 'Personages'], ['persoonlijk', 'Persoonlijk']];
+const DR_TAG = [['waar', 'Waar', 'plek'], ['wie', 'Wie', 'persoon'], ['wat', 'Wat', 'activiteit']];
+const drAlle = () => logItems('dreams').sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (a.created < b.created ? 1 : -1)));
+// iemand die op een bekende lijkt, staat als "~Papa": die telt mee bij Papa, maar je ziet het verschil
+const drWie = v => v.replace(/^~/, ''), drNaam = v => (v[0] === '~' ? 'lijkt op ' + v.slice(1) : v);
+const drLees = v => { const m = v.trim().match(/^(?:(?:een |iemand|persoon|man|vrouw|die|\s)*)(?:lijkt|leek) op (.+)$/i); return m ? '~' + m[1][0].toUpperCase() + m[1].slice(1) : v.trim(); };
+const drTags = o => [...new Set(DR_TAG.flatMap(([k]) => (o[k] || []).map(drWie)))];
+const drTitel = o => o.ti || (o.tx || '').split(/\s+/).slice(0, 5).join(' ') || 'Droom zonder titel';
+const drScore = o => { const v = Object.values(o.sc || {}).filter(x => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+const drGetal = n => (n ? String(Math.round(n * 10) / 10).replace('.', ',') : '–');
+const drNacht = d => { const o = new Date(d + 'T12:00:00'), g = agAdd(o, -1), t = x => `${['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][x.getDay()]} ${x.getDate()}`; return `Nacht van ${t(g)}${g.getMonth() !== o.getMonth() ? ' ' + MAAND[g.getMonth()].slice(0, 3) : ''} op ${t(o)} ${MAAND[o.getMonth()].slice(0, 3)} ${o.getFullYear()}`; };
+// hoe helderder de droom, hoe voller de maan. Een nachtmerrie is een verduistering, een droom die terugkomt heeft een baan rond zich
+function drMaan(o) {
+  const vorm = o.nacht ? '<circle r="7.6" fill="none" stroke="currentColor" stroke-width="2.6"/>'
+    : '<circle r="9" fill="currentColor" opacity=".18"/>' + (o.soort === 'lucide' ? '<circle r="9" fill="currentColor"/>' : `<path fill="currentColor" d="${o.soort === 'half' ? 'M0-9A9 9 0 0 1 0 9Z' : 'M0-9A9 9 0 0 1 0 9A5.6 9 0 0 0 0-9Z'}"/>`);
+  return `<svg class="dr-maan" viewBox="-14 -14 28 28" aria-hidden="true">${vorm}${o.terug ? '<ellipse rx="13.4" ry="4.6" transform="rotate(-24)" fill="none" stroke="currentColor" stroke-width="1.3"/>' : ''}</svg>`;
+}
+const drSoortTekst = o => [DR_SOORT.find(s => s[0] === (o.soort || 'gewoon'))[1], o.terug && 'komt terug', o.nacht && 'nachtmerrie'].filter(Boolean).join(', ');
+const drGroei = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+
+function openDromen() {
+  const breed = matchMedia('(min-width: 900px)');
+  let jaar = new Date().getFullYear(), zicht0 = ls.get('journal-droom-zicht') || 'jaar', maand = zicht0 === 'maand' ? new Date().getMonth() : -1, alles = false, zelf = false, zoek = '', soort = '', tag = '', open = '';
+  ovOpen('dr zacht', 'Dreamjournal', ov => {
+    const kop = el('div', 'dr-kop'), tel = el('div', 'z-tel'), getal = el('b'), uitleg = el('span'); tel.append(getal, uitleg);
+    const rond = (naam, pad, fn) => { const b = el('button', 'z-knop'); b.type = 'button'; b.title = naam; b.setAttribute('aria-label', naam); b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pad}</svg>`; b.onclick = fn; return b; };
+    const vorig = rond('Vorig jaar', '<path d="M15 5l-7 7 7 7"/>', () => stap(-1)), volg = rond('Volgend jaar', '<path d="M9 5l7 7-7 7"/>', () => stap(1));
+    // maand -1 = het hele jaar
+    const stap = n => { zelf = true; if (maand < 0) jaar += n; else { maand += n; if (maand < 0) { maand = 11; jaar--; } else if (maand > 11) { maand = 0; jaar++; } } open = ''; teken(); };
+    // drie manieren om te kijken: de maand als maankalender, het jaar als heatmap, of het jaar als sterrenhemel
+    const zicht = (z, m) => {
+      if (z === 'maand' && m == null) { if (maand >= 0) return; const o = drAlle().find(x => x.d.startsWith(String(jaar))); m = o ? +o.d.slice(5, 7) - 1 : new Date().getMonth(); }
+      zelf = true; zicht0 = z; maand = z === 'maand' ? m : -1; ls.set('journal-droom-zicht', z); open = ''; alles = false; teken();
+    };
+    const seg = el('div', 'z-seg dr-seg'), segs = [['maand', 'Maand'], ['jaar', 'Jaar'], ['ster', 'Sterren']].map(([z, n]) => { const b = el('button', null, n); b.type = 'button'; b.onclick = () => zicht(z); seg.append(b); return [b, z]; });
+    const zk = rond('Zoeken en filteren', '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', () => { if (!sp.hidden) sk.click(); zp.hidden = !zp.hidden; zk.classList.toggle('on', !zp.hidden); if (zp.hidden) { zoek = soort = zi.value = ''; teken(); } else zi.focus(); });
+    const sk = rond('Slot', '<rect x="5" y="11" width="14" height="9.500" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', () => { if (!zp.hidden) zk.click(); sp.hidden = !sp.hidden; sk.classList.toggle('on', !sp.hidden); slotRij(); });
+    kop.append(tel, vorig, volg, zk, sk);
+    // het slot van dit boekje. Enkel de pincode staat in de instellingen; na het kiezen blijf je gewoon in je boekje
+    const sp = el('div', 'dr-slot'); sp.hidden = true; let slotNieuw = false;
+    const slotRij = () => {
+      const m = drSlot(), aan = !!slotVan(m), knop = (t, fn, cls) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = fn; return b; };
+      const zet = async () => { if (await slotKies(m)) { slotZet(m.key, true); slotNieuw = true; toast(aan ? 'Pincode gewijzigd' : 'Je dreamjournal heeft nu een slot'); } slotRij(); };
+      sp.replaceChildren(el('p', null, aan ? 'Er staat een pincode op dit boekje. Een droom opschrijven kan op het beginscherm ook zonder.' : 'Zet een pincode op dit boekje. Een droom opschrijven kan op het beginscherm dan nog zonder.'),
+        ...(aan ? [knop('Pincode wijzigen', async () => { if (await slotVraag(m, 'Geef eerst je huidige pincode')) await zet(); else weg(); }), knop('Slot weghalen', async () => {
+          if (!await slotVraag(m, 'Geef je pincode om het slot weg te halen')) return weg();
+          const d = jd(m); d.settings = { ...(d.settings || {}) }; delete d.settings.slot; SLOT.open.delete(m.key); slotNieuw = true; saveData(); slotRij();
+        }, 'wis')] : [knop('Pincode kiezen', zet)]), el('small', null, 'Het slot werkt in deze app. In je Google Drive zelf zijn je dromen niet versleuteld.'));
+    };
+    const weg = () => { if (slotVerborgen(drSlot())) ov.close(); };   // drie keer fout: ook het open boekje gaat dicht
+    const zp = el('div', 'dr-zoek'), zi = inp('pj-q', 'Zoek in je dromen'), zs = el('div', 'dr-soort'); zp.hidden = true; zi.setAttribute('aria-label', 'Zoek in je dromen'); zi.oninput = () => { zoek = zi.value; teken(); };
+    zp.append(zi, zs);
+    const lucht = el('div', 'dr-lucht'), chips = el('div', 'dr-chips top'), lijst = el('div', 'dr-lijst'), kaart = el('div', 'dr-kaart dr-een');
+    ov._body.append(kop, zp, sp, seg, lucht, chips, lijst, kaart);
+    const op = el('button', 'dr-op', 'Droom opschrijven'); op.type = 'button'; op.onclick = () => openDrWakker(); ov.append(op);
+
+    const kies = (o, naar) => { open = o.id; if (breed.matches) { teken(); if (naar) lijst.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' }); } else openDroom(o.id); };
+    const past = o => (!tag || drTags(o).includes(tag)) && (!soort || (soort === 'terug' || soort === 'nacht' ? o[soort] : (o.soort || 'gewoon') === soort)) && normS(zoek).split(/\s+/).every(w => normS([o.ti, o.tx, ...drTags(o), ...(o.wie || []).map(drNaam)].join(' ')).includes(w));
+    // de sterren: een nachthemel van stippen, naar de kaft van Kwintens journal van 2025. Links januari, rechts december.
+    // Elke droom is een ster: de kleur is haar soort, de grootte haar score. Een gewone droom is klein en donker, een leuke of straffe springt eruit.
+    // Per handvol woorden komt er flets sterrenstof bij, dus veel schrijven = een dichtere band. Sterren raken elkaar nooit, dus ook 365 dromen passen
+    const hemel = L => {
+      lucht.replaceChildren(); ov.classList.toggle('mnd', maand >= 0); lucht.classList.toggle('heat', zicht0 === 'jaar'); lucht.classList.toggle('ster', zicht0 === 'ster');
+      if (maand >= 0) return kalender(L); if (zicht0 === 'jaar') return heat(L);
+      const B = lucht.clientWidth || 340, H = lucht.clientHeight - 62, smal = B < 600, dpr = Math.min(3, devicePixelRatio || 1), dag = d => (new Date(d + 'T12:00:00') - new Date(jaar, 0, 1)) / 864e5;
+      const cv = el('canvas'), c = cv.getContext('2d'); cv.width = B * dpr; cv.height = H * dpr; cv.style.height = H + 'px'; c.scale(dpr, dpr); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${L.length} dromen in ${jaar} als sterren`); lucht.append(cv);
+      // per droom haar eigen toeval, zodat de hemel niet verspringt als er een droom bijkomt
+      const toeval = o => { let z = 7; for (const k of o.d + o.id) z = (z * 31 + k.charCodeAt(0)) % 2147483647; z = z || 1; return () => (z = (z * 16807) % 2147483647) / 2147483647; };
+      const vak = 8, G = new Map(), kl = (x, y) => (x / vak | 0) + ',' + (y / vak | 0), rand = 6;
+      const vrij = (x, y, r) => { if (x < rand || y < rand || x > B - rand || y > H - rand) return false; const X = x / vak | 0, Y = y / vak | 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const p of G.get((X + a) + ',' + (Y + b)) || []) if (Math.hypot(p[0] - x, p[1] - y) < p[2] + r + .7) return false; return true; };
+      const leg = (x0, y0, r, h0, max) => {   // spiraal naar de dichtste vrije plek
+        for (let i = 0; i < max; i++) { const h = h0 + i * 2.39996, q = Math.sqrt(i) * (r + 1) * .75, x = x0 + q * Math.cos(h), y = y0 + q * Math.sin(h) * .8; if (vrij(x, y, r)) { const k = kl(x, y); if (!G.has(k)) G.set(k, []); G.get(k).push([x, y, r]); return [x, y]; } }
+        return null;
+      };
+      const golf = (x, w) => Math.sin(x / B * 9 + w) * .045 + Math.sin(x / B * 21 + w * 2) * .02, W = L.map(o => (o.tx || '').split(/\s+/).filter(Boolean).length), totaal = W.reduce((a, b) => a + b, 0);
+      const per = Math.max(7, totaal * (smal ? 1 / 1500 : 1 / 3600)), plek = new Map(), maat = Math.min(1, Math.sqrt((smal ? 90 : 260) / Math.max(1, L.length)));
+      const S1 = L.map((o, i) => { const q = toeval(o), sc = drScore(o), x = rand + 6 + dag(o.d) / 366 * (B - 2 * rand - 12), f = x / B, n = (q() + q() + q() - 1.5) * .16;
+        const lot = q(), y = H * (n + (lot < .48 ? .40 - f * .2 + golf(x, 1) : lot < .94 ? .74 + f * .1 + golf(x, 4) : .55)); return { o, q, x, y, w: W[i], r: 1.5 + (Math.max(0, (sc || 2) - 1.2) / 3.8) ** 1.9 * 7.5 * (.5 + .5 * maat), kleur: DR_KLEUR[o.terug ? 'terug' : o.nacht ? 'nacht' : o.soort || 'gewoon'], aan: past(o) }; });
+      const stip = (x, y, r, k, a) => { c.globalAlpha = a; c.fillStyle = k; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+      S1.sort((a, b) => b.r - a.r).forEach(s => { const p = leg(s.x, s.y, s.r, s.q() * 6, 900) || [s.x, s.y]; plek.set(s.o.id, p); s.p = p; });
+      for (const s of S1) for (let n = Math.round(s.w / per); n > 0; n--) { const r = .45 + s.q() * .45, p = leg(s.p[0] + (s.q() - .5) * 26, s.p[1] + (s.q() - .5) * 18, r, s.q() * 6, 160); if (p) stip(p[0], p[1], r, '#aab1c4', s.aan ? .2 + s.q() * .4 : .07); }
+      const K = S1.filter(s => s.aan).sort((a, b) => (a.o.d < b.o.d ? -1 : 1)), beeld = tag ? K : K.filter(s => s.o.terug);   // wat terugkomt, of waarop je filtert, wordt een sterrenbeeld
+      if (beeld.length > 1 && beeld.length <= 12) { c.globalAlpha = .5; c.strokeStyle = tag ? '#e8ebf0' : DR_KLEUR.terug; c.setLineDash([1, 4]); c.lineCap = 'round'; c.lineWidth = .8; c.beginPath(); beeld.forEach((s, i) => c[i ? 'lineTo' : 'moveTo'](...s.p)); c.stroke(); c.setLineDash([]); }
+      for (const s of S1) {
+        if (s.o.soort === 'lucide' && s.aan) { const g = c.createRadialGradient(...s.p, s.r * .6, ...s.p, s.r * 3); g.addColorStop(0, 'rgba(116,176,255,.5)'); g.addColorStop(1, 'rgba(116,176,255,0)'); c.globalAlpha = 1; c.fillStyle = g; c.beginPath(); c.arc(...s.p, s.r * 3, 0, 7); c.fill(); }
+        stip(...s.p, s.r, s.kleur, s.aan ? 1 : .14);
+        if (breed.matches && s.o.id === open) { c.globalAlpha = 1; c.strokeStyle = '#ffb27a'; c.lineWidth = 1.6; c.beginPath(); c.arc(...s.p, s.r + 3.5, 0, 7); c.stroke(); }
+      }
+      const naam = el('span', 'dr-naam'); naam.hidden = true; lucht.append(naam);
+      const dicht = e => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, d0 = 24; for (const s of K) { const d = Math.hypot(s.p[0] - x, s.p[1] - y) - s.r; if (d < d0) { d0 = d; best = s; } } return best; };
+      cv.onclick = e => { const s = dicht(e); if (s) kies(s.o, true); };
+      cv.onpointermove = e => { if (e.pointerType !== 'mouse') return; const s = dicht(e); cv.style.cursor = s ? 'pointer' : ''; naam.hidden = !s; if (s) { naam.textContent = `${drTitel(s.o)}, ${hkKort(s.o.d)}`; naam.style.left = Math.max(8, Math.min(B - naam.offsetWidth - 8, s.p[0] - naam.offsetWidth / 2)) + 'px'; naam.style.top = (s.p[1] > 40 ? s.p[1] - 36 : s.p[1] + 14) + 'px'; } };
+      cv.onpointerleave = () => { naam.hidden = true; };
+      const tel = Array(12).fill(0), mn = el('div', 'dr-mnds'); L.forEach(o => tel[+o.d.slice(5, 7) - 1]++);
+      for (let m = 0; m < 12; m++) { const i = el('button', null, smal ? MAAND[m][0] : MAAND[m].slice(0, 3)); i.type = 'button'; i.setAttribute('aria-label', `${MAAND[m]}, ${tel[m]} ${tel[m] === 1 ? 'droom' : 'dromen'}`); i.onclick = () => zicht('maand', m); mn.append(i); }
+      const u = el('small', 'dr-kleuren'); DR_SOORT.forEach(([k, n]) => { const d = el('i'); d.style.background = DR_KLEUR[k]; const w = el('span'); w.append(d, n); u.append(w); }); lucht.append(mn, u);
+      if (!L.length) lucht.append(el('p', null, 'Nog geen dromen in ' + jaar));
+    };
+    // de maand: een maankalender. Elke nacht heeft haar vakje, dus ook als je elke dag schrijft blijft het leesbaar
+    const kalender = L => {
+      const g = el('div', 'dr-kal'); for (const d of ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']) g.append(el('small', null, d));
+      const n = new Date(jaar, maand + 1, 0).getDate(), nu = dayStr(new Date());
+      for (let d = 1; d <= n; d++) {
+        const ds = dayStr(new Date(jaar, maand, d)), D = L.filter(o => o.d === ds), v = el(D.length ? 'button' : 'div', 'dr-dag' + (D.length && !D.some(past) ? ' uit' : '')); if (d === 1) v.style.gridColumnStart = (new Date(jaar, maand, 1).getDay() + 6) % 7 + 1;
+        if (ds === nu) v.classList.add('nu');
+        if (D.length) {   // meer dromen in één nacht: nog eens tikken toont de volgende
+          const i = D.findIndex(o => o.id === open); v.type = 'button'; v.innerHTML = drMaan(D[Math.max(0, i)]); v.title = D.map(drTitel).join('\n'); v.setAttribute('aria-label', `${d} ${MAAND[maand]}, ${D.map(drTitel).join(', ')}`);
+          v.setAttribute('aria-current', String(breed.matches && i >= 0)); if (D.length > 1) v.append(el('em', null, String(D.length)));
+          v.onclick = () => (D.length > 1 && !breed.matches ? lijst.querySelector(`[data-d="${ds}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) : kies(D[(i + 1) % D.length], true));
+        }
+        v.append(el('span', null, String(d))); g.append(v);
+      }
+      lucht.append(g);
+    };
+    // het jaar: een rij per maand, een vakje per nacht. Hoe meer je schreef, hoe feller, in vier duidelijke stappen. Tik op een rij om de maand te openen
+    const heat = L => {
+      const D = new Map(); L.forEach(o => D.set(o.d, [...(D.get(o.d) || []), o]));
+      const g = el('div', 'dr-heat'), nu = dayStr(new Date());
+      for (let m = 0; m < 12; m++) {
+        const rij = el('button', 'dr-hr'), n = new Date(jaar, m + 1, 0).getDate(); let t = 0; rij.type = 'button'; rij.append(el('span', null, MAAND[m].slice(0, 3)));
+        for (let d = 1; d <= 31; d++) {
+          const v = el('i'); rij.append(v); if (d > n) { v.className = 'geen'; continue; }
+          const ds = dayStr(new Date(jaar, m, d)), O = D.get(ds); if (ds === nu) v.classList.add('nu'); if (!O) continue;
+          t += O.length; const w = O.reduce((a, o) => a + (o.tx || '').split(/\s+/).filter(Boolean).length, 0); v.dataset.h = w < 20 ? 1 : w < 60 ? 2 : w < 150 ? 3 : 4; v.className += ' vol' + (O.some(past) ? '' : ' uit'); v.title = `${d} ${MAAND[m].slice(0, 3)}: ${O.map(drTitel).join(', ')}`;
+        }
+        rij.setAttribute('aria-label', `${MAAND[m]}, ${t} ${t === 1 ? 'droom' : 'dromen'}`); rij.onclick = () => zicht('maand', m); g.append(rij);
+      }
+      const u = el('small', 'dr-uitleg', 'weinig'); for (let i = 1; i < 5; i++) { const v = el('i', 'vol'); v.dataset.h = i; u.append(v); } u.append('veel geschreven'); lucht.append(g, u);
+    };
+    const teken = () => {
+      const alle = drAlle();
+      if (!zelf && alle.length && !alle.some(o => o.d.startsWith(jaar + (maand < 0 ? '' : '-' + String(maand + 1).padStart(2, '0'))))) { jaar = +alle[0].d.slice(0, 4); if (maand >= 0) maand = +alle[0].d.slice(5, 7) - 1; }   // nog niets van dit jaar: open bij je laatste droom
+      const pre = jaar + (maand < 0 ? '' : '-' + String(maand + 1).padStart(2, '0')), L = alle.filter(o => o.d.startsWith(pre)), K = L.filter(past), nuS = dayStr(new Date());
+      getal.textContent = K.length; uitleg.replaceChildren(K.length === 1 ? 'droom' : 'dromen', el('small', null, maand < 0 ? 'in ' + jaar : MAAND[maand] + ' ' + jaar));
+      vorig.disabled = !alle.some(o => o.d < pre); volg.disabled = pre >= nuS.slice(0, pre.length);
+      const w = maand < 0 ? 'jaar' : 'maand'; [[vorig, 'Vorig'], [volg, 'Volgend']].forEach(([b, t]) => { const n = t + (maand < 0 ? '' : 'e') + ' ' + w; b.title = n; b.setAttribute('aria-label', n); });
+      segs.forEach(([b, z]) => { const a = z === zicht0; b.classList.toggle('on', a); b.setAttribute('aria-pressed', String(a)); });
+      zs.replaceChildren(...DR_SOORT.map(([k, n]) => { const b = el('button'); b.type = 'button'; b.innerHTML = drMaan(k === 'terug' ? { terug: 1 } : k === 'nacht' ? { nacht: 1 } : { soort: k }); b.append(n); b.setAttribute('aria-pressed', String(soort === k)); b.onclick = () => { soort = soort === k ? '' : k; teken(); }; return b; }));
+      const N = new Map(); L.forEach(o => new Set(drTags(o)).forEach(t => N.set(t, (N.get(t) || 0) + 1)));
+      const vaak = [...N].filter(([t, n]) => n > 1 || t === tag).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      if (tag && !N.has(tag)) { tag = ''; return teken(); }
+      chips.replaceChildren(...vaak.map(([t, n]) => { const c = chip(`${t} ${n}`, tag === t); c.setAttribute('aria-pressed', String(tag === t)); c.onclick = () => { tag = tag === t ? '' : t; teken(); }; return c; })); chips.hidden = !vaak.length;
+      if (breed.matches && !K.some(o => o.id === open)) open = K[0] ? K[0].id : '';
+      hemel(L);
+      lijst.replaceChildren(); let m = '';
+      const toon = alles || maand >= 0 ? K : K.slice(0, 30);   // een vol jaar niet in één keer tekenen
+      for (const o of toon) {
+        const mm = MAAND[+o.d.slice(5, 7) - 1]; if (mm !== m) { m = mm; if (maand < 0) lijst.append(el('h3', null, mm[0].toUpperCase() + mm.slice(1))); }
+        const r = el('button', 'dr-rij'); r.type = 'button'; r.dataset.d = o.d; r.innerHTML = drMaan(o); r.setAttribute('aria-current', String(breed.matches && o.id === open));
+        r.append(el('b', null, drTitel(o)), el('em', null, hkKort(o.d)), el('span', null, (o.tx || '').replace(/\s+/g, ' ') || 'Nog leeg')); r.onclick = () => kies(o); lijst.append(r);
+      }
+      if (toon.length < K.length) { const b = el('button', 'dr-meer', `Nog ${K.length - toon.length} dromen`); b.type = 'button'; b.onclick = () => { alles = true; teken(); }; lijst.append(b); }
+      if (!K.length) lijst.append(el('p', 'empty', L.length ? 'Geen droom gevonden.' : alle.length ? 'Geen dromen in deze maand.' : 'Schrijf je eerste droom op zodra je wakker wordt.'));
+      if (kaart.dataset.id !== open) { kaart.dataset.id = open; kaart.replaceChildren(); const o = alle.find(x => x.id === open); if (o) drBlad(kaart, o, licht); }
+      kaart.style.visibility = open ? '' : 'hidden';
+    };
+    // tijdens het typen: enkel de lijst en de hemel bijwerken, niet het blad waarin je typt
+    const licht = () => { clearTimeout(licht.t); licht.t = setTimeout(() => ov.isConnected && !ov._weg && teken(), 350); };
+    DR.af = id => { if (id && breed.matches) { open = id; jaar = new Date().getFullYear(); if (maand >= 0) maand = new Date().getMonth(); } kaart.dataset.id = '-'; teken(); };
+    const ro = new ResizeObserver(() => { if (lucht.clientWidth !== ro.w) { ro.w = lucht.clientWidth; teken(); } }); ro.observe(lucht);
+    ov._onClose = () => { ro.disconnect(); DR.af = null; if (slotNieuw || slotVerborgen(drSlot())) renderHome(); };
+    ov._redraw = () => { kaart.dataset.id = '-'; teken(); };
+    teken();
+    logLocal('dreams').then(() => { if (ov.isConnected) teken(); ovRefresh(ov, ['dreams']); });   // eerst wat op dit toestel staat, dan Drive
+  });
+}
+
+// de woorden die bij de droom horen (wie, waar, wat) krijgen in de tekst een zachte tint. Een tekstveld kan geen kleuren tonen,
+// dus de tekst zelf is doorzichtig en ligt op een kopie die wel kleurt
+function drVerf(x, o) {
+  const vak = el('div', 'dr-verf'), k = el('div', 'dr-kopie'); k.setAttribute('aria-hidden', 'true');
+  const zet = () => {
+    const T = DR_TAG.flatMap(([s]) => (o[s] || []).map(v => [drWie(v), s])).sort((a, b) => b[0].length - a[0].length), t = x.value; k.replaceChildren(); let i = 0;
+    if (T.length) {
+      const re = new RegExp('(?<![\\p{L}\\p{N}])(' + T.map(([v]) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
+      for (const m of t.matchAll(re)) { const s = (T.find(([v]) => v.toLowerCase() === m[0].toLowerCase()) || T[0])[1]; k.append(t.slice(i, m.index), el('span', 'dr-' + s, m[0])); i = m.index + m[0].length; }
+    }
+    k.append(t.slice(i) + '\u200b'); k.scrollTop = x.scrollTop;
+  };
+  x.addEventListener('input', zet); x.addEventListener('scroll', () => { k.scrollTop = x.scrollTop; });
+  vak.append(k, x); zet(); return { vak, zet };
+}
+// "/" tijdens het schrijven: wie, waar en wat je al eerder gebruikte. Kiezen zet de naam in je tekst én bij de droom; na "lijkt op" wordt het "lijkt op Papa"
+function drSlash(x, o, na) {
+  let lijst = null, L = [], nu = 0, uit = -1;
+  const dicht = () => { if (lijst) lijst.remove(); lijst = null; };
+  const vraag = () => { const voor = x.value.slice(0, x.selectionStart), m = x.selectionStart === x.selectionEnd && voor.match(/(^|\s)\/([^/\n]{0,24})$/); return m && m[2].split(' ').length < 4 && m[2][0] !== ' ' ? { van: voor.length - m[2].length - 1, q: m[2] } : null; };
+  const kies = i => {
+    const v = vraag(), k = L[i]; if (!v || !k) return dicht();
+    const lijkt = k.k === 'wie' && /(lijkt|leek|lijken|leken) op\s*$/i.test(x.value.slice(0, v.van)), oud = (o[k.k] || []).filter(y => normS(drWie(y)) !== normS(k.v)), al = (o[k.k] || []).find(y => normS(drWie(y)) === normS(k.v));
+    o[k.k] = al && !(al[0] === '~' && !lijkt) ? o[k.k] : [...oud, (lijkt ? '~' : '') + k.v];   // staat Papa er zelf al bij, dan blijft dat zo
+    dicht(); x.setRangeText(k.v + (/^\s/.test(x.value.slice(x.selectionEnd)) ? '' : ' '), v.van, x.selectionEnd, 'end'); x.focus();
+    x.dispatchEvent(new Event('input', { bubbles: true })); if (na) na();
+  };
+  const plek = van => {   // waar de / staat: een onzichtbare kopie van de tekst meet het
+    const cs = getComputedStyle(x), d = el('div'), t = el('span', null, '/'), b = x.getBoundingClientRect();
+    for (const p of ['font', 'letterSpacing', 'padding', 'boxSizing', 'lineHeight']) d.style[p] = cs[p];
+    Object.assign(d.style, { position: 'absolute', visibility: 'hidden', left: 0, top: 0, width: b.width + 'px', whiteSpace: 'pre-wrap', overflowWrap: 'break-word' });
+    d.append(x.value.slice(0, van), t); x.parentElement.append(d); const y = t.offsetTop, h = t.offsetHeight, l = t.offsetLeft; d.remove();
+    const top = b.top + y - x.scrollTop, B = lijst.offsetWidth, H = lijst.offsetHeight, vv = window.visualViewport, eind = vv ? vv.offsetTop + vv.height : innerHeight;
+    lijst.style.left = Math.max(10, Math.min(innerWidth - B - 10, b.left + l - 14)) + 'px'; lijst.style.top = (top + h + 6 + H > eind - 6 && top - H - 6 > 6 ? top - H - 6 : top + h + 6) + 'px';
+  };
+  const teken = () => {
+    const v = vraag(); if (!v || v.van === uit) { if (!v) uit = -1; return dicht(); }
+    const N = new Map(), q = normS(v.q.trim());
+    (opSlot(drSlot()) ? [] : drAlle()).concat(o).forEach(d => DR_TAG.forEach(([k, , ph]) => (d[k] || []).map(drWie).forEach(n => { const s = k + '|' + n; N.set(s, { k, v: n, ph, n: ((N.get(s) || {}).n || 0) + 1 }); })));
+    L = [...N.values()].filter(y => normS(y.v).split(/\s+/).some((w, i, W) => W.slice(i).join(' ').startsWith(q))).sort((a, b) => b.n - a.n).slice(0, 5);
+    if (q && !L.some(y => normS(y.v) === q)) L.push(...DR_TAG.map(([k, , ph]) => ({ k, v: v.q.trim(), ph: 'nieuwe ' + ph, nieuw: true })).slice(0, L.length ? 0 : 3));   // niets gevonden: meteen nieuw toevoegen
+    if (!L.length) return dicht();
+    nu = Math.min(nu, L.length - 1); if (!lijst) { nu = 0; lijst = el('div', 'dr-slash'); lijst.setAttribute('role', 'listbox'); lijst.setAttribute('aria-label', 'Eerder gebruikt'); x.closest('.ov').append(lijst); }
+    lijst.replaceChildren(...L.map((y, i) => { const b = el('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(i === nu)); b.append(el('b', null, y.v), el('span', null, y.ph)); b.onmousedown = e => e.preventDefault(); b.onclick = () => kies(i); return b; }));
+    plek(v.van);
+  };
+  x.addEventListener('input', () => { nu = 0; teken(); }); x.addEventListener('click', teken); x.addEventListener('blur', dicht); x.addEventListener('scroll', dicht);
+  x.addEventListener('keydown', e => {
+    if (!lijst || e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') nu = (nu + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length;
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); return kies(nu); }
+    else if (e.key === 'Escape') { uit = (vraag() || { van: -1 }).van; e.preventDefault(); e.stopPropagation(); return dicht(); }
+    else return;
+    e.preventDefault(); e.stopPropagation(); teken();
+  });
+}
+
+// het blad van één droom. Alles bewaart vanzelf
+function drBlad(host, o, na) {
+  let t = 0; const bewaar = () => { verf.zet(); clearTimeout(t); t = setTimeout(() => { logPut('dreams', o); if (na) na(); }, 250); };
+  const veld = (cls, k, ph) => { const x = el('textarea', cls); x.rows = 1; x.placeholder = ph; x.value = o[k] || ''; x.setAttribute('aria-label', k === 'tx' ? 'Je droom' : ph); x.oninput = () => { o[k] = x.value; drGroei(x); bewaar(); }; return x; };
+  const ti = veld('dr-ti', 'ti', 'Geef je droom een titel'), tx = veld('dr-tx', 'tx', 'Ik bevind mij...'); ti.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); tx.focus(); } };
+  const verf = drVerf(tx, o), kop = el('div'); kop.append(el('small', 'dr-nacht', drNacht(o.d)), ti);
+  const srt = el('div', 'dr-soort'); srt.setAttribute('role', 'group'); srt.setAttribute('aria-label', 'Soort droom');
+  const soorten = () => srt.replaceChildren(...DR_SOORT.map(([k, n]) => {
+    const los = k === 'terug' || k === 'nacht', b = el('button'); b.type = 'button'; b.innerHTML = drMaan(los ? { [k]: 1 } : { soort: k }); b.append(n);
+    b.setAttribute('aria-pressed', String(los ? !!o[k] : (o.soort || 'gewoon') === k)); b.onclick = () => { if (los) o[k] = !o[k]; else o.soort = k; soorten(); bewaar(); }; return b; }));
+  soorten();
+  const tags = el('div'), rijen = [];
+  for (const [k, naam, ph] of DR_TAG) {
+    const rij = el('div', 'dr-tag'), vak = el('div'), nw = inp('', '+ ' + ph); nw.setAttribute('aria-label', naam + ' toevoegen'); rij.append(el('span', null, naam), vak); tags.append(rij);
+    const bij = v => { v = k === 'wie' ? drLees(v) : v.trim(); if (v && !(o[k] || []).some(x => normS(drWie(x)) === normS(drWie(v)))) { o[k] = [...(o[k] || []), v]; bewaar(); } nw.value = ''; };
+    const teken = ideeen => {
+      vak.querySelectorAll('.ov-chip').forEach(x => x.remove());
+      (o[k] || []).forEach(v => { const c = chip(drNaam(v), true), wissel = k === 'wie' && v[0] !== '~'; c.title = wissel ? 'Tik: lijkt op ' + v : 'Weghalen'; c.setAttribute('aria-label', wissel ? `${v}, wijzig in lijkt op ${v}` : drNaam(v) + ' weghalen');   // Papa, lijkt op Papa, weg
+        c.onmousedown = e => e.preventDefault();   // het veld houdt de focus, anders wordt de rij hertekend voor je tik aankomt
+        c.onclick = () => { o[k] = wissel ? o[k].map(x => (x === v ? '~' + v : x)) : o[k].filter(x => x !== v); bewaar(); teken(); }; nw.before(c); });
+      if (!ideeen) return;
+      const N = new Map(); drAlle().forEach(d => (d[k] || []).map(drWie).forEach(v => N.set(v, (N.get(v) || 0) + 1)));   // wat je al eens gebruikte
+      [...N].filter(([v]) => !(o[k] || []).map(drWie).includes(v) && normS(v).includes(normS(nw.value))).sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([v]) => { const c = chip(v, false, 'idee'); c.onmousedown = e => e.preventDefault(); c.onclick = () => { bij(v); teken(true); }; vak.append(c); });
+    };
+    vak.append(nw); teken(); rijen.push(teken); nw.onfocus = nw.oninput = () => teken(true); nw.onblur = () => { bij(nw.value); teken(); };
+    nw.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); bij(nw.value); teken(true); } };
+  }
+  drSlash(tx, o, () => { rijen.forEach(f => f()); bewaar(); });
+  const sc = el('details', 'dr-score'), sm = el('summary', null, 'Score'), gem = el('b', null, drGetal(drScore(o))), scs = el('div', 'dr-scs');
+  sm.append(gem); sm.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'); sc.append(sm, scs);
+  for (const [k, naam] of DR_SC) {
+    const d = el('div', 'dr-sc'), w = el('div', 'scrub-track'), i = el('input'); i.type = 'range'; i.min = 1; i.max = 11; i.setAttribute('aria-label', naam); w.append(i); d.append(el('span', null, naam), w); scs.append(d);
+    const toon = v => drGetal((v - 1) / 2), v0 = Math.round(((o.sc || {})[k] || 0) * 2) + 1; i.value = v0; maakSchuif(i, toon).zet(v0, toon(v0));
+    i.addEventListener('input', () => { o.sc = { ...(o.sc || {}), [k]: (i.value - 1) / 2 }; gem.textContent = drGetal(drScore(o)); bewaar(); });
+  }
+  host.append(kop, verf.vak, srt, tags);
+  const foto = async () => { const d = o.img && await imgGet(o.img); if (d) { const im = el('img'); im.src = d; im.alt = 'Beeld bij deze droom'; verf.vak.after(im); fk.textContent = 'Beeld weghalen'; } };
+  host.append(sc);
+  // wat er de dag ervoor gebeurde: je agenda en je fieldnotes van die dag
+  const g = agAdd(new Date(o.d + 'T00:00:00'), -1), gs = dayStr(g), voor = el('div', 'dr-voor');
+  const af = agGroup(agUnie(g, agAdd(g, 1))).filter(x => !x.allDay && dayStr(x.start) === gs && !agIsReis(x)).sort((a, b) => a.start - b.start).slice(0, 3);
+  const nt = notesLive().filter(p => isDayPage(p) && pageDay(p) === gs).flatMap(p => p.lines.filter(l => !l.hid && mdStrip(l.t).trim()).map(l => ({ p, l }))).slice(0, 4);
+  af.forEach(x => { const r = el('p'); r.append(el('em', null, agHM(x.start)), x.title); voor.append(r); });
+  nt.forEach(({ p, l }) => { const r = el('button'); r.type = 'button'; r.append(el('em', null, l.k === 'x' ? '×' : l.k), mdStrip(l.t)); r.onclick = () => jumpTo(NJ, p.n); voor.append(r); });
+  if (af.length || nt.length) { voor.prepend(el('h4', null, 'De dag ervoor')); host.append(voor); }
+  const voet = el('div', 'dr-voet'), fi = el('input'), fk = el('button', null, 'Beeld toevoegen'), wis = el('button', 'wis', 'Droom verwijderen'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true; fk.type = wis.type = 'button';
+  fk.onclick = () => { if (!o.img) return fi.click(); delete o.img; host.querySelector('img')?.remove(); fk.textContent = 'Beeld toevoegen'; bewaar(); };
+  fi.onchange = async () => { const f = fi.files[0]; if (!f) return; const { data } = await photoFromFile(f), id = 'dr' + nUid(); await imgPut(id, data); o.img = id; bewaar(); foto(); };
+  wis.onclick = () => { clearTimeout(t); const oud = { ...o }; logDel('dreams', o.id); if (host._weg) host._weg(); if (DR.af) DR.af(); undoBar('Droom verwijderd', () => { delete oud.del; logPut('dreams', oud); if (DR.af) DR.af(oud.id); }); };
+  voet.append(fk, wis, fi); host.append(voet); foto();
+  requestAnimationFrame(() => { drGroei(ti); drGroei(tx); });
+}
+function openDroom(id) {
+  const o = drAlle().find(x => x.id === id); if (!o) return;
+  ovOpen('dr-blad zacht', '', ov => { ov._body.classList.add('dr-een'); ov._body._weg = () => ov.close(); ov._onClose = () => { if (DR.af) setTimeout(DR.af, 260); }; drBlad(ov._body, o); });
+}
+// net wakker: donker scherm, één veld. Je kan hier enkel schrijven en niets lezen, dus dit mag ook als het boek op slot is
+async function openDrWakker() {
+  await logLocal('dreams');   // anders overschrijft de nieuwe droom wat op dit toestel al bewaard was
+  if (!logNet.dreams) logLoad('dreams');
+  const nu = new Date(), o = { id: 'dr' + nUid(), created: nowIso(), d: dayStr(nu), ti: '', tx: '', soort: 'gewoon' };
+  ovOpen('dr-wk', `${['Zo', 'Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'][nu.getDay()]} ${nu.getDate()} ${MAAND[nu.getMonth()].slice(0, 3)}, ${nu.getHours()}u${String(nu.getMinutes()).padStart(2, '0')}`, ov => {
+    const x = el('textarea'), k = el('button', 'dr-klaar', 'Bewaren'); x.placeholder = 'Ik bevind mij...'; x.setAttribute('aria-label', 'Schrijf je droom op'); k.type = 'button';
+    let t = 0; const bewaar = () => { clearTimeout(t); o.tx = x.value.trim(); if (o.tx) logPut('dreams', o); else if (logItems('dreams').some(y => y.id === o.id)) logDel('dreams', o.id); };
+    x.oninput = () => { clearTimeout(t); t = setTimeout(bewaar, 600); };   // valt je gsm in slaap, dan ben je niets kwijt
+    k.onclick = () => ov.close();
+    ov._onClose = () => { bewaar(); if (o.tx) { toast('Droom bewaard'); if (DR.af) DR.af(o.id); } };
+    const verf = drVerf(x, o); ov._body.append(verf.vak, el('p', null, 'Losse woorden zijn genoeg. Typ / voor iemand, een plek of iets wat je deed.'), k); drSlash(x, o, verf.zet); setTimeout(() => x.focus(), 60);
+  });
 }
 // ---------- Schetsen: alle pagina's met het onderwerp Schetsen, uit al je journals, in één notebook ----------
 // Niets wordt gekopieerd: het notebook volgt de onderwerpen van je pagina's. Nieuwste journal eerst, en daarin de laatste pagina eerst.
