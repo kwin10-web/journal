@@ -238,7 +238,7 @@ function cassette(u, naam) {
 const vakje = u => { const v = el('span', 'vak'); if (st.vorm === 'cassette') v.append(cassette(u)); else v.append(el('span', 'vinyl'), plaatje(u)); return v; };
 function vulVorm() {
   const n = st.nu; S.cas = null; if (!n) return;
-  if (st.vorm === 'cassette') S.plaat.replaceChildren(S.cas = cassette(n.h, st.uit)); else { S.schijf.replaceChildren(el('span', 'vinyl'), plaatje(n.h)); S.plaat.replaceChildren(S.schijf, el('span', 'glans'), el('span', 'gat')); }
+  if (st.vorm === 'cassette') S.plaat.replaceChildren(S.cas = cassette(n.h, st.uit)); else { S.schijf = el('div'); S.schijf.style.cssText = 'position:absolute;inset:0'; S.schijf.replaceChildren(el('span', 'vinyl'), plaatje(n.h)); S.plaat.replaceChildren(S.schijf, el('span', 'glans'), el('span', 'gat')); }
 }
 function vulStraks(glij) {
   const oud = new Map(); if (glij && !rustig.matches) for (const b of S.straks.querySelectorAll('.rij')) oud.set(b.dataset.id, b.getBoundingClientRect().top);
