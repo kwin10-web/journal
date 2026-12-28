@@ -4428,7 +4428,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-5';
+const APP_VERSION = '2026.12.28-7';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4472,7 +4472,7 @@ function el(tag, cls, text) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // localStorage kan ontbreken als de app als lokaal bestand opent (bv. op Android)
 // instellingen die op al je toestellen gelijk moeten zijn (via je script in data/log-instellingen.json)
-const SYNC_KEYS = new Set(['journal-ag-kleuren', 'journal-ag-bujo-excl', 'journal-ag-bujo-woorden', 'journal-ag-bujo', 'journal-ag-on', 'journal-ag-seen',
+const SYNC_KEYS = new Set(['journal-muziek-weg', 'journal-ag-kleuren', 'journal-ag-bujo-excl', 'journal-ag-bujo-woorden', 'journal-ag-bujo', 'journal-ag-on', 'journal-ag-seen',
   'journal-ag-thuis', 'journal-ag-reismode', 'journal-pj-nope', 'journal-hints', 'journal-lock']);
 const ls = {
   get(k) { try { return window.localStorage.getItem(k); } catch { return null; } },
@@ -6090,6 +6090,7 @@ function muzVorm(v) {
 }
 const muzWeg = () => muzVorm(MUZ.nu && MUZ.nu.loopt && muzKan() ? 'klein' : 'dicht');   // de terugknop komt hier
 const muziekApi = {
+  weg(v) { if (v != null) ls.set('journal-muziek-weg', v); return ls.get('journal-muziek-weg'); },   // welke lijsten niet in het rek staan (enkel codes), op al je toestellen gelijk
   dicht: () => closeLayer('muziek'),
   groot: () => openMuziek(),
   // staat er in Muziek iets open, dan sluit de terugknop eerst dat (zelfde manier als bij Mail)

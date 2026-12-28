@@ -1,7 +1,7 @@
 /* Het rek: door je platen of cassettes bladeren zoals door de boeken op het homescreen.
-   Zijwaarts vegen, scrollen of de pijltjes = bladeren. Naar beneden trekken = eruit nemen en naar de speler slepen.
+   Zijwaarts vegen, scrollen of de pijltjes = bladeren. Naar beneden trekken = eruit nemen en naar de speler slepen. Lang drukken of rechts klikken = menu.
    o: { maak(x) tekent één stuk, breed(vorm, W, H) = breedte, midden(x, i), tik(x, el), doel(x, y) = boven de speler?, laag() = waar het gesleepte stuk in ligt,
-        leg(x, el) = losgelaten op de speler (mag een belofte teruggeven), rustig() } */
+        lang(x, el) = menu, leg(x, el) = losgelaten op de speler (mag een belofte teruggeven), rustig() } */
 window.MuziekRek = o => {
   const el = (k, t = 'div') => { const e = document.createElement(t); e.className = k; return e; };
   const host = el('rek'), baan = el('rek-baan'), klem = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -36,31 +36,33 @@ window.MuziekRek = o => {
   new ResizeObserver(meet).observe(host);
 
   /* slepen: zijwaarts = bladeren, naar beneden = eruit nemen */
-  const H = { sleep: false }; let p = null;
+  const H = { sleep: false }; let p = null, druk = 0;
   const stuk = e => e.target.closest?.('.rek-stuk');
   host.addEventListener('pointerdown', e => {
     if (p || (e.button && e.pointerType === 'mouse') || draait) return; const n = stuk(e);
     p = { id: e.pointerId, x: e.clientX, y: e.clientY, pos, n, soort: '', lx: e.clientX, lt: e.timeStamp, v: 0 }; doel = pos; v = 0;
+    clearTimeout(druk); if (n && !n.x.vast && e.pointerType !== 'mouse') druk = setTimeout(() => { if (p?.n === n && !p.soort) { p.soort = 'lang'; navigator.vibrate?.(8); o.lang(n.x, n.firstChild); } }, 500);
   });
   host.addEventListener('pointermove', e => {
     if (!p || e.pointerId !== p.id) return kijk(e);
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (!p.soort) {
-      if (Math.hypot(dx, dy) < 9) return; host.setPointerCapture(p.id);
+      if (Math.hypot(dx, dy) < 9) return; clearTimeout(druk); host.setPointerCapture(p.id);
       p.soort = p.n && !p.n.x.vast && dy > Math.abs(dx) * .9 ? 'hand' : 'blad'; if (p.soort === 'hand') neem(e); else { H.sleep = true; p.x = e.clientX; start(); }
     }
     const dt = Math.max(1, e.timeStamp - p.lt), w = (e.clientX - p.lx) / dt; p.v = p.v * .6 + w * .4; p.lx = e.clientX; p.lt = e.timeStamp;
     if (p.soort === 'blad') { const r = pos, per = B * .72; let q = p.pos - (e.clientX - p.x) / per; if (q < 0) q *= .35; if (q > X.length - 1) q = X.length - 1 + (q - X.length + 1) * .35; pos = q; v = (pos - r) / dt * 1000 * .5; teken(); }
-    else volg(e);
+    else if (p.soort === 'hand') volg(e);
   });
   const los = e => {
-    if (!p || e.pointerId !== p.id) return; const q = p; p = null; H.sleep = false;
+    if (!p || e.pointerId !== p.id) return; const q = p; p = null; H.sleep = false; clearTimeout(druk); if (q.soort === 'lang') { naar(Math.round(pos)); return; }
     if (q.soort === 'hand') return laat(q, e.type === 'pointercancel');
     if (q.soort === 'blad') { const vaart = e.timeStamp - q.lt > 80 ? 0 : -q.v / (B * .72); doel = klem(Math.round(pos + vaart * 210), 0, X.length - 1); v = vaart * 1000; start(); return; }
     if (e.type === 'pointercancel') { naar(Math.round(pos)); return; }
     if (q.n) { const i = N.indexOf(q.n); if (i === Math.round(pos)) o.tik(q.n.x, q.n.firstChild); else naar(i); } else naar(Math.round(pos));
   };
   host.addEventListener('pointerup', los); host.addEventListener('pointercancel', los);
+  host.addEventListener('contextmenu', e => { e.preventDefault(); const n = stuk(e); if (n && !n.x.vast && e.pointerType !== 'touch') o.lang(n.x, n.firstChild); });
   let wiel = 0, wt = 0; host.addEventListener('wheel', e => { if (e.ctrlKey) return; e.preventDefault(); if (draait) return; wiel += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 30 : 1); if (Math.abs(wiel) > 45) { naar(Math.round(doel) + Math.sign(wiel) * Math.max(1, Math.round(Math.abs(wiel) / 130))); wiel = 0; } clearTimeout(wt); wt = setTimeout(() => { wiel = 0; }, 160); }, { passive: false });
 
   // het stuk dat je vasthoudt: een kopie die je vinger volgt en meezwaait
@@ -70,7 +72,7 @@ window.MuziekRek = o => {
     k.style.width = B + 'px'; k.style.height = hoog + 'px'; L.append(k); const q = L.getBoundingClientRect(); n.classList.add('weg'); navigator.vibrate?.(8);
     hand = { k, n, L: q, ox: (e.clientX - r.left) / r.width * B, oy: (e.clientY - r.top) / r.height * hoog, r, zwaai: 0 }; k.animate([{ scale: '.96' }, { scale: '1.05' }], { duration: 160, fill: 'forwards' }); document.body.classList.add('sleept'); o.neem?.(n.x); volg(e);
   }
-  function volg(e) { const h = hand; h.zwaai = h.zwaai * .8 + klem(p.v * 9, -16, 16) * .2; h.x = e.clientX - h.L.left - h.ox; h.y = e.clientY - h.L.top - h.oy; h.k.style.transform = `translate(${h.x}px,${h.y}px) rotate(${h.zwaai}deg)`; h.op = o.doel(e.clientX, e.clientY); h.k.classList.toggle('raak', h.op); }
+  function volg(e) { const h = hand; h.zwaai = h.zwaai * .8 + klem(p.v * 9, -16, 16) * .2; h.x = e.clientX - h.L.left - h.ox; h.y = e.clientY - h.L.top - h.oy; h.k.style.transform = `translate(${h.x}px,${h.y}px) rotate(${h.zwaai}deg)`; const op = o.doel(e.clientX, e.clientY); if (op && !h.op) navigator.vibrate?.(8); h.op = op; h.k.classList.toggle('raak', op); }
   async function laat(q, stop) {
     const h = hand; hand = null; document.body.classList.remove('sleept'); const klaar = () => { h.k.remove(); h.n.classList.remove('weg'); };
     if (h.op && !stop) { h.k.classList.add('wacht'); try { await o.leg(h.n.x, h.k.firstChild); } finally { klaar(); if (!o.rustig()) h.n.animate([{ opacity: 0 }, { opacity: 1 }], 500); } return; }
@@ -87,6 +89,7 @@ window.MuziekRek = o => {
       baan.replaceChildren(...N); pos = doel = klem(i, 0, X.length - 1); v = 0; draait = null; teken(); requestAnimationFrame(meet);
     },
     tikMidden() { const x = this.nu(); o.tik(x, this.stuk(x)); },
+    index: () => klem(Math.round(doel), 0, X.length - 1),
     stuk: x => N[X.indexOf(x)]?.firstChild,
     // een paar keer langs alles en dan stoppen bij x
     draai: x => new Promise(ja => { const i = X.indexOf(x); if (o.rustig() || X.length < 3) { naar(i, true); ja(); return; } const ver = i > pos ? 0 : X.length - 1; naar(ver); setTimeout(() => { draait = { t: performance.now(), van: pos, naar: i, ms: 900 + Math.abs(i - pos) * 130, klaar: ja }; start(); }, 420); }),
