@@ -4440,7 +4440,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.28-14';
+const APP_VERSION = '2026.12.28-15';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -4484,7 +4484,7 @@ function el(tag, cls, text) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // localStorage kan ontbreken als de app als lokaal bestand opent (bv. op Android)
 // instellingen die op al je toestellen gelijk moeten zijn (via je script in data/log-instellingen.json)
-const SYNC_KEYS = new Set(['journal-muziek-weg', 'journal-ag-kleuren', 'journal-ag-bujo-excl', 'journal-ag-bujo-woorden', 'journal-ag-bujo', 'journal-ag-on', 'journal-ag-seen',
+const SYNC_KEYS = new Set(['journal-muziek-weg', 'journal-muziek-covers', 'journal-ag-kleuren', 'journal-ag-bujo-excl', 'journal-ag-bujo-woorden', 'journal-ag-bujo', 'journal-ag-on', 'journal-ag-seen',
   'journal-ag-thuis', 'journal-ag-reismode', 'journal-pj-nope', 'journal-hints', 'journal-lock']);
 const ls = {
   get(k) { try { return window.localStorage.getItem(k); } catch { return null; } },
@@ -6214,9 +6214,19 @@ function muzVorm(v) {
   if (v !== 'groot') { MUZ.f.blur(); window.focus(); homeExtrasLabels(); homeKaart(); }
   if (v !== 'dicht' && !matchMedia('(prefers-reduced-motion: reduce)').matches) m.animate(v === 'groot' ? [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
 }
+// herlaad je de app of was ze maar even dicht, dan staat Muziek er terug zoals ze stond, op pauze. Na een uur niet meer
+function muzOnthoud() { try { if (MUZ.vorm !== 'dicht' && MUZ.nu) ls.set('journal-muziek-scherm', JSON.stringify({ v: MUZ.vorm, op: Date.now() })); else if (MUZ.el) ls.set('journal-muziek-scherm', ''); } catch {} }
+addEventListener('pagehide', muzOnthoud); document.addEventListener('visibilitychange', () => { if (document.hidden) muzOnthoud(); });
+function muzHerstel() {
+  let x = null; try { x = JSON.parse(ls.get('journal-muziek-scherm') || 'null'); } catch {}
+  if (!x || MUZ.el || Date.now() - x.op > 36e5 || !muziekApi.toegang() || $('#view-home').hidden || document.querySelector('dialog[open]')) return;
+  if (x.v === 'groot') openMuziek(); else if (muzKan()) { muzMaak(); muzVorm('klein'); }
+}
 const muzWeg = () => muzVorm(MUZ.nu && MUZ.nu.loopt && muzKan() ? 'klein' : 'dicht');   // de terugknop komt hier
 const muziekApi = {
   weg(v) { if (v != null) ls.set('journal-muziek-weg', v); return ls.get('journal-muziek-weg'); },   // welke lijsten niet in het rek staan (enkel codes), op al je toestellen gelijk
+  covers(v) { if (v != null) ls.set('journal-muziek-covers', v); return ls.get('journal-muziek-covers'); },   // welke cover je zelf koos, op al je toestellen gelijk
+  foto: (id, data) => (data ? imgPut(id, data) : imgGet(id)),
   // de toegang tot YouTube, enkel op een vertrouwd toestel, net als die van Drive. Google laat ze een uur gelden
   toegang(v) {
     if (window.GAST) return null;
@@ -6310,6 +6320,7 @@ function homeTyp() {
   setInterval(() => { if (!document.hidden && !HK.open) homeKaart(); }, 60000);   // een afspraak die voorbij is, schuift weg
 }
 function renderHome() {
+  if (!MUZ.start) { MUZ.start = true; setTimeout(muzHerstel, 700); }
   setTimeout(() => { try { HK.terug = opDezeDag(); homeKaart(); } catch {} }, 300);
   homeAgendaKlaar();
   const cur = pickCurrent(S.journals);

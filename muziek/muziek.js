@@ -6,10 +6,11 @@ const J = (() => { try { return (parent !== window && parent.journalApp?.muziek)
 const K = KwintenOS, app = document.getElementById('app');
 const YTM = MuziekYT('715663813866-t1ef7n3mmps21136r5dmigfd8i1k1uko.apps.googleusercontent.com', J);
 const el = (t, k, tekst) => { const e = document.createElement(t); if (k) e.className = k; if (tekst != null) e.textContent = tekst; return e; };
-const IC = { eject: 'M12 5l7 8.500H5zM5 18.500h14', raster: 'M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z', rek: 'M9 5h6v14H9zM5 7.5v9M19 7.5v9M2 10v4M22 10v4', steen: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01', lijst: 'M4 7h16M4 12h16M4 17h10', maan: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', her1: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1M11 10.5l1.5-1v5', band: 'M12 5v14M5 12h14', uit: 'M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4', plaat: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', vink: 'M5 12.5l4.5 4.5L19 7.5', cassette: 'M5 5.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM15.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 18.5l1-2.5h6l1 2.5', terug: 'M15 5l-7 7 7 7', neer: 'M5 9l7 7 7-7', zoek: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5', speel: 'M8 5.2v13.6L19 12z', pauze: 'M8.5 5.5v13M15.5 5.5v13', vor: 'M18 6v12L9 12zM6 6v12', vol: 'M6 6v12l9-6zM18 6v12', door: 'M3 7h3.5c5 0 6 10 11 10H21M18 14l3 3-3 3M3 17h3.5c1.7 0 2.9-1.1 3.9-2.6M13.4 9.6C14.5 8.1 15.7 7 17.5 7H21M18 4l3 3-3 3', her: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1', hart: 'M12 20C5 15.5 3.5 12 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3-1.5 6.5-8.5 11z', meer: 'M5 12h.01M12 12h.01M19 12h.01', kruis: 'M6 6l12 12M18 6L6 18' };
+const IC = { foto: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.500 16.500l4.700-4.700a1.500 1.500 0 0 1 2.100 0l6.700 6.700M14 15.500l1.700-1.700a1.500 1.500 0 0 1 2.100 0l2.900 2.900M15.500 9.200v.1', eject: 'M12 5l7 8.500H5zM5 18.500h14', raster: 'M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z', rek: 'M9 5h6v14H9zM5 7.5v9M19 7.5v9M2 10v4M22 10v4', steen: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01', lijst: 'M4 7h16M4 12h16M4 17h10', maan: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', her1: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1M11 10.5l1.5-1v5', band: 'M12 5v14M5 12h14', uit: 'M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4', plaat: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', vink: 'M5 12.5l4.5 4.5L19 7.5', cassette: 'M5 5.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM15.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 18.5l1-2.5h6l1 2.5', terug: 'M15 5l-7 7 7 7', neer: 'M5 9l7 7 7-7', zoek: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5', speel: 'M8 5.2v13.6L19 12z', pauze: 'M8.5 5.5v13M15.5 5.5v13', vor: 'M18 6v12L9 12zM6 6v12', vol: 'M6 6v12l9-6zM18 6v12', door: 'M3 7h3.5c5 0 6 10 11 10H21M18 14l3 3-3 3M3 17h3.5c1.7 0 2.9-1.1 3.9-2.6M13.4 9.6C14.5 8.1 15.7 7 17.5 7H21M18 4l3 3-3 3', her: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1', hart: 'M12 20C5 15.5 3.5 12 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3-1.5 6.5-8.5 11z', meer: 'M5 12h.01M12 12h.01M19 12h.01', kruis: 'M6 6l12 12M18 6L6 18' };
 const icoon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); if (n === 'hart') s.classList.add('hart'); if (n === 'speel') s.style.fill = 'currentColor'; if (n === 'pauze' || n === 'meer') s.style.strokeWidth = 3.4; if (n === 'steen') s.style.strokeWidth = 2.1; p.setAttribute('d', IC[n]); s.append(p); return s; };
 const knop = (ic, naam, fn, k = 'stil rond') => { const b = el('button', 'k-knop ' + k); if (ic) b.append(icoon(ic)); if (/rond/.test(k)) b.setAttribute('aria-label', naam); else b.append(naam); b.onclick = e => { e.stopPropagation(); fn(b); }; return b; };
-const plaatje = u => { const i = el('img'); i.alt = ''; i.draggable = false; i.loading = 'lazy'; i.decoding = 'async'; if (/^https:\/\//.test(u)) i.src = u; return i; };
+const BEELD = /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)[^"\\\s]+$/;
+const plaatje = u => { const i = el('img'); i.alt = ''; i.draggable = false; i.loading = 'lazy'; i.decoding = 'async'; if (BEELD.test(u)) i.src = u; return i; };
 const mmss = s => { const u = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = String(Math.floor(s % 60)).padStart(2, '0'); return u ? `${u}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`; };
 const muziekLink = (n, lijst) => 'https://music.youtube.com/watch?' + new URLSearchParams({ v: n.id, ...(lijst && { list: lijst }) });
 const naarYTM = url => open(url, '_blank', 'noopener');   // op gsm opent dat de app van YouTube Music, die ook met het scherm uit speelt
@@ -27,7 +28,35 @@ const gehoord = Object.fromEntries(Object.entries(bewaar.lees('gehoord', {})).fi
 st.raster = !!bewaar.lees('raster', false);
 const bib = { lijsten: null, graag: null, graagIds: new Set(), yt: null };   // yt: { q, r } van de laatste zoekopdracht
 // je hartjes doen mee als gewone lijst. YouTube laat die naam niet wijzigen, hier heet ze zoals Kwinten vroeg
-const graagL = { id: 'LM', n: 'New stuff', graag: true, eigen: false, get r() { return bib.graag?.r; }, get bezig() { return !bib.graag || !!bib.graag.bezig; }, get fout() { return bib.graag?.fout; }, get aantal() { return bib.graag?.r.length || 0; }, get h() { return bib.graag?.r[0]?.h || ''; } };
+/* een eigen cover per lijst: een foto (via de journal, bij je andere beelden in Drive) of het beeld van een nummer. Hier staat enkel welke */
+const omslag = { m: null, foto: new Map() };
+const leesOmslag = () => omslag.m || (omslag.m = (() => { try { return JSON.parse((J ? J.covers() : localStorage.getItem('muziek-covers')) || '{}') || {}; } catch { return {}; } })());
+function cover(id) { const c = leesOmslag()[id]; return !c ? '' : c[0] === 'v' ? `https://i.ytimg.com/vi/${encodeURIComponent(c.slice(2))}/mqdefault.jpg` : omslag.foto.get(c.slice(2)) || ''; }
+function haalFotos() { omslag.m = null; for (const c of Object.values(leesOmslag())) if (c[0] === 'f' && !omslag.foto.has(c.slice(2)) && J?.foto) J.foto(c.slice(2)).then(d => { if (d) { omslag.foto.set(c.slice(2), d); hoesNieuw(); } }, () => {}); }
+function zetCover(l, c) { omslag.m = null; const m = { ...leesOmslag() }; if (c) m[l.id] = c; else delete m[l.id]; omslag.m = m; const t = JSON.stringify(m); if (J) J.covers(t); else localStorage.setItem('muziek-covers', t); hoesNieuw(); }
+function hoesNieuw() {
+  const l = st.nu && alleLijsten().find(l => l.id === st.lijstId); if (l && l.h && st.hoes !== l.h) { st.hoes = l.h; if (ligt && !werpt) { vulVorm(); sec = -1; draai(); } }
+  if (st.zoek == null && (st.lijst || thuis())) vulBieb(true);
+}
+async function kiesFoto(l) {
+  const i = el('input'); i.type = 'file'; i.accept = 'image/*';
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return;
+    try {   // vierkant uit het midden, 640 bij 640
+      const b = await createImageBitmap(f, { imageOrientation: 'from-image' }), z = Math.min(b.width, b.height), c = el('canvas'); c.width = c.height = 640; c.getContext('2d').drawImage(b, (b.width - z) / 2, (b.height - z) / 2, z, z, 0, 0, 640, 640); b.close?.();
+      const d = c.toDataURL('image/jpeg', .85), id = 'mz-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); omslag.foto.set(id, d); if (J) await J.foto(id, d); zetCover(l, 'f:' + id);
+    } catch { meld('Deze foto lukt niet, kies een andere'); }
+  }; i.click();
+}
+// de keuze komt in de lijst zelf te staan, want over het beeld van YouTube mag niets liggen
+function coverKeuze(l) {
+  const g = el('div', 'covers'), c = leesOmslag()[l.id] || '', eerst = l.h0 || l.r?.[0]?.h || '', tegel = (naam, u, aan, fn, ic) => { const b = el('button', 'cvr'); b.setAttribute('aria-label', naam); b.title = naam; b.setAttribute('aria-pressed', aan); b.append(ic ? icoon(ic) : plaatje(u)); if (ic) b.append(el('span', 'k-klein', naam)); b.onclick = fn; return b; };
+  g.append(tegel('Eigen foto', '', false, () => kiesFoto(l), 'foto'), tegel('Gewone cover', eerst, !c, () => zetCover(l, '')));
+  if (c[0] === 'f' && cover(l.id)) g.append(tegel('Jouw foto', cover(l.id), true, () => {}));
+  const al = new Set([eerst]); for (const n of l.r || []) { if (al.has(n.h) || al.size > 60) continue; al.add(n.h); g.append(tegel(n.t, n.h, c === 'v:' + n.id, () => zetCover(l, 'v:' + n.id))); }
+  return g;
+}
+const graagL = { id: 'LM', n: 'New stuff', graag: true, eigen: false, get r() { return bib.graag?.r; }, get bezig() { return !bib.graag || !!bib.graag.bezig; }, get fout() { return bib.graag?.fout; }, get aantal() { return bib.graag?.r.length || 0; }, get h0() { return bib.graag?.r[0]?.h || ''; }, get h() { return cover('LM') || this.h0; } };
 let pc = true, vorm = 'groot', hoofd, bieb, S, schuif, raf = 0, speler = null;
 
 /* de YouTube-speler: één keer gemaakt en daarna nooit verplaatst in de pagina, anders herlaadt hij */
@@ -134,14 +163,33 @@ async function noteer(n) {
 }
 function slaap(b) {
   const min = m => [m + ' minuten', () => { zetStop(Date.now() + m * 6e4); meld(`Stopt om ${new Date(st.stop).toTimeString().slice(0, 5).replace(':', 'u')}`); }];
-  menu(b, [...(st.stop ? [['Niet stoppen', () => zetStop(null)]] : []), ['Na dit nummer', () => { zetStop('nummer'); meld('Stopt na dit nummer'); }], min(15), min(30), min(60)]);
+  const zelf = () => setTimeout(() => slaapZelf(b), 200);
+  menu(b, [...(st.stop ? [['Niet stoppen', () => zetStop(null)]] : []), ['Na dit nummer', () => { zetStop('nummer'); meld('Stopt na dit nummer'); }], min(15), min(30), min(60), ['Zelf kiezen…', zelf]]);
+}
+// zelf een tijd: typ de minuten of verschuif het blokje
+function slaapZelf(b) {
+  const v = el('div', 'zelf'), rij = el('label', 'zrij'), i = el('input'), s = el('input'), uur = el('p', 'k-klein'), klaar = knop(null, 'Instellen', () => zet(), 'hoofd'), lees = () => Math.min(600, Math.max(0, Math.round(+i.value.replace(/\D/g, '')) || 0));
+  Object.assign(i, { type: 'text', inputMode: 'numeric', maxLength: 3, value: bewaar.lees('stopmin', 45) }); i.setAttribute('aria-label', 'Minuten'); Object.assign(s, { type: 'range', min: 5, max: 240, step: 5 }); s.setAttribute('aria-label', 'Minuten'); s.value = i.value;
+  const toon = () => { const m = lees(); klaar.disabled = !m; uur.textContent = m ? `Stopt om ${new Date(Date.now() + m * 6e4).toTimeString().slice(0, 5).replace(':', 'u')}` : 'Typ een aantal minuten'; };
+  const zet = () => { const m = lees(); if (!m) return; bewaar.zet('stopmin', m); zetStop(Date.now() + m * 6e4); P2p.dicht(); meld(uur.textContent); };
+  rij.append(i, el('span', '', 'minuten')); const kop = el('div', 'zkop'); kop.append(rij, klaar); v.append(kop, s, uur); const P2p = K.pop(b, v); const sl = K.schuif(s, { toon: m => (m < 60 ? m + ' min' : Math.floor(m / 60) + 'u' + (m % 60 ? String(m % 60).padStart(2, '0') : '')) }); 
+  i.oninput = () => { i.value = i.value.replace(/\D/g, ''); sl.zet(Math.min(240, Math.max(5, lees()))); toon(); }; s.addEventListener('input', () => { i.value = s.value; toon(); }); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') zet(); if (e.key === 'Escape') P2p.dicht(); }; toon(); naast(P2p.pop, true);   // boven het beeld als het past, want onderaan komt het toetsenbord
+  if (pc) { i.focus(); i.select(); }
 }
 function onthoud() {
   if (!st.nu) return; const a = Math.max(0, st.i - 20), r = st.rij.slice(a, a + 200);
-  bewaar.zet('verder', { op: Date.now(), ids: r.map(n => n.id), i: st.i - a, t: Math.floor(st.los || st.nu.live ? 0 : st.t), uit: st.uit, lijstId: st.lijstId });
+  bewaar.zet('verder', { op: Date.now(), ids: r.map(n => n.id), i: st.i - a, t: Math.floor(st.los || st.nu.live ? 0 : st.t), erin: !werpt, groot: st.groot, door: st.door, her: st.her, uit: st.uit, lijstId: st.lijstId });
 }
 // de speler begint altijd leeg. Bij de lijst die je het laatst hoorde, staat "Verder waar je was"
 function laatst() { const v = bewaar.lees('verder', null); if (v?.lijstId === 'LM') v.uit = graagL.n; return v?.ids?.length && Date.now() - v.op < 14 * DAG ? v : null; }
+// was je nog geen uur weg (herladen, even de app dicht), dan zit de plaat of cassette er nog in, op pauze. Uitgeworpen blijft uitgeworpen
+async function herstel() {
+  const v = laatst(); if (!v?.erin || st.nu || Date.now() - v.op > 36e5) return; let r; try { r = await YTM.haal(v.ids); } catch { return; }
+  const i = r.findIndex(n => n.id === v.ids[v.i]); if (i < 0 || r[i].dicht || st.nu || legt) return; const l = alleLijsten().find(l => l.id === v.lijstId);
+  Object.assign(st, { bron: r, rij: [...r], i, nu: r[i], uit: v.uit, lijstId: v.lijstId, hoes: l?.h || r[i].h, door: !!v.door, her: v.her || 0, los: false, hierna: [], groot: v.groot !== false, t: r[i].live ? 0 : v.t || 0, loopt: false }); st.kant = kant().nr; radio = { kop: null, achter: 0, rust: 0 };
+  vulSpeler(); toon(); const n = st.nu; try { P = await maakSpeler(); if (st.nu === n && !st.loopt) P.cueVideoById(n.live ? { videoId: n.id } : { videoId: n.id, startSeconds: st.t }); } catch {}
+}
+addEventListener('pagehide', () => onthoud()); document.addEventListener('visibilitychange', () => { if (document.hidden) onthoud(); });
 async function verder(x, van) {
   const v = laatst(); if (!v || legt) return; legt = x; plankTekst(rek.nu());
   let r, fout; try { r = await YTM.haal(v.ids); } catch (e) { fout = e; } legt = null; if (plankOp) plankTekst(rek.nu()); if (fout) { meldFout('Verdergaan lukt niet', fout); return; }
@@ -333,7 +381,7 @@ let casNr = 0;
 function cassette(u, naam, kant) {
   const N = 'http://www.w3.org/2000/svg', id = 'cas' + ++casNr, m = (t, a, ...k) => { const e = document.createElementNS(N, t); for (const x in a) e.setAttribute(x, a[x]); e.append(...k); return e; };
   const s = m('svg', { viewBox: '0 0 158 100', class: 'cas', 'aria-hidden': 'true' }), y = naam ? 25 : 8, X = [54, 104], im = m('image', { x: 10, y, width: 138, height: 71 - y, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${id}e)` });
-  if (/^https:\/\//.test(u)) im.setAttribute('href', u);
+  if (BEELD.test(u)) im.setAttribute('href', u);
   s.band = X.map((x, i) => m('circle', { cx: x, cy: 48, r: i ? 12 : 22, fill: '#3b2a20' }));
   s.wiel = X.map(x => { const g = m('g', { fill: '#f4efe6' }, m('circle', { cx: x, cy: 48, r: 7.5 })); for (let i = 0; i < 6; i++) g.append(m('rect', { x: x - .9, y: 41.5, width: 1.8, height: 3.6, fill: '#1d1a18', transform: `rotate(${i * 60} ${x} 48)` })); g.append(m('circle', { cx: x, cy: 48, r: 2.6, fill: '#1d1a18' })); g.style.transformOrigin = `${x}px 48px`; return g; });
   s.append(m('clipPath', { id: id + 'e' }, m('rect', { x: 10, y: 8, width: 138, height: 63, rx: 4 })), m('clipPath', { id: id + 'v' }, m('rect', { x: 35, y: 35, width: 88, height: 26, rx: 13 })),
@@ -396,8 +444,12 @@ function meldFout(wat, e) {
 /* bibliotheek */
 // een menu mag nooit over het beeld van YouTube liggen
 function menu(anker, acties) {
-  const M = K.actiemenu(anker, acties), p = M.pop; p.classList.add('kortm'); M.plaats(); if (S.el.hidden) return;
-  const a = p.getBoundingClientRect(), b = S.beeld.getBoundingClientRect(); if (a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom) return;
+  const M = K.actiemenu(anker, acties), p = M.pop; p.classList.add('kortm'); M.plaats(); naast(p);
+}
+function naast(p, boven) {   // nooit over het beeld van YouTube
+  if (S.el.hidden) return;
+  const a = { left: p.offsetLeft, top: p.offsetTop, height: p.offsetHeight, right: p.offsetLeft + p.offsetWidth, bottom: p.offsetTop + p.offsetHeight }, b = S.beeld.getBoundingClientRect(); if (a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom) return;
+  if (boven && b.top - 16 >= a.height) { p.style.top = b.top - 8 - a.height + 'px'; return; }
   p.style.top = (b.top > innerHeight / 2 ? Math.max(8, b.top - 8 - a.height) : b.bottom + 8) + 'px'; if (b.top <= innerHeight / 2) p.style.maxHeight = innerHeight - b.bottom - 16 + 'px';
 }
 const lijstMenu = (anker, n) => menu(anker, (bib.lijsten || []).filter(l => l.eigen !== false).map(l => [l.n, () => inLijst(l, n)]));
@@ -427,6 +479,7 @@ const duur = r => { const m = Math.round(r.reduce((s, n) => s + n.d, 0) / 60); r
 const stil = t => el('p', 'leeg', t);
 function opnieuw(e, fn) { const d = el('div', 'leeg'), r = el('div', 'k-rij'); d.append(el('p', '', e.message[0].toUpperCase() + e.message.slice(1) + '.')); r.style.marginTop = '14px'; if (e.code === 'api') r.append(knop(null, 'Aanzetten in Google Cloud', () => open(YTM.apiLink, '_blank', 'noopener'), '')); r.append(knop(null, e.code === 'login' ? 'Inloggen' : 'Opnieuw proberen', async () => { try { if (!YTM.geldig()) await YTM.inlog(); fn(); } catch (f) { meld(f.message); } }, '')); d.append(r); return d; }
 const terugB = () => {
+  if (st.lijst && st.omslag === st.lijst) { st.omslag = null; vulBieb(); return; }
   if (thuis() && st.kies) { st.kies = false; vulKop(); vulBieb(); return; }
   const a = st.zoek == null && st.lijst && bieb.querySelector('.lkop .vak')?.getBoundingClientRect(), l = st.lijst; if (st.zoek != null) st.zoek = null; else if (st.lijst) st.lijst = null; else st.mix = null; vulKop(); vulBieb();
   const e = a?.width && plankOp ? rek.stuk(l) : null, b = e?.getBoundingClientRect(); if (b?.width) beweeg(e, [{ transformOrigin: '0 0', transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})` }, { transformOrigin: '0 0', transform: 'none' }], 280);
@@ -467,7 +520,7 @@ function vulBieb(houd) {
   } else if (st.lijst) {
     const l = st.lijst, k = el('div', 'lkop'), v = vakje(l.h), w = el('div'), r = el('div', 'k-rij');
     const goed = () => (l.r || []).filter(n => !n.dicht), o = { uit: l.n, lijstId: l.id, hoes: l.h }, s1 = knop('speel', 'Speel', () => speel(goed(), 0, { ...o, van: v }), st.nu ? '' : 'hoofd'), s2 = l.mix ? knop('door', 'Opnieuw mixen', () => { maakMix(); }, 'rond') : knop('door', 'Door elkaar', () => speelDoor(goed(), { ...o, van: v }), 'rond'); s1.disabled = l.bezig || !goed().length; s2.disabled = !l.mix && s1.disabled;
-    if (l.mix && !l.id) { const s3 = knop(null, 'Bewaren', () => bewaarMix(l, s3), ''); r.append(s1, s2, s3); } else r.append(s1, s2, knop('uit', 'Lijst openen in YouTube Music', () => { wissel(false); naarYTM('https://music.youtube.com/playlist?list=' + encodeURIComponent(l.id)); }, 'rond')); w.append(el('h2', 'k-titel', l.n), el('span', 'k-klein', l.bezig ? 'Laden…' : l.r ? duur(l.r) + (l.meer ? ', enkel de eerste 500' : '') : ''), r); k.append(v, w); d.push(k); if (l.r?.length) d.push(rijen(l.r, l.n, l.id, l.h)); if (l.fout) d.push(opnieuw(l.fout, () => { if (l.graag) laadGraag(); else { l.r = null; laadLijst(l); } vulBieb(); }));
+    if (l.mix && !l.id) { const s3 = knop(null, 'Bewaren', () => bewaarMix(l, s3), ''); r.append(s1, s2, s3); } else r.append(s1, s2, knop('uit', 'Lijst openen in YouTube Music', () => { wissel(false); naarYTM('https://music.youtube.com/playlist?list=' + encodeURIComponent(l.id)); }, 'rond')); w.append(el('h2', 'k-titel', l.n), el('span', 'k-klein', l.bezig ? 'Laden…' : l.r ? duur(l.r) + (l.meer ? ', enkel de eerste 500' : '') : ''), r); k.append(v, w); d.push(k); if (!(l.mix && !l.id)) { const s4 = knop('foto', 'Cover kiezen', () => { st.omslag = st.omslag === l ? null : l; vulBieb(); }, 'rond'); s4.setAttribute('aria-pressed', st.omslag === l); s4.dataset.aan = st.omslag === l; r.append(s4); } if (st.omslag === l) d.push(coverKeuze(l)); else if (l.r?.length) d.push(rijen(l.r, l.n, l.id, l.h)); if (l.fout) d.push(opnieuw(l.fout, () => { if (l.graag) laadGraag(); else { l.r = null; laadLijst(l); } vulBieb(); }));
   } else if (st.mix) d.push(...mixScherm()); else {
     if (bib.fout) d.push(opnieuw(bib.fout, laadAlles)); else if (!bib.lijsten) d.push(stil('Laden…')); else if (!bib.lijsten.length) d.push(stil('Je hebt nog geen eigen afspeellijsten.'));
     else if (!st.raster) { plank(); return; }
@@ -488,7 +541,7 @@ const rek = MuziekRek({
   rustig: () => rustig.matches,
   maak: x => { const v = x === mixItem ? el('span', 'vak leegv') : vakje(x.h); if (x === mixItem) v.append(icoon('band')); if (x.graag) { const h = el('span', 'zegel'); h.append(icoon('hart')); v.append(h); } return v; },
   breed: (v, W, H) => v === 'plaat' ? Math.min(H * .9, W * .3, 320) : Math.min(W * .74, H * .86 * 1.58, 340),
-  midden: x => { P2.t.textContent = x.n; plankTekst(x); const u = x.h || ''; if (P2.sfeer.dataset.u !== u) { P2.sfeer.dataset.u = u; const n = el('i'); if (/^https:\/\/[^"\\\s]+$/.test(u)) n.style.backgroundImage = `url("${u}")`; P2.sfeer.append(n); beweeg(n, [{ opacity: 0 }, { opacity: 1 }], 500); while (P2.sfeer.children.length > 3) P2.sfeer.firstChild.remove(); setTimeout(() => { while (P2.sfeer.lastChild === n && n.previousSibling) n.previousSibling.remove(); }, 520); } navigator.userActivation?.hasBeenActive && navigator.vibrate?.(4); },
+  midden: x => { P2.t.textContent = x.n; plankTekst(x); const u = x.h || ''; if (P2.sfeer.dataset.u !== u) { P2.sfeer.dataset.u = u; const n = el('i'); if (BEELD.test(u)) n.style.backgroundImage = `url("${u}")`; P2.sfeer.append(n); beweeg(n, [{ opacity: 0 }, { opacity: 1 }], 500); while (P2.sfeer.children.length > 3) P2.sfeer.firstChild.remove(); setTimeout(() => { while (P2.sfeer.lastChild === n && n.previousSibling) n.previousSibling.remove(); }, 520); } navigator.userActivation?.hasBeenActive && navigator.vibrate?.(4); },
   tik: (x, e) => { if (x === mixItem) openMix(); else opent(x, e.getBoundingClientRect()); },
   lang: (x, e) => menuVast(e, [['Speel', () => speelLijst(x, false, e)], ['Door elkaar', () => speelLijst(x, true, e)], ['Nummers bekijken', () => opent(x, e.getBoundingClientRect())], ['Niet in het rek tonen', () => setTimeout(uitRek, 200, x)]]),
   laag: () => S.el.hidden ? app : S.el,
@@ -561,7 +614,7 @@ async function bewaarMix(l, b) {
 // lijsten die je niet in het rek wil: we bewaren enkel hun code, dus een nieuwe lijst komt er vanzelf bij
 const leesWeg = () => { try { return new Set(JSON.parse(J ? J.weg() : localStorage.getItem('muziek-weg')) || []); } catch { return new Set(); } };
 const zetWeg = w => { const v = JSON.stringify([...w]); try { J ? J.weg(v) : localStorage.setItem('muziek-weg', v); } catch {} };
-const alleLijsten = () => [graagL, ...bib.lijsten], inRek = () => { const w = leesWeg(); return alleLijsten().filter(l => !w.has(l.id)); };
+const alleLijsten = () => [graagL, ...(bib.lijsten || [])], inRek = () => { const w = leesWeg(); return alleLijsten().filter(l => !w.has(l.id)); };
 function uitRek(l) { const w = leesWeg(); w.add(l.id); zetWeg(w); vulKop(); vulBieb(true); meld(`"${kort(l.n)}" staat niet meer in je rek`, 'Terug', () => { const x = leesWeg(); x.delete(l.id); zetWeg(x); vulKop(); vulBieb(true); }); }
 function kiesBalk() {
   const k = el('div', 'mixk'); if (st.kies) k.append(el('span', 'k-klein', 'Tik aan wat er in je rek mag staan.'), knop('vink', 'Klaar', () => { st.kies = false; vulKop(); vulBieb(); }, 'hoofd'));
@@ -573,8 +626,9 @@ async function laadGraag() {
   try { await (g.p = YTM.graag(D => { g.r.push(...D); D.forEach(n => bib.graagIds.add(n.id)); klaar(); })); } catch (e) { g.fout = e; } g.bezig = false; klaar();
 }
 async function laadAlles() {
+  haalFotos();
   bib.fout = null; bib.lijsten = null; if (thuis()) { vulKop(); vulBieb(); }
-  try { bib.lijsten = await YTM.lijsten(); } catch (e) { bib.fout = e; } if (thuis()) { vulKop(); vulBieb(); }
+  try { bib.lijsten = (await YTM.lijsten()).map(l => { l.h0 = l.h; Object.defineProperty(l, 'h', { get: () => cover(l.id) || l.h0, enumerable: true }); return l; }); } catch (e) { bib.fout = e; } if (thuis()) { vulKop(); vulBieb(); }
   if (!bib.fout) { laadGraag(); }
 }
 
@@ -584,8 +638,8 @@ function toon(nieuw) {
   else vulBieb(true);
   S.el.classList.toggle('klein', vorm === 'klein' || (!pc && !st.groot)); nest(); if (schuif) requestAnimationFrame(() => schuif.meet());
 }
-function maat() { if (!innerWidth || vorm !== 'groot') return; const p = innerWidth >= 820 && innerHeight >= 500; if (p === pc && hoofd) { podium(); return; } pc = p; st.vorm = p ? 'plaat' : 'cassette'; app.classList.toggle('pc', p); app.classList.toggle('gsm', !p); app.classList.toggle('cassette', !p); if (S.schijf && st.nu) { st.kant = kant().nr; vulVorm(); sec = -1; draai(); } if (hoofd) toon(true); }
-function ingelogd(z) { z?.remove(); toon(true); laadAlles(); maakSpeler().then(p => { P = p; }, () => {}); YTM.klaar().catch(() => {}); }
+function maat() { const V = J ? parent : window; if (!innerWidth || vorm !== 'groot') return; const p = V.innerWidth >= 820 && V.innerHeight >= 500; if (p === pc && hoofd) { podium(); return; } pc = p; st.vorm = p ? 'plaat' : 'cassette'; app.classList.toggle('pc', p); app.classList.toggle('gsm', !p); app.classList.toggle('cassette', !p); if (S.schijf && st.nu) { st.kant = kant().nr; vulVorm(); sec = -1; draai(); } if (hoofd) toon(true); }
+function ingelogd(z) { z?.remove(); toon(true); laadAlles(); herstel(); maakSpeler().then(p => { P = p; }, () => {}); YTM.klaar().catch(() => {}); }
 // de journal vernieuwt de toegang als je Muziek opent; was er iets misgelopen, dan laden de lijsten nu
 window.muziekToegang = t => { if (!YTM.neem(t)) return; const z = app.querySelector('.inlog'); if (z) ingelogd(z); else if (bib.fout) laadAlles(); };
 function login() {
