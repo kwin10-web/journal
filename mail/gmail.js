@@ -352,6 +352,49 @@ window.MailGmail = token => {
       if (b.concept) await conceptWeg(b.concept).catch(() => {});
       return { id: r.id, gesprek: r.threadId };
     },
+    // oude reclame om weg te gooien. Streng: enkel als elk bericht reclame of sociale media is, zonder ster, eigen label, antwoord of bijlage, en niets wat op een aankoop lijkt
+    async opruimlijst() {
+      const q = '{category:promotions category:social} older_than:14d -has:attachment -is:starred -is:important -in:chats -in:drafts -in:sent ' + GEEN,
+        ids = [];
+      for (let blad = ''; ids.length < 200;) {
+        const r = await haal(ME + 'threads?' + q_({ q, maxResults: 100, pageToken: blad }));
+        ids.push(...(r.threads || []).map(t => t.id));
+        blad = r.nextPageToken;
+        if (!blad) break;
+      }
+      const T = await samen(ids.slice(0, 200), id =>
+          haal(ME + 'threads/' + id + '?format=metadata&metadataHeaders=From&metadataHeaders=Subject&fields=id,messages(labelIds,internalDate,payload/headers)', {}, 'json', true),
+        ),
+        KOOP =
+          /factuur|facture|invoice|rekening|bestel|commande|order\b|ticket|boeking|booking|reserv|afspraak|garantie|warranty|betaling|payment|paiement|aankoop|kwitantie|receipt|verzend|levering|wachtwoord|password|contract|polis/i,
+        oud = Date.now() - 14 * 864e5;
+      const mails = T.filter(
+        t =>
+          t?.messages?.length &&
+          t.messages.every(m => {
+            const L = m.labelIds || [];
+            return (
+              (L.includes('CATEGORY_PROMOTIONS') || L.includes('CATEGORY_SOCIAL')) &&
+              !L.some(l => /^(SENT|DRAFT|STARRED|IMPORTANT|TRASH|Label_)/.test(l)) &&
+              +m.internalDate < oud &&
+              !KOOP.test(kop(m.payload, 'subject'))
+            );
+          }),
+      ).map(t => ({ id: t.id, van: kop(t.messages[0].payload, 'from'), s: kop(t.messages[0].payload, 'subject'), in: t.messages.some(m => m.labelIds.includes('INBOX')) }));
+      return { mails };
+    },
+    // naar de prullenbak: Gmail wist ze pas na 30 dagen
+    async weggooi(b) {
+      await samen(b.ids, id => haal(ME + 'threads/' + id_(id) + '/trash', { method: 'POST' }, 'json', true));
+      return { ok: true };
+    },
+    async terughalen(b) {
+      await samen(b.mails, async x => {
+        const r = await haal(ME + 'threads/' + id_(x.id) + '/untrash', { method: 'POST' }, 'json', true);
+        if (r && x.in) await haal(ME + 'threads/' + id_(x.id) + '/modify', { json: { addLabelIds: ['INBOX'], removeLabelIds: [] } }, 'json', true);
+      });
+      return { ok: true };
+    },
     concept: async b => ({ concept: await concept(b) }),
     conceptWeg: async b => {
       await conceptWeg(b.concept);
