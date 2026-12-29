@@ -4682,7 +4682,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-5';
+const APP_VERSION = '2026.12.29-6';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6244,7 +6244,7 @@ const HK_KAART = {
       : [uur[0] && rij(uur[0], 0), bleef[0], ...taken, ...uur.slice(1).map(x => hkAfspraak(x)), ...bleef.slice(1), ...einde], dicht || 'Niets gepland vandaag'];
   },
   'x-agenda'() { const a = hkAfspraken(21), u = a.filter(x => !x.allDay); const nu = new Date(), loopt = x => x.allDay && x.start < agDay(nu); return ['Wat eraan komt', a.slice().sort((x, y) => loopt(x) - loopt(y) || x.start - y.start).slice(0, 7).map(x => ({ ...hkAfspraak(x, hkDag(x.start < new Date() ? new Date() : x.start)), nu: x === u[0] })), 'Niets gepland de komende weken']; },
-  'x-proj': () => ['Lopend', pjItems().filter(p => pjSt(p) === 'lopend').map(p => { const s = pjStand(p); return { t: p.name, balk: [s.pct, s.tot2 - s.pct], r: s.pct + '%', fn: () => openProjects(p.id) }; }), 'Geen lopende projecten'],
+  'x-proj': () => ['Lopend', pjItems().filter(p => !pjReis(p) && pjSt(p) === 'lopend').map(p => { const s = pjStand(p); return { t: p.name, balk: [s.pct, s.tot2 - s.pct], r: s.pct + '%', fn: () => openProjects(p.id) }; }), 'Geen lopende projecten'],
   'x-rec'() {
     const nu = dayStr(new Date()), P = bsAlle().filter(g => g.dag && g.dag >= nu); if (P.length) return ['Op het menu', P.slice(0, 7).map(g => ({ l: g.dag === nu ? 'vandaag' : agKort(new Date(g.dag + 'T12:00:00')).split(' ').slice(0, 2).join(' '), t: g.r.name, r: g.r.tijd || '', nu: g.dag === nu, fn: () => openRecipes(g.rid) }))];
     const R = logItems('recipes'), k = R.map(r => ({ r, d: rcLast(r) })).filter(x => x.d).sort((a, b) => (a.d < b.d ? 1 : -1));
@@ -6264,6 +6264,11 @@ const HK_KAART = {
   'x-kast': () => ['Laatst gekregen', logItems('objects').filter(o => !kastAan(o)).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 7).map(o => ({ l: hkKort(o.date || ''), t: kastTitel(o, 'Zonder naam'), fn: () => openKast() })), 'Nog niets in het kabinet'],
   // enkel wat al in het geheugen zit: je mails staan nooit op dit toestel
   'x-muziek': () => ['Muziek', [MUZ.nu ? { l: MUZ.nu.loopt ? 'nu' : 'pauze', t: MUZ.nu.t, r: MUZ.nu.a, nu: MUZ.nu.loopt, fn: () => openMuziek() } : ls.get('journal-muziek-verder') && { t: 'Verder waar je was', fn: () => openMuziek() }], 'Tik op het boek voor je afspeellijsten'],
+  'x-reis'() {
+    const L = reisLijst(), nu = dayStr(new Date()), dg = n => n + (n === 1 ? ' dag' : ' dagen'), rij = (r, l) => ({ t: r.name, r: l, nu: r.start <= nu && r.end >= nu, fn: () => openReis(r.id) });
+    const straks = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1)), voorbij = L.filter(r => r.end < nu).sort((a, b) => (a.start < b.start ? 1 : -1));
+    return [straks.length ? 'Op reis' : 'Terugkijken', [...straks.map(r => rij(r, r.start <= nu ? `dag ${1 - tussenDagen(nu, r.start)} van ${tussenDagen(r.start, r.end) + 1}` : 'nog ' + dg(tussenDagen(nu, r.start)))), ...voorbij.map(r => rij(r, dg(tussenDagen(r.end, nu)) + ' geleden'))].slice(0, 7), 'Tik op het boek om een reis te maken'];
+  },
   'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
   journal(j) {
     if (opSlot(j)) return ['Op slot', [], 'Tik op het boek en geef je pincode'];
@@ -6541,6 +6546,60 @@ async function openMail() {
     const h = (await r.text()).replace('<head>', '<head><base href="mail/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); }; f.srcdoc = h;
   } catch { toast('Mail openen lukt nu niet'); closeLayer('mail'); }
+}
+/* ---------- Reisboek: je reizen op een wereldbol, vooraf om te plannen en achteraf om terug te kijken ----------
+   Het scherm staat in reis/ en draait in een frame, zoals Mail. Bewaard als logboek "reizen" (hoe een reis eruitziet staat bovenaan reis/reis.js), foto's zoals overal.
+   Een reis kan uit Projecten komen: het project blijft bestaan met zijn taken en notities, maar staat niet meer in de lijst van Projecten (p.reis = de reis). */
+const REIS = { dicht: null, start: '', f: null };
+const reisLijst = () => logItems('reizen').filter(r => r.start && r.end);
+const pjReis = p => !!p.reis && p.reis !== 'nee' && logItems('reizen').some(r => r.id === p.reis);
+const tussenDagen = (a, b) => Math.round((dayMs(b) - dayMs(a)) / 864e5);
+const reisApi = {
+  lijst: reisLijst, zet(r) { logPut('reizen', r); homeKaart(); homeExtrasLabels(); }, wis(id) { logDel('reizen', id); homeKaart(); homeExtrasLabels(); },
+  start() { const a = REIS.start; REIS.start = ''; return a; },
+  foto: id => imgGet(id),
+  async fotoBestand(f) { const { data } = await photoFromFile(f), id = 'r' + nUid(); await imgPut(id, data); return id; },
+  // welke bladzijden horen bij deze dagen; een boek op slot zit niet in textEntries
+  bladen(van, tot) {
+    const al = new Map(); for (const e of textEntries()) if (e.day && e.day >= van && e.day <= tot && !e.torn) { const k = jkey(e.j) + '|' + e.p; if (!al.has(k)) al.set(k, { k, t: (e.j === NJ ? 'Fieldnotes' : titleOf(e.j)) + ', blz. ' + pno(e.j, e.p) }); }
+    return [...al.values()].slice(0, 6);
+  },
+  blad(k) { const i = k.lastIndexOf('|'), j = k.slice(0, i) === jkey(NJ) ? NJ : S.journals.find(x => jkey(x) === k.slice(0, i)); if (!j) return; closeLayer('reis'); setTimeout(() => jumpTo(j, +k.slice(i + 1)), 260); },
+  dagfotos: d => (opSlot(NJ) ? [] : logItems('dagfotos').filter(x => x.dag === d && x.img).map(x => x.img)),
+  // projecten met een begin en een einde die nog niet bekeken zijn; staat Projecten op slot, dan geen namen
+  projecten: () => (mapDicht('x-proj') ? [] : pjItems().filter(p => p.start && p.end && !p.reis).map(p => ({ id: p.id, name: p.name || 'Zonder naam', start: p.start, end: p.end })).sort((a, b) => (a.start < b.start ? 1 : -1))),
+  neem(id, reis, wat) { const p = pjItems().find(x => x.id === id); if (!p) return; const q = { ...kopie(p), ...(wat || {}) }; if (reis) q.reis = reis; else delete q.reis; logPut('projects', q); homeExtrasLabels(); },
+  taken(id) { const p = !mapDicht('x-proj') && pjItems().find(x => x.id === id); return p ? pjStand(p).open : null; },
+  project(id) { closeLayer('reis'); setTimeout(() => openProjects(id), 260); },
+  dicht: () => closeLayer('reis'), nest() {},
+};
+async function openReis(id) {
+  if (slotEerst('x-reis', () => openReis(id))) return;
+  if (REIS.dicht) return;
+  REIS.start = id || '';
+  const d = el('dialog', 'deel'), f = REIS.f = el('iframe'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, stil = false;
+  d.setAttribute('aria-label', 'Reisboek'); f.title = 'Reisboek'; f.allow = 'geolocation'; d.append(f);
+  const ruim = () => {
+    if (weg) return; weg = true; REIS.dicht = null; reisApi.nest = () => {};
+    try { f.contentWindow.reisSluit(); } catch {}
+    const af = () => { d.close(); d.remove(); REIS.f = null; homeExtrasLabels(); homeKaart(); };
+    if (rustig) af(); else d.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
+  };
+  REIS.dicht = ruim; pushLayer('reis', ruim);
+  // staat er een reis of een venster open, dan sluit de terugknop eerst dat (zelfde manier als bij Mail)
+  reisApi.nest = aan => {
+    if (weg || aan === hasLayer('reis-in')) return;
+    if (aan) pushLayer('reis-in', () => { if (stil) stil = false; else if (!weg) try { f.contentWindow.reisTerug(); } catch {} setTimeout(() => { try { f.contentWindow.reisNest(); } catch {} }, 60); }); else { stil = true; closeLayer('reis-in'); }
+  };
+  d.oncancel = e => { e.preventDefault(); try { closeLayer(hasLayer('reis-in') ? 'reis-in' : 'reis'); } catch {} }; d.onkeydown = e => e.stopPropagation();
+  document.body.append(d); d.showModal();
+  if (!rustig) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  const ververs = () => { if (!weg) try { f.contentWindow.reisNieuw(); } catch {} };
+  try {
+    const [r] = await Promise.all([fetch('reis/index.html'), logLocal('reizen'), logLocal('projects'), logLocal('dagfotos')]); if (!r.ok) throw new Error(r.status);
+    const h = (await r.text()).replace('<head>', '<head><base href="reis/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
+    if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify([reisLijst(), reisApi.projecten()]); Promise.all(['reizen', 'projects', 'dagfotos'].map(n => logLoad(n).catch(() => {}))).then(() => { if (JSON.stringify([reisLijst(), reisApi.projecten()]) !== voor) ververs(); }); }; f.srcdoc = h;
+  } catch { toast('Reisboek openen lukt nu niet'); closeLayer('reis'); }
 }
 /* ---------- Muziek: je YouTube Music als platenspeler (pc) of cassettespeler (gsm) ----------
    Het scherm staat in muziek/ en draait in een webframe. Dat frame wordt één keer gemaakt en nooit herladen, anders valt de muziek stil.
@@ -8279,6 +8338,7 @@ function zoekOveral(q) {
   const nm = x => x.name || x.title || x.ti;
   kijk('x-mens', 'Contacten', peopleAll().filter(p => !(p.own && p.own.hidden)), nm, x => openPeople(x.id));
   kijk('x-proj', 'Projecten', logItems('projects'), nm, x => openProjects(x.id));
+  kijk('x-reis', 'Reisboek', reisLijst(), nm, x => openReis(x.id));
   kijk('x-rec', 'Recepten', logItems('recipes'), nm, x => openRecipes(x.id));
   kijk('x-media', 'Films', logItems('films'), nm, () => openLogPagina('films'));
   kijk('x-media', 'Games', logItems('games'), nm, () => openLogPagina('games'));
@@ -8317,7 +8377,7 @@ function zoekToon(q, res, dicht) {
   if (alle.length > hits.length) res.append(el('p', 'muted small', 'Enkel de eerste 300 resultaten.'));
   return { rest, alle };
 }
-const zoekLaden = () => Promise.all(['people', 'projects', 'recipes', 'films', 'games', 'objects'].map(n => logLocal(n)));
+const zoekLaden = () => Promise.all(['people', 'projects', 'reizen', 'recipes', 'films', 'games', 'objects'].map(n => logLocal(n)));
 async function openSearch() {
   const d = $('#searchdlg'), inp = $('#q'), res = $('#s-res');
   const dicht = fn => { d.close(); fn(); };
@@ -11104,7 +11164,7 @@ async function logStuur(n) {
    Botsing: hetzelfde blad of kaartje werd hier én elders aangepast sinds dit toestel het laatst in Drive keek. De nieuwste versie blijft staan,
    de andere gaat naar het logboek "botsingen" (dus ook te zien op je andere toestellen) tot je kiest.
    BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
-const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
+const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
 const logNaam = n => LOG_NAAM[n] || n;
 const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen']);   // daar mag de laatste gewoon winnen
 const BASIS = {};
@@ -11124,7 +11184,7 @@ async function basisVoor(n, items) {
 }
 const plat = (o, uit = []) => {   // alles wat je kan lezen in een blad of kaartje, als losse regels
   if (Array.isArray(o)) o.forEach(x => plat(x, uit));
-  else if (o && typeof o === 'object') { if (typeof o.t === 'string') { const t = [o.tm, o.k, o.done ? '×' : '', mdStrip(o.t)].filter(Boolean).join(' ').trim(); if (mdStrip(o.t).trim()) uit.push(t); } for (const k in o) if (!/^(id|updated|created|n|ord|t|tm|k|done|i|ev|wv|plan|sig|xd|hid|af|ink|img|imgs|cover|thumb|thumbUrl|col|prullenbak|pin|day|status|mute)$/.test(k)) plat(o[k], uit); }
+  else if (o && typeof o === 'object') { if (typeof o.t === 'string') { const t = [o.tm, o.k, o.done ? '×' : '', mdStrip(o.t)].filter(Boolean).join(' ').trim(); if (mdStrip(o.t).trim()) uit.push(t); } for (const k in o) if (!/^(id|updated|created|n|ord|t|tm|k|done|i|ev|wv|plan|sig|xd|hid|af|ink|img|imgs|cover|thumb|thumbUrl|col|prullenbak|pin|day|status|mute|xy|pj|met|v)$/.test(k)) plat(o[k], uit); }
   else if (o != null && o !== '' && typeof o !== 'boolean') uit.push(String(o));
   return uit;
 };
@@ -11151,7 +11211,7 @@ function meldBotsing(n, blijft, oud) {
 }
 const botsLijst = () => logOf('botsingen').items.filter(x => !x.del && x.oud);
 const botsDoel = b => (b.soort === 'fieldnotes' ? S.notes.pages : logOf(b.soort).items).find(x => x.id === b.doel);
-const BOTS_BOEK = { fieldnotes: 'fieldnotes', dreams: 'x-droom', films: 'x-media', series: 'x-media', games: 'x-media', books: 'x-media', watch: 'x-media', people: 'x-mens', objects: 'x-kast', recipes: 'x-rec', projects: 'x-proj' };
+const BOTS_BOEK = { fieldnotes: 'fieldnotes', dreams: 'x-droom', films: 'x-media', series: 'x-media', games: 'x-media', books: 'x-media', watch: 'x-media', people: 'x-mens', objects: 'x-kast', recipes: 'x-rec', projects: 'x-proj', reizen: 'x-reis' };
 const botsTitel = b => { const m = BOTS_BOEK[b.soort]; if (m && mapDicht(m)) return m === NJ.key ? 'Fieldnotes' : HOME_EXTRA[m].title; const o = botsDoel(b) || b.oud; return b.soort === 'fieldnotes' ? 'Fieldnotes ' + (o.ti || fmtDay(pgIso(o))) : o.title || o.name || o.t || logNaam(b.soort); };
 function botsKlaar(b, wat) {   // wat: 'zo' = laten staan, 'oud' = de andere versie, 'beide' = de ontbrekende regels erbij
   const nu = nowIso(), D = b.soort === 'fieldnotes' ? S.notes.pages : logOf(b.soort).items, i = D.findIndex(x => x.id === b.doel), cur = D[i];
@@ -12379,7 +12439,7 @@ async function openProjects(focusId) {
     const draw = () => {
       const dash = breed && !een._pn; ov.classList.toggle('dash', dash);
       pjRevive();
-      const all = pjItems(), nq = normS(q);
+      const all = pjItems().filter(p => !pjReis(p)), nq = normS(q);   // een reis staat in het Reisboek
       const sel = all.filter(p => (!tagF || pjTags(p).includes(tagF)) && (!nq || normS(p.name + ' ' + pjTags(p).join(' ') + ' ' + (p.keys || []).join(' ')).includes(nq)));
       const loopt = sel.filter(p => ['lopend', 'stuck'].includes(pjSt(p))).sort((a, b) => sortKey(a) - sortKey(b)), later = sel.filter(p => pjSt(p) === 'gepland').sort((a, b) => sortKey(a) - sortKey(b)), af = sel.filter(p => pjSt(p) === 'klaar').sort((a, b) => (b.doneAt || b.end || '').localeCompare(a.doneAt || a.end || ''));
       telBox.replaceChildren(pjTelEl(loopt.length, loopt.length === 1 ? 'project loopt' : 'projecten lopen', later.length ? later.length + ' voor later' : 'niets voor later'));
@@ -14537,7 +14597,8 @@ const homeSub = {
   muziek: () => (MUZ.nu ? (MUZ.nu.loopt ? 'speelt nu' : 'op pauze') : 'je YouTube Music'),
   mail: () => { const n = mailNieuw().length; return !MAIL.geheugen.klaar ? 'je Gmail' : n ? `${n} nieuw` : 'niets nieuws'; },
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
-  proj: () => { const n = pjItems().filter(p => (p.status || 'lopend') === 'lopend').length; return n ? `${n} lopend` : 'notebook'; },
+  reis: () => { const nu = dayStr(new Date()), L = reisLijst(), e = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1))[0], n = e && tussenDagen(nu, e.start); return e ? (n > 0 ? `nog ${n} ${n === 1 ? 'dag' : 'dagen'}` : 'je bent op reis') : L.length ? `${L.length} ${L.length === 1 ? 'reis' : 'reizen'}` : 'je reizen'; },
+  proj: () => { const n = pjItems().filter(p => !pjReis(p) && (p.status || 'lopend') === 'lopend').length; return n ? `${n} lopend` : 'notebook'; },
   media: () => { const f = logItems('films').length, g = logItems('games').length; return [f && `${f} film${f === 1 ? '' : 's'}`, g && `${g} game${g === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || 'films en games'; },
   mens: () => { const n = logItems('people').length; return n ? 'mensen en cadeaus' : 'adresboek'; },
   rec: () => { const n = logItems('recipes').length; return n ? `${n} recept${n === 1 ? '' : 'en'}` : 'kookboek'; },
@@ -14561,8 +14622,9 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-mail', 'Mail', homeSub.mail, '#dcebee', '#26221e', () => openMail());
   fxBoek(track, 'x-schets', 'Schetsen', homeSub.schets, '#bcc08c', '#26221e', () => openSchetsen());   // alle pagina's met het onderwerp Schetsen, uit al je journals
   fxBoek(track, 'x-droom', 'Dreamjournal', homeSub.droom, '#2f3560', '#fbf4e6', () => openDromen());
+  fxBoek(track, 'x-reis', 'Reisboek', homeSub.reis, '#e2ae4c', '#26221e', () => openReis());
   fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#b5b8dd', '#26221e', () => openProjects());
-  for (const n of ['films', 'games', 'objects', 'people']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
+  for (const n of ['films', 'games', 'objects', 'people', 'reizen']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
 }
 // een boekje met een kaft van papier; tot de afbeelding er is, zie je de kleur van het papier
@@ -24410,7 +24472,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { mail: mailApi, muziek: muziekApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { mail: mailApi, muziek: muziekApi, reis: reisApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
