@@ -33,9 +33,6 @@ mark{background:none;color:var(--accent);font-weight:600}
 .nieuw .wie>span:first-child,.nieuw .ow{font-weight:600}.rij .ow{font-size:15px}.rij:not(.nieuw) .ow{color:var(--mut)}
 .merk{display:flex!important;align-items:center;gap:6px;color:var(--accent)!important}.merk svg{width:15px;height:15px}
 /* de rest */
-.k .rest{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:18px 16px 4px;min-height:52px;padding:0 18px;border-radius:26px;background:var(--put);box-shadow:var(--in);text-align:left;font-size:15px;color:var(--mut)}.rest span{flex:1}.rest svg{width:16px;transition:transform var(--rustig) var(--uit)}.rest[aria-expanded=true] svg{transform:scaleY(-1)}
-.stil{list-style:none;margin:0;padding:6px 34px 6px}.stil li{display:flex;gap:12px;align-items:baseline;min-height:40px;padding-top:9px;font-size:15px}.stil li+li{border-top:1px solid var(--lijn)}.stil li span:first-child{flex:none;width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stil li span:last-child{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stilk{padding:6px 16px 10px;display:flex;justify-content:center}
 .leeg{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--mut);padding:24px}.leeg svg{width:112px;height:84px;stroke-width:.7;color:var(--mut);margin-bottom:12px}.leeg b{color:var(--ink)}
 /* lezen */
 .lees{display:flex;flex-direction:column;background:var(--paper);flex:1}.gsm .lees{position:absolute;inset:0;z-index:5}
@@ -91,8 +88,6 @@ mark{background:none;color:var(--accent);font-weight:600}
 .kaart{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:var(--r-venster);background:var(--paper);box-shadow:var(--zweef);touch-action:pan-y;overflow:hidden}
 .ondr{position:absolute;inset:auto 14px -8px;height:60px;border-radius:var(--r-venster);background:var(--paper);box-shadow:var(--op1)}.ondr+.ondr{inset:auto 28px -15px;z-index:-1}.stapel{isolation:isolate}
 .kaart .tekst{padding:20px 22px 84px}.pc .kaart .tekst{padding:28px 36px 84px}.kaart .tekst>*{max-width:none}.kaart .van{margin:14px 0 20px}.k .kaart .antk{margin-left:auto;padding:0 4px}
-
-
 .k .vak{position:absolute;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:var(--r-vak);background:var(--put);box-shadow:var(--in);color:var(--mut);font-size:15px;font-weight:600;transition:transform var(--rustig) var(--uit),color .15s,background-color .15s,box-shadow .15s}
 .vak svg{width:24px!important;height:24px!important}.k .vak:is(.hier,.druk){background:var(--accent-vlak);color:var(--op-accent);box-shadow:var(--in2)}.vak.hier svg{transform:scale(1.2)}.vak svg{transition:transform var(--rustig) var(--veer)}.k .vak:focus-visible{outline-offset:-4px}
 .vak.actie{top:0;height:calc((100% - 24px)/3)}.vak.opv{top:calc((100% + 12px)/3);height:calc((100% - 24px)/3)}.vak.lijst{bottom:0;height:calc((100% - 24px)/3)}.vak.arch{top:0;bottom:0}
@@ -137,7 +132,6 @@ kbd{font:600 13px var(--font-titel);min-width:22px;line-height:22px;padding:0 5p
 /* in de echte app */
 .scherm{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--paper)}
 .app{padding:var(--veilig-b,0px) 0 var(--veilig-o,0px)}.app>:is(.door,.sch,.paneel,.lade){top:var(--veilig-b,0px);bottom:var(--veilig-o,0px)}.app>.lade{top:auto}.app.pc>.lade{top:50%;bottom:auto}.pc.app .bak{flex-basis:min(400px,36vw)}.pc.app .overz .bak{flex-basis:0}
-.k .stil li{padding:0}.k .stil li button{display:flex;gap:12px;align-items:baseline;width:100%;min-height:44px;padding-top:10px;text-align:left}
 .k .bijl{max-width:100%}.bijl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.k .bijl.bezig{opacity:.5}.bijrij{flex-wrap:nowrap;gap:4px;margin:0 0 8px}.bijrij+.lichaam{margin-top:16px}
 .lichaam{overflow-wrap:anywhere}.lichaam .web{color:inherit;text-decoration-color:var(--mut);text-underline-offset:3px}.lichaam .bijk{display:flex;flex-wrap:wrap;margin:0 -14px}.k .bijk .k-knop,.k .eerder{padding:0 14px;font-size:15px}.k .eerder{margin-left:-14px}
 .tekst>.lichaam:has(>.kader){max-width:760px}.kader{margin-bottom:8px}.kader iframe{display:block;width:100%;height:220px;border:0;border-radius:var(--r-vak);background:#fff}.k .kader .k-knop{margin:0 0 4px -18px}.kaart .kader iframe{pointer-events:none}
@@ -161,3 +155,5 @@ kbd{font:600 13px var(--font-titel);min-width:22px;line-height:22px;padding:0 5p
 .opk{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 16px 12px;padding:14px 14px 14px 18px;border-radius:var(--r-vak);background:var(--paper);box-shadow:var(--op1)}.opk>div{flex:1 1 170px;min-width:0}.opk b,.opk .k-klein{display:block}.opk b{font-size:15px}
 .opr{flex:0 1 auto;min-height:80px;max-height:44vh;overflow-y:auto;margin:0 -8px;padding:0 8px;scrollbar-width:thin}.opr .k-af>span{min-width:0;flex:1}.opr .k-klein{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lade>p{margin:0}.vaak{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .gsm .opk>div{flex-basis:100%}.gsm .opk{padding:14px 10px 8px 18px;justify-content:flex-end}.vaak .k-seg button{white-space:nowrap}
+.restk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:22px 2px 2px 16px}.restk h3{display:flex;gap:8px;align-items:baseline;margin:0;font:600 16px var(--font-titel)}.restk h3 span{font:400 15px var(--font-tekst);color:var(--mut)}.gsm .restk .k-knop{padding:0 14px;white-space:nowrap}.gsm.metd .bak{padding-bottom:90px}
+.kader>p{display:none;margin:0 0 6px}.kader.kaal>p{display:block}.kader.kaal iframe{display:none}
