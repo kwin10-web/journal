@@ -29,6 +29,7 @@
     undo: ['M8 5L4 9l4 4', 'M4 9h10a5 5 0 0 1 0 10h-3'],
     vet: ['M8 5h5a3.500 3.500 0 0 1 0 7H8zM8 12h6a3.500 3.500 0 0 1 0 7H8z'],
     lijst: ['M9.500 7H20M9.500 12H20M9.500 17H20', 'M4.500 7h.01M4.500 12h.01M4.500 17h.01'],
+    bak: ['M5 7h14', 'M9.500 7V4.500h5V7', 'M7 7l1 12.500h8L17 7', 'M10.500 10.500v5.500M13.500 10.500v5.500'],
     ververs: ['M19 12a7 7 0 1 1-2.200-5.100L19 9', 'M19 4.500V9h-4.500'],
     pen: ['M5 19l1-4L16 5l3 3L9 18z'],
     mail: ['M3 6h18v12H3z', 'M3 6l9 7 9-7'],
@@ -347,6 +348,7 @@
         const M = ['in', 'actie', 'opv', 'lijst', 'rest'].flatMap(d => st[DOOS[d]]);
         for (let i = 0; i < M.length; i += 24) await haalTekst(M.slice(i, i + 24));
         straks(() => zij && groepen());
+        volgP.then(opruimVoorstel).catch(() => {}); // mislukt het zoeken, dan komt het voorstel een volgende keer
         return true;
       })()
         .catch(e => {
@@ -402,6 +404,7 @@
     }
   }
   // alles opnieuw uit Gmail halen; wat je net deed, gaat eerst nog naar Gmail
+  let volgP = Promise.resolve();
   let herlaadt = false;
   async function herlaad() {
     if (herlaadt) return;
@@ -681,10 +684,8 @@
     s.append(h);
     if (overz && !p) {
       const st_ = $('div', 'stippen');
-      ['Mail', 'Actie, Opvolgen en Leeslijst'].forEach((t, i) => {
-        const b = $('button');
-        b.append($('i'));
-        b.setAttribute('aria-label', t);
+      ['Mail', 'Lijsten'].forEach((t, i) => {
+        const b = $('button', '', t);
         b.setAttribute('aria-current', i === st.blz);
         b.onclick = () => l.scrollTo({ left: i * l.clientWidth, behavior: rm.matches ? 'auto' : 'smooth' });
         st_.append(b);
@@ -997,6 +998,12 @@
       } catch {}
       app.classList.add('sleept');
       r.classList.add('vast');
+      if (inG && p && mp === 'in') {
+        const a = $('div', 'sarch');
+        a.dataset.naar = 'arch';
+        a.append(ic('arch'), 'Archief');
+        app.append(a);
+      }
       const sc = r.closest('.zijde,.bak'),
         stap = () => {
           if (!G) return;
@@ -1065,6 +1072,7 @@
         stil = false;
       }, 80);
       app.classList.remove('sleept');
+      app.querySelector('.sarch')?.remove();
       r.classList.remove('vast');
       for (const q of app.querySelectorAll('.hier,.op')) q.classList.remove('hier', 'op');
       if (e.type !== 'pointerup') return;
@@ -1107,6 +1115,103 @@
     e.append(ic(m.taak ? 'taak' : 'cal'), m.taak ? 'Taak, ' + m.taak[1] : dt(m.afs[1]) + ' ' + m.afs[2]);
     return e;
   }
+  /* vegen in de lijst: links is archief, rechts kies je een van de drie vakken door je vinger wat hoger of lager te houden */
+  function veegbaar(r, v, naar) {
+    const KEUS = ['actie', 'opv', 'lijst'],
+      MIN = 76;
+    let s = null;
+    const weg_ = () => {
+      s?.vak?.remove();
+      s?.arch?.remove();
+      s = null;
+    };
+    const kies = k => {
+      if (k === s.k) return;
+      s.k = k;
+      if (k)
+        try {
+          navigator.vibrate?.(6);
+        } catch {}
+      s.arch.classList.toggle('hier', k === 'arch');
+      [...s.vak.children].forEach((e, i) => e.classList.toggle('hier', KEUS[i] === k));
+    };
+    const begin = () => {
+      s.vast = true;
+      s.arch = $('div', 'varch');
+      s.arch.append('Archief', ic('arch'));
+      v.prepend(s.arch);
+      s.vak = $('div', 'vdrie');
+      for (const k of KEUS) {
+        const e = $('div');
+        e.append(ic(DOEL[k][2]), DOEL[k][1]);
+        s.vak.append(e);
+      }
+      app.append(s.vak);
+      const A = app.getBoundingClientRect(),
+        L = v.closest('.lijf').getBoundingClientRect(),
+        b = v.getBoundingClientRect(),
+        h = s.vak.offsetHeight;
+      s.top = Math.max(L.top + 4, Math.min(b.top + b.height / 2 - h / 2, L.bottom - h - 12));
+      s.h = h;
+      s.vak.style.top = s.top - A.top + 'px';
+    };
+    r.addEventListener('pointerdown', e => {
+      if (e.button || (pc() && e.pointerType === 'mouse')) return;
+      weg_();
+      s = { x: e.clientX, y: e.clientY, id: e.pointerId, k: null };
+    });
+    r.addEventListener('pointermove', e => {
+      if (!s || e.pointerId !== s.id) return;
+      const dx = e.clientX - s.x,
+        dy = e.clientY - s.y;
+      if (!s.vast) {
+        if (document.querySelector('.k-dek')) return weg_();
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+        if (Math.abs(dy) > Math.abs(dx)) return weg_();
+        begin();
+        try {
+          r.setPointerCapture(e.pointerId);
+        } catch {}
+      }
+      s.dx = dx;
+      r.style.transform = `translateX(${dx}px)`;
+      s.vak.classList.toggle('open', dx > 20);
+      kies(dx < -MIN ? 'arch' : dx > MIN ? KEUS[Math.max(0, Math.min(2, Math.floor(((e.clientY - s.top) / s.h) * 3)))] : null);
+    });
+    const los = e => {
+      if (!s || e.pointerId !== s.id) return;
+      const { vast, k, dx } = s;
+      if (!vast) return weg_();
+      const van = `translateX(${dx}px)`;
+      r.style.transform = '';
+      if (e.type === 'pointerup') {
+        // de klik na het vegen opent de mail niet
+        r.addEventListener('click', stop, true);
+        setTimeout(() => r.removeEventListener('click', stop, true), 80);
+      }
+      if (k && e.type === 'pointerup') {
+        const a = s.arch;
+        s.arch = null;
+        if (k !== 'arch') a.remove();
+        weg_();
+        naar(k, van);
+      } else {
+        const x = s;
+        s = null;
+        x.vak.remove();
+        speel(r, [{ transform: van }, { transform: 'none' }], 220).then(() => {
+          x.arch.remove();
+          r.getAnimations().forEach(a => a.cancel());
+        });
+      }
+    };
+    const stop = e => {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    };
+    r.addEventListener('pointerup', los);
+    r.addEventListener('pointercancel', los);
+  }
   function rijEl(m, zk) {
     const mp = waar(m),
       v = $('div', 'veeg'),
@@ -1133,13 +1238,14 @@
       v._ms = [m];
       v.dataset.volg = '';
     }
-    const naar = q => {
+    const naar = (q, van) => {
       if (q === mp) return;
       const f = foto(),
         z = zoekM(m.id),
         t = bestem(z, q);
-      weg(z, t, f, 'none', q);
+      weg(z, t, f, van, q);
     };
+    if (mp === 'in' && !zk) veegbaar(r, v, naar);
     const sl = sleepbaar(r, [m], mp, naar, () => {
       if (mp === 'opv' && !zk) return volgMenu(r, { b: '', ms: [m], w: wd(m) }, naar);
       K.actiemenu(r, [
@@ -1318,6 +1424,10 @@
       pi('mail', 'Mail', st.m.length, st.map === 'in', () => ga('in')),
       pi('stuur', 'Verzonden', 0, st.map === 'uit', () => ga('uit')),
       pi('arch', 'Archief', 0, st.map === 'arch' && !st.afz, () => ga('arch')),
+      pi('bak', 'Reclame opruimen', 0, false, () => {
+        dicht();
+        opruimBlad(null);
+      }),
       $('h3', '', 'Archief per afzender'),
     );
     if (!GEH.afz)
@@ -1397,6 +1507,7 @@
       if (zk) e.style.paddingTop = '60px';
       nu.append(e);
     }
+    if (!zk && st.map === 'in' && GEH.opruim && telO(GEH.opruim) >= 5) nu.prepend(opruimKaart());
     if (O) for (const x of O) nu.append(x.b ? bundelEl(x) : rijEl(x.ms[0], false));
     else for (const m of L) nu.append(rijEl(m, zk));
     groepen();
@@ -1534,7 +1645,7 @@
     K.rol(cijfer, rijen().length, -1);
     meld(t, terugNaar(f, ook));
     if (v) {
-      await speel(v.querySelector('.rij'), [{ transform: van }, { transform: 'translateX(105%)' }], 200);
+      await speel(v.querySelector('.rij'), [{ transform: van }, { transform: `translateX(${van.includes('(-') ? -105 : 105}%)` }], 200);
       await speel(v, [{ height: v.offsetHeight + 'px' }, { height: 0 }], 180);
     }
     if (!v || v.isConnected) lijst();
@@ -2982,17 +3093,15 @@
       doorV?.();
     } else if (st.open === z.id) leesM();
   };
-  /* taak of afspraak maken uit een mail */
-  function lade(soort, m, wat) {
-    const mk_ = [m.s, 0],
-      taak = soort === 'taak',
-      dek = $('div', 'dek'),
+  // een blad van onderen (gsm) of een venster (pc)
+  function paneelBlad(titel) {
+    const dek = $('div', 'dek'),
       l = $('div', 'lade'),
       oud = document.activeElement;
     meldH.replaceChildren();
     l.setAttribute('role', 'dialog');
     l.setAttribute('aria-modal', 'true');
-    l.setAttribute('aria-label', taak ? 'Taak in fieldnotes' : 'Afspraak in agenda');
+    l.setAttribute('aria-label', titel);
     const p = pc(),
       dicht = () => {
         removeEventListener('keydown', toets);
@@ -3017,7 +3126,173 @@
     addEventListener('keydown', toets);
     dek.onclick = dicht;
     app.append(dek, l);
-    l.append($('h2', 'k-titel', taak ? 'Taak in fieldnotes' : 'Afspraak in agenda'));
+    l.append($('h2', 'k-titel', titel));
+    const toon = () => {
+      speel(dek, [{ opacity: 0 }, { opacity: 1 }], 240);
+      speel(
+        l,
+        p
+          ? [
+              { opacity: 0, transform: 'scale(.94)' },
+              { opacity: 1, transform: 'none' },
+            ]
+          : [{ transform: 'translateY(100%)' }, { transform: 'none' }],
+        340,
+      );
+      l.querySelector('.hoofd')?.focus({ preventScroll: true });
+    };
+    return { l, dicht, toon };
+  }
+  /* oude reclame weggooien in plaats van bewaren: Mail stelt het om de week voor, jij kiest per afzender */
+  const opr = () => J.volg.van('opruim'),
+    groepeer = L => {
+      const T = new Map();
+      for (const x of L) {
+        const a = D.adressen(x.van)[0] || { n: x.van, a: x.van },
+          k = a.a.toLowerCase();
+        if (!T.has(k)) T.set(k, { k, n: a.n, L: [] });
+        T.get(k).L.push(x);
+      }
+      return [...T.values()].sort((a, b) => b.L.length - a.L.length);
+    },
+    // enkel een code van het adres, zodat er niets leesbaars bewaard wordt
+    code = async t =>
+      'h|' +
+      [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))]
+        .slice(0, 10)
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+  async function haalOpruim() {
+    const r = await D.roep('opruimlijst'),
+      ken = new Set(J.mensen().map(x => x.a.toLowerCase())),
+      G = [];
+    for (const g of groepeer(r.mails)) {
+      if (ken.has(g.k)) continue;
+      g.code = await code(g.k);
+      g.houd = !!J.volg.van(g.code).houd;
+      G.push(g);
+    }
+    return G;
+  }
+  const telO = G => G.reduce((n, g) => n + g.L.length, 0);
+  async function opruimVoorstel() {
+    const om = opr().om ?? 7;
+    if (!om || GEH.opruim || (opr().t && Date.now() - Date.parse(opr().t) < om * 864e5 - 36e5)) return;
+    GEH.opruim = [];
+    GEH.opruim = (await haalOpruim()).filter(g => !g.houd);
+    if (telO(GEH.opruim) >= 5) straks(() => st.q == null && st.map === 'in' && lijst());
+  }
+  const opruimKlaar = () => {
+    J.volg.zet([{ id: 'opruim', t: new Date().toISOString() }]);
+    GEH.opruim = [];
+  };
+  function opruimKaart() {
+    const k = $('div', 'opk'),
+      n = telO(GEH.opruim),
+      t = $('div');
+    t.append($('b', '', 'Oude reclame weggooien?'), $('span', 'k-klein', n + ' mails van ' + GEH.opruim.length + (GEH.opruim.length === 1 ? ' afzender' : ' afzenders')));
+    k.append(
+      t,
+      knop('stil', '', 'Later', () => {
+        opruimKlaar();
+        lijst();
+      }),
+      knop('', '', 'Bekijken', () => opruimBlad(GEH.opruim)),
+    );
+    return k;
+  }
+  function opruimBlad(G) {
+    const { l, dicht, toon } = paneelBlad('Oude reclame weggooien'),
+      in_ = $('div', 'opr'),
+      uitleg = $('p', 'k-klein', 'Reclame en mails van sociale media, ouder dan twee weken. Vink uit wat je wil houden, dan stel ik die afzender niet meer voor.'),
+      ga = knop('hoofd', '', 'Weggooien', async () => {
+        const weg = G.filter(g => g.aan),
+          L = weg.flatMap(g => g.L),
+          ids = L.map(x => x.id);
+        dicht();
+        J.volg.zet(G.filter(g => g.houd === g.aan).map(g => ({ id: g.code, houd: g.aan ? 0 : 1 })));
+        opruimKlaar();
+        lijst();
+        if (!ids.length) return;
+        meld('Weggooien…');
+        try {
+          await zetNu();
+          await D.roep('weggooi', { ids });
+          const w = new Set(ids);
+          for (const d of Object.values(DOOS)) st[d] = st[d].filter(m => !w.has(m.id));
+          if (w.has(st.open)) st.open = null;
+          wijz++;
+          mail();
+          meld(ids.length + ' mails in de prullenbak', () => {
+            D.roep('terughalen', { mails: L })
+              .then(() => herlaad())
+              .catch(fout);
+          });
+        } catch (e) {
+          fout(e);
+        }
+      });
+    const tel = () => {
+        const n = telO(G.filter(g => g.aan));
+        ga.textContent = n ? n + ' weggooien' : 'Alles houden';
+      },
+      vul = () => {
+        in_.replaceChildren();
+        ga.disabled = !G?.length;
+        if (!G) return in_.append($('p', 'k-klein', 'Zoeken in Gmail…'));
+        if (!G.length) return in_.append($('p', 'k-klein', 'Er is geen oude reclame om weg te gooien.'));
+        const u = $('div', 'nbr');
+        for (const g of G) {
+          const w = $('label', 'k-af'),
+            c = $('input', 'k-vink'),
+            t = $('span');
+          c.type = 'checkbox';
+          c.checked = g.aan = g.aan ?? !g.houd;
+          c.onchange = () => {
+            g.aan = c.checked;
+            tel();
+          };
+          t.append($('b', '', g.n), $('span', 'k-klein', g.L.length + (g.L.length === 1 ? ' mail, ' : ' mails, ') + (g.L[0].s || 'zonder onderwerp')));
+          w.append(c, t);
+          u.append(w);
+        }
+        in_.append(u);
+        tel();
+      };
+    const om = seg(
+        [
+          [7, 'Per week'],
+          [30, 'Per maand'],
+          [0, 'Nooit'],
+        ],
+        opr().om ?? 7,
+        n => J.volg.zet([{ id: 'opruim', om: n }]),
+        'Hoe vaak voorstellen',
+      ),
+      vaak = $('div', 'vaak'),
+      v = $('div', 'voet');
+    vaak.append($('span', 'k-klein', 'Zelf voorstellen'), om);
+    v.append(knop('stil', '', 'Annuleren', dicht), ga);
+    l.append(uitleg, in_, $('p', 'k-klein', 'Weggegooide mails blijven nog 30 dagen in de prullenbak van Gmail.'), vaak, v);
+    vul();
+    toon();
+    if (!G)
+      haalOpruim().then(
+        x => {
+          G = x;
+          vul();
+        },
+        e => {
+          dicht();
+          fout(e);
+        },
+      );
+  }
+  /* taak of afspraak maken uit een mail */
+  function lade(soort, m, wat) {
+    const mk_ = [m.s, 0],
+      taak = soort === 'taak',
+      { l, dicht, toon: toonBlad } = paneelBlad(taak ? 'Taak in fieldnotes' : 'Afspraak in agenda');
     const zet = (t, aan) => {
         const x = $('label', 'k-lijn zet'),
           c = $('input', 'k-schakel');
@@ -3224,18 +3499,7 @@
           .catch(fout);
       });
     }
-    speel(dek, [{ opacity: 0 }, { opacity: 1 }], 240);
-    speel(
-      l,
-      p
-        ? [
-            { opacity: 0, transform: 'scale(.94)' },
-            { opacity: 1, transform: 'none' },
-          ]
-        : [{ transform: 'translateY(100%)' }, { transform: 'none' }],
-      340,
-    );
-    l.querySelector('.hoofd').focus({ preventScroll: true });
+    toonBlad();
   }
 
   /* ---------- starten ---------- */
@@ -3274,7 +3538,8 @@
     if (J.geldig()) gevraagd = false;
     if (!parent.document.hidden && GEH.klaar && Date.now() - laatst > 100000 && !bezet()) J.geldig() ? laad() : window.mailLogin();
   };
-  J.volg.laad().then(() => straks(() => GEH.klaar && st.q == null && lijst()));
+  volgP = J.volg.laad();
+  volgP.then(() => straks(() => GEH.klaar && st.q == null && lijst()));
   if (J.geldig() || J.eerder()) laad();
   else koppel();
   setInterval(kijk, 20000);
