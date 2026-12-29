@@ -3712,6 +3712,15 @@ body:has(> .ov.sk) .undo-bar { bottom: calc(126px + var(--safe-bot)); }   /* nie
 .c-blad { inset: 1px 2px 1px 3px; border-radius: 0 6px 6px 0; background: var(--blad); box-shadow: 10px 12px 24px -6px var(--schaduw), 4px 5px 9px -2px var(--schaduw); }
 .carousel.ruggen .c-blad { box-shadow: none; }
 .fx b { position: absolute; left: 13%; right: 0; top: 7.7%; font: 600 calc(var(--cw) * .086)/1.1 var(--titel); letter-spacing: -.01em; text-align: left; white-space: nowrap; }
+/* De Gazet: een geplooide krant tussen de boeken. gz-v ligt een kwartslag gedraaid, maten in cqw/cqh van de kaft */
+.gz-b { --t: 7px !important; } .gz-b .c-book { --t: 7px !important; } .gz-b .c-spine { font-size: 0; } .gz-b .cover b { display: none; }
+.gz-v { position: absolute; inset: 0; container-type: size; pointer-events: none; font-family: Georgia, 'Times New Roman', serif; color: #26221e; text-align: left; }
+.gz-v i, .gz-v strong { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-sizing: border-box; font-style: normal; white-space: normal; }
+.gz-v strong { width: 92cqh; font-size: 6.300cqh; line-height: 1; letter-spacing: -.02em; transform: translate(66cqw, 4cqh) rotate(90deg); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.gz-v i { width: 92cqh; font-size: 2.300cqh; line-height: 1; transform: translate(72.600cqw, 4cqh) rotate(90deg); }
+.gz-weg .c-book { visibility: hidden; }
+.deel.gz { background: none; } .deel.gz iframe { transition: none; }
+.lijst .gz-v { display: none; }
 .fx b.lang { font-size: calc(var(--cw) * .074); }
 .c-new { top: -6px; right: -6px; width: 15px; min-width: 0; height: 15px; padding: 0; border-radius: 50%; background: var(--acc-vlak); font-size: 0; box-shadow: 0 0 0 3px var(--paper); }
 .c-head { flex: none; min-height: 52px; padding: 0 20px; text-align: center; }
@@ -4682,7 +4691,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-6';
+const APP_VERSION = '2026.12.29-7';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6269,6 +6278,8 @@ const HK_KAART = {
     const straks = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1)), voorbij = L.filter(r => r.end < nu).sort((a, b) => (a.start < b.start ? 1 : -1));
     return [straks.length ? 'Op reis' : 'Terugkijken', [...straks.map(r => rij(r, r.start <= nu ? `dag ${1 - tussenDagen(nu, r.start)} van ${tussenDagen(r.start, r.end) + 1}` : 'nog ' + dg(tussenDagen(nu, r.start)))), ...voorbij.map(r => rij(r, dg(tussenDagen(r.end, nu)) + ' geleden'))].slice(0, 7), 'Tik op het boek om een reis te maken'];
   },
+  'x-gazet': () => ['In de krant', GZ.nu ? [...new Set(GZ.nu.bladen.flatMap(b => b[1]))].slice(0, 7).map(id => ({ t: GZ.nu.stukken[id].kop, r: GZ.nu.stukken[id].rubriek || '', fn: () => openGazet(id) })) : [], 'Elke ochtend ligt hier een nieuwe krant'],
+  'x-knip': () => ['Laatst geknipt', knAlle().slice(0, 7).map(k => ({ l: hkKort(k.dag), t: k.kop, fn: () => openKnipsels(k.id) })), 'Knip een stuk uit De Gazet, dan bewaar je het hier'],
   'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
   journal(j) {
     if (opSlot(j)) return ['Op slot', [], 'Tik op het boek en geef je pincode'];
@@ -6600,6 +6611,80 @@ async function openReis(id) {
     const h = (await r.text()).replace('<head>', '<head><base href="reis/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify([reisLijst(), reisApi.projecten()]); Promise.all(['reizen', 'projects', 'dagfotos'].map(n => logLoad(n).catch(() => {}))).then(() => { if (JSON.stringify([reisLijst(), reisApi.projecten()]) !== voor) ververs(); }); }; f.srcdoc = h;
   } catch { toast('Reisboek openen lukt nu niet'); closeLayer('reis'); }
+}
+/* ---------- De Gazet: een krant met het nieuws van de dag, en de map Knipsels ----------
+   De schermen staan in gazet/ en draaien in een webframe zoals Mail. Claude schrijft elke ochtend (ma tot za) een editie en zet ze als eigen bestandje in Drive:
+   data/log-gazet<datum in letters, 0 = a>.json, met één item { id: datum, updated, ed }. De app leest die enkel. Op dit toestel blijven de twee laatste staan (kv 'gazet'), dus de krant opent ook zonder internet.
+   Persfoto's komen rechtstreeks van de krant zelf en worden nergens bewaard. Wat je uitknipt, staat in logboek "knipsels". */
+const GZ = { eds: null, nu: null, gevraagd: new Map(), bezig: null, dicht: null, f: null, start: '' };
+const gzNaam = dag => 'gazet' + dag.replace(/\D/g, '').replace(/\d/g, c => 'abcdefghij'[c]);
+const gzDagen = () => { const d = today(), L = []; for (let i = 0; L.length < 4; i++) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() - i, 12); if (x.getDay()) L.push(dayStr(x)); } return L; };   // op zondag ligt de weekendkrant er nog
+const gzGoed = e => !!(e && e.stukken && Array.isArray(e.bladen) && e.bladen.length > 1 && e.bladen.length % 2 === 0 && e.bladen.every(b => Array.isArray(b) && Array.isArray(b[1]) && b[1].every(id => e.stukken[id] && Array.isArray(e.stukken[id].tekst))) && e.puzzels && e.bladen.every(b => !['woord', 'kruis', 'sudoku'].includes(b[2]) || e.puzzels[b[2]]));
+const gzVoor = () => { const e = GZ.nu; return e && e.stukken[e.bladen[0][1][0]]; };
+function gzKies() { const d = Object.keys(GZ.eds || {}).sort().pop(); const e = d ? { ...GZ.eds[d], dag: d } : null, anders = (e && e.dag) !== (GZ.nu && GZ.nu.dag); if (!GZ.f) GZ.nu = e; if (anders) { gzKaft(); homeExtrasLabels(); homeKaart(); } }
+async function gzLokaal() { if (!GZ.eds) { const e = await idb.get('kv', 'gazet').catch(() => null); if (!GZ.eds) GZ.eds = e || {}; gzKies(); } }
+// de nieuwste editie ophalen: eerst die van vandaag, anders de vorige. Zolang ze er niet is, hoogstens om het kwartier vragen
+function gzHaal() {
+  return GZ.bezig || (GZ.bezig = (async () => {
+    await gzLokaal(); const url = notesUrl(); if (!url) return;
+    for (const dag of gzDagen()) {
+      if (GZ.eds[dag]) break;
+      if (Date.now() - (GZ.gevraagd.get(dag) || 0) < 9e5) continue;
+      try {
+        const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'log=' + gzNaam(dag) + '&t=' + Date.now(), { signal: AbortSignal.timeout(30000) }), d = await r.json(), it = d && Array.isArray(d.items) && d.items.find(x => x.id === dag);
+        GZ.gevraagd.set(dag, Date.now());
+        if (it && gzGoed(it.ed)) { GZ.eds = Object.fromEntries(Object.entries({ ...GZ.eds, [dag]: it.ed }).sort().slice(-2)); await idb.set('kv', 'gazet', GZ.eds); gzKies(); break; }
+      } catch { return; }   // geen internet: later opnieuw
+    }
+    if (GZ.nu && ls.get('journal-gazet-klaar') !== APP_VERSION && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {   // het scherm zelf ook klaarleggen voor zonder internet
+      await Promise.all([...['index.html', 'knipsels.html'], ...['krant.css', 'beeld.js', 'stuk.js', 'puzzel.js', 'krant.js', 'knipsels.js', 'titel.woff2', 'lees.woff2', '../mail/stijl.css', '../mail/m.woff2'].map(f => f + (/woff/.test(f) ? '' : '?v=' + APP_VERSION))].map(f => fetch('gazet/' + f, { priority: 'low' }))).then(() => ls.set('journal-gazet-klaar', APP_VERSION), () => {});
+    }
+  })().finally(() => { GZ.bezig = null; }));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && GZ.eds) setTimeout(gzHaal, 1500); });
+// de krant ligt dubbelgeplooid op de plank, een kwartslag gedraaid: de kop van vandaag komt over de getekende voorpagina
+function gzKaft() { for (const v of $$('.gz-v')) { const a = gzVoor(); $('i', v).textContent = GZ.nu ? GZ.nu.lang : ''; $('strong', v).textContent = a ? a.kop : ''; } }
+const gzDag = () => { const e = GZ.nu; return !e ? 'nog geen krant' : e.dag === gzDagen()[0] ? (e.weekend ? 'weekendkrant' : 'de krant van vandaag') : 'krant van ' + fmtDay(e.dag); };
+const knAlle = () => logItems('knipsels').filter(x => x.dag && x.kop && Array.isArray(x.tekst)).sort((a, b) => (a.dag + a.updated < b.dag + b.updated ? 1 : -1));
+const gazetApi = {
+  editie: () => GZ.nu, start() { const a = GZ.start; GZ.start = ''; return a; }, zon: () => Zon.stand(Zon.nu()), nacht: () => document.documentElement.hasAttribute('data-nacht'),
+  rand() { const p = el('i'); p.style.cssText = 'position:fixed;visibility:hidden;padding:var(--safe-top) 0 var(--safe-bot)'; document.body.append(p); const c = getComputedStyle(p), r = { top: parseFloat(c.paddingTop) || 0, onder: parseFloat(c.paddingBottom) || 0 }; p.remove(); return r; },
+  plek() { const b = $('.c-item[data-key="x-gazet"]'), cv = b && b.querySelector('.cover'); if (!cv || $('#view-home').hidden || ALLES.open || !b.classList.contains('center')) return null; const r = cv.getBoundingClientRect(); return r.width > 30 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null; },
+  klaar() { if (GZ.d) GZ.d.classList.add('klaar'); const b = $('.c-item[data-key="x-gazet"]'); if (b) b.classList.add('gz-weg'); },
+  knipsels: knAlle, geknipt: id => logItems('knipsels').some(x => x.id === id), knip(x) { logPut('knipsels', x); homeKaart(); }, nest() {},
+  plak(id, terug) { const o = logItems('knipsels').find(x => x.id === id); logDel('knipsels', id); homeKaart(); if (terug && o) undoBar('Knipsel weggehaald', () => { logPut('knipsels', o); homeKaart(); try { GZ.f.contentWindow.gazetNieuw(); } catch {} }, GZ.d); },
+  dicht: () => closeLayer('gazet'),
+};
+async function openGazet(id) {
+  if (slotEerst('x-gazet', () => openGazet(id)) || GZ.dicht) return;
+  await gzLokaal(); if (!GZ.nu) await Promise.race([gzHaal(), sleep(6000)]);
+  if (!GZ.nu) { toast(notesUrl() ? 'Er ligt nog geen krant klaar' : 'Koppel eerst je Google-script, daar komt de krant langs'); return; }
+  gzOpen('index.html', 'De Gazet', id);
+}
+function openKnipsels(id) { if (!slotEerst('x-knip', () => openKnipsels(id)) && !GZ.dicht) gzOpen('knipsels.html', 'Knipsels', id); }
+async function gzOpen(blad, naam, id) {
+  const krant = blad === 'index.html', d = GZ.d = el('dialog', 'deel' + (krant ? ' gz' : '')), f = GZ.f = el('iframe'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, stil = false;
+  GZ.start = id || ''; d.setAttribute('aria-label', naam); f.title = naam; d.append(f);
+  const ruim = () => {
+    if (weg) return; weg = true; gazetApi.nest = () => {};
+    let af = () => { af = () => {}; d.close(); d.remove(); GZ.f = GZ.d = GZ.dicht = null; const b = $('.c-item[data-key="x-gazet"]'); if (b) b.classList.remove('gz-weg'); gzKies(); homeExtrasLabels(); homeKaart(); };
+    if (krant && d.classList.contains('klaar')) { setTimeout(() => af(), 2500); try { f.contentWindow.gazetSluit(() => af()); } catch { af(); } return; }   // de krant plooit zichzelf dicht
+    if (rustig || krant) af(); else d.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(() => af(), () => af());
+  };
+  GZ.dicht = ruim; pushLayer('gazet', ruim);
+  // staat er een stuk open, dan sluit de terugknop eerst dat (zelfde manier als bij het Reisboek)
+  gazetApi.nest = aan => {
+    if (weg || aan === hasLayer('gazet-in')) return;
+    if (aan) pushLayer('gazet-in', () => { if (stil) stil = false; else if (!weg) try { f.contentWindow.gazetTerug(); } catch {} }); else { stil = true; closeLayer('gazet-in'); }
+  };
+  d.oncancel = e => { e.preventDefault(); closeLayer(hasLayer('gazet-in') ? 'gazet-in' : 'gazet'); }; d.onkeydown = e => e.stopPropagation();
+  document.body.append(d); d.showModal();
+  if (!rustig && !krant) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  try {
+    const [r] = await Promise.all([fetch('gazet/' + blad), logLocal('knipsels')]); if (!r.ok) throw new Error(r.status);
+    const h = (await r.text()).replace('<head>', '<head><base href="gazet/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
+    if (weg) return; f.onload = () => { if (!krant) d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify(knAlle()); logLoad('knipsels').then(() => { if (!weg && JSON.stringify(knAlle()) !== voor) try { f.contentWindow.gazetNieuw(); } catch {} }).catch(() => {}); }; f.srcdoc = h;
+  } catch { toast(naam + ' openen lukt nu niet'); closeLayer('gazet'); }
 }
 /* ---------- Muziek: je YouTube Music als platenspeler (pc) of cassettespeler (gsm) ----------
    Het scherm staat in muziek/ en draait in een webframe. Dat frame wordt één keer gemaakt en nooit herladen, anders valt de muziek stil.
@@ -8339,6 +8424,7 @@ function zoekOveral(q) {
   kijk('x-mens', 'Contacten', peopleAll().filter(p => !(p.own && p.own.hidden)), nm, x => openPeople(x.id));
   kijk('x-proj', 'Projecten', logItems('projects'), nm, x => openProjects(x.id));
   kijk('x-reis', 'Reisboek', reisLijst(), nm, x => openReis(x.id));
+  kijk('x-knip', 'Knipsels', knAlle(), x => x.kop, x => openKnipsels(x.id));
   kijk('x-rec', 'Recepten', logItems('recipes'), nm, x => openRecipes(x.id));
   kijk('x-media', 'Films', logItems('films'), nm, () => openLogPagina('films'));
   kijk('x-media', 'Games', logItems('games'), nm, () => openLogPagina('games'));
@@ -8377,7 +8463,7 @@ function zoekToon(q, res, dicht) {
   if (alle.length > hits.length) res.append(el('p', 'muted small', 'Enkel de eerste 300 resultaten.'));
   return { rest, alle };
 }
-const zoekLaden = () => Promise.all(['people', 'projects', 'reizen', 'recipes', 'films', 'games', 'objects'].map(n => logLocal(n)));
+const zoekLaden = () => Promise.all(['people', 'projects', 'reizen', 'recipes', 'films', 'games', 'objects', 'knipsels'].map(n => logLocal(n)));
 async function openSearch() {
   const d = $('#searchdlg'), inp = $('#q'), res = $('#s-res');
   const dicht = fn => { d.close(); fn(); };
@@ -11164,9 +11250,9 @@ async function logStuur(n) {
    Botsing: hetzelfde blad of kaartje werd hier én elders aangepast sinds dit toestel het laatst in Drive keek. De nieuwste versie blijft staan,
    de andere gaat naar het logboek "botsingen" (dus ook te zien op je andere toestellen) tot je kiest.
    BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
-const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
+const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', knipsels: 'Knipsels', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
 const logNaam = n => LOG_NAAM[n] || n;
-const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen']);   // daar mag de laatste gewoon winnen
+const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels']);   // daar mag de laatste gewoon winnen
 const BASIS = {};
 const basisLees = n => BASIS[n] || (BASIS[n] = idb.get('kv', 'basis:' + n).catch(() => null).then(b => b || {}));
 // voor wat hier veranderde: welke versies kende dit toestel al? Meteen onthouden dat deze versie vertrekt
@@ -14598,6 +14684,8 @@ const homeSub = {
   mail: () => { const n = mailNieuw().length; return !MAIL.geheugen.klaar ? 'je Gmail' : n ? `${n} nieuw` : 'niets nieuws'; },
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
   reis: () => { const nu = dayStr(new Date()), L = reisLijst(), e = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1))[0], n = e && tussenDagen(nu, e.start); return e ? (n > 0 ? `nog ${n} ${n === 1 ? 'dag' : 'dagen'}` : 'je bent op reis') : L.length ? `${L.length} ${L.length === 1 ? 'reis' : 'reizen'}` : 'je reizen'; },
+  gazet: () => gzDag(),
+  knip: () => { const n = knAlle().length; return n ? `${n} knipsel${n === 1 ? '' : 's'}` : 'uit De Gazet'; },
   proj: () => { const n = pjItems().filter(p => !pjReis(p) && (p.status || 'lopend') === 'lopend').length; return n ? `${n} lopend` : 'notebook'; },
   media: () => { const f = logItems('films').length, g = logItems('games').length; return [f && `${f} film${f === 1 ? '' : 's'}`, g && `${g} game${g === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || 'films en games'; },
   mens: () => { const n = logItems('people').length; return n ? 'mensen en cadeaus' : 'adresboek'; },
@@ -14611,7 +14699,7 @@ function homeExtrasLabels() {
 const kaftUrl = n => `kaft/${n}.webp`;
 function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
-  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
+  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); gzHaal().catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
   idb.del('kv', 'kast-cover');   // verkleinde foto's van de vorige cover opruimen
   fxBoek(track, 'x-kast', 'Rariteitenkabinet', homeSub.kast, '#8d4a63', '#fbf4e6', () => openKast());
@@ -14624,8 +14712,16 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-droom', 'Dreamjournal', homeSub.droom, '#2f3560', '#fbf4e6', () => openDromen());
   fxBoek(track, 'x-reis', 'Reisboek', homeSub.reis, '#e2ae4c', '#26221e', () => openReis());
   fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#b5b8dd', '#26221e', () => openProjects());
+  fxBoek(track, 'x-knip', 'Knipsels', homeSub.knip, '#5f9a93', '#26221e', () => openKnipsels());
+  const gz = fxBoek(track, 'x-gazet', 'De Gazet', homeSub.gazet, '#d5cbb4', '#26221e', () => openGazet());
+  if (gz) {   // geen boek met een kaft maar een geplooide krant: ze draait en flapt zelf open
+    gz.classList.add('gz-b'); const v = el('span', 'gz-v'); v.append(el('i'), el('strong')); $('.cover', gz).append(v); gzKaft();
+    gz.onclick = async () => { const map = slotMap('x-gazet'); if (opSlot(map) && !await slotOpen(map)) return; scrollToBook('x-gazet', true); buzz(6); openGazet(); };
+  }
   for (const n of ['films', 'games', 'objects', 'people', 'reizen']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
+  if (!logLoaded.knipsels) logLocal('knipsels').then(homeExtrasLabels);
+  if (!GZ.eds) gzLokaal();
 }
 // een boekje met een kaft van papier; tot de afbeelding er is, zie je de kleur van het papier
 function fxBoek(track, key, title, sub, bg, fg, open) {
@@ -24472,7 +24568,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { mail: mailApi, muziek: muziekApi, reis: reisApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { mail: mailApi, muziek: muziekApi, reis: reisApi, gazet: gazetApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
