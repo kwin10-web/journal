@@ -31,8 +31,9 @@ const bib = { lijsten: null, graag: null, graagIds: new Set(), yt: null };   // 
 /* een eigen cover per lijst: een foto (via de journal, bij je andere beelden in Drive) of het beeld van een nummer. Hier staat enkel welke */
 const omslag = { m: null, foto: new Map() };
 const leesOmslag = () => omslag.m || (omslag.m = (() => { try { return JSON.parse((J ? J.covers() : localStorage.getItem('muziek-covers')) || '{}') || {}; } catch { return {}; } })());
-// covers die bij de app horen. Enkel New stuff krijgt er vanzelf een, de andere lijsten houden hun cover van YouTube tenzij je zelf kiest
-const MEE = ['new-stuff', 'lofi', 'jazzy', 'ambient', 'rock', 'metal', 'sleep-token', 'klassiek'], meeVan = l => (l.id === 'LM' ? 'new-stuff' : ''), meeUrl = x => `covers/${x}.webp`;
+// covers die bij de app horen. New stuff en de algemene lijsten krijgen er vanzelf een, op naam; persoonlijke lijsten houden hun cover van YouTube. Wat je zelf kiest, gaat altijd voor
+const MEE = ['new-stuff', 'lofi', 'jazzy', 'ambient', 'rock', 'metal', 'klassiek', 'lounge', 'art-deco', '80s', 'sleep-token-logo', 'sleep-token'], ALGEMEEN = new Set(['lofi', 'jazzy', 'ambient', 'rock', 'metal', 'klassiek', 'lounge', 'art-deco', '80s', 'sleep-token']),
+  meeVan = l => { if (l.id === 'LM') return 'new-stuff'; const n = (l.n || '').trim().toLowerCase().replace(/\s+/g, '-'); return !ALGEMEEN.has(n) ? '' : n === 'sleep-token' ? 'sleep-token-logo' : n; }, meeUrl = x => `covers/${x}.webp`;
 const omslagVan = l => { const c = leesOmslag()[l.id], m = meeVan(l); return cover(l.id) || (m && c !== 'o:' ? meeUrl(m) : l.h0); };   // o: = toch de cover van YouTube
 function cover(id) { const c = leesOmslag()[id]; return !c || c === 'o:' ? '' : c[0] === 'm' ? (MEE.includes(c.slice(2)) ? meeUrl(c.slice(2)) : '') : c[0] === 'v' ? `https://i.ytimg.com/vi/${encodeURIComponent(c.slice(2))}/mqdefault.jpg` : omslag.foto.get(c.slice(2)) || ''; }
 function haalFotos() { omslag.m = null; for (const c of Object.values(leesOmslag())) if (c[0] === 'f' && !omslag.foto.has(c.slice(2)) && J?.foto) J.foto(c.slice(2)).then(d => { if (d) { omslag.foto.set(c.slice(2), d); hoesNieuw(); } }, () => {}); }
