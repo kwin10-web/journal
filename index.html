@@ -18,7 +18,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f3eee5">
-<script>try { if (parent !== window && parent.journalApp && parent.journalApp.deelDicht) { parent.journalApp.deelDicht(true); stop(); } } catch {}   /* de journal in een laag van de journal zelf: gewoon de laag sluiten */</script>
+<script>try { if (parent !== window && !(parent.journalNaast && /[?&]helft=/.test(location.search)) && parent.journalApp && parent.journalApp.deelDicht) { parent.journalApp.deelDicht(true); stop(); } } catch {}   /* de journal in een laag van de journal zelf: gewoon de laag sluiten */</script>
 <script>
 /* De kleur volgt de zon, zoals op de klok van het portfolio: zelfde rekening, zelfde plek (kd-plek, afgerond; anders Mechelen).
    Staat bovenaan zodat de eerste verf al juist is. De tinten zelf staan bij "dag en nacht" in de CSS. */
@@ -3794,6 +3794,17 @@ p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
 dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--paper); }
 .deel::backdrop { background: none; }
 .deel iframe { display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .2s; } .deel.klaar iframe { opacity: 1; }
+.naast { --put: var(--b-ece5d9); } .naast[open] { display: flex; } .naast iframe.klaar { opacity: 1; } .naast iframe { flex: 1 1 0; min-width: 0; width: auto; }
+.naast iframe[style*="order: 1"] { flex: 0 0 calc((100% - 14px) * var(--deel)); }
+.naast.sleept iframe { pointer-events: none; } .naast.weg-l iframe[style*="order: 1"], .naast.weg-r iframe[style*="order: 3"] { opacity: .3; }
+.naast-lijn { flex: 0 0 14px; position: relative; display: grid; place-items: center; background: var(--put); cursor: col-resize; touch-action: none; user-select: none; }
+.naast-lijn::before { content: ''; position: absolute; inset: 0 -5px; } .naast-lijn i { width: 6px; height: 56px; border-radius: 3px; background: var(--ink); opacity: .32; transition: opacity .18s, height .28s cubic-bezier(.3,1.32,.5,1); }
+.naast-lijn:is(:hover, :focus-visible) i, .naast.sleept .naast-lijn i { opacity: .75; height: 76px; } .naast-lijn:focus { outline: 0; } .naast-lijn:focus-visible { box-shadow: inset 0 0 0 2px var(--acc); }
+.naast-menu { outline: 1px solid var(--line); position: absolute; z-index: 3; top: calc(50% + 50px); width: 240px; box-sizing: border-box; padding: 8px; border-radius: 26px; background: var(--paper); color: var(--ink); box-shadow: var(--zweef); }
+.naast-menu button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 46px; padding: 0 14px; border: 0; border-radius: 22px; background: none; color: inherit; font: 500 15px var(--sans); text-align: left; cursor: pointer; }
+.naast-menu button:is(:hover, :focus-visible) { background: var(--put); } .naast-menu button:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; } .naast-menu svg { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 999px), (max-height: 499px) { .naast-knop { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .naast-lijn i { transition: none; } }
 .deel-x { position: absolute; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + var(--safe-bot)); width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.28); cursor: pointer; transition: opacity .35s; }
 .deel-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .deel.stil .deel-x:not(:hover, :focus-visible) { opacity: .4; } .deel.stil.leeg .deel-x:not(:hover, :focus-visible) { opacity: 0; pointer-events: none; }
@@ -4028,6 +4039,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
     <button class="r-item" id="r-tag" aria-label="Collections voor deze pagina (C)" title="Collections (C)"><svg><use href="#i-tag"/></svg><b>Collections</b></button>
     <button class="r-item" id="r-mark" aria-label="Bladwijzer"><svg><use href="#i-ribbon"/></svg><b>Bladwijzer</b></button>
     <button class="r-item" id="r-select" aria-label="Pagina's selecteren" title="Pagina's selecteren"><svg><use href="#i-select"/></svg><span id="r-selcount" class="selcount" hidden></span><b>Selecteren</b></button>
+    <button class="r-item" id="r-naast" aria-label="Een ander boek ernaast leggen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg><b>Boek ernaast</b></button>
     <button class="r-item" id="r-zoom" aria-label="Eén pagina op volle breedte" title="Eén of twee pagina's (Z)" hidden><svg><use href="#i-zoom"/></svg><b>Eén pagina</b></button>
   </div>
 
@@ -4692,7 +4704,16 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-13';
+const APP_VERSION = '2026.12.29-16';
+/* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
+   HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
+const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
+// frames delen één geschiedenis: "terug" links zou anders iets rechts sluiten. Een helft houdt ze daarom zelf bij, met hetzelfde gedrag
+const history = HELFT ? (() => {
+  const st = [null]; let i = 0;
+  return { get state() { return st[i]; }, pushState(s) { st.length = ++i; st.push(s); }, replaceState(s) { st[i] = s; },
+    go(n) { setTimeout(() => { const j = i + n; if (!n || j < 0 || j >= st.length) return; i = j; window.dispatchEvent(new PopStateEvent('popstate', { state: st[i] })); }); }, back() { this.go(-1); } };
+})() : window.history;
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -5511,6 +5532,7 @@ function saveData() {
   clearTimeout(saveT);
   idb.set('kv', 'data-backup', S.data);
   DV.nr++; S.dataPending = true;
+  naastMeld('data');
   wachtBewaar();
   saveT = setTimeout(schrijfData, 700);
 }
@@ -6375,7 +6397,12 @@ function homeMenu() {
   inst.onclick = () => { dicht(); setTimeout(openJournalSettings, 260); };
   const vak = el('div', 'hp-in'); vak.append(el('h2', null, 'kwintendiddens.be'), lijst);
   // volledig scherm aan of uit; niet in de geïnstalleerde app (die is het al) en niet waar de browser het niet kan (iPhone)
-  if (document.fullscreenEnabled && (document.fullscreenElement || !matchMedia('(display-mode: fullscreen)').matches)) {
+  if (naastKan()) {
+    const tw = el('button', 'hp-vs'); tw.type = 'button'; tw.innerHTML = NAAST_IC; tw.append(el('span', null, 'Twee boeken naast elkaar'));
+    tw.onclick = () => { dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : openNaast()); na(); };
+    vak.append(tw);
+  }
+  if (!HELFT && document.fullscreenEnabled && (document.fullscreenElement || !matchMedia('(display-mode: fullscreen)').matches)) {
     const vs = el('button', 'hp-vs'), aan = !!document.fullscreenElement; vs.type = 'button';
     vs.innerHTML = icoon(aan ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');
     vs.append(el('span', null, aan ? 'Volledig scherm sluiten' : 'Volledig scherm'));
@@ -6397,7 +6424,7 @@ function deelOpen(url, naam) {
   if (deelDicht) return;
   const d = el('dialog', 'deel' + (url === '/klok/' ? ' leeg' : '')), f = el('iframe'), x = el('button', 'deel-x'), t0 = performance.now(), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let weg = false, doc = null, rust = 0;
-  const vorige = window.navigation && navigation.currentEntry && navigation.currentEntry.key;
+  const vorige = !HELFT && window.navigation && navigation.currentEntry && navigation.currentEntry.key;
   d.setAttribute('aria-label', naam); f.title = naam; f.allow = 'fullscreen; geolocation; screen-wake-lock'; f.src = url;
   x.type = 'button'; x.title = 'Terug naar de journal'; x.setAttribute('aria-label', x.title); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   d.append(f, x);
@@ -6583,6 +6610,7 @@ const reisApi = {
   taken(id) { const p = !mapDicht('x-proj') && pjItems().find(x => x.id === id); return p ? pjStand(p).open : null; },
   project(id) { closeLayer('reis'); setTimeout(() => openProjects(id), 260); },
   dicht: () => closeLayer('reis'), nest() {},
+  naastKan: () => naastKan(), naast: id => openNaast({ key: 'x-reis', wat: id || '' }),
 };
 async function openReis(id) {
   if (slotEerst('x-reis', () => openReis(id))) return;
@@ -6655,7 +6683,7 @@ function gzKaft() {
       :host{--korrel:${K.korrel};--k:${K.k}} #vp{position:absolute;left:0;top:0;width:${K.bw}px;height:${K.bh}px;transform-origin:0 0;transform:translate(100cqw,0) rotate(90deg) scale(calc(tan(atan2(100cqh,${K.bw}px))));--bw:${K.bw}px;--bh:${K.bh}px;--sch:${K.sch};--m:calc(var(--k)*var(--sch,1))} #vp canvas{visibility:visible!important} #vp .plooi{inset:0 0 auto;height:calc(${K.bw}px*tan(atan2(100cqw,100cqh)))}</style><div class="${K.klas}"><div id="vp" inert>${K.html}<div class="plooi"></div></div></div>`;
   }
   if (K && !GZ.letters) { GZ.letters = 1; for (const [n, f] of [['Gotisch', 'titel'], ['Newsreader', 'lees']]) new FontFace(n, `url(gazet/${f}.woff2)`, { weight: f === 'titel' ? '700' : '200 800' }).load().then(x => document.fonts.add(x), () => {}); }
-  if (GZ.nu && (!K || K.key !== gzSleutel())) gzMaakKaft();
+  if (GZ.nu && (!K || !HELFT && K.key !== gzSleutel())) gzMaakKaft();
 }
 const gzSleutel = () => [GZ.nu && GZ.nu.dag, innerWidth, innerHeight, ls.get('journal-gazet-maat') || 1, APP_VERSION].join('|');
 let gzMk = 0;
@@ -6671,7 +6699,7 @@ async function gzKaftBinnen(o) {
   const mk = GZ.mk, key = gzSleutel(); if (!GZ.nu || o.dag !== GZ.nu.dag) return;
   try {
     const T = await Promise.all(['../mail/stijl.css', 'krant.css'].map(async f => { const r = await fetch('gazet/' + f + '?v=' + APP_VERSION); if (!r.ok) throw new Error(r.status); return r.text(); }));
-    o.css = T.join('\n').replace(/@font-face\{[^}]*\}/g, '').replace(/:root(?=[{,])/g, ':host').replace(/url\(\.\.\/kaft\/[^)]*\)/g, 'none'); o.key = key; GZ.vp = o; gzKaft(); idb.set('kv', 'gazet-kaft', o).catch(() => {});
+    o.css = T.join('\n').replace(/@font-face\{[^}]*\}/g, '').replace(/:root(?=[{,])/g, ':host').replace(/url\(\.\.\/kaft\/[^)]*\)/g, 'none'); o.key = key; GZ.vp = o; gzKaft(); if (!HELFT) idb.set('kv', 'gazet-kaft', o).catch(() => {});
   } catch {} finally { if (mk && GZ.mkWeg) GZ.mkWeg(); }
 }
 const gzDag = () => { const e = GZ.nu; return !e ? 'nog geen krant' : e.dag === gzDagen()[0] ? (e.weekend ? 'weekendkrant' : 'de krant van vandaag') : 'krant van ' + fmtDay(e.dag); };
@@ -6723,6 +6751,164 @@ async function gzOpen(blad, naam, id) {
     const h = (await r.text()).replace('<head>', '<head><base href="gazet/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { if (!krant) d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify(knAlle()); logLoad('knipsels').then(() => { if (!weg && JSON.stringify(knAlle()) !== voor) try { f.contentWindow.gazetNieuw(); } catch {} }).catch(() => {}); }; f.srcdoc = h;
   } catch { toast(naam + ' openen lukt nu niet'); closeLayer(laag); }
+}
+/* ---------- Twee boeken naast elkaar (pc en liggende tablet) ----------
+   Twee frames met elk de hele app, en een lijn ertussen om te verslepen. In elke helft werkt "terug" zoals altijd: je komt op de plank en neemt een ander boek.
+   Wat in de ene helft verandert, gaat meteen naar de andere en naar de app eromheen (naastMeld, journalBuur): zo schrijft geen van de drie iets ouds over iets nieuws. */
+const NAAST = { nu: null, frames: new Set(), foto: null, wacht: new Set(), t: 0 };
+const NAAST_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>';
+const NAAST_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets', dr: 'x-droom' };
+const NAAST_OPEN = { 'x-agenda': () => openAgenda(), 'x-media': () => openLogPagina(), 'x-proj': () => openProjects(), 'x-mens': () => openPeople(), 'x-rec': () => openRecipes(), 'x-kast': () => openKast(), 'x-schets': () => openSchetsen(), 'x-droom': () => openDromen(), 'x-reis': w => openReis(w), 'x-mail': () => openMail(), 'x-gazet': () => openGazet(), 'x-knip': () => openKnipsels() };
+const naastKan = () => !HELFT && innerWidth >= 1000 && innerHeight >= 500;
+function naastKnop(key) {
+  const b = el('button', 'ov-icon naast-knop'); b.type = 'button'; b.title = 'Een ander boek ernaast leggen'; b.setAttribute('aria-label', b.title); b.innerHTML = NAAST_IC;
+  b.onclick = () => openNaast({ key }); return b;
+}
+// wat ligt er nu open: { key, wat }; key '' = de plank
+function naastNu() {
+  if (REIS.dicht) { let wat = ''; try { wat = REIS.f.contentWindow.reisNu(); } catch {} return { key: 'x-reis', wat }; }
+  if (MAIL.dicht) return { key: 'x-mail' };
+  if (GZ.dicht) return { key: 'x-gazet' };
+  if (KN.dicht) return { key: 'x-knip' };
+  const o = $$('body > .ov').filter(x => !x._weg).map(x => NAAST_BOEK[x.className.split(' ')[1]]).filter(Boolean).pop(); if (o) return { key: o };
+  if (S.current && S.flip) return { key: 'boek|' + jkey(S.current), wat: S.pageList[S.flip.getCurrentPageIndex()] || 1 };
+  return { key: '' };
+}
+function naastLeg({ key, wat }) {
+  if (NAAST_OPEN[key]) { NAAST_OPEN[key](wat || undefined); return; }
+  const k = (key || '').startsWith('boek|') && key.slice(5), j = k && (k === jkey(NJ) ? NJ : S.journals.find(x => jkey(x) === k)); if (j) jumpTo(j, +wat || 1);
+}
+function naastBegin() {   // in een helft, zodra de plank er staat
+  const q = new URLSearchParams(location.search); NAAST.foto = kopie(S.data);
+  const b = { key: q.get('helft'), wat: q.get('wat') };
+  if (b.key) setTimeout(async () => { if (b.key === 'boek|' + jkey(NJ)) for (let i = 0; i < 40 && !S.notes.pages.length; i++) await sleep(50); naastLeg(b); }, 50);   // fieldnotes: pas als de pagina's er zijn, anders begint ze vooraan
+}
+/* --- gelijk houden --- */
+const naastAnderen = () => { try { return (HELFT ? HELFT.anderen(window) : [...NAAST.frames].map(f => f.contentWindow.journalBuur)).filter(Boolean); } catch { return []; } };
+function naastMeld(wat) {
+  if (!HELFT && !NAAST.frames.size) return;
+  NAAST.wacht.add(wat); clearTimeout(NAAST.t); NAAST.t = setTimeout(naastStuur, 60);
+}
+function naastStuur() {
+  clearTimeout(NAAST.t); const A = naastAnderen();
+  for (const wat of NAAST.wacht) {
+    const van = NAAST.foto; if (wat === 'data') NAAST.foto = kopie(S.data);
+    const o = wat === 'data' ? [van, S.data] : wat === 'notes' ? S.notes : wat === 'agenda' ? [...AG.mem] : logOf(wat.slice(4)), t = JSON.stringify(o);
+    for (const b of A) try { b.krijg(wat, t); } catch {}
+  }
+  NAAST.wacht.clear();
+}
+// een buur kent deze versies: ze tellen niet als "op een ander toestel veranderd"
+async function naastBasis(n, items) {
+  if (BOTS_NIET.has(n)) return; const B = await basisLees(n);
+  for (const x of items || []) { const b = B[x.id], u = x.updated || ''; if (b && !b.includes(u)) b.splice(1, Math.max(0, b.length - 7), u); }
+}
+async function naastKrijg(wat, t) {
+  const o = JSON.parse(t);
+  if (wat === 'data') {
+    if (!S.data) return; voegSamen(S.data, o[0], o[1]); NAAST.foto = kopie(S.data); PLACE_MEMO.clear(); KNOWN_PLACES = null;
+  } else if (wat === 'notes') {
+    naastBasis('fieldnotes', o.pages); S.notes = mergeNotes(S.notes, o); KNOWN_PLACES = null; NL_FAST = null; notesChanged();
+  } else if (wat === 'agenda') {
+    AG.gen = (AG.gen || 0) + 1; AG.mem.clear(); for (const [k, c] of o) AG.mem.set(k, c);
+  } else {
+    const n = wat.slice(4), voor = JSON.stringify(logOf(n)); naastBasis(n, o.items); logAbsorb(n, o);
+    if (JSON.stringify(logOf(n)) === voor) return;   // niets nieuws
+  }
+  clearTimeout(naastKrijg.t); naastKrijg.t = setTimeout(naastTeken, 150);
+}
+function naastTeken() {   // niet hertekenen terwijl je typt of een kaartje open hebt
+  const ov = ovTop(), a = document.activeElement;
+  if (document.querySelector('body > .fc.big, dialog.fg') || (ov && a && ov.contains(a) && /INPUT|TEXTAREA/.test(a.tagName))) { naastKrijg.t = setTimeout(naastTeken, 1500); return; }
+  if (REIS.dicht) try { REIS.f.contentWindow.reisNieuw(); } catch {}
+  gzMeld();
+  if (AG.ov && AG.ov.isConnected && AG.refresh) AG.refresh();
+  if (ov && ov !== AG.ov && ov._redraw) ov._redraw();
+  homeKaart(); homeExtrasLabels();
+}
+window.journalBuur = {
+  krijg: naastKrijg, nu: naastNu,
+  mail: () => ({ token: MAIL.token, exp: MAIL.exp }),
+  // alles dicht (dat bewaart wat open stond) en wachten tot het in Drive staat; geeft terug wat er nog niet geraakt is
+  async sluit() {
+    if (layers.length) closeLayer(layers[0].name);
+    await sleep(30); $$('dialog[open]').forEach(d => { if (!d.matches('.deel')) d.close(); });
+    await sleep(30); naastStuur(); stuurNu();
+    for (let i = 0; i < 100 && (nogTeDoen().length || MAIL.wacht.size); i++) await sleep(200);
+    return { data: !!S.dataPending, notes: !!S.notesDirty && magNotes(), logs: [...LOG_WACHT.keys()] };
+  },
+};
+if (HELFT) try { const m = HELFT.mail(); MAIL.token = m.token; MAIL.exp = m.exp; } catch {}   // al ingelogd bij Mail? dan hoeft het hier niet opnieuw
+window.journalNaast = {
+  anderen: w => [window.journalBuur, ...[...NAAST.frames].filter(f => f.contentWindow !== w).map(f => f.contentWindow.journalBuur)],
+  muziek: () => openMuziek(), mail: () => window.journalBuur.mail(),
+};
+/* --- het scherm --- */
+function openNaast(links) {
+  if (NAAST.nu || !naastKan()) return;
+  let paar = []; try { paar = JSON.parse(ls.get('journal-naast') || '[]'); } catch {}
+  if (!links || !links.key) links = { key: paar[0] || 'x-agenda' };
+  const i = paar.indexOf(links.key), rechts = { key: (i >= 0 && paar[1 - i]) || (links.key === 'x-agenda' ? 'x-reis' : 'x-agenda') };
+  const d = el('dialog', 'deel naast'), lijn = el('div', 'naast-lijn'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, om = false, deel = clampN(+ls.get('journal-naast-deel') || .5, .2, .8), menu = null;
+  const F = [links, rechts].map((b, n) => {
+    const f = el('iframe'); f.title = n ? 'Rechterhelft' : 'Linkerhelft'; f.allow = 'geolocation; fullscreen; clipboard-write; screen-wake-lock';
+    f.onload = () => f.classList.add('klaar'); f.src = './?helft=' + encodeURIComponent(b.key) + (b.wat ? '&wat=' + encodeURIComponent(b.wat) : ''); return f;
+  });
+  d.setAttribute('aria-label', 'Twee boeken naast elkaar');
+  lijn.tabIndex = 0; lijn.setAttribute('role', 'separator'); lijn.setAttribute('aria-orientation', 'vertical'); lijn.setAttribute('aria-label', 'Breedte van de helften; Enter voor meer'); lijn.title = 'Sleep om te verdelen, tik voor meer'; lijn.append(el('i'));
+  const zet = () => { d.style.setProperty('--deel', deel); lijn.setAttribute('aria-valuenow', Math.round(deel * 100)); };
+  const orde = () => { F[0].style.order = om ? 3 : 1; F[1].style.order = om ? 1 : 3; };
+  const kant = n => F[om ? 1 - n : n];
+  const nu = f => { try { return f.contentWindow.journalBuur.nu(); } catch { return { key: '' }; } };
+  const ruim = () => {   // ook de terugknop komt hier
+    if (weg) return; weg = true; NAAST.nu = null; menuDicht();
+    const p = [nu(kant(0)).key, nu(kant(1)).key]; if (p[0] && p[1] && p[0] !== p[1]) ls.set('journal-naast', JSON.stringify(p));
+    ls.set('journal-naast-deel', String(deel));
+    const klaar = Promise.all(F.map(async f => { try { return await f.contentWindow.journalBuur.sluit(); } catch { return null; } }));
+    const af = () => d.close();   // de frames blijven nog even, onzichtbaar, tot alles in Drive staat
+    if (rustig) af(); else d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
+    klaar.then(R => {
+      for (const f of F) NAAST.frames.delete(f);
+      for (const x of R) if (x) { if (x.data) saveData(); if (x.notes) saveNotes(); x.logs.forEach(logSave); }   // niet gelukt (geen internet): de app zelf stuurt het later door
+      d.remove(); naastTeken();
+    });
+  };
+  // één helft houden: die komt op het volledige scherm
+  const houd = n => {
+    const b = nu(kant(n)), hier = layers.findIndex(l => l.name === 'naast'), onder = naastNu();
+    if (b.key === onder.key && (b.wat || '') == (onder.wat || '')) { closeLayer('naast'); return; }
+    closeLayer(layers[S.current && b.key ? hier : 0].name);   // een open journal blijft eronder liggen; de rest gaat dicht
+    if (b.key) { let i = 0; const na = () => (hasLayer('naast') && i++ < 60 ? setTimeout(na, 30) : naastLeg(b)); setTimeout(na, 60); }
+  };
+  const menuDicht = () => { if (menu) { menu.remove(); menu = null; } };
+  const menuOpen = () => {
+    if (menu) { menuDicht(); return; }
+    menu = el('div', 'naast-menu'); menu.setAttribute('role', 'menu');
+    for (const [t, p, fn] of [
+      ['Wissel van kant', '<path d="M4 9h14l-4-4M20 15H6l4 4"/>', () => { om = !om; deel = 1 - deel; orde(); zet(); }],
+      ['Even breed', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>', () => { deel = .5; zet(); }],
+      ['Enkel links houden', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 9l-4 3 4 3"/>', () => houd(0)],
+      ['Enkel rechts houden', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 9l4 3-4 3"/>', () => houd(1)],
+    ]) { const b = el('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`; b.append(el('span', null, t)); b.onclick = () => { menuDicht(); fn(); }; menu.append(b); }
+    d.append(menu); const r = lijn.getBoundingClientRect(); menu.style.left = clampN(r.left + r.width / 2 - menu.offsetWidth / 2, 10, innerWidth - menu.offsetWidth - 10) + 'px'; menu.firstChild.focus();
+  };
+  lijn.onpointerdown = e => {
+    if (e.button) return; e.preventDefault(); lijn.focus({ preventScroll: true }); lijn.setPointerCapture(e.pointerId); const x0 = e.clientX; let sleept = false, x = x0, raf = 0;
+    const teken = () => { raf = 0; const min = 320 / innerWidth; deel = clampN(x / innerWidth, min, 1 - min); zet(); d.classList.toggle('weg-l', x < 170); d.classList.toggle('weg-r', x > innerWidth - 170); };
+    lijn.onpointermove = ev => { x = ev.clientX; if (!sleept && Math.abs(x - x0) < 5) return; if (!sleept) { sleept = true; menuDicht(); d.classList.add('sleept'); } raf = raf || requestAnimationFrame(teken); };
+    lijn.onpointerup = lijn.onpointercancel = ev => {
+      lijn.onpointermove = lijn.onpointerup = lijn.onpointercancel = null; cancelAnimationFrame(raf); d.classList.remove('sleept', 'weg-l', 'weg-r');
+      if (!sleept) { if (ev.type === 'pointerup') menuOpen(); return; }
+      if (ev.type === 'pointerup' && x < 170) houd(1); else if (ev.type === 'pointerup' && x > innerWidth - 170) houd(0);   // helemaal naar de rand: die helft gaat dicht
+    };
+  };
+  lijn.onkeydown = e => { const s = { ArrowLeft: -.05, ArrowRight: .05 }[e.key]; if (s) { deel = clampN(deel + s, .25, .75); zet(); } else if (e.key === 'Enter' || e.key === ' ') menuOpen(); else return; e.preventDefault(); };
+  d.addEventListener('pointerdown', e => { if (menu && !menu.contains(e.target) && !lijn.contains(e.target)) menuDicht(); });
+  d.addEventListener('focusout', () => setTimeout(() => { if (menu && !menu.contains(document.activeElement) && document.activeElement !== lijn) menuDicht(); }));   // je klikte in een helft
+  d.oncancel = e => { e.preventDefault(); if (menu) menuDicht(); else closeLayer('naast'); }; d.onkeydown = e => e.stopPropagation();
+  NAAST.foto = kopie(S.data); for (const f of F) NAAST.frames.add(f);
+  zet(); orde(); lijn.style.order = 2; d.append(F[0], lijn, F[1]); document.body.append(d); d.showModal(); pushLayer('naast', ruim); NAAST.nu = d;
+  if (!rustig) d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
 }
 /* ---------- Muziek: je YouTube Music als platenspeler (pc) of cassettespeler (gsm) ----------
    Het scherm staat in muziek/ en draait in een webframe. Dat frame wordt één keer gemaakt en nooit herladen, anders valt de muziek stil.
@@ -6825,6 +7011,7 @@ function muzMaak() {
   f.src = src; m.append(b, f); document.body.append(m);
 }
 function openMuziek() {
+  if (HELFT) { HELFT.muziek(); return; }   // één speler voor alles: ze speelt door als je de helften sluit
   if (slotEerst('x-muziek', () => openMuziek())) return;
   if (MUZ.vorm === 'groot') return;
   muzAanmelden(); if (!MUZ.el) muzMaak();
@@ -8236,12 +8423,12 @@ function finRijen(sh, tz) {
                  status: String(r[3]), cat: String(r[4]), notitie: String(r[5]),
                  start: /^resterend/i.test(String(r[1])) });
   }
-  // saldo per betaalmethode: kolommen J (naam) en K (totaal) onder de kop
-  var saldo = [], s = sh.getRange(kop + 1, 10, Math.min(12, last - kop), 2).getValues();
+  // saldo per betaalmethode: kolommen J (naam), K (totaal) en L (wat je zelf natelde) onder de kop
+  var saldo = [], s = sh.getRange(kop + 1, 10, Math.min(12, last - kop), 3).getValues();
   for (var j = 0; j < s.length; j++) {
     var n = String(s[j][0]).trim();
     if (!n) { if (saldo.length) break; continue; }
-    saldo.push({ naam: n, bedrag: typeof s[j][1] === 'number' ? s[j][1] : null });
+    saldo.push({ rij: kop + 1 + j, naam: n, bedrag: typeof s[j][1] === 'number' ? s[j][1] : null, teld: typeof s[j][2] === 'number' ? s[j][2] : null });
   }
   return { kop: kop, rijen: rijen, saldo: saldo };
 }
@@ -8259,7 +8446,8 @@ function finOverzicht(ss) {
     if (getal(r[0]) === null && m.every(function (n) { return n === null; })) return;   // geen bedragen, bijvoorbeeld een rekeningnummer
     blok.rijen.push({ rij: i + 1, naam: naam, totaal: getal(r[0]) || 0, m: m });
   });
-  return { gid: sh.getSheetId(), blokken: blokken.filter(function (b) { return b.rijen.length; }) };
+  // kan: wat de app met dit script nog mag aanpassen buiten de vaste kosten en het beginbedrag
+  return { gid: sh.getSheetId(), kan: ['naam'], blokken: blokken.filter(function (b) { return b.rijen.length || /^(grote|inkomst)/i.test(b.naam); }) };
 }
 /* aanpassen in het tabblad "overzicht": enkel de regels onder "vaste kosten" en het beginbedrag van een spaarrekening.
    De rest van dat tabblad zijn formules, daar komt dit niet aan. */
@@ -8298,6 +8486,76 @@ function finOverzichtZet(ss, wat, b) {
   SpreadsheetApp.flush();
   return finOverzicht(ss);
 }
+/* een naam onder "grote aankopen" of "inkomsten": nieuw, anders of weg. De bedragen ernaast zijn formules die je uitgaven met
+   die categorie optellen. Daarom krijgen uitgaven met de oude naam meteen ook de nieuwe, zodat er niets uit je overzicht valt. */
+function finNaamZet(ss, wat, b) {
+  var o = finOverzicht(ss), sh = ss.getSheets().filter(function (s) { return s.getSheetId() === o.gid; })[0], rij = +b.rij || 0;
+  var is = b.blok === 'in' ? /^inkomst/i : /^grote/i, blok = o.blokken.filter(function (x) { return is.test(x.naam); })[0];
+  if (!blok) throw new Error('blok niet gevonden in overzicht');
+  var nu = blok.rijen.filter(function (r) { return r.rij === rij; })[0], oud = nu ? nu.naam : '', klein = function (x) { return String(x).toLowerCase(); };
+  if (rij ? !nu || oud !== String(b.was) : wat === 'naamwis') return { error: 'veranderd' };
+  // staat dezelfde naam ook in een ander blok, dan horen enkel de ontvangsten bij inkomsten en enkel de uitgaven bij de rest
+  var elders = o.blokken.some(function (x) { return x !== blok && !/^vaste/i.test(x.naam) && x.rijen.some(function (r) { return klein(r.naam) === klein(oud); }); }), plek = [];
+  if (rij) finTabbladen(ss).forEach(function (t) {
+    var s = ss.getSheetByName(t.naam), kop = finKop(s), n = s.getLastRow() - kop; if (n < 1) return;
+    s.getRange(kop + 1, 4, n, 3).getValues().forEach(function (r, i) {
+      if (klein(r[2]) === klein(oud) && !(elders && (r[0] > 0) !== (b.blok === 'in'))) plek.push({ cel: s.getRange(kop + 1 + i, 6), was: r[2] });
+    });
+  });
+  if (wat === 'naamwis') {
+    if (plek.length) throw new Error('Er staan nog uitgaven of inkomsten bij.');
+    sh.getRange(rij, 4).clearContent(); SpreadsheetApp.flush(); return finOverzicht(ss);
+  }
+  var naam = String(b.naam || '').trim().slice(0, 100);
+  if (!naam || /^[=+\-<>'@]/.test(naam) || /[*?~]/.test(naam)) throw new Error('Die naam kan niet in je sheet. Begin met een letter, zonder * of ?.');
+  if (o.blokken.some(function (x) { return !/^vaste/i.test(x.naam) && x.rijen.some(function (r) { return r.rij !== rij && klein(r.naam).trim() === klein(naam); }); })) throw new Error('Die naam staat al in je overzicht.');
+  var toegevoegd = 0;
+  if (!rij) {   // de eerste regel van het blok die zijn formules al heeft maar nog geen naam, anders een regel erbij
+    var v = sh.getRange(1, 3, sh.getLastRow(), 3), w = v.getValues(), f = v.getFormulas(), laatste = 0;
+    for (var i = blok.rij; i < w.length; i++) {
+      var kop = typeof w[i][0] === 'string' && w[i][0].trim() && !String(w[i][1]).trim() && !f[i][0]; if (kop) break;
+      if (!/SUMIF/i.test(f[i][2])) continue;
+      laatste = i + 1; if (!String(w[i][1]).trim()) { rij = i + 1; break; }
+    }
+    if (!laatste) throw new Error('Dat blok heeft geen regel met formules in je sheet.');
+    if (!rij) {   // boven de laatste regel, zodat de som in de titel van het blok ze meetelt
+      rij = laatste > blok.rij + 1 ? laatste : laatste + 1; toegevoegd = rij; sh.insertRowBefore(rij);
+      var bron = rij === laatste ? laatste + 1 : laatste;
+      sh.getRange(bron, 3, 1, 14).copyTo(sh.getRange(rij, 3, 1, 14), SpreadsheetApp.CopyPasteType.PASTE_NORMAL, false);
+    }
+  }
+  var cel = sh.getRange(rij, 4), gedaan = 0;
+  try {
+    cel.setValue(naam); SpreadsheetApp.flush();
+    if (String(cel.getValue()) !== naam) throw new Error('Je sheet leest die naam als een datum of een getal. Kies een andere.');
+    plek.forEach(function (p) { p.cel.setValue(naam); gedaan++; });
+  } catch (e) {   // niets half laten staan
+    if (toegevoegd) sh.deleteRow(toegevoegd); else if (oud) cel.setValue(oud); else cel.clearContent();
+    SpreadsheetApp.flush(); plek.slice(0, gedaan).forEach(function (p) { p.cel.setValue(p.was); }); throw e;
+  }
+  SpreadsheetApp.flush();
+  return finOverzicht(ss);
+}
+/* de lichte vakjes van een betaalmethode in een maand: wat er nog op stond (de regel "resterend bedrag …", kolom D) en wat je natelde (kolom L) */
+function finTab(sh, tz) {
+  var r = finRijen(sh, tz);
+  if (r.kop) { var f = sh.getRange(r.kop + 1, 4, 12, 1).getFormulas(); r.rijen.forEach(function (x) { if (x.start && (f[x.rij - r.kop - 1] || [''])[0]) x.f = true; }); }
+  return { tab: sh.getName(), gid: sh.getSheetId(), rijen: r.rijen, saldo: r.saldo, teller: true };
+}
+function finTeller(sh, tz, b) {
+  var t = finTab(sh, tz), klein = function (x) { return String(x || '').trim().toLowerCase(); }, was = b.was || {}, cent = function (n) { return typeof n === 'number' ? Math.round(n * 100) : null; };
+  var st = t.rijen.filter(function (r) { return r.start && klein(r.status) === klein(b.naam); })[0], s = t.saldo.filter(function (x) { return klein(x.naam) === klein(b.naam); })[0];
+  var doe = [], zet = function (k, r, kolom, nu) {
+    if (!(k in b)) return;
+    if (!r || (b[k] !== null && (typeof b[k] !== 'number' || !isFinite(b[k])))) throw new Error('bedrag ongeldig');
+    if (cent(nu) !== cent(was[k])) throw new Error('veranderd');
+    doe.push(function () { sh.getRange(r.rij, kolom).setValue(b[k] === null ? '' : Math.round(b[k] * 100) / 100); });
+  };
+  if (st && st.f && 'start' in b) throw new Error('Dat bedrag rekent je sheet zelf uit.');
+  zet('start', st, 4, st && st.bedrag); zet('teld', s, 12, s && s.teld);
+  doe.forEach(function (f) { f(); }); SpreadsheetApp.flush();
+  return finTab(sh, tz);
+}
 function finWaarden(b) {
   var d = String(b.datum || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   var bedrag = Number(b.bedrag);
@@ -8333,12 +8591,13 @@ function fin(wat, p, body) {
   var over = function (o) { if (!o.error) { o.jaar = jaar; o.url = ss.getUrl(); } return o; };
   if (wat === 'overzicht') return over(finOverzicht(ss));
   if (wat === 'tab') {
-    var sh = tab(p.tab), r = finRijen(sh, tz);
-    return { tab: sh.getName(), gid: sh.getSheetId(), rijen: r.rijen, saldo: r.saldo };
+    return finTab(tab(p.tab), tz);
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     if (wat === 'vast' || wat === 'vastwis' || wat === 'beginbedrag') return over(finOverzichtZet(ss, wat, body));
+    if (wat === 'naam' || wat === 'naamwis') return over(finNaamZet(ss, wat, body));
+    if (wat === 'teller') return finTeller(tab(body.tab), tz, body);
     if (wat === 'nieuw') {
       var sh = tab(body.tab), kop = finKop(sh), last = Math.max(sh.getLastRow(), kop);
       var v = sh.getRange(kop + 1, 2, Math.max(1, last - kop), 3).getValues(), rij = kop + 1;
@@ -11208,7 +11467,7 @@ async function logLoad(n) {
       const srv = JSON.stringify({ i: d.items, p: d.pages });
       await kijkBotsing(n, logOf(n).items, d.items);
       logAbsorb(n, d);
-      await idb.set('kv', 'log:' + n, logOf(n));
+      await idb.set('kv', 'log:' + n, logOf(n)); naastMeld('log:' + n);
       const L = logOf(n);
       if (JSON.stringify({ i: L.items, p: L.pages }) !== srv) logSave(n);   // dit toestel heeft iets wat Drive nog niet heeft
       imgSendPending(L);
@@ -11253,6 +11512,7 @@ const logPushT = {}, LOG_WACHT = new Map(), LOG_FOUT = new Set(), LOG_BEZIG = ne
 let logNr = 0;
 function logSave(n) {
   idb.set('kv', 'log:' + n, logOf(n));
+  naastMeld('log:' + n);
   if (!notesUrl()) return;
   LOG_WACHT.set(n, ++logNr);
   clearTimeout(logPushT[n]);
@@ -12151,6 +12411,7 @@ function ovOpen(cls, title, build, opt) {
   ov.close = () => closeLayer(name);
   back.onclick = () => ov.close();
   ov.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('.fc.big')) { e.preventDefault(); if (!(ov._esc && ov._esc())) ov.close(); } e.stopPropagation(); });
+  if (NAAST_BOEK[cls.split(' ')[0]] && !HELFT) act.append(naastKnop(NAAST_BOEK[cls.split(' ')[0]]));
   build(ov);
   if (t0) {
     const d = ov.querySelector(opt.doel);
@@ -17781,7 +18042,7 @@ function agMemPatch() {
   const events = AG.items.flatMap(it => Object.entries(it.ids || {}).map(([cal, id]) => ({ id, cal, title: agPotTitel(it), start: it.start.toISOString(), end: it.end.toISOString(), allDay: it.allDay, loc: it.loc, desc: it.desc, groep: it.groep, rec: it.rec, type: it.type })));
   const c = { t: Date.now(), events };
   AG.gen = (AG.gen || 0) + 1;   // wat nu nog onderweg is, is verouderd
-  AG.mem.clear(); AG.mem.set(key, c); idb.set('kv', 'ag:' + key, c);
+  AG.mem.clear(); AG.mem.set(key, c); idb.set('kv', 'ag:' + key, c); naastMeld('agenda');
   idb.keys('kv').then(ks => ks.forEach(k => { if (/^ag:\d{4}-/.test(k) && !AG.mem.has(k.slice(3))) idb.del('kv', k); }));
   agBuren();
 }
@@ -20997,6 +21258,7 @@ function saveNotes() {
   notesNr++;
   KNOWN_PLACES = null; NL_FAST = null;
   idb.set('kv', 'notes', S.notes);
+  naastMeld('notes');
   S.notesDirty = true;
   idb.set('kv', 'notes-dirty', true);
   clearTimeout(notesT);
@@ -23427,11 +23689,12 @@ async function start(src) {
     return;
   }
   goHome();
+  if (HELFT) naastBegin();
   openTijd(!!snel);
   if (snel) ververs();
   else { if (S.needSave) { S.needSave = false; saveData(); } cleanupCache(); }
   const cur = pickCurrent(S.journals);
-  if (cur) setTimeout(() => { if (!S.current) prefetchThumbs(cur); }, 2500);
+  if (cur && !HELFT) setTimeout(() => { if (!S.current) prefetchThumbs(cur); }, 2500);
   setTimeout(() => { if (!S.current) checkNewPages(); }, 1200);
   if (!agVroeg) setTimeout(() => { agVoorladen(); }, 2000);   // agenda alvast klaarzetten: openen gaat dan meteen
   // snelkoppelingen: lang drukken op het app-icoon (Agenda, Fieldnotes, Projecten), of kwintendiddens.be/cal en /projects
@@ -23481,7 +23744,7 @@ function plankBij() {
 for (const x of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(x, () => { plankBij.tik = Date.now(); }, { capture: true, passive: true });
 // hoe snel opent de app hier? De laatste 20 keer, enkel op dit toestel (te zien onderaan in Instellingen)
 function openTijd(snel) {
-  if (openTijd.klaar) return;
+  if (openTijd.klaar || HELFT) return;
   openTijd.klaar = true;
   requestAnimationFrame(() => setTimeout(() => {
     if (document.hidden) return;
@@ -23706,7 +23969,8 @@ function bindUI() {
     openPanel();
   };
   const pop = $('#r-pop'), popDicht = () => { pop.hidden = true; $('#r-meer').setAttribute('aria-expanded', 'false'); };
-  $('#r-meer').onclick = () => { if (!pop.hidden) { popDicht(); return; } pop.hidden = false; $('#r-meer').setAttribute('aria-expanded', 'true'); };
+  $('#r-naast').onclick = () => openNaast(naastNu());
+  $('#r-meer').onclick = () => { if (!pop.hidden) { popDicht(); return; } $('#r-naast').hidden = !naastKan(); pop.hidden = false; $('#r-meer').setAttribute('aria-expanded', 'true'); };
   pop.addEventListener('click', e => { if (e.target.closest('.r-item')) popDicht(); });
   document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#r-pop, #r-meer')) popDicht(); }, true);
   window.addEventListener('popstate', popDicht);
@@ -24487,7 +24751,7 @@ if (navigator.serviceWorker) {
   let geraakt = false;
   for (const x of ['pointerdown', 'keydown', 'wheel']) addEventListener(x, () => { geraakt = true; }, { capture: true, once: true, passive: true });
   navigator.serviceWorker.addEventListener('message', e => {
-    if (!e.data || e.data.soort !== 'nieuw' || geraakt || performance.now() > 20000) return;
+    if (!e.data || e.data.soort !== 'nieuw' || HELFT || NAAST.nu || geraakt || performance.now() > 20000) return;
     if (document.querySelector('dialog[open], .ov') || $('#view-home').hidden || S.notesDirty) return;
     try { if (sessionStorage.getItem('journal-net-ververst')) return; sessionStorage.setItem('journal-net-ververst', '1'); } catch { return; }
     location.reload();
@@ -24604,7 +24868,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { mail: mailApi, muziek: muziekApi, reis: reisApi, gazet: gazetApi, knipsels: knipApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { openNaast, mail: mailApi, muziek: muziekApi, reis: reisApi, gazet: gazetApi, knipsels: knipApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
