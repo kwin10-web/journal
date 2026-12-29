@@ -2729,8 +2729,10 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .rc-twee > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ov.zacht .ov-btn.rc-kk { color: var(--acc); }
 /* boodschappen */
-.bs-wk { box-sizing: border-box; min-width: 0; padding: 10px 18px 12px; border-radius: 10px; background: var(--paper); box-shadow: var(--op); } .bs-wk.sleept { position: sticky; top: 0; z-index: 5; box-shadow: 0 0 0 14px var(--paper), 8px 26px 24px -12px var(--schaduw); }
-.bs-wkop { display: flex; align-items: center; } .bs-wkop b { flex: 1; text-align: center; font: 400 24px/44px Montserrat, var(--sans); letter-spacing: -.01em; } .bs-wkop button { width: 44px; height: 44px; border: 0; background: none; color: var(--ink); font: 400 24px/1 var(--sans); cursor: pointer; } .bs-wkop button:first-child { margin-left: -14px; } .bs-wkop button:last-child { margin-right: -14px; } .bs-wkop button:disabled { opacity: .25; }
+.bs-wk { position: absolute; z-index: 30; top: 0; right: 0; bottom: 0; width: min(350px, calc(100vw - 48px)); box-sizing: border-box; padding: 10px 18px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: 24px 0 0 24px; background: var(--paper); box-shadow: -8px 0 30px var(--schaduw); transform: translateX(105%); visibility: hidden; transition: transform .3s cubic-bezier(.3,.9,.3,1), visibility 0s .3s; } .bs-wk::-webkit-scrollbar { display: none; }
+:is(.ov.menu > .bs-wk, .bs-wk.sleept, .bs-wk.even) { transform: none; visibility: visible; transition-delay: 0s; } .bs-doek { position: absolute; inset: 0; z-index: 29; background: var(--schaduw); opacity: 0; pointer-events: none; transition: opacity .3s; } .ov.menu > .bs-doek { opacity: .6; pointer-events: auto; } .ov.menu .bs-mk { color: var(--acc); }
+@media (prefers-reduced-motion: reduce) { .bs-wk, .bs-doek { transition: none; } }
+.bs-wkop { display: flex; align-items: center; } .bs-wkop b { flex: 1; text-align: center; font: 400 24px/44px Montserrat, var(--sans); letter-spacing: -.01em; } .bs-wkop button { width: 44px; height: 44px; border: 0; background: none; color: var(--ink); font: 400 24px/1 var(--sans); cursor: pointer; } .bs-wkop button:first-child { margin-left: -14px; } .bs-wkop button:last-child { margin-right: -14px; font-weight: 300; } .bs-wkop button:disabled { opacity: .25; }
 .bs-d { display: grid; grid-template-columns: 50px minmax(0, 1fr) 54px; align-content: center; align-items: center; width: 100%; min-height: 62px; padding: 4px 0; border: 0; background: none; color: var(--ink); font: 400 13px/18px var(--sans); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .bs-dk { font-size: 14px; color: var(--muted); white-space: nowrap; } .bs-dk b { color: var(--ink); font-weight: 600; } .bs-d.nu :is(.bs-dk, .bs-dk b) { color: var(--acc); } .bs-d.vb { opacity: .5; }
 .bs-kr { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding-right: 8px; } .bs-kr i { flex: 1 1 14px; min-width: 14px; border-bottom: 2px dotted var(--stil); opacity: .5; }
@@ -2750,11 +2752,14 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .bs-los.bs-los { position: fixed; left: 0; top: 0; z-index: 95; width: 64px; height: 64px; border-radius: 16px; pointer-events: none; box-shadow: 6px 10px 22px rgba(40,28,12,.4); font-style: normal; }
 .ag-eet button.leeg { display: grid; place-items: center; color: var(--muted); opacity: .6; } .ag-eet button.leeg:hover { opacity: 1; } .ag-eet .h-ic svg { width: 17px; height: 17px; }
 @media (min-width: 900px) {
-  .ov.rc .bs-wk { grid-column: 1; grid-row: 2 / span 4; align-self: start; width: 350px; position: sticky; top: 4px; } .ov.rc .bs-wk ~ :is(.rc-gang, .z-flt, .rc-index) { grid-column: 2 / -1; margin-left: 16px; } .bs-wk.sleept { box-shadow: var(--op); }
+  .bs-wk { top: 76px; right: 24px; bottom: 20px; border-radius: 10px; box-shadow: var(--op); transform: translateX(calc(100% + 40px)); } .bs-doek { display: none; } .ov.rc.menu .ov-body { padding-right: 398px; }
 }
 .bs-druk { margin: 0 4px; font: 400 15px/22px var(--sans); color: var(--muted); }
 .bs-vast { display: flex; align-items: center; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: -6px -14px; padding: 6px 14px; } .bs-vast[hidden] { display: none; } .bs-vast::-webkit-scrollbar { display: none; } .bs-vast > span { flex: none; font: 400 13px var(--sans); color: var(--muted); } .bs-vb { border: 0; white-space: nowrap; cursor: pointer; flex: none; min-height: 40px; padding: 0 15px; border-radius: 20px; background: var(--paper); box-shadow: 2px 2px 6px var(--schaduw), -2px -2px 5px var(--licht); color: var(--ink); font: 500 14px var(--sans); -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } .bs-vb.alle { background: none; box-shadow: none; color: var(--acc); font-weight: 600; }
 .bs-nog { width: 100%; min-height: 44px; margin: 0 0 10px; border: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--op); color: var(--ink); font: 600 15px var(--sans); cursor: pointer; } .bs-menu > .bs-nog:last-child { margin: 12px 0 0; }
+.bs-zelf { display: block; width: 100%; min-height: 52px; margin: 0 0 14px; padding: 8px 20px; border: 0; border-radius: 26px; background: var(--paper); box-shadow: var(--op); color: var(--ink); font: 400 15px/20px var(--sans); text-align: left; cursor: pointer; } .bs-zelf[hidden] { display: none; } .bs-zelf b { font-weight: 600; margin-right: 6px; } .bs-zelf span { color: var(--muted); }
+.bs-dg > small, .bs-g > small { align-self: start; font: 400 13px/18px var(--sans); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bs-menu .bs-bij { margin: 12px 0; } .bs-menu .bs-bij .pj-q { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0 18px; border: 0; border-radius: 22px; background: var(--put); box-shadow: var(--in); outline: none; color: var(--ink); font: 400 16px var(--sans); } .bs-menu .bs-bij .z-knop { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--op); color: var(--ink); font: 300 26px/1 var(--sans); cursor: pointer; }
+.bs-vi { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; } .bs-vi button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--op); color: var(--ink); font: 400 14px var(--sans); cursor: pointer; }
 .bs-dg { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); column-gap: 12px; align-items: center; margin-top: 12px; } .bs-dl button { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; } .bs-dl button { white-space: nowrap; } .bs-dl small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px var(--sans); color: var(--muted); }
 .bs-wv small { display: block; margin: 4px 0 10px; line-height: 18px; } .bs-wr { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: 44px; padding: 0 12px 0 14px; border: 0; border-radius: 14px; background: var(--paper); color: var(--ink); font: 500 15px var(--sans); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; } .bs-wr svg { width: 20px; height: 20px; color: var(--muted); } .bs-wr.vast { z-index: 1; box-shadow: var(--op); cursor: grabbing; }
 .rc-one .rc-ib .bs-dagk.bs-dagk { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
@@ -4677,7 +4682,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-3';
+const APP_VERSION = '2026.12.29-4';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -11961,7 +11966,7 @@ function ovOpen(cls, title, build, opt) {
   if (!/^(ag|log-ov|sk)\b|^(rc|ppl|kast-ov) /.test(cls)) ovKnijp(ov);   // agenda: knijpen zoomt op de uren; media, recepten, contacten en kabinet: de grootte van de kaartjes
   ov.close = () => closeLayer(name);
   back.onclick = () => ov.close();
-  ov.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('.fc.big')) { e.preventDefault(); ov.close(); } e.stopPropagation(); });
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('.fc.big')) { e.preventDefault(); if (!(ov._esc && ov._esc())) ov.close(); } e.stopPropagation(); });
   build(ov);
   if (t0) {
     const d = ov.querySelector(opt.doel);
@@ -11975,7 +11980,7 @@ const ovTop = () => { const a = $$('body > .ov').filter(o => !o._weg); return a[
 window.addEventListener('keydown', e => {
   const o = ovTop();
   if (!o || o.contains(e.target) || (e.target.closest && e.target.closest('.gf-pick')) || document.querySelector('body > .fc.big, body > .z-pop, body > .pn-pop, dialog[open]')) return;   // een open venster (bv. de fieldnotes-editor) regelt zelf zijn toetsen
-  if (e.key === 'Escape') { e.preventDefault(); o.close(); }
+  if (e.key === 'Escape') { e.preventDefault(); if (!(o._esc && o._esc())) o.close(); }
   else if (o._onKey && !document.querySelector('dialog[open]')) o._onKey(e);   // de focus viel weg (bv. na hertekenen): sneltoetsen blijven werken
   e.stopPropagation();
 }, true);
@@ -15241,12 +15246,18 @@ async function openRecipes(focusId) {
   ovOpen('rc zacht', 'Recepten', ov => {
     const add = el('button', 'ov-btn', '+ Recept'); add.type = 'button';
     add.onclick = () => rcEdit(null, r => { draw(); rcOpen(r, draw); });
-    const kar = bsKnop(() => { const w = ov.querySelector('.bs-wk'); w && w._teken(); }); ov._act.append(kar, add);
+    const kar = bsKnop(() => wk._teken()), mk = el('button', 'z-knop bs-mk'), doek = el('div', 'bs-doek'); mk.type = 'button'; mk.title = 'Menu van de week'; mk.setAttribute('aria-label', mk.title); mk.append(bsIc(BS_VORK)); ov._act.append(mk, kar, add);
+    // de menukaart: een paneel opzij, dicht tot je erop tikt of een recept versleept
+    const toon = aan => { ov.classList.toggle('menu', aan); mk.setAttribute('aria-pressed', String(aan)); zoom.pas(); }, isOpen = () => ov.classList.contains('menu');
+    const paneel = aan => { if (aan === isOpen()) return; if (aan) { toon(true); pushLayer('rcmenu', () => toon(false)); } else closeLayer('rcmenu'); };   // de terugknop van je gsm sluit eerst het paneel
+    const wk = bsStrook(() => kar._tel(), () => { paneel(false); mk.focus({ preventScroll: true }); }); ov.append(doek, wk);
+    mk.onclick = () => { wk._teken(); paneel(!isOpen()); }; doek.onclick = () => paneel(false);
+    ov._esc = () => isOpen() && (paneel(false), true);
     const body = ov._body, lijst = () => body.querySelector('.rc-index');
     const zoom = rasterZoom(ov, { naam: 'rec', grid: lijst, tegel: '.rc-tegel', basis: () => rasterBasis(lijst()), min: 1, breed: 104, zet: (n, uit) => rasterZet(lijst(), n, uit) });
     const draw = () => {
       const oud0 = mvPlek(body, '.rc-tegel');
-      body.replaceChildren(); kar._tel();
+      body.replaceChildren(); kar._tel(); wk._teken();
       const all = rcItems();
       const sq = inp('pj-q', 'Zoek een recept, ingrediënt of tag', q); sq.type = 'search';
       sq.oninput = () => { q = sq.value; drawList(); };
@@ -15271,7 +15282,7 @@ async function openRecipes(focusId) {
       const gZet = () => { gAlles.textContent = gVol() ? 'Alles uit' : 'Alles aan'; for (const [k, b] of gKnop) { b.classList.toggle('on', !gangUit.has(k)); b.setAttribute('aria-pressed', !gangUit.has(k)); } };
       gAlles.onclick = () => { if (gVol()) gn.forEach(g => gangUit.add(g[0])); else gangUit.clear(); gZet(); drawList(); };
       gb.append(gAlles, ...gKnop.map(x => x[1])); gZet();
-      const wk = bsStrook(() => kar._tel()); body.append(kop, sq, wk, gb, flt, list); zoom.pas();
+      body.append(kop, sq, gb, flt, list); zoom.pas();
       const drawList = oud => {
         oud = oud || mvPlek(list, '.rc-tegel');
         list.replaceChildren();
@@ -15300,7 +15311,7 @@ async function openRecipes(focusId) {
           t.append(el('b', null, r.name || 'Zonder naam')); if (meta) t.append(el('small', null, meta));
           c.append(t);
           c.dataset.rid = rid;
-          bsSleep(c, () => bsFoto(r), () => wk, dag => { bsPlanZet(r, dag); wk._teken(); kar._tel(); });
+          bsSleep(c, () => bsFoto(r), () => wk, dag => { bsPlanZet(r, dag); wk._teken(); kar._tel(); wk.classList.add('even'); setTimeout(() => wk.classList.remove('even'), 1100); });   // even tonen waar het terechtkwam
           c.onclick = () => rcOpen(r, draw, () => list.isConnected ? list.querySelector(`[data-rid="${CSS.escape(rid)}"]`) : body.querySelector(`[data-rid="${CSS.escape(rid)}"]`));
           list.append(c);
         }
@@ -15678,9 +15689,11 @@ function bsLees(line, f = 1) {
 }
 const bsStand = k => logItems(BS_LOG).find(x => x.id === 'k:' + k) || { id: 'k:' + k };
 const bsZet = (k, o) => { const s = { ...bsStand(k), ...o }; logPut(BS_LOG, s); };
-const bsAlle = () => { const R = new Map(rcItems().map(r => [r.id, r])); return logItems(BS_LOG).filter(x => x.id.startsWith('g:')).map(g => ({ ...g, r: R.get(g.rid) })).filter(g => g.r).sort((a, b) => ((a.dag || '9') + (a.op || '') > (b.dag || '9') + (b.op || '') ? 1 : -1)); };
+// een gerecht zonder recept: enkel een naam, en als je wil wat je ervoor moet kopen
+const bsVrij = g => (g.naam ? { id: 'n:' + normS(g.naam), name: g.naam, tags: [], steps: [], ingr: g.ingr || [], porties: 1, vrij: true } : null);
+const bsAlle = () => { const R = new Map(rcItems().map(r => [r.id, r])); return logItems(BS_LOG).filter(x => x.id.startsWith('g:')).map(g => ({ ...g, r: R.get(g.rid) || bsVrij(g) })).filter(g => g.r).sort((a, b) => ((a.dag || '9') + (a.op || '') > (b.dag || '9') + (b.op || '') ? 1 : -1)); };
 const bsGerechten = () => { const nu = dayStr(new Date()); return bsAlle().filter(g => !g.klaar && (!g.dag || g.dag >= nu)); };   // waarvoor je nog moet winkelen
-const bsGerecht = rid => bsGerechten().find(x => x.rid === rid);
+const bsGerecht = rid => bsGerechten().find(x => x.r.id === rid);
 function bsHoeveel(d) {
   const som = new Map(); for (const x of d) if (x.q != null) som.set(x.m, (som.get(x.m) || 0) + x.q);
   if ([...som.keys()].some(m => !BS_VAAG[m] && m !== '')) for (const m of [...som.keys()]) if (BS_VAAG[m]) som.delete(m);
@@ -15724,7 +15737,7 @@ function bsVergeet(gid) {
 }
 function bsZetGerecht(r, por, o = {}) {
   const g = o.id && logItems(BS_LOG).find(x => x.id === o.id);
-  logPut(BS_LOG, { op: nowIso(), weg: [], ...(g || {}), rid: r.id, por, ...(g && g.klaar && por > g.por ? { klaar: false } : {}), ...o, id: g ? g.id : 'g:' + nUid() });
+  logPut(BS_LOG, { op: nowIso(), weg: [], ...(g || {}), ...(r.vrij ? { naam: r.name, ingr: r.ingr } : { rid: r.id }), por: r.vrij ? 1 : por, ...(g && g.klaar && por > g.por ? { klaar: false } : {}), ...o, id: g ? g.id : 'g:' + nUid() });
 }
 const bsHaalGerecht = gid => { bsVergeet(gid); logDel(BS_LOG, gid); };
 const bsKlaarMet = gid => { const g = logItems(BS_LOG).find(x => x.id === gid); if (g) logPut(BS_LOG, { ...g, klaar: true }); };   // van de lijst, maar niet uit je week
@@ -15771,7 +15784,7 @@ const bsIc = d => { const s = el('span', 'h-ic'); s.setAttribute('aria-hidden', 
 const bsPlan = ds => bsAlle().filter(g => g.dag === ds);
 const bsEten = ds => (mapDicht('x-rec') ? [] : bsPlan(ds));   // voor buiten het kookboek
 const bsZonderDag = () => { const los = dayStr(agAdd(new Date(), -14)); return bsAlle().filter(g => !g.dag && (!g.klaar || (g.op || '') >= los)); };
-const bsPlanZet = (r, dag) => { const g = bsZonderDag().find(x => x.rid === r.id); bsZetGerecht(r, g ? g.por : r.porties || 2, g ? { id: g.id, dag } : { dag }); };
+const bsPlanZet = (r, dag) => { const g = bsZonderDag().find(x => x.r.id === r.id); bsZetGerecht(r, g ? g.por : r.porties || 2, g ? { id: g.id, dag } : { dag }); };
 const bsDagT = ds => { const d = new Date(ds + 'T12:00:00'), t = dayStr(new Date()); return ds === t ? 'vandaag' : ds === dayStr(agAdd(new Date(), 1)) ? 'morgen' : agKort(d); };
 // wat staat er die avond in je agenda (tussen 17 en 21 uur)? Dan kies je beter iets snels
 function bsAvonden(dagen) {
@@ -15785,11 +15798,12 @@ function bsSleep(node, foto, strook, wat) {
   node.addEventListener('dragstart', e => e.preventDefault());
   node.addEventListener('pointerdown', e => {
     if (e.button || !e.isPrimary) return;
-    const muis = e.pointerType === 'mouse', x0 = e.clientX, y0 = e.clientY; let g = null, cel = null, t = 0;
+    const muis = e.pointerType === 'mouse', x0 = e.clientX, y0 = e.clientY; let g = null, cel = null, t = 0, ver = false;
     const begin = ev => { g = foto(); g.classList.add('bs-los'); document.body.append(g); strook().classList.add('sleept'); node.classList.add('weg'); if (!muis) buzz(14); zet(ev); };
     const zet = ev => {
       g.style.transform = `translate(${ev.clientX - 32}px,${ev.clientY - (muis ? 32 : 62)}px) rotate(-3deg)`;
-      const u = document.elementFromPoint(ev.clientX, ev.clientY), c = u && u.closest('.bs-d'); if (c !== cel) { if (cel) cel.classList.remove('op'); cel = c; if (c) { c.classList.add('op'); buzz(4); } }
+      ver ||= Math.hypot(ev.clientX - x0, ev.clientY - y0) > 26;   // het paneel kan onder je vinger openschuiven: pas kiezen als je echt sleept
+      const u = ver && document.elementFromPoint(ev.clientX, ev.clientY), c = u && u.closest('.bs-d'); if (c !== cel) { if (cel) cel.classList.remove('op'); cel = c; if (c) { c.classList.add('op'); buzz(4); } }
     };
     const move = ev => { if (ev.pointerId !== e.pointerId) return; if (g) { zet(ev); return; } const d = Math.hypot(ev.clientX - x0, ev.clientY - y0); if (d > (muis ? 7 : 10)) muis ? begin(ev) : stop(); };
     const blok = ev => { if (g) ev.preventDefault(); }, menu = ev => ev.preventDefault();
@@ -15814,12 +15828,22 @@ function bsDagMenu(anker, ds, ev, na) {
     v.replaceChildren(el('b', null, bsDagT(ds))); if (ev.length) v.append(el('small', null, ev.map(x => bsUur(x.start) + ' ' + x.title).join(', ')));
     for (const g of bsPlan(ds)) {
       const k = el('div', 'bs-dg'), nm = el('button', 'bs-gn', g.r.name), x = el('button', 'bs-gx', '×'); nm.type = x.type = 'button';
-      nm.onclick = () => { P.dicht(); rcOpen(g.r, na); }; x.setAttribute('aria-label', g.r.name + ' uit je week halen'); x.onclick = () => { bsHaalGerecht(g.id); na(); bsPlan(ds).length ? teken() : P.dicht(); };
-      k.append(bsFoto(g.r), nm, bsPorties(g, () => { teken(); na(); }), x); v.append(k);
+      nm.onclick = () => { if (g.r.vrij) return; P.dicht(); setTimeout(() => rcOpen(g.r, na), 60); }; x.setAttribute('aria-label', g.r.name + ' uit je week halen'); x.onclick = () => { bsHaalGerecht(g.id); na(); bsPlan(ds).length ? teken() : P.dicht(); };
+      k.append(bsFoto(g.r), nm, g.r.vrij ? el('small', null, 'Zonder recept') : bsPorties(g, () => { teken(); na(); }), x); v.append(k);
+      if (g.r.vrij) v.append(...bsVrijVak(g, () => { teken(); na(); }, P));
     }
     const er = el('button', 'bs-nog', 'Gerecht erbij'); er.type = 'button'; er.onclick = () => { P.dicht(); setTimeout(() => bsKies(na, ds), 60); }; v.append(er); P.plaats();
   };
   teken();
+}
+// bij een gerecht zonder recept: typ wat je ervoor moet kopen, of maak er toch een recept van
+function bsVrijVak(g, na, P) {
+  const I = g.r.ingr, zet = ingr => { bsZetGerecht({ ...g.r, ingr }, 1, { id: g.id, ...(ingr.length ? { klaar: false } : {}) }); buzz(6); na(); };
+  const f = el('form', 'bs-bij'), t = inp('pj-q', I.length ? 'Nog iets?' : 'Wat koop je? bv. friet, 4 burgers'), p = el('button', 'z-knop', '+'), l = el('div', 'bs-vi'), m = el('button', 'bs-nog', 'Recept van maken'); p.setAttribute('aria-label', 'Op de boodschappenlijst zetten'); t.enterKeyHint = 'done'; m.type = 'button'; f.append(t, p);
+  f.onsubmit = e => { e.preventDefault(); const n = t.value.split(/[,\n]/).map(x => x.trim()).filter(Boolean); if (n.length) zet([...I, ...n]); else t.focus(); };
+  I.forEach((x, i) => { const b = el('button', null, x + ' ×'); b.type = 'button'; b.setAttribute('aria-label', x + ' weghalen'); b.onclick = () => { bsVergeet(g.id); zet(I.filter((_, j) => j !== i)); }; l.append(b); });
+  m.onclick = () => { P.dicht(); setTimeout(() => rcEdit(null, r => { bsZetGerecht(r, r.porties || 2, { id: g.id, naam: null, ingr: null }); na(); }, { name: g.r.name, ingr: I.slice() }), 60); };   // eerst het venstertje echt dicht
+  return [f, ...(I.length ? [l] : []), m];
 }
 function bsPorties(g, na) {
   const st = el('div', 'bs-st'), n = el('span', null, String(g.por)); n.append(el('small', null, g.por === 1 ? ' portie' : ' porties'));
@@ -15830,12 +15854,12 @@ function bsPorties(g, na) {
 let BS_WEEK = 0;
 const BS_BESTEK = ['M5 8v22a5 5 0 0 0 10 0V8M10 8v84', 'M8 92V8c6 4 8 14 8 26 0 10-3 16-8 18'].map(d => `<svg viewBox="0 0 20 100" aria-hidden="true"><path d="${d}"/></svg>`);
 // de menukaart van de week: vandaag gedekt bovenaan, de andere dagen als regel met het bord aan het eind
-function bsStrook(na) {
+function bsStrook(na, dicht) {
   const w = el('section', 'bs-wk'); w.setAttribute('aria-label', 'Menu van de week');
   const teken = () => {
     const d0 = agAdd(agDay(new Date()), BS_WEEK * 7), A = bsAvonden(Math.max(7, BS_WEEK * 7 + 7)), kop = el('div', 'bs-wkop'), rij = el('div', 'bs-dagen'), nu = dayStr(new Date());
     const p = (t, d, l) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-label', l); b.disabled = BS_WEEK + d < -4 || BS_WEEK + d > 8; b.onclick = () => { BS_WEEK += d; teken(); }; return b; };
-    kop.append(p('‹', -1, 'Week terug'), el('b', null, BS_WEEK ? `${agKort(d0).slice(3)} tot ${agKort(agAdd(d0, 6)).slice(3)}` : 'Menu'), p('›', 1, 'Week verder'));
+    kop.append(p('‹', -1, 'Week terug'), el('b', null, BS_WEEK ? `${agKort(d0).slice(3)} tot ${agKort(agAdd(d0, 6)).slice(3)}` : 'Menu'), p('›', 1, 'Week verder')); const x = el('button', 'bs-wx', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Menu sluiten'); x.onclick = dicht; kop.append(x);
     for (let i = 0; i < 7; i++) {
       const d = agAdd(d0, i), ds = dayStr(d), G = bsPlan(ds), ev = A.get(ds) || [], c = el('button', 'bs-d' + (ds === nu ? ' nu' : '') + (ds < nu ? ' vb' : '') + (G.length ? ' vol' : '')); c.type = 'button'; c.dataset.dag = ds;
       const dk = el('span', 'bs-dk', AG_WD[(d.getDay() + 6) % 7].slice(0, 2).toLowerCase() + ' '); dk.append(el('b', null, String(d.getDate()))); c.append(dk);
@@ -15958,8 +15982,8 @@ async function openBoodschappen(after) {
       telZet(); tekenVast(); ger.replaceChildren(); list.replaceChildren();
       for (const g of G) {
         const k = el('div', 'bs-g'), nm = el('button', 'bs-gn', g.r.name), f = bsFoto(g.r), weg = el('button', 'bs-gx', '×'); nm.type = weg.type = 'button'; if (g.dag) f.append(el('em', 'dag', agKort(new Date(g.dag + 'T12:00:00')).slice(0, 2)));
-        nm.onclick = () => rcOpen(g.r, draw); weg.setAttribute('aria-label', g.r.name + ' van de lijst halen'); weg.onclick = () => { g.dag ? bsKlaarMet(g.id) : bsHaalGerecht(g.id); draw(); };   // staat het in je week, dan blijft het daar
-        k.append(f, nm, bsPorties(g, draw), weg); ger.append(k);
+        nm.onclick = () => { if (!g.r.vrij) return rcOpen(g.r, draw); const v = el('div', 'bs-menu'), P = zPop(nm, v, 'bs-pop'), t = () => { const x = bsAlle().find(y => y.id === g.id); if (!x || !x.r.vrij) return draw(); v.replaceChildren(el('b', null, x.r.name), ...bsVrijVak(x, () => { t(); draw(); }, P)); if (nm.isConnected) P.plaats(); }; t(); }; weg.setAttribute('aria-label', g.r.name + ' van de lijst halen'); weg.onclick = () => { g.dag ? bsKlaarMet(g.id) : bsHaalGerecht(g.id); draw(); };   // staat het in je week, dan blijft het daar
+        k.append(f, nm, g.r.vrij ? el('small', null, g.r.ingr.length ? g.r.ingr.join(', ') : 'Tik om boodschappen te typen') : bsPorties(g, draw), weg); ger.append(k);
       }
       const er = el('button', 'bs-er', G.length ? '+ Gerecht' : '+ Gerechten kiezen'); er.type = 'button'; er.onclick = () => bsKies(draw); ger.append(er); ger.scrollLeft = gs;
       const open = L.filter(x => !x.kar), kar = L.filter(x => x.kar);
@@ -15988,17 +16012,20 @@ function bsKies(klaar, dag) {
   ovOpen('bs-kies zacht', dag ? `Wat eet je ${bsDagT(dag)}?` : 'Wat maak je?', ov => {
     if (dag) ov._body.append(el('p', 'bs-druk', ev.length ? `Je hebt ${ev.map(x => `om ${bsUur(x.start)} ${x.title}`).join(' en ')}. De snelste gerechten staan vooraan.` : 'Je avond is nog vrij.'));
     ov._onClose = klaar; const ok = el('button', 'ov-btn', 'Klaar'); ok.type = 'button'; ok.onclick = () => ov.close(); if (!dag) ov._act.append(ok);
-    const sq = inp('pj-q', 'Zoek een recept of ingrediënt'), g = el('div', 'rc-index'); sq.type = 'search'; sq.oninput = () => draw(); ov._body.append(sq, g);
+    const sq = inp('pj-q', 'Zoek een recept, of typ zelf een gerecht'), zelf = el('button', 'bs-zelf'), g = el('div', 'rc-index'); sq.type = 'search'; sq.enterKeyHint = 'done'; sq.onkeydown = e => { if (e.key === 'Enter' && !zelf.hidden && !g.querySelector('.rc-tegel')) { e.preventDefault(); zelf.click(); } }; sq.oninput = () => draw(); zelf.type = 'button'; ov._body.append(sq, zelf, g);
     const draw = () => {
-      const nq = normS(sq.value.trim()); g.replaceChildren();
-      const R = rcItems().filter(r => !nq || normS([r.name, ...(r.tags || []), ...(r.ingr || [])].join(' ')).includes(nq)); if (ev.length) R.sort((a, b) => (rcMinutes(a) ?? 9999) - (rcMinutes(b) ?? 9999));
+      const typ = sq.value.trim().replace(/^./, x => x.toUpperCase()), nq = normS(typ); g.replaceChildren();
+      const vrij = [...new Map(bsAlle().filter(x => x.r.vrij).map(x => [x.r.id, x.r])).values()].sort((a, b) => a.name.localeCompare(b.name)), alle = [...rcItems(), ...vrij];   // wat je vroeger zelf typte, staat achteraan
+      zelf.hidden = !typ || alle.some(r => normS(r.name) === nq); zelf.replaceChildren(el('b', null, typ), el('span', null, dag ? 'op het menu zetten, zonder recept' : 'erbij zetten, zonder recept'));
+      zelf.onclick = () => { const r = bsVrij({ naam: typ }); buzz(6); if (dag) { bsPlanZet(r, dag); ov.close(); } else { bsZetGerecht(r, 1); sq.value = ''; draw(); } };
+      const R = alle.filter(r => !nq || normS([r.name, ...(r.tags || []), ...(r.ingr || [])].join(' ')).includes(nq)); if (ev.length) R.sort((a, b) => (rcMinutes(a) ?? 9999) - (rcMinutes(b) ?? 9999));
       for (const r of R) {
-        const c = el('button', 'rc-tegel'), t = el('span', 'rc-tt'), zet = () => { const a = dag ? bsPlan(dag).some(g => g.rid === r.id) : !!bsGerecht(r.id); c.classList.toggle('op', a); c.setAttribute('aria-pressed', String(a)); }; c.type = 'button';
+        const c = el('button', 'rc-tegel'), t = el('span', 'rc-tt'), zet = () => { const a = dag ? bsPlan(dag).some(g => g.r.id === r.id) : !!bsGerecht(r.id); c.classList.toggle('op', a); c.setAttribute('aria-pressed', String(a)); }; c.type = 'button';
         if (r.img) { const im = el('img'); im.src = r.img; im.alt = ''; im.loading = 'lazy'; c.append(im); } else { c.classList.add('zonder'); c.style.setProperty('--h', rcTint(r)); c.append(el('i', null, (r.name || '?')[0].toUpperCase())); }
         t.append(el('b', null, r.name)); if (r.tijd) t.append(el('small', null, r.tijd.replace(/\s*\(.*\)/, ''))); c.append(t, el('span', 'bs-v', '✓')); zet();
         c.onclick = () => { buzz(6); if (dag) { bsPlanZet(r, dag); zet(); setTimeout(() => ov.close(), 260); return; } const g = bsGerecht(r.id); g ? g.dag ? bsKlaarMet(g.id) : bsHaalGerecht(g.id) : bsZetGerecht(r, r.porties || 2); zet(); }; g.append(c);
       }
-      if (!g.children.length) g.append(el('p', 'empty', 'Niets gevonden.'));
+      if (!g.children.length && zelf.hidden) g.append(el('p', 'empty', 'Niets gevonden.'));
     };
     ov._redraw = draw; draw();
   });
@@ -16013,9 +16040,9 @@ function rcMade(r) {
 }
 
 // ---------- bewerken (of nieuw) ----------
-function rcEdit(r0, after) {
+function rcEdit(r0, after, voor) {
   const isNew = !r0;
-  const r = r0 ? JSON.parse(JSON.stringify(r0)) : { id: 'r' + nUid(), name: '', tags: [], porties: 2, ingr: [], steps: [], created: nowIso() };
+  const r = r0 ? JSON.parse(JSON.stringify(r0)) : { id: 'r' + nUid(), name: '', tags: [], porties: 2, ingr: [], steps: [], created: nowIso(), ...voor };
   ovOpen('rc-ed zacht', isNew ? 'Nieuw recept' : 'Recept aanpassen', ov => {
     const save = el('button', 'ov-btn', 'Bewaren'); save.type = 'button';
     ov._act.append(save);
