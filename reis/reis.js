@@ -4,7 +4,7 @@
      pl: [{ id, n, xy: [lon, lat] of niets, d: dag vanaf 0 (-1 = wens), u: korte notitie, tx: verhaal, img: [codes], v: boot|vlucht, ok: slapen geregeld }], imgs: alle foto's }
    De volgorde binnen een dag is de volgorde in pl. Er gaat niets naar een kaartdienst: afstanden zijn een schatting in vogelvlucht. */
 let T=[],nu=null,zicht='over',aan=-1,open=null,OUD=[],actief=-1,wijs=null,vanZelf=0,kiesPlek=null,uitstel=false;
-$('#app').insertAdjacentHTML('beforeend',`<div class="hoek"><button class="knop rond" id="wereld" aria-label="Toon de hele wereldbol">${IC.bol}</button><button class="knop rond zoomk" id="zin" aria-label="Inzoomen">${IC.plus}</button><button class="knop rond zoomk" id="zuit" aria-label="Uitzoomen">${IC.min}</button></div>
+$('#app').insertAdjacentHTML('beforeend',`<div class="hoek">${J&&J.naastKan&&J.naastKan()?`<button class="knop rond" id="naast" aria-label="Een ander boek ernaast leggen" title="Een ander boek ernaast leggen">${IC.naast}</button>`:''}<button class="knop rond" id="wereld" aria-label="Toon de hele wereldbol">${IC.bol}</button><button class="knop rond zoomk" id="zin" aria-label="Inzoomen">${IC.plus}</button><button class="knop rond zoomk" id="zuit" aria-label="Uitzoomen">${IC.min}</button></div>
 <div class="pan"></div><div class="db" hidden></div>`);
 const box=$('.kv'),pan=$('.pan'),db=$('.db');
 
@@ -273,11 +273,13 @@ function kiesPins(P,mid){
 }
 
 /* ---------- knoppen, toetsen en kleuren ---------- */
+$('#naast')?.addEventListener('click',()=>J.naast(window.reisNu()));
 $('#wereld').onclick=()=>zicht=='over'?G.vlieg(G.bol(G.v.lon,klem(G.v.lat,-40,45)),900):overzicht();
 const zoomStap=f=>G.vlieg({...G.v,R:klem(G.v.R*f,G.Rg()*.8,60000)},320,()=>G.rust());$('#zin').onclick=()=>zoomStap(2);$('#zuit').onclick=()=>zoomStap(.5);
 addEventListener('keydown',e=>{const veld=/INPUT|TEXTAREA/.test(e.target.tagName);if(e.key=='Escape'&&!e.defaultPrevented){if(dieper()||open)window.reisTerug();else J&&J.dicht()}if((e.ctrlKey||e.metaKey)&&e.key=='z'&&!veld&&!$('.dek')&&nu){e.preventDefault();terugStap()}});
 function thema(){if(!J)return;const o=parent.document.documentElement,c=parent.getComputedStyle(o);R.dataset.uur=o.hasAttribute('data-nacht')?'nacht':'dag';for(const v of['--paper','--put'])R.style.setProperty(v,c.getPropertyValue(v));R.style.setProperty('--vb',c.getPropertyValue('--safe-top')||'0px');R.style.setProperty('--vo',c.getPropertyValue('--safe-bot')||'0px');kleuren();G.vraag()}
 let waak=null;if(J){waak=new MutationObserver(thema);waak.observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-nacht','style']})}
+window.reisNu=()=>nu&&zicht!='over'?nu.id:'';
 window.reisSluit=()=>{waak&&waak.disconnect();$$('.dek').forEach(d=>d._weg());G.stop()};
 let wt;addEventListener('resize',()=>{clearTimeout(wt);wt=setTimeout(()=>{const f=G.v.R/G.Rg();G.meet();G.v.R=Math.max(G.Rg()*.8,zicht=='over'?G.Rg()*f:G.v.R);segZet(pan);segZet(db);G.vraag()},100)});
 kleuren();thema();lees();G.meet();{const e=volgende()[0]||[...T].sort((a,b)=>a.start<b.start?1:-1)[0],m=e&&vak(e)&&midden(vak(e)),d=G.bol(m?klem(m[0],-150,150):8,m?klem(m[1]-10,-35,42):38);Object.assign(G.v,{...d,R:d.R*.82,lon:d.lon-35});teken();G.vlieg(d,1300)}
