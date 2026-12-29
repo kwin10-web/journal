@@ -4705,7 +4705,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-24';
+const APP_VERSION = '2026.12.29-25';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -17954,7 +17954,7 @@ function agVanReis(fase, x, y, o) {
   weg();
   if (fase === 'uit' || o.soort !== 'plek' || !AG.ov || !AG.ov.isConnected || ovTop() !== AG.ov || document.querySelector('dialog[open], body > .fc.big')) return false;
   const w = agWhere({ clientX: x, clientY: y }, { dy: 14 }); if (!w || !w.day) return false;
-  const duur = o.s === 'eten' ? 90 : 60, s = new Date(w.day + 'T00:00:00'); let heel = false;
+  const duur = o.min || (o.s === 'eten' ? 90 : 60), s = new Date(w.day + 'T00:00:00'); let heel = false;
   if (w.min != null) s.setMinutes(w.min); else if (o.t && o.s !== 'slapen') s.setHours(...o.t.split(':').map(Number)); else heel = true;
   const e = heel ? agAdd(s, o.s === 'slapen' ? Math.max(1, o.nn || 1) + 1 : 1) : new Date(+s + duur * 60000);   // een hotel: van de dag dat je aankomt tot de dag dat je vertrekt
   if (fase === 'over') {
