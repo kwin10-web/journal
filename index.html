@@ -776,6 +776,9 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl-ind { flex: none; width: calc(var(--ind, 0) * 5cqw); }
 .page.note .nl-b.tap { cursor: pointer; }
 .page.note .nl-sig { position: absolute; left: -3cqw; top: 0; width: 3.2cqw; text-align: center; font: 700 3.55cqw/var(--lh) var(--sans); color: #2d2a26; }
+.page.note .nl-sig.tap { cursor: pointer; z-index: 1; user-select: none; -webkit-user-select: none; }   /* tik erop = weg */
+.page.note .nl-sig.tap::after { content: ''; position: absolute; inset: 0 0 0 -12px; }   /* ruimer om te raken met je duim */
+.page.note .nl-tm:not(.empty) ~ .nl-sig.tap::after { left: 0; }   /* links staat het uur */
 .page.note .nl-sig.imp { color: #c8372d; font-size: 3.4cqw; }
 .notedlg .ne-page.met-oud .nt-lines { min-height: 0; }
 .ne-oud { margin: var(--lh) 0 0; padding: 0 var(--mr) var(--lh) var(--ml); } .ne-oud[hidden] { display: none; }
@@ -4729,7 +4732,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-28';
+const APP_VERSION = '2026.12.29-29';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -22051,7 +22054,7 @@ function noteLineEl(l, i, edit, tmCol, sigCol) {
     r.append(tm);
   } else if (edit) { const c = el('span', 'nl-clk'); c.innerHTML = CLK; c.title = 'Uur toevoegen'; r.append(c); }
   if (l.i) r.append(el('span', 'nl-ind'));
-  if (sigCol || l.sig) { const sg = el('span', 'nl-sig' + (l.sig === '*' ? ' imp' : ''), SIG[l.sig] || ''); if (l.sig) sg.title = l.sig === '*' ? 'Belangrijk' : 'Idee'; r.append(sg); }
+  if (sigCol || l.sig) { const sg = el('span', 'nl-sig' + (l.sig === '*' ? ' imp' : ''), SIG[l.sig] || ''); if (l.sig) { sg.title = (l.sig === '*' ? 'Belangrijk' : 'Uitroepteken') + ' (tik = weg)'; sg.classList.add('tap'); } r.append(sg); }
   if (l.k) {
     const b = el('span', 'nl-b');
     b.innerHTML = bulSvg(l.k);
@@ -22589,6 +22592,18 @@ function cycleNoteKey(n, i, soort) {
   if (!NEXT_TASK[l.k]) return false;
   return tekenZet(n, i, NEXT_TASK[l.k], false, null, soort);
 }
+// het uitroepteken (of sterretje) vóór een regel aantikken in je boekje = weg
+// waar je vinger echt neerkwam: Chrome op gsm verschuift een tik graag naar het bolletje ernaast
+let SIG_RAAK = null;
+window.addEventListener('pointerdown', e => { const r = e.target.closest && e.target.closest('.page.note') && document.elementFromPoint(e.clientX, e.clientY); SIG_RAAK = r && r.closest('.nl-sig.tap'); }, true);
+const sigGeraakt = doel => { const s = SIG_RAAK && SIG_RAAK.isConnected ? SIG_RAAK : doel.closest('.nl-sig.tap'); SIG_RAAK = null; return s; };
+function sigWeg(n, i) {
+  const pg = notePage(n), l = pg && pg.lines[i], was = l && l.sig;
+  if (!was) return;
+  const zet = sig => { const p = notePage(n), o = p && (p.lines.includes(l) ? l : p.lines.find(y => y.k === l.k && y.t === l.t)); if (!o) return; if (sig) o.sig = sig; else delete o.sig; p.updated = nowIso(); saveNotes(); refreshNotePage(n); };
+  zet(''); buzz(8);
+  undoBar(was === '!' ? 'Uitroepteken weg' : 'Niet meer belangrijk', () => zet(was));
+}
 // een teken buiten het boekje: tikken = volgende teken (of meteen klaar), vasthouden = het wieltje
 function tekenKnop(rij, b, pg, l, soort) {
   const idx = () => { const L = (notePage(pg.n) || pg).lines, j = L.indexOf(l); return j >= 0 ? j : L.findIndex(y => y.k === l.k && y.t === l.t); };   // na het synchroniseren kan de regel een nieuw object zijn
@@ -22767,6 +22782,8 @@ function noteTap(target, b) {
   const r = pe.getBoundingClientRect();
   if (b.mode === 'browse' && r.width < 250) return false;   // klein boekje op de gsm: eerst de pagina openen
   const n = +pe.dataset.p, ln = target.closest('.nl');
+  const sg = sigGeraakt(target);
+  if (sg && pe.contains(sg)) { sigWeg(n, +sg.closest('.nl').dataset.i); return true; }
   if (ln && target.closest('.nl-b.tap') && !(b.mode === 'browse' && r.width < 250)) { cycleNoteKey(n, +ln.dataset.i); return true; }   // een bullet gaat voor, ook vlak bij de rand
   if (target.closest('.df-m')) { const pg = notePage(n); if (pg) dagFotos({ pg: pg.id, dag: pageDay(pg) }); return true; }
   if (b.mode === 'focus' && (G.x - r.left < r.width * 0.1 || r.right - G.x < r.width * 0.1)) return false;   // rand: bladeren
@@ -23439,6 +23456,8 @@ function openNoteEditor(n, at) {
     try { tIn.showPicker(); } catch { tIn.focus(); tIn.click(); }
   };
   list.onclick = e => {   // een teken aantikken = het volgende
+    const sg = sigGeraakt(e.target);
+    if (sg && list.contains(sg)) { syncAll(); const l = lines[+rowOf(sg).dataset.i]; l.sig = ''; if (/[*!]\s*$/.test(l.t)) laatStaan.add(l.t.trim()); hertek(); buzz(8); return; }   // tik op het uitroepteken: weg (terug met ↶)
     const ck = e.target.closest('.nl-clk, .nl-tm');
     if (ck) { pickTime(+rowOf(ck).dataset.i); return; }
     const hb = e.target.closest('.nl-h'); if (hb) { bel(+rowOf(hb).dataset.i); return; }
