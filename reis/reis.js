@@ -156,9 +156,11 @@ let s=null,sleepte=0;
 const buiten=(fase,x,y)=>!!(J&&J.sleep&&s&&s.g&&!s.gast&&J.sleep(fase,x,y,s.uit||(s.uit=naarAgenda(plek(s.id)))));
 function naarAgenda(p){const rid=nu.id,id=p.id,zoek=()=>{const r=T.find(x=>x.id==rid);return[r,r&&r.pl.find(x=>x.id==id)]},oud={d:p.d,t:p.t,nn:p.nn,ag:p.ag};
   const doe=f=>{const[r,q]=zoek();if(!q)return;f(q,r);for(const k in q)if(q[k]===undefined)delete q[k];bewaar(r);if(nu==r)teken()};
-  return{soort:'plek',id,n:p.n,a:p.a||'',t:p.t||'',s:p.s||'',nn:p.nn,ag:p.ag,dag:p.d>=0?plus(nu.start,p.d):'',gezet(dag,t){doe((q,r)=>{const j=tussen(r.start,dag);if(j<0||j>=N(r))return meld(`${q.n} valt daar buiten je reis`);if(nu==r)stap();if(q.d!=j){q.d=j;r.pl=r.pl.filter(x=>x!=q).concat(q)}if(t)q.t=t;zetNachten(r,q);zetUur(r,q)})},vast(ag){doe(q=>{q.ag=ag})},terug(){doe(q=>Object.assign(q,oud))}}}
+  return{soort:'plek',id,n:p.n,a:p.a||'',u:[p.u,p.s=='slapen'&&[p.t&&'inchecken '+uurT(p.t),p.tu&&'uitchecken '+uurT(p.tu)].filter(Boolean).join(', ')].filter(Boolean).join('\n'),t:p.t||'',s:p.s||'',nn:p.nn,ag:p.ag,dag:p.d>=0?plus(nu.start,p.d):'',gezet(dag,t){doe((q,r)=>{const j=tussen(r.start,dag);if(j<0||j>=N(r))return meld(`${q.n} valt daar buiten je reis`);if(nu==r)stap();if(q.d!=j){q.d=j;r.pl=r.pl.filter(x=>x!=q).concat(q)}if(t)q.t=t;zetNachten(r,q);zetUur(r,q)})},vast(ag){doe(q=>{q.ag=ag})},terug(){doe(q=>Object.assign(q,oud))}}}
 const SOORTW=[['slapen',/hotel|hostel|airbnb|camping|b&b|check.?in|incheck|overnacht|slapen|vakantiehuis|landal/i],['eten',/\beten\b|etentje|diner|lunch|brunch|ontbijt|restaurant|bistro|reserv|tafel|pizza|aperitief/i]];
-function gastPlek(o){const p={id:'gast',n:o.n,d:-1,u:'',tx:'',img:[]};p.s=(SOORTW.find(([,w])=>w.test(o.n))||['doen'])[0];if(o.a)p.a=o.a;if(o.t)p.t=o.t;if(p.s=='slapen')p.nn=Math.max(1,o.nn);if(o.id)p.ag=o.id;return p}
+/* de notitie van een afspraak: kort = korte notitie, lang = het verhaal. Google geeft soms opmaak mee */
+function notitie(p,u){u=(u||'').replace(/<br\s*\/?>|<\/(p|div|li)>/gi,'\n');u=(new DOMParser().parseFromString(u.replace(/\n/g,'&#10;'),'text/html').body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();if(!u)return;if(u.length<=120&&!u.includes('\n'))p.u=u;else p.tx=u}
+function gastPlek(o){const p={id:'gast',n:o.n,d:-1,u:'',tx:'',img:[]};p.s=(SOORTW.find(([,w])=>w.test(o.n))||['doen'])[0];if(o.a)p.a=o.a;if(o.t)p.t=o.t;notitie(p,o.u);if(p.s=='slapen')p.nn=Math.max(1,o.nn);if(o.id)p.ag=o.id;return p}
 window.reisSleep=(fase,x,y,o)=>{
   const op=()=>$$('.reis.op,.straks.op',pan).forEach(e=>e.classList.remove('op'));op();
   const stop=()=>{if(s&&s.gast){const q=s;s=null;clearInterval(q.r);q.g.remove();$('.streep',pan)?.remove();$$('.op',pan).forEach(z=>z.classList.remove('op'));if(uitstel)nest();return q}};
@@ -176,7 +178,7 @@ window.reisSleep=(fase,x,y,o)=>{
 /* zonder aangewezen dag komt een afspraak op haar eigen dag; valt die buiten de reis, dan bij de wensen */
 function neemAfspraak(o,doel){
   doel=doel||{};const eigen=tussen(nu.start,o.dag),j=doel.j!=null?doel.j:eigen>=0&&eigen<N(nu)?eigen:-1;let p=nu.pl.find(x=>x.ag&&o.ids.includes(x.ag));const al=!!p;
-  stap();if(!p){p={...gastPlek(o),id:'p'+nid()};nu.pl.push(p)}else{if(o.t)p.t=o.t;else delete p.t}
+  stap();if(!p){p={...gastPlek(o),id:'p'+nid()};nu.pl.push(p)}else{if(o.t)p.t=o.t;else delete p.t;if(!p.a&&o.a)p.a=o.a;if(!p.u&&!p.tx)notitie(p,o.u)}
   if(doel.s&&(!al||doel.s!=p.s)){p.s=doel.s;if(p.s=='slapen')p.nn=p.nn||Math.max(1,o.nn);else{delete p.nn;delete p.tu}}if(p.nn)p.nn=Math.min(p.nn,Math.max(1,N(nu)-1-Math.max(0,j)));
   zet(p.id,j,doel.i);OUD.pop();zetUur(nu,p);bewaar();teken();
   const dag=j>=0&&plus(nu.start,j);if(j<0)meld(`${p.n} staat bij je wensen${doel.j==null?', de dag valt buiten je reis':''}`,'Ongedaan maken',terugStap);
