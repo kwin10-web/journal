@@ -2742,6 +2742,31 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .bs-zd button { flex: none; display: flex; align-items: center; gap: 9px; max-width: 220px; height: 44px; padding: 0 16px 0 5px; border: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--op); color: var(--ink); font: 500 14px var(--sans); cursor: pointer; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } .bs-zd button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bs-zd .bs-f { flex: none; width: 34px; height: 34px; border-radius: 50%; font-size: 17px; }
 :is(.rc-tegel, .bs-d, .bs-zd button).weg { opacity: .4; } .rc .rc-tegel { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } .rc .rc-tegel img { pointer-events: none; }
 .bs-los.bs-los { position: fixed; left: 0; top: 0; z-index: 95; width: 64px; height: 64px; border-radius: 16px; pointer-events: none; box-shadow: 6px 10px 22px rgba(40,28,12,.4); font-style: normal; }
+/* planner als meetlat */
+.v-lat .bs-dagen { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; padding: 14px 14px 12px; border-radius: 24px; background: var(--paper); box-shadow: var(--op); } .v-lat .bs-dagen::-webkit-scrollbar { display: none; }
+.v-lat .bs-d.bs-d { position: relative; flex: 1 0 172px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; } .v-lat .bs-dk { height: 20px; font-size: 14px; }
+.v-lat svg { display: block; width: 100%; height: 62px; overflow: visible; } .v-lat line { stroke: var(--stil); stroke-width: 1; } .v-lat line.v { opacity: .35; } .v-lat text { fill: var(--stil); font: 400 12px var(--sans); font-variant-numeric: tabular-nums; }
+.v-lat rect { fill: var(--stil); opacity: .5; } .v-lat rect.kook { fill: var(--ink); opacity: .8; } .v-lat .nu rect.kook { fill: var(--acc-vlak); opacity: 1; } .v-lat line.nu { stroke: var(--acc); stroke-width: 2; } .v-lat circle.nu { fill: var(--acc); } .v-lat text.nu { fill: var(--acc); font-weight: 600; font-size: 13px; }
+.v-lat .bs-d .bs-f { width: 52px; height: 52px; margin: 4px 0 8px; } .v-lat .bs-d.op .bs-f { outline: 0; } .v-lat .bs-d.bs-d.op { outline: 0; } .v-lat .bs-d.op .bs-f { box-shadow: 0 0 0 3px var(--acc-vlak); }
+.v-lat .bs-dn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-right: 14px; font: 600 14px/18px var(--sans); } .v-lat .bs-d:not(.vol) .bs-dn { font-weight: 400; color: var(--muted); } .v-lat .bs-de { min-height: 0; padding-right: 12px; box-sizing: border-box; font-size: 13px; line-height: 19px; }
+/* planner als menukaart */
+.v-kaart { box-sizing: border-box; padding: 10px 18px 12px; border-radius: 10px; background: var(--paper); box-shadow: var(--op); } .bs-wk.v-kaart.sleept { box-shadow: 0 0 0 14px var(--paper), 8px 26px 24px -12px var(--schaduw); }
+.v-kaart .bs-wkop b { text-align: center; font: 400 24px/44px Montserrat, var(--sans); letter-spacing: -.01em; } .v-kaart .bs-wkop button:first-child { margin-left: -14px; }
+.v-kaart .bs-dagen { display: block; } .v-kaart .bs-d.bs-d { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 0; align-items: baseline; align-content: center; width: 100%; min-height: 50px; padding: 5px 0; border-radius: 0; background: none; box-shadow: none; text-align: left; } .v-kaart .bs-dk { grid-column: 1; font-size: 14px; }
+.bs-kr { display: flex; align-items: baseline; gap: 6px; min-width: 0; } .bs-kr b { flex: 0 1 auto; font: 600 17px/21px var(--serif); } .bs-kr i { flex: 1 1 14px; min-width: 14px; border-bottom: 2px dotted var(--stil); opacity: .5; } .bs-kr em { flex: none; font: 400 13px var(--sans); color: var(--muted); } .v-kaart .bs-d:not(.vol) .bs-kr b { font: italic 400 16px/21px var(--serif); color: var(--muted); } .v-kaart .bs-d:not(.vol) .bs-kr em { display: none; }
+.v-kaart .bs-d .bs-de { grid-column: 2; min-height: 0; font-size: 13px; } .v-kaart .bs-d.nu .bs-kr b { color: var(--acc); } .v-kaart .bs-d.op { outline: 3px solid var(--acc-vlak); outline-offset: 2px; border-radius: 8px; }
+/* planner als gedekte tafel */
+.v-bord .bs-dagen { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 12px 14px 8px; scroll-snap-type: x proximity; } .v-bord .bs-dagen::-webkit-scrollbar { display: none; }
+.v-bord .bs-d.bs-d { flex: 1 0 156px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; scroll-snap-align: start; scroll-margin-left: 14px; } .v-bord .bs-dk { order: 1; font-size: 14px; margin-top: 4px; } .v-bord .bs-dn { order: 2; } .v-bord .bs-de.bs-de { order: 3; }
+.bs-tf { display: flex; align-items: center; justify-content: center; width: 100%; } .bs-tf svg { flex: none; width: 17px; height: 86px; fill: none; stroke: var(--stil); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .65; }
+.bs-bd { position: relative; flex: none; width: 116px; height: 116px; border-radius: 50%; background: var(--paper); box-shadow: 5px 6px 14px var(--schaduw), -4px -4px 10px var(--licht); display: grid; place-items: center; } .bs-bd::before { content: ''; position: absolute; inset: 13px; border-radius: 50%; box-shadow: var(--in); }
+.v-bord .bs-bd .bs-f { width: 82px; height: 82px; border-radius: 50%; box-shadow: none; background-size: 122%; } .v-bord .bs-bd .bs-f.leeg { background: none; } .v-bord .bs-d.op .bs-f { outline: 0; } .v-bord .bs-d.bs-d.op { outline: 0; } .v-bord .bs-d.op .bs-bd { box-shadow: 0 0 0 3px var(--acc-vlak); } .bs-bd > em { position: absolute; right: 2px; bottom: 2px; min-width: 26px; height: 26px; border-radius: 13px; background: var(--paper); box-shadow: var(--op); font: 600 13px/26px var(--sans); }
+.v-bord .bs-dn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 0 6px; font: 600 14px/18px var(--sans); } .v-bord .bs-d .bs-de { font-size: 13px; }
+.ag-eet button.leeg { display: grid; place-items: center; color: var(--muted); opacity: .6; } .ag-eet button.leeg:hover { opacity: 1; } .ag-eet .h-ic svg { width: 17px; height: 17px; }
+@media (min-width: 900px) {
+  .ov.rc .bs-wk.v-kaart { grid-column: 1; grid-row: 2 / span 4; align-self: start; width: 350px; position: sticky; top: 4px; } .ov.rc .bs-wk.v-kaart ~ :is(.rc-gang, .z-flt, .rc-index) { grid-column: 2 / -1; margin-left: 16px; } .bs-wk.v-kaart.sleept { box-shadow: var(--op); }
+  .v-bord .bs-d.bs-d { flex-basis: 150px; } .v-bord .bs-dagen { padding-top: 14px; }
+}
 .bs-druk { margin: 0 4px; font: 400 15px/22px var(--sans); color: var(--muted); }
 .bs-vast { display: flex; align-items: center; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: -6px -14px; padding: 6px 14px; } .bs-vast[hidden] { display: none; } .bs-vast::-webkit-scrollbar { display: none; } .bs-vast > span { flex: none; font: 400 13px var(--sans); color: var(--muted); } .bs-vb { border: 0; white-space: nowrap; cursor: pointer; flex: none; min-height: 40px; padding: 0 15px; border-radius: 20px; background: var(--paper); box-shadow: 2px 2px 6px var(--schaduw), -2px -2px 5px var(--licht); color: var(--ink); font: 500 14px var(--sans); -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } .bs-vb.alle { background: none; box-shadow: none; color: var(--acc); font-weight: 600; }
 .bs-nog { width: 100%; min-height: 44px; margin: 0 0 10px; border: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--op); color: var(--ink); font: 600 15px var(--sans); cursor: pointer; } .bs-menu > .bs-nog:last-child { margin: 12px 0 0; }
@@ -15786,7 +15811,7 @@ function bsSleep(node, foto, strook, wat) {
     const move = ev => { if (ev.pointerId !== e.pointerId) return; if (g) { zet(ev); return; } const d = Math.hypot(ev.clientX - x0, ev.clientY - y0); if (d > (muis ? 7 : 10)) muis ? begin(ev) : stop(); };
     const blok = ev => { if (g) ev.preventDefault(); }, menu = ev => ev.preventDefault();
     const stop = () => { clearTimeout(t); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', los); window.removeEventListener('pointercancel', stop); document.removeEventListener('touchmove', blok); if (!muis) setTimeout(() => window.removeEventListener('contextmenu', menu), 60); node.classList.remove('weg'); if (cel) cel.classList.remove('op'); if (g) { g.remove(); strook().classList.remove('sleept'); } };
-    const los = ev => { if (ev.pointerId !== e.pointerId) return; const c = cel, sl = !!g; stop(); if (sl) { agGeenKlik(); if (c) { buzz(8); wat(c.dataset.dag); } } };
+    const los = ev => { if (ev.pointerId !== e.pointerId) return; const c = cel, sl = !!g; stop(); if (sl) { agGeenKlik(); if (c) { buzz(8); wat(c.dataset.dag, ev); } } };
     if (!muis) { t = setTimeout(() => begin(e), 380); window.addEventListener('contextmenu', menu); document.addEventListener('touchmove', blok, { passive: false }); }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', los); window.addEventListener('pointercancel', stop);
   });
@@ -15819,21 +15844,67 @@ function bsPorties(g, na) {
   st.append(kn('−', -1, 'Eén portie minder'), n, kn('+', 1, 'Eén portie meer')); return st;
 }
 // de strook met zeven dagen boven je recepten
-let BS_WEEK = 0;
+let BS_WEEK = 0, BS_VORM = 'lat';   // lat = meetlat, kaart = menukaart, bord = gedekte tafel, strook = vakjes
+const BS_VAN = 15, BS_TOT = 22;   // de meetlat toont van elke dag enkel de namiddag en de avond
+const bsKlok = m => Math.floor(m / 60) + 'u' + String(m % 60).padStart(2, '0');
+// wanneer eet je? Rond half zeven, of zo dicht mogelijk erbij als je agenda in de weg zit; schuif je het gerecht zelf, dan blijft het daar
+function bsTijd(g, ev) {
+  const duur = Math.min(240, rcMinutes(g.r) || 45), min = d => d.getHours() * 60 + d.getMinutes();
+  const vrij = e => !ev.some(x => min(x.start) < e + 30 && min(x.end) > e - Math.min(duur, 90));
+  const eet = g.uur || [1110, 1080, 1140, 1050, 1170, 1200, 1020, 1230].find(vrij) || 1110;
+  return { eet, begin: eet - duur, duur };
+}
+const BS_TEKEN = {
+  strook(c, { G, ev }) {
+    const f = G.length ? bsFoto(G[0].r) : el('i', 'bs-f leeg', '+'), nm = el('span', 'bs-dn', G.map(g => g.r.name).join(', ')); if (G.length > 1) f.append(el('em', null, '+' + (G.length - 1)));
+    const e = el('span', 'bs-de'); if (ev.length) e.append(el('b', null, bsUur(ev[0].start)), el('span', null, ' ' + ev[0].title)); c.append(f, nm, e);
+  },
+  lat(c, { G, ds, nu, lang }) {
+    const T = BS_TOT - BS_VAN, x = m => (m / 60 - BS_VAN) / T * 100, min = d => d.getHours() * 60 + d.getMinutes(), t = new Date(), m0 = min(t), hier = ds === nu && m0 > BS_VAN * 60 && m0 < BS_TOT * 60, k = v => Math.max(0, Math.min(100, v));
+    let s = '';
+    for (let i = 0; i < T * 4; i++) { const u = BS_VAN + i / 4, y = i % 4 ? 6 : u % 3 ? 10 : 15, X = i / T / 4 * 100; s += `<line x1="${X}%" x2="${X}%" y1="48" y2="${48 - (i ? y : 26)}"${ds < nu || hier && u * 60 < m0 ? ' class="v"' : ''}/>`; }
+    for (const u of [18, 21]) if (!hier || Math.abs(u * 60 - m0) > 95) s += `<text x="${x(u * 60)}%" y="13" text-anchor="middle">${u}</text>`;
+    for (const e of lang) { const a = k(x(min(e.start))), z = k(x(min(e.end) || 1440)); s += `<rect x="${a}%" width="${Math.max(2, z - a)}%" y="20" height="6" rx="3"/>`; }
+    const f = G.length ? bsFoto(G[0].r) : el('i', 'bs-f leeg', '+'), w = G.length && bsTijd(G[0], lang), p = k(G.length ? x(w.begin) : x(1080));
+    if (G.length) { const z = k(x(w.eet)); s += `<rect class="kook" x="${p}%" width="${Math.max(2, z - p)}%" y="53" height="6" rx="3"/>`; }
+    if (hier) s += `<line class="nu" x1="${x(m0)}%" x2="${x(m0)}%" y1="18" y2="48"/><circle class="nu" cx="${x(m0)}%" cy="19" r="3.5"/><text class="nu" x="${x(m0)}%" y="12" text-anchor="middle">${agHM(t)}</text>`;
+    c.insertAdjacentHTML('beforeend', `<svg aria-hidden="true">${s}</svg>`);
+    f.style.left = `min(${p}%, 100% - 58px)`; if (G.length > 1) f.append(el('em', null, '+' + (G.length - 1)));
+    const n = el('span', 'bs-dn', G.map(g => g.r.name).join(', ') || 'Nog niets'), e = el('span', 'bs-de'); if (G.length) e.append(`beginnen om `, el('b', null, bsKlok(w.begin)));
+    c.append(f, n, e); if (lang.length) c.append(el('span', 'bs-de', `${bsUur(lang[0].start)} ${lang[0].title}`));
+  },
+  kaart(c, { G, ev }) {
+    const r = el('span', 'bs-kr'); r.append(el('b', null, G.map(g => g.r.name).join(' & ') || 'kies een gerecht'), el('i'), el('em', null, G.length ? (G[0].r.tijd || '').replace(/\s*\(.*\)/, '').replace(/ voorbereiding/, '') : ''));
+    c.append(r); if (ev.length) c.append(el('span', 'bs-de', `${bsUur(ev[0].start)} ${ev[0].title}`));
+  },
+  bord(c, { G, ev }) {
+    const t = el('span', 'bs-tf'), b = el('span', 'bs-bd'); t.innerHTML = '<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M5 8v22a5 5 0 0 0 10 0V8M10 8v84"/></svg>'; b.append(G.length ? bsFoto(G[0].r) : el('i', 'bs-f leeg', '+')); if (G.length > 1) b.append(el('em', null, '+' + (G.length - 1)));
+    t.append(b); t.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M8 92V8c6 4 8 14 8 26 0 10-3 16-8 18"/></svg>');
+    const e = el('span', 'bs-de'); if (ev.length) e.append(`${bsUur(ev[0].start)} ${ev[0].title}`); c.append(t, el('span', 'bs-dn', G.map(g => g.r.name).join(', ')), e);
+  },
+};
 function bsStrook(na) {
-  const w = el('section', 'bs-wk'); w.setAttribute('aria-label', 'Weekplan');
+  const w = el('section'); w.setAttribute('aria-label', 'Weekplan'); let sc = 0;
   const teken = () => {
-    const d0 = agAdd(agDay(new Date()), BS_WEEK * 7), A = bsAvonden(Math.max(7, BS_WEEK * 7 + 7)), kop = el('div', 'bs-wkop'), rij = el('div', 'bs-dagen'), nu = dayStr(new Date());
-    const p = (t, d, l) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-label', l); b.disabled = BS_WEEK + d < -4 || BS_WEEK + d > 8; b.onclick = () => { BS_WEEK += d; teken(); }; return b; };
-    kop.append(el('b', null, BS_WEEK ? `${agKort(d0).slice(3)} tot ${agKort(agAdd(d0, 6)).slice(3)}` : 'Op het menu'), p('‹', -1, 'Week terug'), p('›', 1, 'Week verder'));
+    const vorm = BS_VORM, n7 = Math.max(7, BS_WEEK * 7 + 7), d0 = agAdd(agDay(new Date()), BS_WEEK * 7), A = bsAvonden(n7), alleEv = vorm === 'lat' ? hkAfspraken(n7, true).filter(x => !x.allDay) : [], kop = el('div', 'bs-wkop'), rij = el('div', 'bs-dagen'), nu = dayStr(new Date()), oud = w.querySelector('.bs-dagen'); if (oud) sc = oud.scrollLeft;
+    w.className = 'bs-wk v-' + vorm;
+    const p = (t, d, l) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-label', l); b.disabled = BS_WEEK + d < -4 || BS_WEEK + d > 8; b.onclick = () => { BS_WEEK += d; sc = 0; if (oud) oud.scrollLeft = 0; teken(); }; return b; };
+    const titel = el('b', null, BS_WEEK ? `${agKort(d0).slice(3)} tot ${agKort(agAdd(d0, 6)).slice(3)}` : vorm === 'kaart' ? 'Menu' : 'Op het menu'), terug = p('‹', -1, 'Week terug'), verder = p('›', 1, 'Week verder');
+    kop.append(...(vorm === 'kaart' ? [terug, titel, verder] : [titel, terug, verder]));
     for (let i = 0; i < 7; i++) {
       const d = agAdd(d0, i), ds = dayStr(d), G = bsPlan(ds), ev = A.get(ds) || [], c = el('button', 'bs-d' + (ds === nu ? ' nu' : '') + (ds < nu ? ' vb' : '') + (G.length ? ' vol' : '')); c.type = 'button'; c.dataset.dag = ds;
-      const dk = el('span', 'bs-dk', AG_WD[(d.getDay() + 6) % 7].slice(0, 2).toLowerCase() + ' '); dk.append(el('b', null, String(d.getDate())));
-      const f = G.length ? bsFoto(G[0].r) : el('i', 'bs-f leeg', '+'), nm = el('span', 'bs-dn', G.map(g => g.r.name).join(', ')); if (G.length > 1) f.append(el('em', null, '+' + (G.length - 1)));
-      const e = el('span', 'bs-de'); if (ev.length) e.append(el('b', null, bsUur(ev[0].start)), el('span', null, ' ' + ev[0].title));
-      c.append(dk, f, nm, e); c.setAttribute('aria-label', `${agKort(d)}: ${G.length ? G.map(g => g.r.name).join(', ') : 'nog niets'}${ev.length ? `, ${bsUur(ev[0].start)} ${ev[0].title}` : ''}`);
+      const a = new Date(d), z = new Date(d); a.setHours(BS_VAN); z.setHours(BS_TOT); const lang = alleEv.filter(x => x.start < z && x.end > a);
+      const dk = el('span', 'bs-dk', AG_WD[(d.getDay() + 6) % 7].slice(0, 2).toLowerCase() + ' '); dk.append(el('b', null, String(d.getDate()))); c.append(dk);
+      BS_TEKEN[vorm](c, { G, ev, ds, nu, lang });
+      c.setAttribute('aria-label', `${agKort(d)}: ${G.length ? G.map(g => g.r.name).join(', ') : 'nog niets'}${ev.length ? `, ${bsUur(ev[0].start)} ${ev[0].title}` : ''}`);
       c.onclick = () => (G.length ? bsDagMenu(c, ds, ev, alles) : bsKies(alles, ds));
-      if (G.length) bsSleep(c, () => bsFoto(G[0].r), () => w, dag => { if (dag === ds) return; const daar = bsPlan(dag); G.forEach(g => bsZetGerecht(g.r, g.por, { id: g.id, dag })); daar.forEach(g => bsZetGerecht(g.r, g.por, { id: g.id, dag: ds })); alles(); });   // op een volle dag: wisselen
+      if (G.length) bsSleep(c, () => bsFoto(G[0].r), () => w, (dag, e) => {
+        if (dag === ds) {   // op de meetlat schuif je zo het uur waarop je begint
+          if (vorm !== 'lat') return; const q = c.getBoundingClientRect(), b = BS_VAN * 60 + (e.clientX - q.left) / q.width * (BS_TOT - BS_VAN) * 60, t = bsTijd(G[0], lang);
+          bsZetGerecht(G[0].r, G[0].por, { id: G[0].id, uur: Math.max(990, Math.min(1290, Math.round((b + t.duur) / 15) * 15)) }); alles(); return;
+        }
+        const daar = bsPlan(dag); G.forEach(g => bsZetGerecht(g.r, g.por, { id: g.id, dag, uur: null })); daar.forEach(g => bsZetGerecht(g.r, g.por, { id: g.id, dag: ds, uur: null })); alles();   // op een volle dag: wisselen
+      });
       rij.append(c);
     }
     const Z = bsZonderDag(), los = el('div', 'bs-zd');
@@ -15841,16 +15912,21 @@ function bsStrook(na) {
       los.append(el('span', null, 'Nog geen dag'));
       for (const g of Z) { const b = el('button'); b.type = 'button'; b.append(bsFoto(g.r), el('span', null, g.r.name)); b.onclick = () => bsDagKies(b, dag => { bsZetGerecht(g.r, g.por, { id: g.id, dag }); alles(); }); bsSleep(b, () => bsFoto(g.r), () => w, dag => { bsZetGerecht(g.r, g.por, { id: g.id, dag }); alles(); }); los.append(b); }
     }
-    w.replaceChildren(kop, rij, ...(Z.length ? [los] : []));
+    w.replaceChildren(kop, rij, ...(Z.length ? [los] : [])); rij.scrollLeft = sc;
   };
   const alles = () => { teken(); na && na(); };
   w._teken = teken; teken(); return w;
 }
 // de regel in je agenda: bovenaan elke dag wat je eet
 function agEten(days, n) {
-  const E = days.map(d => bsEten(dayStr(d))); if (!E.some(x => x.length)) return [];
-  const r = el('div', 'ag-eet'), i = el('span', 'ag-eti'); r.style.setProperty('--n', n); i.append(bsIc(BS_VORK)); r.append(i);
-  E.forEach((G, k) => { const c = el('div'); for (const g of G) { const b = el('button', null, g.r.name); b.type = 'button'; b.title = `Op het menu: ${g.r.name}`; if (n === 1 && g.r.tijd) b.append(el('small', null, g.r.tijd.replace(/\s*\(.*\)/, ''))); b.onclick = () => rcOpen(g.r); c.append(b); } r.append(c); });
+  if (mapDicht('x-rec') || !rcItems().length) return [];
+  const nu = dayStr(new Date()), r = el('div', 'ag-eet'), na = () => AG.draw(); r.style.setProperty('--n', n); r.append(el('span'));
+  for (const d of days) {
+    const ds = dayStr(d), G = bsPlan(ds), c = el('div'), b = el('button'); b.type = 'button';
+    if (G.length) { b.textContent = G.map(g => g.r.name).join(', '); b.title = 'Op het menu: ' + b.textContent; if (n === 1 && G[0].r.tijd) b.append(el('small', null, G[0].r.tijd.replace(/\s*\(.*\)/, ''))); b.onclick = () => bsDagMenu(b, ds, bsAvonden(60).get(ds) || [], na); c.append(b); }
+    else if (ds >= nu) { b.className = 'leeg'; b.append(bsIc(BS_VORK)); b.setAttribute('aria-label', `Kies wat je ${bsDagT(ds)} eet`); b.title = 'Kies een gerecht'; b.onclick = () => bsKies(na, ds); c.append(b); }
+    r.append(c);
+  }
   return [r];
 }
 // vanaf de namiddag op het homescreen: wat je vanavond kookt
