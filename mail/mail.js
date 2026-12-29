@@ -76,7 +76,7 @@
   // elke bestemming doet zelf iets: toets, icoon, waar de kaart naartoe vliegt
   const DOEL = { actie: ['a', 'Actie', 'taak', 1, -0.35], opv: ['o', 'Opvolgen', 'klok', 1, 0], lijst: ['l', 'Leeslijst', 'boek', 1, 0.35], arch: ['e', 'Archief', 'arch', -1, 0] };
   let doorV = null,
-    st = { afz: null, blz: 0, actie: [], opv: [], llijst: [], map: 'in', q: null, zr: null, arch: [], sent: [], nw: null, m: [], rest: [], open: null, ro: false },
+    st = { afz: null, blz: 0, actie: [], opv: [], llijst: [], map: 'in', q: null, zr: null, arch: [], sent: [], nw: null, m: [], rest: [], open: null },
     app,
     bak,
     lees,
@@ -725,7 +725,7 @@
   function openM(m) {
     const was = bak.offsetWidth,
       o = !!app.querySelector('.overz'),
-      w = waar(m);
+      w = norm(waar(m));
     if (!o) return false;
     st.open = m.id;
     st.map = w;
@@ -998,7 +998,7 @@
       } catch {}
       app.classList.add('sleept');
       r.classList.add('vast');
-      if (inG && p && mp === 'in') {
+      if (inG && p && norm(mp) === 'in') {
         const a = $('div', 'sarch');
         a.dataset.naar = 'arch';
         a.append(ic('arch'), 'Archief');
@@ -1245,7 +1245,7 @@
         t = bestem(z, q);
       weg(z, t, f, van, q);
     };
-    if (mp === 'in' && !zk) veegbaar(r, v, naar);
+    if (norm(mp) === 'in' && !zk) veegbaar(r, v, naar);
     const sl = sleepbaar(r, [m], mp, naar, () => {
       if (mp === 'opv' && !zk) return volgMenu(r, { b: '', ms: [m], w: wd(m) }, naar);
       K.actiemenu(r, [
@@ -1503,7 +1503,7 @@
         $('b', '', wacht ? (zk ? 'Zoeken in Gmail…' : 'Je mail laden…') : zk ? 'Niets gevonden' : d ? 'Niets meer te doen' : 'Hier staat nog niets'),
         $('span', '', wacht || zk ? '' : d ? 'Fijne ' + ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'][NU.getDay()] + ' nog.' : ''),
       );
-      e.style.height = zk ? 'auto' : st.map === 'in' && st.rest.length ? '62%' : '';
+      e.style.height = zk ? 'auto' : st.map === 'in' && st.rest.length ? '240px' : '';
       if (zk) e.style.paddingTop = '60px';
       nu.append(e);
     }
@@ -1533,63 +1533,26 @@
       g.append(a);
       if (!zk || st.q.trim()) queueMicrotask(() => bak === nu && nu.append(g));
     }
+    // nieuwsbrieven en meldingen: gewone mails, onder de andere
     if (!zk && st.map === 'in' && st.rest.length) {
-      const b = $('button', 'rest'),
-        in_ = $('div');
-      b.append($('span', '', st.rest.length + ' nieuwsbrieven en meldingen'), ic('neer'));
-      b.setAttribute('aria-expanded', st.ro);
-      const vul = () => {
-        in_.hidden = !st.ro;
-        in_.replaceChildren();
-        const u = $('ul', 'stil');
-        for (const m of st.rest) {
-          const li = $('li'),
-            b = $('button');
-          b.append($('span', '', m.n), $('span', '', m.s));
-          b.onclick = () => {
+      const k = $('div', 'restk'),
+        t = $('h3', '', 'Nieuwsbrieven');
+      t.append($('span', '', st.rest.length));
+      k.append(
+        t,
+        knop('stil', '', 'Alles archiveren', () => {
+          const f = foto();
+          if (st.rest.some(m => m.id === st.open)) st.open = null;
+          for (const m of st.rest.slice()) {
             m.nieuw = 0;
-            bewaar();
-            if (pc()) {
-              st.open = m.id;
-              st.map = 'in';
-              mail();
-            } else {
-              st.open = m.id;
-              leesM(1);
-            }
-          };
-          li.append(b);
-          u.append(li);
-        }
-        const f = $('div', 'stilk');
-        f.append(
-          knop('', 'arch', 'Alles archiveren', () => {
-            const f = foto();
-            for (const m of st.rest.slice()) {
-              m.nieuw = 0;
-              plaatsIn(m, 'arch');
-            }
-            bewaar();
-            mail();
-            meld('Opgeruimd', terugNaar(f));
-          }),
-        );
-        in_.append(u, f);
-      };
-      vul();
-      b.onclick = () => {
-        st.ro = !st.ro;
-        b.setAttribute('aria-expanded', st.ro);
-        vul();
-        if (st.ro) {
-          speel(in_, [
-            { opacity: 0, transform: 'translateY(-8px)' },
-            { opacity: 1, transform: 'none' },
-          ]);
-          in_.scrollIntoView({ block: 'nearest', behavior: rm.matches ? 'auto' : 'smooth' });
-        }
-      };
-      nu.append(b, in_);
+            plaatsIn(m, 'arch');
+          }
+          bewaar();
+          mail();
+          meld('Opgeruimd', terugNaar(f));
+        }),
+      );
+      nu.append(k, ...st.rest.map(m => rijEl(m, false)));
     }
   }
   function plaatsIn(m, naar) {
@@ -1612,8 +1575,8 @@
     m = zoekM(m.id);
     const mp = waar(m);
     if (mp === 'uit') return;
-    const L = rijen(),
-      i = L.indexOf(m),
+    const rij = () => (st.q == null && st.map === 'in' ? [...st.m, ...st.rest] : rijen()),
+      i = rij().indexOf(m),
       v = [...app.querySelectorAll('.lijf .veeg')].find(e => e._id === m.id),
       blijft = st.q != null;
     t = t || (mp === 'arch' ? 'Teruggezet in Mail' : 'Gearchiveerd');
@@ -1623,7 +1586,7 @@
     bewaar();
     doorV?.();
     if (st.open === m.id && !(blijft && pc())) {
-      const N = rijen();
+      const N = rij();
       st.open = pc() ? ((N[i] || N[i - 1])?.id ?? null) : null;
       if (st.open) {
         zoekM(st.open).nieuw = 0;
@@ -1769,8 +1732,14 @@
     const extern = /<img[^>]+src\s*=\s*["']?https?:|background\s*[=:][^>]*https?:/i.test(b.html);
     const zet = () => {
       const beeld = b.beeld || J.beeld();
+      w.classList.remove('kaal');
       f.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:${beeld ? ' https: http:' : ''}"><meta name="referrer" content="no-referrer"><style>html{color-scheme:light}body{margin:0;padding:2px;font:16px/1.55 system-ui,sans-serif;color:#26221e;background:#fff;overflow-wrap:break-word;overflow:hidden}img{max-width:100%}img:not([width]){height:auto}${beeld ? '' : 'img[src^=http i],img:not([src]){visibility:hidden}'}pre{white-space:pre-wrap}.smal :is(table,td,th,div,img,p){max-width:100%!important;min-width:0!important}.smal :is(table,td,div):is([width],[style*=width]){width:auto!important}</style></head><body>${D.schoon(b.html, true)}</body></html>`;
       knopB.hidden = !extern || beeld;
+      f.onload = () => {
+        // enkel beelden: geen leeg wit vlak, maar zeggen wat er is
+        if (extern && !beeld && f.contentDocument?.body && f.contentDocument.body.innerText.trim().length < 40) w.classList.add('kaal');
+        klaar();
+      };
     };
     const knopB = knop('stil', '', 'Beelden tonen', () =>
       K.actiemenu(knopB, [
@@ -1790,7 +1759,7 @@
         ],
       ]),
     );
-    f.onload = () => {
+    const klaar = () => {
       const d = f.contentDocument;
       if (!d?.body) return;
       const maat = () => {
@@ -1803,7 +1772,7 @@
         if (breed() > br + 2) d.body.classList.add('smal'); // vaste breedtes loslaten, zodat de letters leesbaar blijven
         if (breed() > br + 2) d.body.style.zoom = br / breed(); // en wat dan nog te breed is, verkleinen
         f.style.height = '0';
-        f.style.height = Math.ceil(Math.max(d.body.getBoundingClientRect().bottom, d.body.scrollHeight * (+d.body.style.zoom || 1))) + 4 + 'px';
+        f.style.height = Math.ceil(Math.max(R.scrollHeight, d.body.getBoundingClientRect().bottom, d.body.scrollHeight * (+d.body.style.zoom || 1))) + 4 + 'px';
       };
       maat();
       setTimeout(maat, 60);
@@ -1829,7 +1798,7 @@
         else i.remove();
       }
     };
-    w.append(knopB, f);
+    w.append($('p', '', 'Deze mail bestaat uit beelden.'), knopB, f);
     zet();
     return w;
   }
