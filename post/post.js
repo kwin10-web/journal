@@ -18,24 +18,30 @@ window.postOpen = B => {
   // ---------- de kaartjes ----------
   const VEL = '<svg viewBox="0 0 100 52" preserveAspectRatio="none" aria-hidden="true"><path fill="#f6f1e7" d="M0 5 C14 1 24 6.500 40 4 S70 .8 100 5 V52 H0 Z"/></svg>';
   const kunst = (e, n) => { e.style.backgroundImage = `url(${B.kaft(n)})`; return e; };
-  const kop = k => { const h = E('div', 'pk-kop'); h.style.setProperty('--b', k.kleur); if (k.inkt) h.style.setProperty('--bi', k.inkt); h.append(kunst(E('i'), k.kaft), E('b', null, k.kop)); return h; };
+  const kop = k => { const h = E('div', 'brk-kop'); h.style.setProperty('--b', k.kleur); if (k.inkt) h.style.setProperty('--bi', k.inkt); h.append(kunst(E('i'), k.kaft), E('b', null, k.kop)); return h; };
   const maak = k => {
-    const e = E('section', 'pk' + (k.soort ? ' brief' : '')); e.style.setProperty('--k', k.kleur); if (k.inkt && !k.soort) e.style.setProperty('--i', k.inkt);
-    if (k.soort === 'brief') { const t = E('div', 'pk-tek'); for (const r of k.tekst) t.append(E('p', null, r)); e.append(kop(k), t, E('div', 'pk-groet', 'Je journal')); return e; }
-    if (k.soort === 'citaat') { const q = E('div', 'pk-quote'); q.append(E('small', null, k.wanneer), E('q', null, k.tekst)); e.append(kop(k), q); if (k.fn) { const b = E('button', 'po-knop', k.knop); b.type = 'button'; b.onclick = ev => { ev.stopPropagation(); k.fn(); }; e.append(b); } return e; }
+    const e = E('section', 'brk' + (k.soort ? ' brief ' + k.soort : '')); e.style.setProperty('--k', k.kleur); if (k.inkt && !k.soort) e.style.setProperty('--i', k.inkt);
+    if (k.soort === 'brief') { const t = E('div', 'brk-tek'); for (const r of k.tekst) t.append(E('p', null, r)); e.append(kop(k), t, E('div', 'brk-groet', 'Je journal')); return e; }
+    if (k.soort === 'citaat') { const q = E('div', 'brk-quote'); q.append(E('small', null, k.wanneer), E('q', null, k.tekst)); e.append(kop(k), q); if (k.fn) { const b = E('button', 'po-knop', k.knop); b.type = 'button'; b.onclick = ev => { ev.stopPropagation(); k.fn(); }; e.append(b); } return e; }
+    if (k.soort === 'mens') {
+      const w = E('div', 'brk-mens'), f = E('div', 'rond', k.l), v = E('div', 'brk-vrij'), o = E('div', 'brk-onder'), kn = (t, fn, c) => { const b = E('button', c || 'po-pil', t); b.type = 'button'; b.onclick = ev => { ev.stopPropagation(); fn(b); }; return b; };
+      f.style.setProperty('--t', k.tint); Promise.resolve(k.foto).then(s => { if (s) { f.textContent = ''; f.style.backgroundImage = `url("${s}")`; } }); w.append(f, E('strong', null, k.tekst)); if (k.laatst) w.append(E('p', null, k.laatst));
+      for (const m of k.vrij) { const b = kn('', m.fn, 'po-pil dag'); b.append(E('b', null, m.t), E('span', null, m.u)); v.append(b); } if (k.vrij.length) w.append(E('small', null, 'Dan heb je nog niets gepland'), v);
+      o.append(kn(k.vrij.length ? 'Ander moment' : 'Plan iets', k.ander, 'po-pil'), kn('Al gezien', b => { k.gezien(); b.textContent = 'Genoteerd'; b.disabled = true; setTimeout(B.dicht, 700); }, 'po-stil')); e.append(kop(k), w, o); return e;
+    }
     if (k.soort === 'schrijf') {
-      const t = E('div', 'pk-tek kort'), v = E('textarea'), b = E('button', 'po-knop', 'In de envelop'); t.append(E('p', null, k.tekst)); v.placeholder = k.plek; v.maxLength = 160; v.setAttribute('aria-label', k.kop); b.type = 'button'; b.disabled = true;
+      const t = E('div', 'brk-tek kort'), v = E('textarea'), b = E('button', 'po-knop', 'In de envelop'); t.append(E('p', null, k.tekst)); v.placeholder = k.plek; v.maxLength = 160; v.setAttribute('aria-label', k.kop); b.type = 'button'; b.disabled = true;
       v.oninput = () => { b.disabled = !v.value.trim(); b.classList.remove('klaar'); b.textContent = 'In de envelop'; };
       b.onclick = ev => { ev.stopPropagation(); B.bewaar(v.value.trim()); b.textContent = 'Zit in de envelop'; b.classList.add('klaar'); b.disabled = true; v.blur(); }; e.append(kop(k), t, v, b); return e;
     }
-    const n = E('div', 'pk-n'), nb = E('b', null, String(k.n)); n.append(nb, E('span', null, k.bij)); e._n = nb; e._tot = k.n;
-    e.append(kunst(E('div', 'pk-kunst'), k.kaft), E('h3', null, k.titel), n);
-    if (k.fotos) { const f = E('div', 'pk-f'); for (const p of k.fotos.slice(0, 3)) { const g = E('figure'), i = E('div'); Promise.resolve(p.src).then(s => { if (s) i.style.backgroundImage = `url("${s}")`; }); g.append(i, E('figcaption', null, p.t)); f.append(g); } e.append(f); return e; }
-    const v = E('div', 'pk-vel'), w = E('div', 'pk-in'); v.innerHTML = VEL; v.append(w); e.append(v);
-    if (k.balken) { const m = Math.max(1, ...k.balken), g = E('div', 'pk-bal'); k.balken.forEach((a, i) => { const c = E('div', a === m ? 'top' : ''), s = E('i'); s.style.height = a / m * 78 + '%'; c.append(s, 'jfmamjjasond'[i]); g.append(c); }); w.append(g); e._bal = g; }
-    if (k.gezichten) { const g = E('div', 'pk-g'); for (const p of k.gezichten.slice(0, 3)) { const f = E('figure'), r = E('div', 'rond', p.foto ? '' : p.l); r.style.setProperty('--t', p.kleur || '#529480'); if (p.foto) r.style.backgroundImage = `url("${p.foto}")`; f.append(r, p.t, E('small', null, p.r)); g.append(f); } w.append(g); }
-    (k.rijen || []).slice(0, 4).forEach(([a, b], i) => { const r = E('div', 'pk-r' + (i ? '' : ' top')); r.append(E('span', null, a)); if (b) r.append(E('em', null, b)); w.append(r); });
-    if (k.voet) w.append(E('p', 'pk-bij', k.voet));
+    const n = E('div', 'brk-n'), nb = E('b', null, String(k.n)); n.append(nb, E('span', null, k.bij)); e._n = nb; e._tot = k.n;
+    e.append(kunst(E('div', 'brk-kunst'), k.kaft), E('h3', null, k.titel), n);
+    if (k.fotos) { const f = E('div', 'brk-f'); for (const p of k.fotos.slice(0, 3)) { const g = E('figure'), i = E('div'); Promise.resolve(p.src).then(s => { if (s) i.style.backgroundImage = `url("${s}")`; }); g.append(i, E('figcaption', null, p.t)); f.append(g); } e.append(f); return e; }
+    const v = E('div', 'brk-vel'), w = E('div', 'brk-in'); v.innerHTML = VEL; v.append(w); e.append(v);
+    if (k.balken) { const m = Math.max(1, ...k.balken), g = E('div', 'brk-bal'); k.balken.forEach((a, i) => { const c = E('div', a === m ? 'top' : ''), s = E('i'); s.style.height = a / m * 78 + '%'; c.append(s, 'jfmamjjasond'[i]); g.append(c); }); w.append(g); e._bal = g; }
+    if (k.gezichten) { const g = E('div', 'brk-g'); for (const p of k.gezichten.slice(0, 3)) { const f = E('figure'), r = E('div', 'rond', p.foto ? '' : p.l); r.style.setProperty('--t', p.kleur || '#529480'); if (p.foto) r.style.backgroundImage = `url("${p.foto}")`; f.append(r, p.t, E('small', null, p.r)); g.append(f); } w.append(g); }
+    (k.rijen || []).slice(0, 4).forEach(([a, b], i) => { const r = E('div', 'brk-r' + (i ? '' : ' top')); r.append(E('span', null, a)); if (b) r.append(E('em', null, b)); w.append(r); });
+    if (k.voet) w.append(E('p', 'brk-bij', k.voet));
     return e;
   };
   const K = B.kaarten.map(maak), gezien = new Set(); let nu = 0, klaar = false, weg = false; stapel.append(...K); if (K.length > 1) K.forEach(() => stip.append(E('i')));
@@ -50,14 +56,14 @@ window.postOpen = B => {
   const naar = i => { nu = Math.max(0, Math.min(K.length - 1, i)); toon(); };
   // ---------- vegen, tikken, toetsen ----------
   let g = null;
-  d.addEventListener('pointerdown', e => { if (!klaar || weg || e.target.closest('button, textarea')) return; if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') document.activeElement.blur(); g = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, op: document.elementsFromPoint(e.clientX, e.clientY).find(q => q.classList && q.classList.contains('pk')) }; });
+  d.addEventListener('pointerdown', e => { if (!klaar || weg || e.target.closest('button, textarea')) return; if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') document.activeElement.blur(); g = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, op: document.elementsFromPoint(e.clientX, e.clientY).find(q => q.classList && q.classList.contains('brk')) }; });
   addEventListener('pointermove', beweeg); addEventListener('pointerup', los); addEventListener('pointercancel', los); addEventListener('resize', her);
   function beweeg(e) { if (!g) return; g.dx = e.clientX - g.x; if (Math.abs(g.dx) < 6 && !g.sleep) return; g.sleep = true; stapel.classList.add('sleept'); let q = g.dx / stap(); if ((nu === 0 && q > 0) || (nu === K.length - 1 && q < 0)) q *= .3; zet(q); }
   function los(e) {
     if (!g) return; const h = g; g = null; stapel.classList.remove('sleept');
     if (h.sleep) { const v = h.dx / Math.max(1, performance.now() - h.t); naar(nu + (Math.abs(h.dx) > stap() * .28 || Math.abs(v) > .45 ? (h.dx < 0 ? 1 : -1) : 0)); return; }
     if (e.type === 'pointercancel') return;
-    if (!h.op) { B.dicht(); return; } const i = K.indexOf(h.op); if (i !== nu) naar(i); else if (!K[nu].querySelector('textarea, .po-knop') && nu < K.length - 1) naar(nu + 1);
+    if (!h.op) { B.dicht(); return; } const i = K.indexOf(h.op); if (i !== nu) naar(i); else if (!K[nu].querySelector('textarea, button') && nu < K.length - 1) naar(nu + 1);
   }
   function her() { if (klaar) zet(); }
   d.addEventListener('keydown', e => { e.stopPropagation(); if (e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); if (klaar) naar(nu + (e.key === 'ArrowRight' ? 1 : -1)); } });
