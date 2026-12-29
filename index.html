@@ -3795,16 +3795,16 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 .deel::backdrop { background: none; }
 .deel iframe { display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .2s; } .deel.klaar iframe { opacity: 1; }
 .ag-ghost.reis { overflow: hidden; z-index: 60; } .ag-ghost.reis .ag-tm { color: var(--ink); opacity: .65; } .ag-ghost.reis :is(b, .ag-tm) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.naast { --put: var(--b-ece5d9); } .naast[open] { display: flex; } .naast iframe.klaar { opacity: 1; } .naast iframe { flex: 1 1 0; min-width: 0; width: auto; }
-.naast iframe[style*="order: 1"] { flex: 0 0 calc((100% - 14px) * var(--deel)); }
-.naast.sleept iframe { pointer-events: none; } .naast.weg-l iframe[style*="order: 1"], .naast.weg-r iframe[style*="order: 3"] { opacity: .3; }
-.naast-lijn { flex: 0 0 14px; position: relative; display: grid; place-items: center; background: var(--put); cursor: col-resize; touch-action: none; user-select: none; }
+.naast { --put: var(--b-ece5d9); background: var(--put); } .naast iframe { position: absolute; transform-origin: 0 0; } .naast iframe.klaar { opacity: 1; }
+.naast.sleept iframe { pointer-events: none; } .naast iframe.flauw { opacity: .3; }
+.naast-lijn { position: absolute; display: grid; place-items: center; background: var(--put); cursor: col-resize; touch-action: none; user-select: none; } .naast-lijn[hidden] { display: none; } .naast-lijn.plat { cursor: row-resize; }
 .naast-lijn::before { content: ''; position: absolute; inset: 0 -5px; } .naast-lijn i { width: 6px; height: 56px; border-radius: 3px; background: var(--ink); opacity: .32; transition: opacity .18s, height .28s cubic-bezier(.3,1.32,.5,1); }
-.naast-lijn:is(:hover, :focus-visible) i, .naast.sleept .naast-lijn i { opacity: .75; height: 76px; } .naast-lijn:focus { outline: 0; } .naast-lijn:focus-visible { box-shadow: inset 0 0 0 2px var(--acc); }
-.naast-menu { outline: 1px solid var(--line); position: absolute; z-index: 3; top: calc(50% + 50px); width: 240px; box-sizing: border-box; padding: 8px; border-radius: 26px; background: var(--paper); color: var(--ink); box-shadow: var(--zweef); }
+.naast-lijn:is(:hover, :focus-visible) i { opacity: .75; height: 76px; } .naast-lijn.plat::before { inset: -5px 0; } .naast-lijn.plat i { width: 56px; height: 6px; transition: opacity .18s, width .28s cubic-bezier(.3,1.32,.5,1); } .naast-lijn.plat:is(:hover, :focus-visible) i { width: 76px; height: 6px; } .naast-lijn:focus { outline: 0; } .naast-lijn:focus-visible { box-shadow: inset 0 0 0 2px var(--acc); }
+.naast-menu { outline: 1px solid var(--line); position: absolute; z-index: 3; width: 250px; box-sizing: border-box; padding: 8px; border-radius: 26px; background: var(--paper); color: var(--ink); box-shadow: var(--zweef); }
 .naast-menu button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 46px; padding: 0 14px; border: 0; border-radius: 22px; background: none; color: inherit; font: 500 15px var(--sans); text-align: left; cursor: pointer; }
 .naast-menu button:is(:hover, :focus-visible) { background: var(--put); } .naast-menu button:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; } .naast-menu svg { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 999px), (max-height: 499px) { .naast-knop { display: none !important; } }
+@media (max-width: 999px), (max-height: 499px) { :root:not(.helft) .naast-knop { display: none !important; } }
+@media (min-width: 1000px) and (min-height: 500px) { #view-home #btn-naast { margin-left: auto; } #view-home #btn-naast ~ #btn-search { margin-left: 0; } } .helft #view-home #btn-naast { margin-left: auto; } .helft #view-home #btn-naast ~ #btn-search { margin-left: 0; } #btn-vakdicht { display: none; } .helft #btn-vakdicht { display: grid; }
 @media (prefers-reduced-motion: reduce) { .naast-lijn i { transition: none; } }
 .deel-x { position: absolute; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + var(--safe-bot)); width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.28); cursor: pointer; transition: opacity .35s; }
 .deel-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
@@ -3991,6 +3991,8 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
   <header class="home-top">
     <button class="h-knop" id="btn-menu" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button class="h-knop h-enkel" id="btn-install" hidden>Installeren</button>
+    <button class="h-knop op naast-knop" id="btn-naast" aria-label="Boeken naast elkaar leggen" title="Boeken naast elkaar leggen"><svg viewBox="0 0 24 24" stroke-linejoin="round"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg></button>
+    <button class="h-knop op" id="btn-vakdicht" aria-label="Dit vak sluiten" title="Dit vak sluiten"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="h-knop op" id="btn-search" aria-label="Zoeken" title="Zoeken (/)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/></svg></button>
   </header>
   <div id="carousel" class="carousel"><div id="c-track" class="c-track"></div></div>
@@ -4032,6 +4034,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
       <button id="r-filter" class="filter-pill" hidden></button>
     </div>
     <button class="icon" id="r-search" aria-label="Zoeken in je journals" title="Zoeken (/)"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button class="icon naast-knop" id="r-naast" aria-label="Een ander boek ernaast leggen" title="Een ander boek ernaast leggen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg></button>
     <button class="icon" id="r-meer" aria-label="Meer" aria-expanded="false"><svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="18.5" r="1.8"/></g></svg></button>
   </header>
   <div id="r-pop" class="r-pop" hidden>
@@ -4040,7 +4043,6 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
     <button class="r-item" id="r-tag" aria-label="Collections voor deze pagina (C)" title="Collections (C)"><svg><use href="#i-tag"/></svg><b>Collections</b></button>
     <button class="r-item" id="r-mark" aria-label="Bladwijzer"><svg><use href="#i-ribbon"/></svg><b>Bladwijzer</b></button>
     <button class="r-item" id="r-select" aria-label="Pagina's selecteren" title="Pagina's selecteren"><svg><use href="#i-select"/></svg><span id="r-selcount" class="selcount" hidden></span><b>Selecteren</b></button>
-    <button class="r-item" id="r-naast" aria-label="Een ander boek ernaast leggen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg><b>Boek ernaast</b></button>
     <button class="r-item" id="r-zoom" aria-label="Eén pagina op volle breedte" title="Eén of twee pagina's (Z)" hidden><svg><use href="#i-zoom"/></svg><b>Eén pagina</b></button>
   </div>
 
@@ -4705,7 +4707,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-23';
+const APP_VERSION = '2026.12.29-24';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6399,7 +6401,7 @@ function homeMenu() {
   const vak = el('div', 'hp-in'); vak.append(el('h2', null, 'kwintendiddens.be'), lijst);
   // volledig scherm aan of uit; niet in de geïnstalleerde app (die is het al) en niet waar de browser het niet kan (iPhone)
   if (naastKan()) {
-    const tw = el('button', 'hp-vs'); tw.type = 'button'; tw.innerHTML = NAAST_IC; tw.append(el('span', null, 'Twee boeken naast elkaar'));
+    const tw = el('button', 'hp-vs'); tw.type = 'button'; tw.innerHTML = NAAST_IC; tw.append(el('span', null, HELFT ? 'Nog een boek erbij' : 'Boeken naast elkaar'));
     tw.onclick = () => { dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : openNaast()); na(); };
     vak.append(tw);
   }
@@ -6527,6 +6529,7 @@ async function mailAfspraak({ titel, s, e, heel, po, mail }) {
   homeKaart();
 }
 const mailApi = {
+  naastKan: () => naastKan(), naast: () => openNaast({ key: 'x-mail' }),
   geheugen: MAIL.geheugen, roep: (wat, o) => mailRoep(wat, o), stuur: mailStuur,
   apiLink: 'https://console.cloud.google.com/apis/library/gmail.googleapis.com?project=' + CFG.googleClientId.split('-')[0],
   inlog: mailInlog, geldig: () => mailGeldig(), klaar: mailKlaarzetten, eerder: () => !!ls.get('journal-mail-wie'),
@@ -6707,6 +6710,7 @@ async function gzKaftBinnen(o) {
 const gzDag = () => { const e = GZ.nu; return !e ? 'nog geen krant' : e.dag === gzDagen()[0] ? (e.weekend ? 'weekendkrant' : 'de krant van vandaag') : 'krant van ' + fmtDay(e.dag); };
 const knAlle = () => logItems('knipsels').filter(x => x.dag && x.kop && Array.isArray(x.tekst)).sort((a, b) => (a.dag + a.updated < b.dag + b.updated ? 1 : -1));
 const gazetApi = {
+  naastKan: () => naastKan(), naast: () => openNaast({ key: 'x-gazet' }),
   editie: () => GZ.nu, start() { const a = GZ.start; GZ.start = ''; return a; }, zon: () => Zon.stand(Zon.nu()), nacht: () => document.documentElement.hasAttribute('data-nacht'),
   rand() { const p = el('i'); p.style.cssText = 'position:fixed;visibility:hidden;padding:var(--safe-top) 0 var(--safe-bot)'; document.body.append(p); const c = getComputedStyle(p), r = { top: parseFloat(c.paddingTop) || 0, onder: parseFloat(c.paddingBottom) || 0 }; p.remove(); return r; },
   plek() { const b = $('.c-item[data-key="x-gazet"]'), cv = b && b.querySelector('.cover'); if (!cv || $('#view-home').hidden || ALLES.open || !b.classList.contains('center')) return null; const r = cv.getBoundingClientRect(); return r.width > 30 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null; },
@@ -6721,7 +6725,7 @@ const gazetApi = {
   map: () => openKnipsels(), kaft: o => gzKaftBinnen(o),
   dicht: () => closeLayer('gazet'),
 };
-const knipApi = { ...gazetApi, start() { const a = KN.start; KN.start = ''; return a; }, dicht: () => closeLayer('knip') };
+const knipApi = { ...gazetApi, start() { const a = KN.start; KN.start = ''; return a; }, dicht: () => closeLayer('knip'), naast: () => openNaast({ key: 'x-knip' }) };
 const gzMeld = () => { for (const f of [GZ.f, KN.f]) try { f.contentWindow.gazetNieuw(); } catch {} };
 async function openGazet(id) {
   if (slotEerst('x-gazet', () => openGazet(id)) || GZ.dicht) return;
@@ -6754,16 +6758,17 @@ async function gzOpen(blad, naam, id) {
     if (weg) return; f.onload = () => { if (!krant) d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify(knAlle()); logLoad('knipsels').then(() => { if (!weg && JSON.stringify(knAlle()) !== voor) try { f.contentWindow.gazetNieuw(); } catch {} }).catch(() => {}); }; f.srcdoc = h;
   } catch { toast(naam + ' openen lukt nu niet'); closeLayer(laag); }
 }
-/* ---------- Twee boeken naast elkaar (pc en liggende tablet) ----------
-   Twee frames met elk de hele app, en een lijn ertussen om te verslepen. In elke helft werkt "terug" zoals altijd: je komt op de plank en neemt een ander boek.
+/* ---------- Twee tot vier boeken naast elkaar (pc en liggende tablet) ----------
+   Frames met elk de hele app, en lijnen ertussen om te verslepen. In elk vak (in de code: helft) werkt "terug" zoals altijd: je komt op de plank en neemt een ander boek.
    Wat in de ene helft verandert, gaat meteen naar de andere en naar de app eromheen (naastMeld, journalBuur): zo schrijft geen van de drie iets ouds over iets nieuws. */
 const NAAST = { nu: null, frames: new Set(), foto: null, wacht: new Set(), t: 0 };
 const NAAST_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>';
 const NAAST_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets', dr: 'x-droom' };
 const NAAST_OPEN = { 'x-agenda': () => openAgenda(), 'x-media': () => openLogPagina(), 'x-proj': () => openProjects(), 'x-mens': () => openPeople(), 'x-rec': () => openRecipes(), 'x-kast': () => openKast(), 'x-schets': () => openSchetsen(), 'x-droom': () => openDromen(), 'x-reis': w => openReis(w), 'x-mail': () => openMail(), 'x-gazet': () => openGazet(), 'x-knip': () => openKnipsels() };
-const naastKan = () => !HELFT && innerWidth >= 1000 && innerHeight >= 500;
+const naastKan = () => !!HELFT || innerWidth >= 1000 && innerHeight >= 500;   // in een vak: er kan er een bij, tot vier
+if (HELFT) document.documentElement.classList.add('helft');
 function naastKnop(key) {
-  const b = el('button', 'ov-icon naast-knop'); b.type = 'button'; b.title = 'Een ander boek ernaast leggen'; b.setAttribute('aria-label', b.title); b.innerHTML = NAAST_IC;
+  const b = el('button', 'ov-icon naast-knop'); b.type = 'button'; b.title = HELFT ? 'Nog een boek erbij' : 'Een ander boek ernaast leggen'; b.setAttribute('aria-label', b.title); b.innerHTML = NAAST_IC;
   b.onclick = () => openNaast({ key }); return b;
 }
 // wat ligt er nu open: { key, wat }; key '' = de plank
@@ -6846,77 +6851,126 @@ if (HELFT) try { const m = HELFT.mail(); MAIL.token = m.token; MAIL.exp = m.exp;
 window.journalNaast = {
   anderen: w => [window.journalBuur, ...[...NAAST.frames].filter(f => f.contentWindow !== w).map(f => f.contentWindow.journalBuur)],
   sleep(w, fase, x, y, o) {
-    const F = NAAST.nu ? [...NAAST.frames].filter(f => NAAST.nu.contains(f)) : [], van = F.find(f => f.contentWindow === w), naar = F.find(f => f !== van); if (!van || !naar) return false;
-    const a = van.getBoundingClientRect(), b = naar.getBoundingClientRect(), X = x + a.left - b.left, Y = y + a.top - b.top, in_ = X >= 0 && Y >= 0 && X < b.width && Y < b.height;
-    const B = naar.contentWindow.journalBuur; return !!B && (in_ ? B.sleep(fase, X, Y, o) : (B.sleep('uit', X, Y, o), false));
+    const F = NAAST.nu ? [...NAAST.frames].filter(f => NAAST.nu.contains(f) && !f.classList.contains('weg')) : [], van = F.find(f => f.contentWindow === w); if (!van) return false;
+    const buur = f => { try { return f.contentWindow.journalBuur; } catch { return null; } }, a = van.getBoundingClientRect(), s = a.width / van.contentWindow.innerWidth, X = a.left + x * s, Y = a.top + y * s;   // een laag vak is verkleind
+    const naar = fase === 'uit' ? null : F.find(f => { const b = f.getBoundingClientRect(); return f !== van && X >= b.left && Y >= b.top && X < b.right && Y < b.bottom; });
+    const vorig = NAAST.over; NAAST.over = fase === 'over' ? naar : null; if (vorig && vorig !== naar && buur(vorig)) buur(vorig).sleep('uit', 0, 0, o);
+    if (!naar || !buur(naar)) return false; const b = naar.getBoundingClientRect(), q = b.width / naar.contentWindow.innerWidth; return buur(naar).sleep(fase, (X - b.left) / q, (Y - b.top) / q, o);
   },
+  erbij: w => !!NAAST.nu && NAAST.nu._erbij(w), dicht: w => { if (NAAST.nu) NAAST.nu._dicht(w); },
   muziek: () => openMuziek(), mail: () => window.journalBuur.mail(),
 };
-/* --- het scherm --- */
+/* --- het scherm: twee kolommen met elk één of twee vakken (twee, drie of vier boeken) --- */
+const NAAST_LAAG = 640;   // lager dan dit is er geen plaats voor twee vakken boven elkaar
 function openNaast(links) {
+  if (HELFT) { if (!HELFT.erbij(window)) toast('Er is geen plaats meer voor nog een boek'); return; }
   if (NAAST.nu || !naastKan()) return;
-  let paar = []; try { paar = JSON.parse(ls.get('journal-naast') || '[]'); } catch {}
-  if (!links || !links.key) links = { key: paar[0] || 'x-agenda' };
-  const i = paar.indexOf(links.key), rechts = { key: (i >= 0 && paar[1 - i]) || (links.key === 'x-agenda' ? 'x-reis' : 'x-agenda') };
-  const d = el('dialog', 'deel naast'), lijn = el('div', 'naast-lijn'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, om = false, deel = clampN(+ls.get('journal-naast-deel') || .5, .2, .8), menu = null;
-  const F = [links, rechts].map((b, n) => {
-    const f = el('iframe'); f.title = n ? 'Rechterhelft' : 'Linkerhelft'; f.allow = 'geolocation; fullscreen; clipboard-write; screen-wake-lock';
-    f.onload = () => f.classList.add('klaar'); f.src = './?helft=' + encodeURIComponent(b.key) + (b.wat ? '&wat=' + encodeURIComponent(b.wat) : ''); return f;
-  });
-  d.setAttribute('aria-label', 'Twee boeken naast elkaar');
-  lijn.tabIndex = 0; lijn.setAttribute('role', 'separator'); lijn.setAttribute('aria-orientation', 'vertical'); lijn.setAttribute('aria-label', 'Breedte van de helften; Enter voor meer'); lijn.title = 'Sleep om te verdelen, tik voor meer'; lijn.append(el('i'));
-  const zet = () => { d.style.setProperty('--deel', deel); lijn.setAttribute('aria-valuenow', Math.round(deel * 100)); };
-  const orde = () => { F[0].style.order = om ? 3 : 1; F[1].style.order = om ? 1 : 3; };
-  const kant = n => F[om ? 1 - n : n];
-  const nu = f => { try { return f.contentWindow.journalBuur.nu(); } catch { return { key: '' }; } };
-  const ruim = () => {   // ook de terugknop komt hier
-    if (weg) return; weg = true; NAAST.nu = null; menuDicht();
-    const p = [nu(kant(0)).key, nu(kant(1)).key]; if (p[0] && p[1] && p[0] !== p[1]) ls.set('journal-naast', JSON.stringify(p));
-    ls.set('journal-naast-deel', String(deel));
-    const klaar = Promise.all(F.map(async f => { try { return await f.contentWindow.journalBuur.sluit(); } catch { return null; } }));
-    const af = () => d.close();   // de frames blijven nog even, onzichtbaar, tot alles in Drive staat
-    if (rustig) af(); else d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
-    klaar.then(R => {
-      for (const f of F) NAAST.frames.delete(f);
-      for (const x of R) if (x) { if (x.data) saveData(); if (x.notes) saveNotes(); x.logs.forEach(logSave); }   // niet gelukt (geen internet): de app zelf stuurt het later door
-      d.remove(); naastTeken();
-    });
+  let V = []; try { V = JSON.parse(ls.get('journal-naast') || '[]').map(k => (Array.isArray(k) ? k : [k])).filter(k => k.length); } catch {}
+  if (V.length !== 2) V = [['x-agenda'], ['x-reis']];
+  const l = links && links.key, alle = V.flat();
+  if (l && !alle.includes(l)) V = [[l], [l === 'x-agenda' ? 'x-reis' : 'x-agenda']];
+  else if (l && alle.length === 2 && V[1][0] === l) V.reverse();
+  if (innerHeight < NAAST_LAAG) V = V.map(k => [l && k.includes(l) ? l : k[0]]);
+  const GOOT = 14, d = el('dialog', 'deel naast'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches, getal = (k, v) => clampN(+ls.get(k) || v, .15, .85);
+  let weg = false, menu = null, deel = getal('journal-naast-deel', .5), rij = [getal('journal-naast-rij0', .5), getal('journal-naast-rij1', .5)];
+  const maak = b => {
+    const f = el('iframe'); f.allow = 'geolocation; fullscreen; clipboard-write; screen-wake-lock';
+    f.onload = () => f.classList.add('klaar'); f.src = './?helft=' + encodeURIComponent(b.key) + (b.wat ? '&wat=' + encodeURIComponent(b.wat) : ''); NAAST.frames.add(f); return f;
   };
-  // één helft houden: die komt op het volledige scherm
-  const houd = n => {
-    const b = nu(kant(n)), hier = layers.findIndex(l => l.name === 'naast'), onder = naastNu();
+  NAAST.foto = kopie(S.data);
+  let K = V.map(k => k.map(key => maak(key === l ? links : { key }))), L = [];
+  const F = () => K.flat();
+  d.setAttribute('aria-label', 'Boeken naast elkaar');
+  // alles op zijn plaats. De frames zelf verhuizen nooit in het document: dan zouden ze opnieuw laden
+  const schik = () => {
+    const W = innerWidth, H = innerHeight, x = Math.round((W - GOOT) * deel), X = [[0, x], [x + GOOT, W - x - GOOT]];
+    const zet = (e, l, t, w, h, s = 1) => Object.assign(e.style, { left: l + 'px', top: t + 'px', width: w / s + 'px', height: h / s + 'px', transform: s < 1 ? `scale(${s})` : '' });
+    K.forEach((k, i) => {
+      const y = Math.round((H - GOOT) * rij[i]), Y = k.length > 1 ? [[0, y], [y + GOOT, H - y - GOOT]] : [[0, H]];
+      k.forEach((f, n) => { zet(f, X[i][0], Y[n][0], X[i][1], Y[n][1], k.length > 1 ? clampN(Y[n][1] / 560, .75, 1) : 1); f.title = (i ? 'Rechts' : 'Links') + (k.length > 1 ? (n ? 'onder' : 'boven') : ''); });   // een laag vak: alles iets kleiner, zodat er genoeg op staat
+      const h = L[i + 1]; if (h) { h.hidden = k.length < 2; zet(h, X[i][0], y, X[i][1], GOOT); h.setAttribute('aria-valuenow', Math.round(rij[i] * 100)); }
+    });
+    zet(L[0], x, 0, GOOT, H); L[0].setAttribute('aria-valuenow', Math.round(deel * 100));
+  };
+  const nu = f => { try { return f.contentWindow.journalBuur.nu(); } catch { return { key: '' }; } };
+  // een vak gaat weg: het frame blijft nog even, onzichtbaar, tot alles in Drive staat
+  const sluit = async A => {
+    const R = await Promise.all(A.map(async f => { try { return await f.contentWindow.journalBuur.sluit(); } catch { return null; } }));
+    for (const f of A) NAAST.frames.delete(f);
+    for (const x of R) if (x) { if (x.data) saveData(); if (x.notes) saveNotes(); x.logs.forEach(logSave); }   // niet gelukt (geen internet): de app zelf stuurt het later door
+    for (const f of A) f.remove();
+  };
+  const ruim = () => {   // ook de terugknop komt hier
+    if (weg) return; weg = true; NAAST.nu = null; menuDicht(); window.removeEventListener('resize', schik);
+    const p = K.map(k => k.map(f => nu(f).key).filter(Boolean)).filter(k => k.length), q = p.flat(); if (p.length === 1 && q.length === 2) p.splice(0, 1, [q[0]], [q[1]]);
+    if (p.length === 2 && new Set(q).size === q.length) ls.set('journal-naast', JSON.stringify(p));
+    ls.set('journal-naast-deel', String(deel)); rij.forEach((r, i) => ls.set('journal-naast-rij' + i, String(r)));
+    const klaar = sluit(F()), af = () => d.close();
+    if (rustig) af(); else d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
+    klaar.then(() => { d.remove(); naastTeken(); });
+  };
+  // één boek houden: dat komt op het volledige scherm
+  const houd = f => {
+    const b = nu(f), hier = layers.findIndex(l => l.name === 'naast'), onder = naastNu();
     if (b.key === onder.key && (b.wat || '') == (onder.wat || '')) { closeLayer('naast'); return; }
     closeLayer(layers[S.current && b.key ? hier : 0].name);   // een open journal blijft eronder liggen; de rest gaat dicht
     if (b.key) { let i = 0; const na = () => (hasLayer('naast') && i++ < 60 ? setTimeout(na, 30) : naastLeg(b)); setTimeout(na, 60); }
   };
+  const vakWeg = A => {
+    const over = F().filter(f => !A.includes(f)); if (!over.length) { closeLayer('naast'); return; } if (over.length === 1) { houd(over[0]); return; }
+    K = K.map(k => k.filter(f => over.includes(f))); if (!K[0].length || !K[1].length) { K = [[over[0]], [over[1]]]; deel = .5; }
+    for (const f of A) { f.style.visibility = 'hidden'; f.inert = true; f.classList.add('weg'); } schik(); sluit(A);
+  };
+  // een vak erbij, in dezelfde kolom als het kan; het begint op de plank
+  const erbij = f => {
+    const i = K.findIndex(k => k.includes(f)), k = innerHeight < NAAST_LAAG ? null : [K[i < 0 ? 0 : i], K[i === 1 ? 0 : 1]].find(k => k.length < 2); if (!k) return false;
+    rij[K.indexOf(k)] = .5; const n = maak({ key: '' }); k.push(n); d.append(n); schik(); return true;
+  };
   const menuDicht = () => { if (menu) { menu.remove(); menu = null; } };
-  const menuOpen = () => {
+  const rh = '<rect x="3" y="5" width="18" height="14" rx="2"/>', gelijk = () => { deel = .5; rij = [.5, .5]; schik(); };
+  const menuOpen = (lijn, i) => {
     if (menu) { menuDicht(); return; }
     menu = el('div', 'naast-menu'); menu.setAttribute('role', 'menu');
-    for (const [t, p, fn] of [
-      ['Wissel van kant', '<path d="M4 9h14l-4-4M20 15H6l4 4"/>', () => { om = !om; deel = 1 - deel; orde(); zet(); }],
-      ['Even breed', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>', () => { deel = .5; zet(); }],
-      ['Enkel links houden', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 9l-4 3 4 3"/>', () => houd(0)],
-      ['Enkel rechts houden', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 9l4 3-4 3"/>', () => houd(1)],
-    ]) { const b = el('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`; b.append(el('span', null, t)); b.onclick = () => { menuDicht(); fn(); }; menu.append(b); }
-    d.append(menu); const r = lijn.getBoundingClientRect(); menu.style.left = clampN(r.left + r.width / 2 - menu.offsetWidth / 2, 10, innerWidth - menu.offsetWidth - 10) + 'px'; menu.firstChild.focus();
+    for (const [t, p, fn] of (i ? [
+      ['Wissel boven en onder', '<path d="M9 20V6L5 10M15 4v14l4-4"/>', () => { K[i - 1].reverse(); rij[i - 1] = 1 - rij[i - 1]; schik(); }],
+      ['Even groot', rh + '<path d="M3 12h18"/>', gelijk],
+      ['Enkel boven houden', rh + '<path d="M9 14l3-4 3 4"/>', () => vakWeg([K[i - 1][1]])],
+      ['Enkel onder houden', rh + '<path d="M9 10l3 4 3-4"/>', () => vakWeg([K[i - 1][0]])],
+    ] : [
+      ['Wissel van kant', '<path d="M4 9h14l-4-4M20 15H6l4 4"/>', () => { K.reverse(); rij.reverse(); deel = 1 - deel; schik(); }],
+      ['Even groot', rh + '<path d="M12 5v14"/>', gelijk],
+      F().length < 4 && innerHeight >= NAAST_LAAG && ['Vier vakken', rh + '<path d="M12 5v14M3 12h18"/>', () => { while (F().length < 4 && erbij(K.find(k => k.length < 2)[0])); gelijk(); }],
+      ['Enkel links houden', rh + '<path d="M15 9l-4 3 4 3"/>', () => vakWeg(K[1])],
+      ['Enkel rechts houden', rh + '<path d="M9 9l4 3-4 3"/>', () => vakWeg(K[0])],
+    ].filter(Boolean))) { const b = el('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`; b.append(el('span', null, t)); b.onclick = () => { menuDicht(); fn(); }; menu.append(b); }
+    d.append(menu); menu._bij = lijn; const r = lijn.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2;
+    menu.style.left = clampN(mx - menu.offsetWidth / 2, 10, innerWidth - menu.offsetWidth - 10) + 'px'; menu.style.top = clampN(my + (i ? 24 : 50), 10, innerHeight - menu.offsetHeight - 10) + 'px'; menu.firstChild.focus();
   };
-  lijn.onpointerdown = e => {
-    if (e.button) return; e.preventDefault(); lijn.focus({ preventScroll: true }); lijn.setPointerCapture(e.pointerId); const x0 = e.clientX; let sleept = false, x = x0, raf = 0;
-    const teken = () => { raf = 0; const min = 320 / innerWidth; deel = clampN(x / innerWidth, min, 1 - min); zet(); d.classList.toggle('weg-l', x < 170); d.classList.toggle('weg-r', x > innerWidth - 170); };
-    lijn.onpointermove = ev => { x = ev.clientX; if (!sleept && Math.abs(x - x0) < 5) return; if (!sleept) { sleept = true; menuDicht(); d.classList.add('sleept'); } raf = raf || requestAnimationFrame(teken); };
-    lijn.onpointerup = lijn.onpointercancel = ev => {
-      lijn.onpointermove = lijn.onpointerup = lijn.onpointercancel = null; cancelAnimationFrame(raf); d.classList.remove('sleept', 'weg-l', 'weg-r');
-      if (!sleept) { if (ev.type === 'pointerup') menuOpen(); return; }
-      if (ev.type === 'pointerup' && x < 170) houd(1); else if (ev.type === 'pointerup' && x > innerWidth - 170) houd(0);   // helemaal naar de rand: die helft gaat dicht
+  // de lijnen: 0 = tussen de kolommen, 1 en 2 = tussen boven en onder in een kolom
+  L = [0, 1, 2].map(i => {
+    const lijn = el('div', 'naast-lijn' + (i ? ' plat' : '')), maat = () => (i ? innerHeight : innerWidth), rand = i ? 110 : 170, kanten = () => (i ? K[i - 1].map(f => [f]) : K);
+    const lees = () => (i ? rij[i - 1] : deel), zet = v => { if (i) rij[i - 1] = v; else deel = v; schik(); };
+    lijn.tabIndex = 0; lijn.setAttribute('role', 'separator'); lijn.setAttribute('aria-orientation', i ? 'horizontal' : 'vertical'); lijn.setAttribute('aria-label', (i ? 'Hoogte' : 'Breedte') + ' van de vakken; Enter voor meer'); lijn.title = 'Sleep om te verdelen, tik voor meer'; lijn.append(el('i'));
+    lijn.onpointerdown = e => {
+      if (e.button) return; e.preventDefault(); lijn.focus({ preventScroll: true }); lijn.setPointerCapture(e.pointerId); const plek = ev => (i ? ev.clientY : ev.clientX), x0 = plek(e); let sleept = false, x = x0, raf = 0;
+      const flauw = () => kanten().forEach((A, n) => A.forEach(f => f.classList.toggle('flauw', sleept && (n ? x > maat() - rand : x < rand))));
+      const teken = () => { raf = 0; const min = Math.min(.4, (i ? 200 : 320) / maat()); zet(clampN(x / maat(), min, 1 - min)); flauw(); };
+      lijn.onpointermove = ev => { x = plek(ev); if (!sleept && Math.abs(x - x0) < 5) return; if (!sleept) { sleept = true; menuDicht(); d.classList.add('sleept'); } raf = raf || requestAnimationFrame(teken); };
+      lijn.onpointerup = lijn.onpointercancel = ev => {
+        const was = sleept; sleept = false; lijn.onpointermove = lijn.onpointerup = lijn.onpointercancel = null; cancelAnimationFrame(raf); d.classList.remove('sleept'); flauw();
+        if (!was) { if (ev.type === 'pointerup') menuOpen(lijn, i); return; }
+        if (ev.type === 'pointerup' && x < rand) vakWeg(kanten()[0]); else if (ev.type === 'pointerup' && x > maat() - rand) vakWeg(kanten()[1]);   // helemaal naar de rand: die kant gaat dicht
+      };
     };
-  };
-  lijn.onkeydown = e => { const s = { ArrowLeft: -.05, ArrowRight: .05 }[e.key]; if (s) { deel = clampN(deel + s, .25, .75); zet(); } else if (e.key === 'Enter' || e.key === ' ') menuOpen(); else return; e.preventDefault(); };
-  d.addEventListener('pointerdown', e => { if (menu && !menu.contains(e.target) && !lijn.contains(e.target)) menuDicht(); });
-  d.addEventListener('focusout', () => setTimeout(() => { if (menu && !menu.contains(document.activeElement) && document.activeElement !== lijn) menuDicht(); }));   // je klikte in een helft
+    lijn.onkeydown = e => { const s = (i ? { ArrowUp: -.05, ArrowDown: .05 } : { ArrowLeft: -.05, ArrowRight: .05 })[e.key]; if (s) zet(clampN(lees() + s, .25, .75)); else if (e.key === 'Enter' || e.key === ' ') menuOpen(lijn, i); else return; e.preventDefault(); };
+    return lijn;
+  });
+  d.addEventListener('pointerdown', e => { if (menu && !menu.contains(e.target) && !menu._bij.contains(e.target)) menuDicht(); });
+  d.addEventListener('focusout', () => setTimeout(() => { if (menu && !menu.contains(document.activeElement) && document.activeElement !== menu._bij) menuDicht(); }));   // je klikte in een vak
   d.oncancel = e => { e.preventDefault(); if (menu) menuDicht(); else closeLayer('naast'); }; d.onkeydown = e => e.stopPropagation();
-  NAAST.foto = kopie(S.data); for (const f of F) NAAST.frames.add(f);
-  zet(); orde(); lijn.style.order = 2; d.append(F[0], lijn, F[1]); document.body.append(d); d.showModal(); pushLayer('naast', ruim); NAAST.nu = d;
+  const van = w => F().find(f => f.contentWindow === w);
+  d._erbij = w => { const f = van(w); return !!f && erbij(f); }; d._dicht = w => { const f = van(w); if (f) vakWeg([f]); };
+  schik(); d.append(...F(), ...L); document.body.append(d); d.showModal(); pushLayer('naast', ruim); NAAST.nu = d; window.addEventListener('resize', schik);
   if (!rustig) d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
 }
 /* ---------- Muziek: je YouTube Music als platenspeler (pc) of cassettespeler (gsm) ----------
@@ -12420,7 +12474,7 @@ function ovOpen(cls, title, build, opt) {
   ov.close = () => closeLayer(name);
   back.onclick = () => ov.close();
   ov.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('.fc.big')) { e.preventDefault(); if (!(ov._esc && ov._esc())) ov.close(); } e.stopPropagation(); });
-  if (NAAST_BOEK[cls.split(' ')[0]] && !HELFT) act.append(naastKnop(NAAST_BOEK[cls.split(' ')[0]]));
+  if (NAAST_BOEK[cls.split(' ')[0]]) act.append(naastKnop(NAAST_BOEK[cls.split(' ')[0]]));
   build(ov);
   if (t0) {
     const d = ov.querySelector(opt.doel);
@@ -24033,7 +24087,7 @@ function bindUI() {
   };
   const pop = $('#r-pop'), popDicht = () => { pop.hidden = true; $('#r-meer').setAttribute('aria-expanded', 'false'); };
   $('#r-naast').onclick = () => openNaast(naastNu());
-  $('#r-meer').onclick = () => { if (!pop.hidden) { popDicht(); return; } $('#r-naast').hidden = !naastKan(); pop.hidden = false; $('#r-meer').setAttribute('aria-expanded', 'true'); };
+  $('#r-meer').onclick = () => { if (!pop.hidden) { popDicht(); return; } pop.hidden = false; $('#r-meer').setAttribute('aria-expanded', 'true'); };
   pop.addEventListener('click', e => { if (e.target.closest('.r-item')) popDicht(); });
   document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#r-pop, #r-meer')) popDicht(); }, true);
   window.addEventListener('popstate', popDicht);
@@ -24041,7 +24095,7 @@ function bindUI() {
   $('#r-tag').onclick = openSheet;
   $('#r-select').onclick = () => setSelect(!S.sel);
   $('#r-new').onclick = newNotePage;
-  $('#btn-search').onclick = () => allesOpen(true);
+  $('#btn-search').onclick = () => allesOpen(true); $('#btn-naast').onclick = () => openNaast(); $('#btn-vakdicht').onclick = () => HELFT && HELFT.dicht(window);
   allesKlaar();
   $('#panel-search').onclick = openSearch;
   $('#r-search').onclick = openSearch;

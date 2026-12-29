@@ -27,6 +27,7 @@
     vink: ['M5 12.500l4.500 4.500L19 7.500'],
     stap: ['M4 9h16v10H4z', 'M6.500 6h11M9 3.500h6'],
     undo: ['M8 5L4 9l4 4', 'M4 9h10a5 5 0 0 1 0 10h-3'],
+    naast: ['M5 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M15 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'],
     vet: ['M8 5h5a3.500 3.500 0 0 1 0 7H8zM8 12h6a3.500 3.500 0 0 1 0 7H8z'],
     lijst: ['M9.500 7H20M9.500 12H20M9.500 17H20', 'M4.500 7h.01M4.500 12h.01M4.500 17h.01'],
     bak: ['M5 7h14', 'M9.500 7V4.500h5V7', 'M7 7l1 12.500h8L17 7', 'M10.500 10.500v5.500M13.500 10.500v5.500'],
@@ -501,7 +502,7 @@
           fout(x);
         }
       });
-    kop.append(knop('rond stil', 'terug', '', () => J.dicht(), 'Terug naar de boekenplank'));
+    kop.append(knop('rond stil', 'terug', '', () => J.dicht(), 'Terug naar de boekenplank'), $('span', 'w'), ...(J.naastKan && J.naastKan() ? [knop('rond stil', 'naast', '', () => J.naast(), 'Een ander boek ernaast leggen')] : []));
     w.append($('h2', 'k-titel', api ? 'Zet de Gmail API aan' : 'Log in bij Google'));
     if (api) {
       const a = $('a', 'k-knop', 'Naar Google Cloud');
@@ -615,6 +616,7 @@
         $('span', 'w'),
         ...(dk && p ? [dk] : []),
         gmail(),
+        ...(J.naastKan && J.naastKan() ? [knop('rond stil', 'naast', '', () => J.naast(), 'Een ander boek ernaast leggen')] : []),
         knop('rond stil ververs' + (herlaadt ? ' draait' : ''), 'ververs', '', herlaad, 'Mail opnieuw ophalen'),
         knop(
           'rond stil',

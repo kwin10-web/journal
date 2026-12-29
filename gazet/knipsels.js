@@ -24,7 +24,7 @@ function toon(id) { const a = J.knipsels().find(x => x.id === id); if (!a) retur
 function dicht() { if (!open) return; open = null; J.nest(false); lees.classList.remove('open'); map.inert = $('.mkop').inert = false; const klaar = () => { lees.hidden = true; (bronEl?.isConnected ? bronEl.querySelector('button') : map).focus({ preventScroll: true }); }; if (rust) return klaar(); const k = kn.animate([{ transform: 'none', opacity: 1 }, { transform: van(), opacity: 0 }], { duration: 210, easing: 'ease-in', fill: 'forwards' }); k.onfinish = () => { klaar(); k.cancel(); }; }
 map.onclick = e => { const a = e.target.closest('.art'); if (a) toon(a.dataset.id); };
 $('.rol').addEventListener('click', e => { if (e.target.closest('#weg')) { const id = open; dicht(); J.plak(id, true); teken(); } });
-$('#ldicht').onclick = lees.querySelector('.k-dek').onclick = dicht; $('#terug').onclick = () => J.dicht(); $('#zoek').oninput = teken;
+$('#ldicht').onclick = lees.querySelector('.k-dek').onclick = dicht; $('#terug').onclick = () => J.dicht(); if (J.naastKan && J.naastKan()) { $('#naast').hidden = false; $('#naast').onclick = () => J.naast(); } $('#zoek').oninput = teken;
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; e.preventDefault(); if (open) dicht(); else J.dicht(); });
 window.gazetTerug = dicht; window.gazetNieuw = () => { if (!open) teken(); }; window.gazetSluit = k => k();
 let br = 0, t; addEventListener('resize', () => { if (innerWidth === br) return; br = innerWidth; clearTimeout(t); t = setTimeout(schik, 80); }); br = innerWidth;
