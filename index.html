@@ -3738,6 +3738,15 @@ body:has(> .ov.sk) .undo-bar { bottom: calc(126px + var(--safe-bot)); }   /* nie
 .gz-v i { width: 92cqh; font-size: 2.300cqh; line-height: 1; transform: translate(72.600cqw, 4cqh) rotate(90deg); }
 .gz-vp { position: absolute; inset: 0; overflow: hidden; } .gz-b .cover::after, .gz-b .cover::before { display: none; } .gz-b .cover { border-radius: 2px; }
 .gz-weg .c-book { visibility: hidden; }
+/* een briefje bij de post: de envelop ligt schuin op de krant (POST) */
+.brf { position: absolute; left: 14%; bottom: 7%; width: 96%; aspect-ratio: 150 / 99; box-sizing: border-box; container-type: size; border-radius: 3px; background: var(--ek); color: var(--ei); box-shadow: 3px 5px 10px -2px rgba(40,25,10,.5), 1px 1px 2px rgba(40,25,10,.3), inset 1px 1px 0 rgba(255,255,255,.4); transform: translateZ(8px) rotate(-7deg); cursor: pointer; font: 500 9cqw/1.2 var(--titel); text-align: left; }
+.brf b { position: absolute; left: 9cqw; bottom: 13cqh; font: 500 9.500cqw/1.25 Newsreader, Georgia, serif; } .brf em { display: block; font: 400 6.200cqw/1.3 Newsreader, Georgia, serif; }
+.brf-z { position: absolute; right: 6cqw; top: 9cqh; width: 26cqw; height: 32.500cqw; box-sizing: border-box; padding: 2.600cqw; background: #fffaf0; } .brf-z i { display: block; width: 100%; height: 100%; background: var(--z) 50% 74% / 126% auto; }
+.brf-z::after { content: ''; position: absolute; inset: -1cqw; border: 2cqw dotted var(--ek); }   /* de tandjes */
+.brf svg { position: absolute; right: 21cqw; top: 6cqh; width: 38cqw; opacity: .5; }
+.brf.valt { animation: brf-valt .75s cubic-bezier(.3,.7,.3,1) backwards; } @keyframes brf-valt { 0% { transform: translate3d(30%, -260%, 60px) rotate(16deg); opacity: 0; } 25% { opacity: 1; } 62% { transform: translate3d(-3%, 4%, 30px) rotate(-10deg); } 100% { transform: translateZ(8px) rotate(-7deg); } }
+@media (prefers-reduced-motion: reduce) { .brf.valt { animation: none; } }
+.brf.weg { visibility: hidden; } .lijst .brf { display: none; }
 .deel.gz { background: none; } .deel.gz iframe { transition: none; }
 .lijst .gz-v { display: none; }
 .fx b.lang { font-size: calc(var(--cw) * .074); }
@@ -6330,7 +6339,7 @@ const HK_KAART = {
     const straks = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1)), voorbij = L.filter(r => r.end < nu).sort((a, b) => (a.start < b.start ? 1 : -1));
     return [straks.length ? 'Op reis' : 'Terugkijken', [...straks.map(r => rij(r, r.start <= nu ? `dag ${1 - tussenDagen(nu, r.start)} van ${tussenDagen(r.start, r.end) + 1}` : 'nog ' + dg(tussenDagen(nu, r.start)))), ...voorbij.map(r => rij(r, dg(tussenDagen(r.end, nu)) + ' geleden'))].slice(0, 7), 'Tik op het boek om een reis te maken'];
   },
-  'x-gazet': () => ['In de krant', GZ.nu ? [...new Set(GZ.nu.bladen.flatMap(b => b[1]))].slice(0, 7).map(id => ({ t: GZ.nu.stukken[id].kop, r: GZ.nu.stukken[id].rubriek || '', fn: () => openGazet(id) })) : [], 'Elke ochtend ligt hier een nieuwe krant'],
+  'x-gazet': () => ['In de krant', [...(POST.nu ? [{ t: 'Er ligt een brief voor je', r: 'Openen', let: 1, fn: () => openPost() }] : []), ...(GZ.nu ? [...new Set(GZ.nu.bladen.flatMap(b => b[1]))].slice(0, 7).map(id => ({ t: GZ.nu.stukken[id].kop, r: GZ.nu.stukken[id].rubriek || '', fn: () => openGazet(id) })) : [])], 'Elke ochtend ligt hier een nieuwe krant'],
   'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
   journal(j) {
     if (opSlot(j)) return ['Op slot', [], 'Tik op het boek en geef je pincode'];
@@ -6791,6 +6800,78 @@ async function gzOpen(blad, naam, id) {
     const h = (await r.text()).replace('<head>', '<head><base href="gazet/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { if (!krant) d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify(knAlle()); logLoad('knipsels').then(() => { if (!weg && JSON.stringify(knAlle()) !== voor) try { f.contentWindow.gazetNieuw(); } catch {} }).catch(() => {}); }; f.srcdoc = h;
   } catch { toast(naam + ' openen lukt nu niet'); closeLayer(laag); }
+}
+/* ---------- Een briefje bij de post ----------
+   Af en toe ligt er een envelop op De Gazet: op oudejaar je jaar in kaartjes, op je verjaardag, of zomaar iets van vroeger. Ze ligt er tot het einde van de dag waarop je ze opende.
+   Logboek "post": wat al open was ({ id: brief, open: dag }) en wat je aan jezelf schreef ({ id: 'aan-<brief van volgend jaar>', t }). Het scherm zelf staat in post/ en wordt pas geladen als er een brief ligt.
+   Regels: enkel uit boeken die niet op slot zijn, en nooit iets uit je dromen. Een kaartje waar niets op te zeggen valt, komt er niet bij. */
+const POST = { nu: null, d: null, klaar: null, proef: null };
+const POST_ENV = { jaar: ['#e9b84f', '#26221e', 'p-jaar'], jarig: ['#a9cdd8', '#26221e', 'p-taart'], toen: ['#f0b49a', '#26221e', 'p-toen'] };
+function postKies() {
+  if (POST.proef) return POST.proef; if (window.GAST) return null;   // gedeeld toestel: geen post
+  const d = today(), Y = d.getFullYear(), md = dayStr(d).slice(5), nu = dayStr(d), j = S.data && S.data.jarig, m = j && dayStr(new Date(Y, +j.slice(0, 2) - 1, +j.slice(3), 12));
+  const b = md === '12-31' ? { soort: 'jaar', y: Y } : md <= '01-06' ? { soort: 'jaar', y: Y - 1 } : m && nu >= m && tussenDagen(m, nu) < 3 ? { soort: 'jarig', y: Y } : null; if (!b) return null;
+  b.id = b.soort + '-' + b.y; const g = logItems('post').find(x => x.id === b.id); return g && g.open && g.open < nu ? null : b;
+}
+function postEnvelop(b) {
+  const [k, i, z] = POST_ENV[b.soort], e = el('span', 'brf'), t = el('b', null, 'Kwinten'), s = el('span', 'brf-z'), p = el('i'); e.style.setProperty('--ek', k); e.style.setProperty('--ei', i); p.style.setProperty('--z', `url(${kaftUrl(z)})`); s.append(p);
+  t.append(el('em', null, { jaar: 'bij de krant', jarig: 'persoonlijk', toen: 'van vroeger' }[b.soort])); e.append(s); e.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 76 40" fill="none" stroke="currentColor" stroke-width="1.300"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="11"/><path d="M38 11q5-4 10 0t10 0 10 0 8 0M39 18q5-4 10 0t10 0 10 0 7 0M39 25q5-4 10 0t10 0 10 0 7 0"/></svg>'); e.append(t); return e;
+}
+// de envelop op de krant leggen (of weghalen); de eerste keer dwarrelt ze erop
+async function postTeken() {
+  const bk = $('.gz-b .c-book'); if (!bk) return; await logLocal('post');
+  const b = POST.nu = POST.d ? POST.nu : postKies(), oud = $('.gz-b .brf'); if (oud && (!b || oud.dataset.id !== b.id)) oud.remove(); if (!b || (oud && oud.isConnected) || $('.gz-b .brf')) return;
+  const e = postEnvelop(b); e.dataset.id = b.id; e.title = 'Er ligt een brief voor je'; e.onclick = ev => { ev.stopPropagation(); if (e.closest('.c-item').classList.contains('center')) openPost(); else scrollToBook('x-gazet', true); }; $('.gz-b .c-book').append(e);
+  if (ls.get('journal-post') !== b.id) { ls.set('journal-post', b.id); e.style.visibility = 'hidden'; setTimeout(() => { if (!layers.length) scrollToBook('x-gazet', true); setTimeout(() => { e.style.visibility = ''; e.classList.add('valt'); buzz(6); }, 650); }, 900); }
+  homeExtrasLabels(); homeKaart();
+}
+const postLaad = () => POST.klaar || (POST.klaar = new Promise((ja, nee) => {
+  const c = el('link'), s = el('script'); c.rel = 'stylesheet'; c.href = 'post/post.css?v=' + APP_VERSION; s.src = 'post/post.js?v=' + APP_VERSION; let n = 0; c.onload = s.onload = () => { if (++n === 2) ja(); }; c.onerror = s.onerror = () => { POST.klaar = null; nee(new Error('post')); }; document.head.append(c, s);
+}));
+async function openPost() {
+  const b = POST.nu; if (!b || POST.d) return; POST.d = {}; let P = null, weg = false;
+  pushLayer('post', () => { weg = true; const af = () => { POST.d = null; postTeken(); homeKaart(); }; if (P) P.sluit(af); else af(); });
+  buzz(6);
+  try {
+    const [, K] = await Promise.all([postLaad(), postKaarten(b)]); if (weg) return;
+    const env = () => $('.gz-b.center .brf'), [kleur, inkt] = POST_ENV[b.soort];
+    P = POST.d = window.postOpen({ naam: 'Een brief voor je', kleur, inkt, kaarten: K, kaft: kaftUrl, envelop: () => postEnvelop(b), van: env, weg: v => { const e = env(); if (e) e.classList.toggle('weg', v); }, dicht: () => closeLayer('post'), bewaar: t => logPut('post', { id: 'aan-' + b.soort + '-' + (b.y + 1), t, created: nowIso() }) });
+    if (!POST.proef) { const o = logItems('post').find(x => x.id === b.id); if (!o) logPut('post', { id: b.id, open: dayStr(today()) }); }
+  } catch (e) { console.warn('post', e); toast('De brief openen lukt nu niet'); closeLayer('post'); }
+}
+const postPagina = (b, e, jaren) => ({ soort: 'citaat', kop: jaren === 1 ? 'Een jaar geleden' : jaren + ' jaar geleden', kaft: POST_ENV[b.soort][2], ...(b.soort === 'jarig' ? { kleur: '#edc0c8', inkt: '#6e2b46' } : { kleur: '#4f7f68' }), wanneer: fmtDayL(e.day), tekst: e.lines.filter(l => l.length > 2).slice(0, 3).join('. ').slice(0, 150), knop: 'Naar die dag', fn: () => { closeLayer('post'); setTimeout(() => jumpTo(e.j, e.p), 1100); } });
+const postOpDag = (md, voor) => { const M = new Map(); for (const e of textEntries()) if (e.day && !e.torn && e.day.slice(5) === md && +e.day.slice(0, 4) < voor && (!M.has(e.day) || e.j !== NJ)) M.set(e.day, e); return [...M.values()].sort((x, y) => (x.day < y.day ? 1 : -1)); };
+async function postKaarten(b) {
+  if (window.POST_NEP) return window.POST_NEP(b);
+  await contactsLoad(false, true).catch(() => {}); const aan = logItems('post').find(x => x.id === 'aan-' + b.id), K = [];
+  const vorig = aan && { soort: 'citaat', kop: 'Van jezelf', kaft: POST_ENV[b.soort][2], ...(b.soort === 'jarig' ? { kleur: '#edc0c8', inkt: '#6e2b46' } : { kleur: '#2e3560' }), wanneer: 'Dit schreef je ' + fmtDayL(aan.created.slice(0, 10)), tekst: aan.t };
+  if (b.soort === 'jarig') {
+    K.push({ soort: 'brief', kop: 'Proficiat!', kaft: 'p-taart', kleur: '#edc0c8', inkt: '#6e2b46', tekst: ['Dag Kwinten,', 'Een heel gelukkige verjaardag! Ik ben even in je journals gaan bladeren, op zoek naar hoe je de vorige keren vierde.', 'Maak er een mooie dag van.'] });
+    if (vorig) K.push(vorig); for (const e of postOpDag(S.data.jarig, b.y).slice(0, 5)) K.push(postPagina(b, e, b.y - +e.day.slice(0, 4)));
+    K.push({ soort: 'schrijf', kop: 'Volgend jaar', kaft: 'p-taart', kleur: '#edc0c8', inkt: '#6e2b46', tekst: 'Schrijf iets aan jezelf. Je krijgt het op je volgende verjaardag terug.', plek: 'Beste ik,' }); return K;
+  }
+  if (b.soort === 'toen') { const e = postOpDag(dayStr(today()).slice(5), b.y)[0]; return e ? [postPagina(b, e, b.y - +e.day.slice(0, 4))] : []; }
+  const y = b.y, Y = String(y), inY = d => (d || '').startsWith(Y), st = await yearStats(y); await Promise.all(['reizen', 'recipes', 'knipsels'].map(n => logLocal(n))); const open = k => !mapDicht(k), veel = (n, a, c) => (n === 1 ? a : c);
+  K.push({ soort: 'brief', kop: 'Jouw ' + y, kaft: 'p-jaar', kleur: '#2e3560', tekst: ['Dag Kwinten,', `${y} zit er${today().getFullYear() > y ? 'op' : ' bijna op'}. Ik hield een beetje bij wat je schreef, zag en meemaakte, en maakte er kaartjes van.`, 'Veel plezier ermee, en een heel mooi nieuw jaar.'] });
+  if (vorig) K.push(vorig);
+  const dagen = [...new Set(textEntries().filter(e => inY(e.day) && !e.torn).map(e => e.day))], mnd = Array(12).fill(0); dagen.forEach(d => mnd[+d.slice(5, 7) - 1]++);
+  if (dagen.length > 4) K.push({ titel: 'Opgeschreven', n: dagen.length, bij: 'dagen waarop je iets schreef', kaft: 'fieldnotes', kleur: '#e9d3ae', balken: mnd, voet: `Het meest in ${MAAND[mnd.indexOf(Math.max(...mnd))]}.` });
+  const R = open('x-reis') ? reisLijst().filter(r => inY(r.start) && r.end <= dayStr(today())).sort((a, c) => (a.start < c.start ? -1 : 1)) : [], nacht = r => tussenDagen(r.start, r.end);
+  if (R.length) { const n = R.reduce((a, r) => a + nacht(r), 0); K.push({ titel: 'Op reis', n, bij: veel(n, 'nacht van huis', 'nachten van huis'), kaft: 'reis', kleur: '#3f8d8c', inkt: '#fffaf0', rijen: R.slice(0, 4).map(r => [r.name, MAAND[+r.start.slice(5, 7) - 1]]) }); }
+  else if (st.pl.length > 2) K.push({ titel: 'Onderweg', n: st.pl.length, bij: st.newPl.length ? `plaatsen, waarvan ${st.newPl.length} nieuw` : 'plaatsen', kaft: 'reis', kleur: '#3f8d8c', inkt: '#fffaf0', rijen: st.pl.slice(0, 4).map(([n, k]) => [n, k + ' keer']) });
+  if (open('x-mens')) {
+    const M = mentionIndex(), G = new Map(); for (const p of peopleAll()) { const v = voornaam(p.name); if (!v || /^kwinten$/i.test(v)) continue; const n = new Set(ppMentions(p).hits.map(i => M.list[i].day).filter(inY)).size, o = G.get(normS(v)); if (n > 1 && (!o || n > o.n)) G.set(normS(v), { p, v, n }); }
+    const T = [...G.values()].sort((a, c) => c.n - a.n); if (T.length > 2) K.push({ titel: 'Samen', n: T.length, bij: 'mensen in je journal', kaft: 'mens', kleur: '#aacdb8', gezichten: T.slice(0, 3).map(({ p, v, n }) => { const f = (p.own && p.own.foto) || (p.c && p.c.foto) || ''; return { t: v, r: n + ' keer', foto: /^(https:|data:)/.test(f) ? f : '', l: initials(p.name), kleur: `hsl(${rcTint({ name: p.name })} 36% 42%)` }; }) });
+  }
+  if (open('x-media')) {
+    const afl = st.ser.reduce((a, q) => a + q.n, 0), uit = st.books.filter(q => q.done).length, r = [st.fTop && [st.fTop.title, 'beste film'], st.ser[0] && [st.ser[0].s.title, afl > 1 ? afl + ' afleveringen' : 'serie'], st.books[0] && [st.books[0].b.title, uit ? uit + (uit === 1 ? ' boek uit' : ' boeken uit') : 'boek'], st.games[0] && [st.games[0].g.title, veel(st.games[0].n, '1 dag', st.games[0].n + ' dagen')]].filter(Boolean);
+    if (r.length > 1) K.push({ titel: 'Gekeken en gelezen', n: st.films.length || st.ser.length, bij: st.films.length ? veel(st.films.length, 'film', 'films') : 'series', kaft: 'media', kleur: '#5f86ad', inkt: '#fffaf0', rijen: r });
+  }
+  if (open('x-rec')) { const L = logItems('recipes').map(r => ({ r, n: new Set(rcHits(r).map(e => e.day).filter(inY)).size })).filter(q => q.n).sort((a, c) => c.n - a.n), n = L.reduce((a, q) => a + q.n, 0); if (L.length > 1) K.push({ titel: 'In de keuken', n, bij: 'keer uit je kookboek', kaft: 'rec', kleur: '#f0b49b', rijen: L.slice(0, 4).map(q => [q.r.name, q.n + ' keer']) }); }
+  if (open('x-kast')) { const F = st.objs.filter(o => o.img); if (F.length > 2) K.push({ titel: 'In het kabinet', n: st.objs.length, bij: 'dingen erbij', kaft: 'kast', kleur: '#8d4a63', inkt: '#fffaf0', fotos: F.slice(-3).map(o => ({ src: imgGet(o.img), t: kastTitel(o, '') })) }); }
+  if (open('x-proj')) { const A = st.pjs.filter(q => inY(q.p.doneAt)); if (A.length) K.push({ titel: 'Afgewerkt', n: A.length, bij: veel(A.length, 'project klaar', 'projecten klaar'), kaft: 'proj', kleur: '#b5b8de', rijen: A.slice(0, 4).map(q => [q.p.name, MAAND[+q.p.doneAt.slice(5, 7) - 1]]) }); }
+  K.push({ soort: 'schrijf', kop: 'Tot in ' + (y + 1), kaft: 'p-jaar', kleur: '#2e3560', tekst: `Schrijf iets aan jezelf. Volgend oudejaar zit het in de envelop.`, plek: `Tegen eind ${y + 1}` });
+  return K;
 }
 /* ---------- Twee tot vier boeken naast elkaar (pc en liggende tablet) ----------
    Frames met elk de hele app, en lijnen ertussen om te verslepen. In elk vak (in de code: helft) werkt "terug" zoals altijd: je komt op de plank en neemt een ander boek.
@@ -15261,7 +15342,7 @@ const homeSub = {
   mail: () => { const n = mailNieuw().length; return !MAIL.geheugen.klaar ? 'je Gmail' : n ? `${n} nieuw` : 'niets nieuws'; },
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
   reis: () => { const nu = dayStr(new Date()), L = reisLijst(), e = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1))[0], n = e && tussenDagen(nu, e.start); return e ? (n > 0 ? `nog ${n} ${n === 1 ? 'dag' : 'dagen'}` : 'je bent op reis') : L.length ? `${L.length} ${L.length === 1 ? 'reis' : 'reizen'}` : 'je reizen'; },
-  gazet: () => gzDag(),
+  gazet: () => (POST.nu ? 'er ligt een brief voor je' : gzDag()),
   proj: () => { const n = pjItems().filter(p => !pjReis(p) && (p.status || 'lopend') === 'lopend').length; return n ? `${n} lopend` : 'notebook'; },
   media: () => { const f = logItems('films').length, g = logItems('games').length; return [f && `${f} film${f === 1 ? '' : 's'}`, g && `${g} game${g === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || 'films en games'; },
   mens: () => { const n = logItems('people').length; return n ? 'mensen en cadeaus' : 'adresboek'; },
@@ -15297,6 +15378,7 @@ function homeExtras(track, books) {
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
   if (!logLoaded.knipsels) logLocal('knipsels').then(homeExtrasLabels);
   if (!GZ.eds) gzLokaal();
+  postTeken().catch(e => console.warn('post', e));
 }
 // een boekje met een kaft van papier; tot de afbeelding er is, zie je de kleur van het papier
 function fxBoek(track, key, title, sub, bg, fg, open) {

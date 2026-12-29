@@ -1,0 +1,46 @@
+/* Briefjes bij de post: de envelop en de kaartjes die eruit komen (post.js). De envelop op de plank staat in index.html (.brf) */
+dialog.post { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; color: #26221e; --w: min(86vw, calc((100dvh - 150px) / 1.42), 410px); --e: min(84vw, 62dvh, 470px); touch-action: none; user-select: none; -webkit-user-select: none; }
+dialog.post::backdrop { background: none; }
+.po-waas { position: absolute; inset: 0; background: rgba(48,36,22,.5); } :root[data-nacht] .po-waas { background: rgba(0,0,0,.62); }
+.po-x { position: absolute; z-index: 60; top: max(14px, env(safe-area-inset-top)); right: 16px; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: 3px 4px 12px rgba(0,0,0,.28); cursor: pointer; display: grid; place-items: center; }
+.po-x svg { width: 20px; height: 20px; } .po-x:active { transform: scale(.94); }
+.post :focus-visible { outline: 2px solid var(--acc-vlak); outline-offset: 3px; }
+.po-stip { position: absolute; z-index: 5; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+.po-stip i { width: 8px; height: 8px; border-radius: 4px; background: rgba(255,250,240,.45); transition: width .28s cubic-bezier(.2,.8,.2,1), background .28s; } .po-stip i.nu { width: 22px; background: #f08a35; }
+
+/* de envelop, achterkant: binnenkant, zak en klep zijn aparte lagen, zodat de kaartjes ertussen zitten */
+.po-vlucht, .po-e { position: absolute; left: 50%; top: 50%; width: var(--e); height: calc(var(--e) * .66); margin: calc(var(--e) * -.33) 0 0 calc(var(--e) * -.5); }
+.po-vlucht { z-index: 40; perspective: 1400px; } .po-draai { position: absolute; inset: 0; transform-style: preserve-3d; }
+.po-draai > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .po-draai > .po-dicht { transform: rotateY(180deg); }
+.po-vlucht .brf { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform: none; animation: none; }
+.po-e { pointer-events: none; } .po-e svg, .po-dicht svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.po-binnen { z-index: 10; filter: drop-shadow(6px 12px 18px rgba(40,25,10,.4)); } .po-zak { z-index: 30; } .po-klep { z-index: 31; perspective: 1400px; } .po-klep.op { z-index: 11; }
+.po-klep > div { position: absolute; inset: 0; transform-origin: 50% 0; }
+.po-dicht { filter: drop-shadow(6px 12px 18px rgba(40,25,10,.35)); }
+
+/* de kaartjes */
+.po-stapel { position: absolute; z-index: 20; left: 50%; top: calc(50% - 10px); width: 0; height: 0; }
+.pk { position: absolute; left: calc(var(--w) / -2); top: calc(var(--w) * -.71); width: var(--w); height: calc(var(--w) * 1.42); container-type: size; border-radius: 12px; background: var(--k); color: var(--i, #26221e); overflow: hidden; box-shadow: 6px 12px 30px -6px rgba(40,25,10,.5), 1px 2px 4px rgba(40,25,10,.25); transition: transform .42s cubic-bezier(.2,.85,.25,1), opacity .3s; will-change: transform; cursor: pointer; text-align: left; }
+.pk:focus-visible { outline: none; } .sleept .pk { transition: none; } .pk::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.35); pointer-events: none; z-index: 5; }
+.pk.zij::before { content: ''; position: absolute; inset: 0; z-index: 6; background: rgba(40,28,14,.28); }
+.pk-kunst { position: absolute; left: 20cqw; top: 19cqw; width: 80cqw; height: 113.6cqw; background-size: 100% 100%; -webkit-mask: radial-gradient(ellipse 52% 40% at 53% 57%, #000 84%, transparent 100%); mask: radial-gradient(ellipse 52% 40% at 53% 57%, #000 84%, transparent 100%); }
+.pk h3 { position: absolute; left: 7.500cqw; top: 7cqw; margin: 0; font: 600 max(17px, 5.600cqw)/1.2 var(--titel); }
+.pk-n { position: absolute; left: 7cqw; right: 6cqw; top: 14.500cqw; display: flex; align-items: baseline; gap: 2.600cqw; } .pk-n b { font: 200 21cqw/1 var(--titel); letter-spacing: -.045em; font-variant-numeric: tabular-nums; } .pk-n span { font: 600 max(15px, 4.500cqw)/1.25 var(--sans); max-width: 40cqw; }
+.pk-vel { position: absolute; left: 0; right: 0; bottom: 0; height: 47cqw; color: #26221e; } .pk-vel > svg { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(100% + 5cqw); filter: drop-shadow(-1px -3px 5px rgba(30,18,8,.38)); }
+.pk-in { position: absolute; inset: 2cqw 7.500cqw 5cqw; display: flex; flex-direction: column; justify-content: center; gap: 0; }
+.pk-r { display: flex; align-items: baseline; gap: 12px; min-height: 9.500cqw; font: 400 max(15px, 4.300cqw)/1.3 var(--sans); } .pk-r span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pk-r em { flex: none; font-style: normal; font-size: max(13px, 3.500cqw); color: #645b51; font-variant-numeric: tabular-nums; } .pk-r.top span { font-weight: 600; }
+.pk-bal { flex: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.600cqw; align-items: end; padding-top: 2cqw; } .pk-bal div { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; align-items: center; gap: 4px; font: 400 13px/1 var(--sans); color: #645b51; } .pk-bal i { width: 100%; border-radius: 3px 3px 0 0; background: #cfb68d; transform-origin: 50% 100%; } .pk-bal .top { color: #a94a06; font-weight: 700; } .pk-bal .top i { background: #d9651a; }
+.pk-bij { margin: 2cqw 0 0; font: 400 max(13px, 3.600cqw)/1.35 var(--sans); color: #645b51; }
+.pk-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3cqw; } .pk-g figure { margin: 0; text-align: center; font: 600 max(14px, 3.900cqw)/1.25 var(--sans); min-width: 0; } .pk-g small { display: block; font: 400 max(13px, 3.300cqw)/1.3 var(--sans); color: #645b51; }
+.pk-g .rond { width: 18cqw; height: 18cqw; margin: 0 auto 1.600cqw; border-radius: 50%; display: grid; place-items: center; background: var(--t, #529480) center / cover; color: #fffaf0; font: 600 6cqw/1 var(--titel); box-shadow: 1px 2px 5px rgba(40,25,10,.4); }
+.pk-f { position: absolute; left: 6cqw; right: 6cqw; bottom: 6cqw; height: 44cqw; } .pk-f figure { position: absolute; margin: 0; width: 32cqw; padding: 1.800cqw 1.800cqw 0; background: #fffdf8; color: #26221e; box-shadow: 2px 4px 9px rgba(20,10,5,.4); font: 400 max(13px, 3.100cqw)/1.2 var(--sans); text-align: center; } .pk-f figure div { aspect-ratio: 1; background: #ddd3c4 center / cover; } .pk-f figcaption { padding: 1.600cqw 0 1.800cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-f figure:nth-child(1) { left: -1cqw; bottom: 1cqw; transform: rotate(-5deg); } .pk-f figure:nth-child(2) { left: 28cqw; bottom: 4cqw; transform: rotate(2deg); } .pk-f figure:nth-child(3) { right: -1cqw; bottom: 0; transform: rotate(6deg); }
+
+/* de brief en het blaadje om zelf iets op te schrijven */
+.pk.brief { background: #fbf6ea; color: #26221e; cursor: pointer; } .pk.brief .pk-tek { position: absolute; left: 9cqw; right: 9cqw; top: 40cqw; font: 400 max(17px, 5.700cqw)/1.42 Newsreader, Georgia, serif; } .pk.brief p { margin: 0 0 4cqw; } .pk-groet { position: absolute; left: 9cqw; bottom: 9cqw; font: italic 400 max(17px, 5.700cqw)/1.3 Newsreader, Georgia, serif; } .pk-tek.kort { font-size: max(16px, 5cqw) !important; }
+.pk-kop { position: absolute; left: 0; right: 0; top: 0; height: 33cqw; background: var(--b); overflow: hidden; box-shadow: 0 3px 7px rgba(30,18,8,.3); } .pk-kop i { position: absolute; right: -4cqw; top: -28.500cqw; width: 58cqw; height: 82.400cqw; background-size: 100% 100%; } .pk-kop b { position: absolute; left: 9cqw; bottom: 6cqw; max-width: 46cqw; font: 600 8.600cqw/1.05 var(--titel); letter-spacing: -.02em; color: var(--bi, #fbf4e6); }
+.pk-quote { position: absolute; left: 9cqw; right: 9cqw; top: 41cqw; } .pk-quote small { display: block; margin-bottom: 3cqw; font: 600 max(14px, 3.800cqw)/1.3 var(--sans); color: #a94a06; } .pk-quote q { display: block; quotes: none; font: 400 max(18px, 6.400cqw)/1.35 Newsreader, Georgia, serif; }
+.pk .po-knop { position: absolute; left: 9cqw; bottom: 9cqw; min-height: 46px; padding: 0 22px; border: 0; border-radius: 23px; background: #26221e; color: #fbf4e6; font: 600 15px var(--sans); cursor: pointer; transition: opacity .2s, transform .07s; } .pk .po-knop:active { transform: scale(.97); } .pk .po-knop:disabled { opacity: .45; cursor: default; } .pk .po-knop.klaar { opacity: 1; background: #d9651a; color: #26221e; }
+.pk textarea { position: absolute; left: 9cqw; right: 9cqw; top: 58cqw; width: 82cqw; height: 45.800cqw; box-sizing: border-box; padding: 0; border: 0; outline: 0; resize: none; color: #26221e; font: 400 max(17px, 5.200cqw)/9cqw Newsreader, Georgia, serif; background: repeating-linear-gradient(transparent 0 calc(9cqw - 1px), rgba(60,42,20,.25) calc(9cqw - 1px) 9cqw); user-select: text; -webkit-user-select: text; touch-action: auto; } .pk textarea::placeholder { color: #847a70; }
+.pk.brief .pk-tek.kort { top: 40cqw; }
+@media (prefers-reduced-motion: reduce) { .pk, .po-stip i { transition: none; } }
