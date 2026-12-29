@@ -4691,7 +4691,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-7';
+const APP_VERSION = '2026.12.29-8';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -6651,6 +6651,11 @@ const gazetApi = {
   rand() { const p = el('i'); p.style.cssText = 'position:fixed;visibility:hidden;padding:var(--safe-top) 0 var(--safe-bot)'; document.body.append(p); const c = getComputedStyle(p), r = { top: parseFloat(c.paddingTop) || 0, onder: parseFloat(c.paddingBottom) || 0 }; p.remove(); return r; },
   plek() { const b = $('.c-item[data-key="x-gazet"]'), cv = b && b.querySelector('.cover'); if (!cv || $('#view-home').hidden || ALLES.open || !b.classList.contains('center')) return null; const r = cv.getBoundingClientRect(); return r.width > 30 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null; },
   klaar() { if (GZ.d) GZ.d.classList.add('klaar'); const b = $('.c-item[data-key="x-gazet"]'); if (b) b.classList.add('gz-weg'); },
+  plof: () => buzz(9),
+  duw() {   // de krant springt weg: de boeken ernaast wijken even uit
+    const L = $$('#c-track .c-item'), i = L.findIndex(b => b.dataset.key === 'x-gazet');
+    L.forEach((b, k) => { const n = k - i, w = Math.sign(n) * 34 / Math.abs(n); if (n && Math.abs(n) < 4) b.animate([{ transform: 'none' }, { transform: `translateX(${w}px) rotate(${Math.sign(n) * 3 / Math.abs(n)}deg)`, offset: .3, easing: 'ease-in-out' }, { transform: `translateX(${-w * .3}px)`, offset: .65, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 620, delay: 90 + Math.abs(n) * 40, easing: 'cubic-bezier(.2,.8,.3,1)' }); });
+  },
   knipsels: knAlle, geknipt: id => logItems('knipsels').some(x => x.id === id), knip(x) { logPut('knipsels', x); homeKaart(); }, nest() {},
   plak(id, terug) { const o = logItems('knipsels').find(x => x.id === id); logDel('knipsels', id); homeKaart(); if (terug && o) undoBar('Knipsel weggehaald', () => { logPut('knipsels', o); homeKaart(); try { GZ.f.contentWindow.gazetNieuw(); } catch {} }, GZ.d); },
   dicht: () => closeLayer('gazet'),
