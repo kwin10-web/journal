@@ -4682,7 +4682,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-9';
+const APP_VERSION = '2026.12.29-10';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -8113,12 +8113,12 @@ function finRijen(sh, tz) {
                  status: String(r[3]), cat: String(r[4]), notitie: String(r[5]),
                  start: /^resterend/i.test(String(r[1])) });
   }
-  // saldo per betaalmethode: kolommen J (naam) en K (totaal) onder de kop
-  var saldo = [], s = sh.getRange(kop + 1, 10, Math.min(12, last - kop), 2).getValues();
+  // saldo per betaalmethode: kolommen J (naam), K (totaal) en L (wat je zelf natelde) onder de kop
+  var saldo = [], s = sh.getRange(kop + 1, 10, Math.min(12, last - kop), 3).getValues();
   for (var j = 0; j < s.length; j++) {
     var n = String(s[j][0]).trim();
     if (!n) { if (saldo.length) break; continue; }
-    saldo.push({ naam: n, bedrag: typeof s[j][1] === 'number' ? s[j][1] : null });
+    saldo.push({ rij: kop + 1 + j, naam: n, bedrag: typeof s[j][1] === 'number' ? s[j][1] : null, teld: typeof s[j][2] === 'number' ? s[j][2] : null });
   }
   return { kop: kop, rijen: rijen, saldo: saldo };
 }
@@ -8136,7 +8136,8 @@ function finOverzicht(ss) {
     if (getal(r[0]) === null && m.every(function (n) { return n === null; })) return;   // geen bedragen, bijvoorbeeld een rekeningnummer
     blok.rijen.push({ rij: i + 1, naam: naam, totaal: getal(r[0]) || 0, m: m });
   });
-  return { gid: sh.getSheetId(), blokken: blokken.filter(function (b) { return b.rijen.length; }) };
+  // kan: wat de app met dit script nog mag aanpassen buiten de vaste kosten en het beginbedrag
+  return { gid: sh.getSheetId(), kan: ['naam'], blokken: blokken.filter(function (b) { return b.rijen.length || /^(grote|inkomst)/i.test(b.naam); }) };
 }
 /* aanpassen in het tabblad "overzicht": enkel de regels onder "vaste kosten" en het beginbedrag van een spaarrekening.
    De rest van dat tabblad zijn formules, daar komt dit niet aan. */
@@ -8175,6 +8176,76 @@ function finOverzichtZet(ss, wat, b) {
   SpreadsheetApp.flush();
   return finOverzicht(ss);
 }
+/* een naam onder "grote aankopen" of "inkomsten": nieuw, anders of weg. De bedragen ernaast zijn formules die je uitgaven met
+   die categorie optellen. Daarom krijgen uitgaven met de oude naam meteen ook de nieuwe, zodat er niets uit je overzicht valt. */
+function finNaamZet(ss, wat, b) {
+  var o = finOverzicht(ss), sh = ss.getSheets().filter(function (s) { return s.getSheetId() === o.gid; })[0], rij = +b.rij || 0;
+  var is = b.blok === 'in' ? /^inkomst/i : /^grote/i, blok = o.blokken.filter(function (x) { return is.test(x.naam); })[0];
+  if (!blok) throw new Error('blok niet gevonden in overzicht');
+  var nu = blok.rijen.filter(function (r) { return r.rij === rij; })[0], oud = nu ? nu.naam : '', klein = function (x) { return String(x).toLowerCase(); };
+  if (rij ? !nu || oud !== String(b.was) : wat === 'naamwis') return { error: 'veranderd' };
+  // staat dezelfde naam ook in een ander blok, dan horen enkel de ontvangsten bij inkomsten en enkel de uitgaven bij de rest
+  var elders = o.blokken.some(function (x) { return x !== blok && !/^vaste/i.test(x.naam) && x.rijen.some(function (r) { return klein(r.naam) === klein(oud); }); }), plek = [];
+  if (rij) finTabbladen(ss).forEach(function (t) {
+    var s = ss.getSheetByName(t.naam), kop = finKop(s), n = s.getLastRow() - kop; if (n < 1) return;
+    s.getRange(kop + 1, 4, n, 3).getValues().forEach(function (r, i) {
+      if (klein(r[2]) === klein(oud) && !(elders && (r[0] > 0) !== (b.blok === 'in'))) plek.push({ cel: s.getRange(kop + 1 + i, 6), was: r[2] });
+    });
+  });
+  if (wat === 'naamwis') {
+    if (plek.length) throw new Error('Er staan nog uitgaven of inkomsten bij.');
+    sh.getRange(rij, 4).clearContent(); SpreadsheetApp.flush(); return finOverzicht(ss);
+  }
+  var naam = String(b.naam || '').trim().slice(0, 100);
+  if (!naam || /^[=+\-<>'@]/.test(naam) || /[*?~]/.test(naam)) throw new Error('Die naam kan niet in je sheet. Begin met een letter, zonder * of ?.');
+  if (o.blokken.some(function (x) { return !/^vaste/i.test(x.naam) && x.rijen.some(function (r) { return r.rij !== rij && klein(r.naam).trim() === klein(naam); }); })) throw new Error('Die naam staat al in je overzicht.');
+  var toegevoegd = 0;
+  if (!rij) {   // de eerste regel van het blok die zijn formules al heeft maar nog geen naam, anders een regel erbij
+    var v = sh.getRange(1, 3, sh.getLastRow(), 3), w = v.getValues(), f = v.getFormulas(), laatste = 0;
+    for (var i = blok.rij; i < w.length; i++) {
+      var kop = typeof w[i][0] === 'string' && w[i][0].trim() && !String(w[i][1]).trim() && !f[i][0]; if (kop) break;
+      if (!/SUMIF/i.test(f[i][2])) continue;
+      laatste = i + 1; if (!String(w[i][1]).trim()) { rij = i + 1; break; }
+    }
+    if (!laatste) throw new Error('Dat blok heeft geen regel met formules in je sheet.');
+    if (!rij) {   // boven de laatste regel, zodat de som in de titel van het blok ze meetelt
+      rij = laatste > blok.rij + 1 ? laatste : laatste + 1; toegevoegd = rij; sh.insertRowBefore(rij);
+      var bron = rij === laatste ? laatste + 1 : laatste;
+      sh.getRange(bron, 3, 1, 14).copyTo(sh.getRange(rij, 3, 1, 14), SpreadsheetApp.CopyPasteType.PASTE_NORMAL, false);
+    }
+  }
+  var cel = sh.getRange(rij, 4), gedaan = 0;
+  try {
+    cel.setValue(naam); SpreadsheetApp.flush();
+    if (String(cel.getValue()) !== naam) throw new Error('Je sheet leest die naam als een datum of een getal. Kies een andere.');
+    plek.forEach(function (p) { p.cel.setValue(naam); gedaan++; });
+  } catch (e) {   // niets half laten staan
+    if (toegevoegd) sh.deleteRow(toegevoegd); else if (oud) cel.setValue(oud); else cel.clearContent();
+    SpreadsheetApp.flush(); plek.slice(0, gedaan).forEach(function (p) { p.cel.setValue(p.was); }); throw e;
+  }
+  SpreadsheetApp.flush();
+  return finOverzicht(ss);
+}
+/* de lichte vakjes van een betaalmethode in een maand: wat er nog op stond (de regel "resterend bedrag …", kolom D) en wat je natelde (kolom L) */
+function finTab(sh, tz) {
+  var r = finRijen(sh, tz);
+  if (r.kop) { var f = sh.getRange(r.kop + 1, 4, 12, 1).getFormulas(); r.rijen.forEach(function (x) { if (x.start && (f[x.rij - r.kop - 1] || [''])[0]) x.f = true; }); }
+  return { tab: sh.getName(), gid: sh.getSheetId(), rijen: r.rijen, saldo: r.saldo, teller: true };
+}
+function finTeller(sh, tz, b) {
+  var t = finTab(sh, tz), klein = function (x) { return String(x || '').trim().toLowerCase(); }, was = b.was || {}, cent = function (n) { return typeof n === 'number' ? Math.round(n * 100) : null; };
+  var st = t.rijen.filter(function (r) { return r.start && klein(r.status) === klein(b.naam); })[0], s = t.saldo.filter(function (x) { return klein(x.naam) === klein(b.naam); })[0];
+  var doe = [], zet = function (k, r, kolom, nu) {
+    if (!(k in b)) return;
+    if (!r || (b[k] !== null && (typeof b[k] !== 'number' || !isFinite(b[k])))) throw new Error('bedrag ongeldig');
+    if (cent(nu) !== cent(was[k])) throw new Error('veranderd');
+    doe.push(function () { sh.getRange(r.rij, kolom).setValue(b[k] === null ? '' : Math.round(b[k] * 100) / 100); });
+  };
+  if (st && st.f && 'start' in b) throw new Error('Dat bedrag rekent je sheet zelf uit.');
+  zet('start', st, 4, st && st.bedrag); zet('teld', s, 12, s && s.teld);
+  doe.forEach(function (f) { f(); }); SpreadsheetApp.flush();
+  return finTab(sh, tz);
+}
 function finWaarden(b) {
   var d = String(b.datum || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   var bedrag = Number(b.bedrag);
@@ -8210,12 +8281,13 @@ function fin(wat, p, body) {
   var over = function (o) { if (!o.error) { o.jaar = jaar; o.url = ss.getUrl(); } return o; };
   if (wat === 'overzicht') return over(finOverzicht(ss));
   if (wat === 'tab') {
-    var sh = tab(p.tab), r = finRijen(sh, tz);
-    return { tab: sh.getName(), gid: sh.getSheetId(), rijen: r.rijen, saldo: r.saldo };
+    return finTab(tab(p.tab), tz);
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     if (wat === 'vast' || wat === 'vastwis' || wat === 'beginbedrag') return over(finOverzichtZet(ss, wat, body));
+    if (wat === 'naam' || wat === 'naamwis') return over(finNaamZet(ss, wat, body));
+    if (wat === 'teller') return finTeller(tab(body.tab), tz, body);
     if (wat === 'nieuw') {
       var sh = tab(body.tab), kop = finKop(sh), last = Math.max(sh.getLastRow(), kop);
       var v = sh.getRange(kop + 1, 2, Math.max(1, last - kop), 3).getValues(), rij = kop + 1;
