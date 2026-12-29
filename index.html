@@ -2567,19 +2567,17 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 @media (min-width: 700px) { .md-rij { max-width: 460px; } }
 .md-rij em { font-style: normal; } .md-rij button:nth-last-child(3), .md-rij button:nth-last-child(3) ~ button { flex: 1 1 auto; padding: 0 10px; } @container (max-width: 400px) { .md-rij em { display: none; } }
 /* Google Books naast je boeken */
-.gb { display: flex; flex-direction: column; gap: 4px; max-width: 720px; }
+.gb { display: flex; flex-direction: column; gap: 4px; }
 .gb-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 10px; } .gb-h:first-child { margin-top: 0; } .gb-h h3 { margin: 0; font: 600 18px var(--serif); color: var(--ink); }
-.gb-r { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 4px 0; }
-.gb-r > i { flex: none; width: 40px; height: 58px; border-radius: 6px; background: var(--put) center / cover; box-shadow: var(--in); } .gb-r > i[style*=url] { box-shadow: 2px 3px 7px var(--schaduw); }
-.gb-r > span { flex: 1; min-width: 0; font: 500 14.5px/19px var(--sans); color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.gb-r small { display: block; font: 400 12.5px/17px var(--sans); color: var(--muted); }
-.gb-k { flex: none; position: relative; } .gb-r .z-sel { width: 122px; }
+.fl-door .gb .fl-grid { flex: none; } .fl-door .gb .fc-ph { align-items: flex-start; padding-top: 36px; } .fl-door .gb .fc-ph::before { display: none; } .gb .fc.niet .fc-front { opacity: .38; } .gb .fc-st { font-size: clamp(11px, 9cqw, 13px); padding: 2px 8px; border-radius: 10px; } .gb .fc-meta { font-size: clamp(11px, 9cqw, 13px); }
+.gb-pop { width: 230px; } .gb-open { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--paper); box-shadow: var(--op); font: 600 14.5px var(--sans); color: var(--acc); text-decoration: none; } .gb-pop .gb-open { margin: 8px 6px 6px; } .gb-open:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .gb-wie { margin: 0; padding: 8px 18px 6px; font: 600 14.5px/19px var(--sans); color: var(--ink); overflow-wrap: anywhere; } .gb-wie small { display: block; font: 400 12.5px/17px var(--sans); color: var(--muted); }
+.gb-k { flex: none; position: relative; }
 .gb-uitleg { margin: 6px 0 14px; max-width: 460px; font: 400 15px/22px var(--sans); color: var(--muted); }
 .gb-fout { margin: 0 0 12px; padding: 14px 18px 16px; border-radius: 22px; background: var(--put); box-shadow: var(--in); } .gb-fout p { margin: 0; font: 400 15px/21px var(--sans); color: var(--ink); } .gb-fout a { margin-top: 12px; }
 .gb-knop { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; box-sizing: border-box; height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--op); font: 600 14.5px var(--sans); color: var(--ink); text-decoration: none; white-space: nowrap; cursor: pointer; }
 .gb-knop.vol { background: var(--ink); color: var(--d-fbf7ee); } .gb-knop.stil { margin-top: 8px; padding: 0 4px; background: none; box-shadow: none; color: var(--muted); } .gb-knop:disabled { opacity: .55; cursor: default; } .gb-knop[hidden] { display: none; }
-.gb-voet { position: sticky; bottom: calc(-40px - var(--safe-bot)); display: flex; gap: 10px; margin: 10px 0 calc(-40px - var(--safe-bot)); padding: 18px 0 calc(16px + var(--safe-bot)); background: linear-gradient(transparent, var(--paper) 14px); } .gb-voet .vol { flex: 1; min-width: 0; } @container (max-width: 520px) { .gb-voet .gb-knop { padding: 0 14px; font-size: 13.5px; } }
-.gb :is(button, a):focus-visible { outline: 2px solid color-mix(in srgb, var(--acc) 50%, transparent); outline-offset: 2px; }
+.gb-voet { position: sticky; bottom: calc(-40px - var(--safe-bot)); display: flex; gap: 10px; margin: 10px 0 calc(-40px - var(--safe-bot)); padding: 18px 0 calc(16px + var(--safe-bot)); background: linear-gradient(transparent, var(--paper) 14px); } .gb-voet .vol { flex: 1; min-width: 0; max-width: 340px; } @container (max-width: 520px) { .gb-voet .gb-knop { padding: 0 14px; font-size: 13.5px; } }
+.gb :is(button, a, .fc):focus-visible { outline: 2px solid color-mix(in srgb, var(--acc) 50%, transparent); outline-offset: 2px; }
 .jr { display: grid; gap: 22px; align-items: start; }
 .jr-kal { min-width: 0; padding: 10px 12px 14px; border-radius: 22px; background: var(--put); box-shadow: var(--in); }
 .jr-nav { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
@@ -9476,7 +9474,7 @@ function mediaKnoppen() {
 }
 function mediaExtra(b) {
   const k = mediaDeel(), box = el('div', 'door-in fl-door'), head = el('div', 'fl-dh'), cnt = el('span'), grid = el('div', 'fl-grid');
-  flPinch(box); flKop(box, head, cnt, logKinds(b), el('div'), grid); box._fi.remove(); if (MD.view !== 'doen') box.querySelector('.fl-zoom').remove(); flScaleSet(box, flScale);
+  flPinch(box); flKop(box, head, cnt, logKinds(b), el('div'), grid); box._fi.remove(); if (MD.view !== 'doen' && !(MD.view === 'google' && GB.lijst)) box.querySelector('.fl-zoom').remove(); flScaleSet(box, flScale);
   const tel = (n, wat, sub) => { const g = el('b'); mvTel(g, n, 'md-' + k + MD.view); const t = el('span', null, wat); t.append(el('small', null, sub)); cnt.replaceChildren(g, t); };
   if (MD.view === 'doen') renderDoen(k, grid, tel); else if (MD.view === 'google') { grid.className = 'gb'; renderGoogle(grid, tel); } else { grid.className = 'jr'; renderJaar(k, grid, tel); }
   const oud = b.door.querySelector('.fl-door'), sc = oud ? oud.scrollTop : 0;
@@ -12239,7 +12237,7 @@ async function watchDone(it) {
   } else if (it.kind === 'boek') {
     kind = 'books';
     nw = { ...base, id: it.gb ? 'b-gb-' + it.gb : 'b' + nUid(), pages: it.pages || 0, base: 0, baseDate: dayStr(new Date()), views: [], scores: {} };
-    if (it.gb) nw.gb = it.gb;
+    if (it.gb) { nw.gb = it.gb; if (it.gbe) nw.gbe = 1; }
     if (it.author) nw.author = it.author;
     if (it.genre) nw.genre = it.genre;
   } else {
@@ -12298,7 +12296,7 @@ function watchCard(it, fromEl, vast) {   // vast = 'film', 'serie', 'game' of 'b
   save.type = cancel.type = 'button';
   if (!isNew) { const del = el('button', 'del', 'Verwijderen'); del.type = 'button'; del.onclick = () => { if (del.dataset.sure) finish('del'); else { del.dataset.sure = 1; del.textContent = 'Zeker?'; } }; act.append(del); }
   act.append(cancel, save);
-  back.append(...(vast ? [] : [kind]), z.row, z.res, info, cov.row, ...(isNew ? [] : [done]), act);
+  back.append(...(vast ? [] : [kind]), z.row, z.res, info, cov.row, ...(draft.gb ? [gbLink(draft)] : []), ...(isNew ? [] : [done]), act);
   back.classList.toggle('md-nieuw', isNew);   // iets nieuws voor later: dan kan je het nog niet gezien hebben, dus geen knop daarvoor
   setKind(draft.kind || 'film'); showInfo();
   document.body.append(scrim, big);
@@ -20504,7 +20502,7 @@ function bookCard(it, fromEl) {
   if (!isNew) { const del = el('button', 'del', 'Verwijderen'); del.type = 'button'; del.onclick = () => { if (del.dataset.sure) finish('del'); else { del.dataset.sure = 1; del.textContent = 'Zeker?'; } }; act.append(del); }
   act.append(cancel, save);
   back.classList.add('ser-back');
-  back.append(z.row, z.res, info, cov.row, prow, arow, brow, stat, chartBox, el('span', 'fb-lbl', 'Beoordeling (op 5)'), crit, tot, act);
+  back.append(z.row, z.res, info, cov.row, ...(draft.gb ? [gbLink(draft)] : []), prow, arow, brow, stat, chartBox, el('span', 'fb-lbl', 'Beoordeling (op 5)'), crit, tot, act);
   document.body.append(scrim, big);
   fromEl.style.visibility = 'hidden';
   const from = `translate(${r0.left - r1.left}px, ${r0.top - r1.top}px) scale(${r0.width / W}, ${r0.height / H})`;
@@ -20591,7 +20589,7 @@ const gbInfo = v => ({ pages: +v.pageCount || 0, genre: (v.categories || [])[0] 
 function gbBoek(x, plank) {
   const v = x.volumeInfo || {}, u = x.userInfo || {}, rp = u.readingPosition, im = v.imageLinks || {}, dag = rp && Date.parse(rp.updated);
   return { id: x.id, title: v.title ? v.title + (v.subtitle ? ': ' + v.subtitle : '') : 'Zonder titel', kort: v.title || '', author: (v.authors || []).join(', '), ...gbInfo(v),
-    cover: (im.thumbnail || im.smallThumbnail || '').replace('http://', 'https://').replace('&edge=curl', ''),
+    cover: (im.small || im.thumbnail || im.smallThumbnail || '').replace('http://', 'https://').replace('&edge=curl', '').replace('zoom=1', 'zoom=2'),
     pag: gbPagina(rp), dag: dag ? dayStr(new Date(dag)) : '', stand: plank || (rp ? 'bezig' : 'lees') };
 }
 async function gbLees() {
@@ -20603,7 +20601,7 @@ async function gbLees() {
   const M = new Map();
   for (const [l, s] of [[eigen, ''], [lees, 'lees'], [bezig, 'bezig'], [klaar, 'klaar']]) for (const x of l) {
     if (!x || !x.id) continue;
-    const n = gbBoek(x, s), o = M.get(x.id);
+    const n = gbBoek(x, s), o = M.get(x.id); n.eigen = s === '' || !!(o && o.eigen);
     if (o) { for (const k of ['author', 'pages', 'genre', 'cover', 'pag', 'dag']) n[k] = n[k] || o[k]; if (s === 'lees' && o.stand === 'bezig') n.stand = 'bezig'; }   // al begonnen telt zwaarder dan "te lezen"
     M.set(x.id, n);
   }
@@ -20612,7 +20610,7 @@ async function gbLees() {
 async function gbHaal() {
   if (GB.bezig) return;
   GB.bezig = true; GB.fout = GB.link = ''; gbTeken();
-  try { await gbInlog(); const [l] = await Promise.all([gbLees(), logLoad('books'), logLoad('watch')]); GB.lijst = l; GB.op = Date.now(); GB.keus.clear(); }
+  try { await gbInlog(); const [l] = await Promise.all([gbLees(), logLoad('books'), logLoad('watch')]); GB.lijst = l; GB.op = Date.now(); gbKoppel(); GB.keus.clear(); }
   catch (e) { GB.fout = e.gb ? e.message : 'Er ging iets mis bij het lezen van Google Books.'; GB.link = e.link || ''; if (!e.gb) console.error(e); }
   GB.bezig = false; gbTeken();
 }
@@ -20651,7 +20649,7 @@ async function gbVul(g) {
 function gbNieuwBoek(g, stand, basis) {
   const nu = nowIso(), vandaag = dayStr(new Date());
   const x = { ...basis, id: 'b-gb-' + g.id, gb: g.id, title: g.title, pages: g.pages || (basis && basis.pages) || 0, base: 0, baseDate: g.dag || (stand === 'klaar' ? '' : vandaag), views: [], scores: {}, created: nu, updated: nu };
-  if (g.author) x.author = g.author; if (g.genre) x.genre = g.genre; if (g.cover && !x.cover && !x.coverUrl) x.coverUrl = g.cover;
+  if (g.eigen) x.gbe = 1; if (g.author) x.author = g.author; if (g.genre) x.genre = g.genre; if (g.cover && !x.cover && !x.coverUrl) x.coverUrl = g.cover;
   if (stand === 'klaar') x.base = x.pages;   // al gelezen: geen leesdagen verzinnen in je jaaroverzicht
   else x.base = Math.max(1, x.pages ? Math.min(g.pag, x.pages - 1) : g.pag);
   return x;
@@ -20671,7 +20669,7 @@ async function gbNeem() {
     er++;
     if (k !== 'lees') { boek(g, k); continue; }
     const w = { id: 'w-gb-' + g.id, kind: 'boek', gb: g.id, title: g.title, added: nu, created: nu, updated: nu };
-    if (g.author) w.author = g.author; if (g.genre) w.genre = g.genre; if (g.pages) w.pages = g.pages; if (g.cover) w.coverUrl = g.cover;
+    if (g.eigen) w.gbe = 1; if (g.author) w.author = g.author; if (g.genre) w.genre = g.genre; if (g.pages) w.pages = g.pages; if (g.cover) w.coverUrl = g.cover;
     nw.push(w);
   }
   for (const v of ver) {
@@ -20685,12 +20683,39 @@ async function gbNeem() {
   const wat = [er && `${er} ${er === 1 ? 'boek' : 'boeken'} toegevoegd`, ver.length && `${ver.length} bijgewerkt`].filter(Boolean).join(', ') || 'Bewaard';
   toast(wat + (zonder.length ? `. Vul bij ${zonder.length === 1 ? '“' + zonder[0] + '”' : zonder.length + ' boeken'} nog het aantal pagina's in, dan staat het bij gelezen.` : ''), zonder.length ? 8000 : 2600);
 }
-function gbRij(g, soort, sub, om) {
-  const r = el('div', 'gb-r'), i = el('i'), t = el('span', null, g.title); t.append(el('small', null, [g.author, sub].filter(Boolean).join(' · ')));
-  if (g.cover) i.style.backgroundImage = `url("${g.cover.replace(/["\\]/g, '')}")`;
-  r.append(i, t);
-  if (soort !== 'gekend') r.append(gbSelect(soort === 'verder' ? [['ja', 'Bijwerken'], ['niet', 'Niet nu']] : GB_WAT, gbKeus(g, soort), g.title, v => { GB.keus.set(g.id, v); om(); }));
-  return r;
+// lezen doe je bij Google: je eigen boeken in Play Books (op je gsm opent de app), de andere op hun pagina bij Google Books
+function gbLink(x) {
+  const a = el('a', 'gb-open', x.gbe ? 'Lezen in Google' : 'Bekijken bij Google'), id = encodeURIComponent(x.gb);
+  a.href = x.gbe ? 'https://play.google.com/books/reader?id=' + id : 'https://books.google.com/books?id=' + id; a.target = '_blank'; a.rel = 'noopener'; return a;
+}
+// wat al in Media stond, krijgt de code van Google, zodat het kaartje het boek kan openen
+function gbKoppel() {
+  for (const n of ['books', 'watch']) {
+    let om = false; const l = logItems(n).filter(x => n === 'books' || x.kind === 'boek');
+    for (const g of GB.lijst) { const x = gbVind(l, g); if (x && (x.gb !== g.id || !!x.gbe !== g.eigen)) { x.gb = g.id; if (g.eigen) x.gbe = 1; else delete x.gbe; x.updated = nowIso(); om = true; } }
+    if (om) logSave(n);
+  }
+}
+// een kaft zoals bij je films en series; een tik opent de keuze
+function gbTegel(g, i, soort, sub, om) {
+  const c = el('div', 'fc wl'), face = el('div', 'fc-front'), in_ = el('div', 'fc-in'), op = soort === 'gekend' ? [] : soort === 'verder' ? [['ja', 'Bijwerken'], ['niet', 'Niet nu']] : GB_WAT.filter(x => x[0] !== 'bezig' || g.stand === 'bezig');
+  c.dataset.gb = g.id; c.style.setProperty('--i', Math.min(i, 20)); in_.append(face); c.append(in_);
+  filmFront({ id: g.id, title: g.title, coverUrl: g.cover }, face); face.querySelector('.fc-ph')?.classList.add('book');
+  if (sub) { const m = el('div', 'fc-meta'); m.append(el('span', null, sub)); face.append(m); }
+  const st = el('span', 'fc-st'); if (op.length) face.append(st);
+  const zet = () => { if (!op.length) { c.setAttribute('aria-label', g.title); return; } const k = gbKeus(g, soort), t = (op.find(x => x[0] === k) || op[0])[1]; st.textContent = t; c.classList.toggle('niet', k === 'niet'); c.setAttribute('aria-label', `${g.title}: ${t}`); };
+  c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-haspopup', 'listbox'); zet();
+  c.onclick = () => {
+    const l = el('div', 'z-opt'), h = el('p', 'gb-wie', g.title); if (g.author) h.append(el('small', null, g.author)); l.append(h); l.setAttribute('role', 'listbox');
+    const Z = zPop(c, l, 'z-kies gb-pop');
+    for (const [k, t] of op) {
+      const nu = gbKeus(g, soort) === k, b = el('button', nu ? 'on' : '', t); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(nu));
+      b.onclick = () => { Z.dicht(); GB.keus.set(g.id, k); buzz(5); zet(); om(); }; l.append(b);
+    }
+    const o = gbLink({ gb: g.id, gbe: g.eigen }); o.onclick = () => setTimeout(Z.dicht, 50); l.append(o); Z.plaats(); l.querySelector('.on')?.focus({ preventScroll: true });
+  };
+  c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); c.click(); } };
+  return c;
 }
 function gbSelect(opties, v, naam, om) {
   const vak = el('div', 'gb-k'), s = el('select'); s.setAttribute('aria-label', naam);
@@ -20716,19 +20741,20 @@ function renderGoogle(vak, tel) {
     neem.textContent = GB.bezig ? 'Even geduld…' : [a && `${a} toevoegen`, v && `${v} bijwerken`].filter(Boolean).join(', ') || 'Bewaren';
     neem.disabled = GB.bezig || !(a || v || D.nieuw.length); neem.hidden = !(a || v || D.nieuw.length);
   };
+  const raster = l => { const r = el('div', 'fl-grid'); r.append(...l); vak.append(r); };
   const kop = (t, extra) => { const h = el('div', 'gb-h'); h.append(el('h3', null, t)); if (extra) h.append(extra); vak.append(h); };
-  if (D.verder.length) { kop('Verder gelezen'); for (const v of D.verder) vak.append(gbRij(v.g, 'verder', v.t, telKnop)); }
+  if (D.verder.length) { kop('Verder gelezen'); raster(D.verder.map((v, i) => gbTegel(v.g, i, 'verder', v.t, telKnop))); }
   if (D.nieuw.length) {
-    kop('Nieuw', D.nieuw.length > 2 && gbSelect([['', 'Voorstel'], ...GB_WAT.map(([k, t]) => [k, 'Alles: ' + t.toLowerCase()])], ['lees', 'bezig', 'klaar', 'niet'].find(k => D.nieuw.every(x => GB.keus.get(x.g.id) === k)) || '', 'Alle nieuwe boeken', v => { D.nieuw.forEach(x => (v ? GB.keus.set(x.g.id, v) : GB.keus.delete(x.g.id))); mediaTeken(); }));
-    for (const { g } of D.nieuw) vak.append(gbRij(g, 'nieuw', g.stand === 'bezig' && g.pag ? 'p. ' + g.pag : '', telKnop));
+    kop('Nieuw', D.nieuw.length > 2 && gbSelect([['', 'Voorstel'], ...GB_WAT.filter(x => x[0] !== 'bezig').map(([k, t]) => [k, 'Alles: ' + t.toLowerCase()])], ['lees', 'klaar', 'niet'].find(k => D.nieuw.every(x => GB.keus.get(x.g.id) === k)) || '', 'Alle nieuwe boeken', v => { D.nieuw.forEach(x => (v ? GB.keus.set(x.g.id, v) : GB.keus.delete(x.g.id))); mediaTeken(); }));
+    raster(D.nieuw.map(({ g }, i) => gbTegel(g, i, 'nieuw', g.stand === 'bezig' && g.pag ? 'p. ' + g.pag : '', telKnop)));
   }
   if (!D.verder.length && !D.nieuw.length) vak.append(el('p', 'gb-uitleg', n ? 'Alles van Google Books staat al in Media.' : 'Er staan geen boeken in je bibliotheek van Google Books.'));
   const rest = D.gekend.length + D.weg.length;
   if (rest) {
     const b = knop(GB.weg ? 'Verberg de andere' : `Toon de andere ${rest}`, () => { GB.weg = !GB.weg; mediaTeken(); }, 'stil'); b.setAttribute('aria-expanded', String(GB.weg)); vak.append(b);
     if (GB.weg) {
-      if (D.gekend.length) { kop('Al in Media'); for (const { g } of D.gekend) vak.append(gbRij(g, 'gekend')); }
-      if (D.weg.length) { kop('Niet in Media'); for (const { g } of D.weg) vak.append(gbRij(g, 'weg', '', telKnop)); }
+      if (D.gekend.length) { kop('Al in Media'); raster(D.gekend.map(({ g }, i) => gbTegel(g, i, 'gekend'))); }
+      if (D.weg.length) { kop('Niet in Media'); raster(D.weg.map(({ g }, i) => gbTegel(g, i, 'weg', '', telKnop))); }
     }
   }
   const voet = el('div', 'gb-voet'), v = knop(GB.bezig ? 'Laden…' : 'Vernieuwen', gbHaal); v.disabled = GB.bezig; voet.append(v, neem); telKnop(); vak.append(voet);
