@@ -24,7 +24,7 @@ const DET=(()=>{
    return uit}
  /* ---- een blad tekenen, een keer, op zijn eigen doek ---- */
  const nacht=()=>R.dataset.uur=='nacht';
- const kleur=()=>nacht()?{water:'#2c4346',bos:'rgba(120,160,125,.13)',stad:'rgba(255,255,255,.05)',weg:'rgba(255,255,255,.17)',groot:'rgba(255,255,255,.3)',rivier:'#7fa9ab'}:{water:'#b9cdca',bos:'rgba(98,128,88,.17)',stad:'rgba(110,85,50,.08)',weg:'rgba(95,75,45,.2)',groot:'rgba(95,75,45,.38)',rivier:'#3f7a7b'};
+ const kleur=()=>nacht()?{water:'#47747a',bos:'rgba(120,160,125,.13)',stad:'rgba(255,255,255,.05)',weg:'rgba(255,255,255,.17)',groot:'rgba(255,255,255,.3)',rivier:'#7fa9ab'}:{water:'#a6c6c4',bos:'rgba(98,128,88,.17)',stad:'rgba(110,85,50,.08)',weg:'rgba(95,75,45,.2)',groot:'rgba(95,75,45,.38)',rivier:'#3f7a7b'};
  const BOS=new Set(['forest','swamp','orchard']),STAD=new Set(['residential','commercial','retail','industrial']);
  const WEG={motorway:[3,2],trunk:[2.6,2],primary:[2.2,2],secondary:[1.8,1],tertiary:[1.4,1],unclassified:[1,1],residential:[.9,1],living_street:[.9,1]};
  function verf(t){
@@ -54,7 +54,7 @@ const DET=(()=>{
      const a=lonlat(z,x,y),b=lonlat(z,x+1,y+1);if(P.some(p=>kmT(p,[klem(p[0],a[0],b[0]),klem(p[1],b[1],a[1])])<KM))uit.push([z,((x%n)+n)%n,y])}
    const m=[(G.v.lon+180)/360*n,mercY(G.v.lat)*n];return uit.sort((a,b)=>Math.hypot(a[1]+.5-m[0],a[2]+.5-m[1])-Math.hypot(b[1]+.5-m[0],b[2]+.5-m[1])).slice(0,24)}
  async function haal([z,x,y]){const k=z+'/'+x+'/'+y;if(B.has(k))return;const t={z,x,y,k,op:performance.now()};B.set(k,t);
-   try{const r=await fetch(URL1+k+'.mvt',{referrerPolicy:'origin',credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok&&r.status!=204&&r.status!=404)throw new Error(r.status);t.lagen=r.ok&&r.status!=204?lees(await r.arrayBuffer()):{};t.namen=namen(t);t.t0=performance.now();fout=0;G.vraag()}
+   try{const r=await fetch(URL1+k+'.mvt',{cache:'force-cache',referrerPolicy:'origin',credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok&&r.status!=204&&r.status!=404)throw new Error(r.status);t.lagen=r.ok&&r.status!=204?lees(await r.arrayBuffer()):{};t.namen=namen(t);t.t0=performance.now();fout=0;G.vraag()}
    catch{B.delete(k);fout++}}
  function kijkNa(){if(document.hidden||G.vliegt||!sterk()||fout>5||navigator.onLine===false)return;for(const b of nodig())haal(b);
    if(B.size>MAX){const L=[...B.values()].filter(t=>t.lagen).sort((a,b)=>a.op-b.op);while(B.size>MAX&&L.length){const t=L.shift();if(performance.now()-t.op<400)break;B.delete(t.k)}}}
@@ -79,12 +79,12 @@ const DET=(()=>{
  G.namen=(x,bezet)=>{
    const a=sterk();if(a<.4||!toon.length)return;const z=niveau(),Z=new Map(),C=kleur(),eigen=G.M.filter(m=>m.naam&&m.q).map(m=>[norm(m.naam.textContent),m.q]),P=bij();
    for(const t of toon)if(t.z==z||!toon.some(o=>o.z==z&&o.x>>(z-Math.min(t.z,z))==t.x&&o.y>>(z-Math.min(t.z,z))==t.y))for(const n of t.namen){const max=n.w?9:z>=13?5:z>=12?4:3;if(n.r>max)continue;const k=n.n+(n.w?'~':'');(Z.get(k)||Z.set(k,[]).get(k)).push(n)}
-   const L=[...Z.values()].flat().sort((p,q)=>p.r-q.r||q.b-p.b),gezet=[];x.save();x.textBaseline='middle';x.lineJoin='round';x.strokeStyle=K.land;
+   const L=[...Z.values()].flat().sort((p,q)=>p.r-q.r||q.b-p.b),gezet=[],lx=z<=11?26:8,ly=z<=11?14:4;x.save();x.textBaseline='middle';x.lineJoin='round';x.strokeStyle=K.land;
    for(const n of L){const q=G.pr(n.p);if(q[0]<G.vrij[0]||q[0]>G.W||q[1]<0||q[1]>G.vrij[3]||!P.some(p=>kmT(p,n.p)<KM*.8))continue;
      if(gezet.some(o=>o[0]==n.n&&Math.hypot(o[1]-q[0],o[2]-q[1])<(n.w?420:60))||eigen.some(o=>o[0]==norm(n.n)&&Math.hypot(o[1][0]-q[0],o[1][1]-q[1])<70))continue;
      const g=n.w?12:n.r<=1?16:n.r==2?14:n.r==3?13:12;x.font=`${n.w?'italic 500':n.r<=2?'600':'500'} ${g}px system-ui,sans-serif`;const w=x.measureText(n.n).width;let hoek=0,bw=w,bh=g+4;
      if(n.w){const p=G.pr(n.q[0]),s=G.pr(n.q[1]);if(Math.hypot(p[0]-s[0],p[1]-s[1])<14)continue;hoek=Math.atan2(s[1]-p[1],s[0]-p[0]);if(hoek>Math.PI/2)hoek-=Math.PI;if(hoek<-Math.PI/2)hoek+=Math.PI;bw=Math.abs(w*Math.cos(hoek))+Math.abs(bh*Math.sin(hoek));bh=Math.abs(w*Math.sin(hoek))+Math.abs(bh*Math.cos(hoek))}
-     const r=[q[0]-bw/2-4,q[1]-bh/2-2,q[0]+bw/2+4,q[1]+bh/2+2];if(r[0]<G.vrij[0]||r[2]>G.W-4||r[1]<4||r[3]>G.vrij[3]-4||bezet.some(b=>b[0]<r[2]&&b[2]>r[0]&&b[1]<r[3]&&b[3]>r[1]))continue;bezet.push(r);gezet.push([n.n,q[0],q[1]]);
+     const r=[q[0]-bw/2-4,q[1]-bh/2-2,q[0]+bw/2+4,q[1]+bh/2+2];if(r[0]<G.vrij[0]||r[2]>G.W-4||r[1]<4||r[3]>G.vrij[3]-4||bezet.some(b=>b[0]<r[2]+lx&&b[2]>r[0]-lx&&b[1]<r[3]+ly&&b[3]>r[1]-ly))continue;bezet.push(r);gezet.push([n.n,q[0],q[1]]);
      x.save();x.translate(q[0],q[1]);x.rotate(hoek);x.textAlign='center';x.globalAlpha=a*.85;x.lineWidth=3.5;x.strokeText(n.n,0,0);x.fillStyle=n.w?C.rivier:n.r<=2?K.ink:K.mut;x.globalAlpha=a;x.fillText(n.n,0,0);x.restore()}
    x.restore()};
  return{zet(L){punten=L},_:{lees,B,nodig,niveau,sterk,gezien:()=>toon.length}}})();
