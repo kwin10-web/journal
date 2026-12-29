@@ -4682,7 +4682,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-8';
+const APP_VERSION = '2026.12.29-9';
 // gedeeld toestel aan/uit. Aanzetten wist alles wat er van je journals op dit toestel staat.
 // dit toestel vertrouwen (wel bewaren) of niet (niets bewaren, alles wissen). Je sessie loopt gewoon door.
 async function vertrouw(aan) {
@@ -14608,7 +14608,7 @@ function homeExtrasLabels() {
   if (HOME_EXTRA[S.homeKey] && !$('#view-home').hidden) updateHomeTitle();
 }
 // de kaften van uitgesneden papier: kaft/<naam>.webp. Nieuwe tekening = nieuwe bestandsnaam, want sw.js bewaart ze voorgoed
-const kaftUrl = n => `kaft/${n === 'reis' ? 'reis2' : n}.webp`;   // een nieuwe tekening krijgt een nieuwe naam: sw.js bewaart kaften voorgoed
+const kaftUrl = n => `kaft/${n === 'reis' ? 'reis3' : n}.webp`;   // een nieuwe tekening krijgt een nieuwe naam: sw.js bewaart kaften voorgoed
 function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
   if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
@@ -14622,7 +14622,7 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-mail', 'Mail', homeSub.mail, '#dcebee', '#26221e', () => openMail());
   fxBoek(track, 'x-schets', 'Schetsen', homeSub.schets, '#bcc08c', '#26221e', () => openSchetsen());   // alle pagina's met het onderwerp Schetsen, uit al je journals
   fxBoek(track, 'x-droom', 'Dreamjournal', homeSub.droom, '#2f3560', '#fbf4e6', () => openDromen());
-  fxBoek(track, 'x-reis', 'Reisboek', homeSub.reis, '#c65b46', '#fbf4e6', () => openReis());
+  fxBoek(track, 'x-reis', 'Reisboek', homeSub.reis, '#3f8d8b', '#fbf4e6', () => openReis());
   fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#b5b8dd', '#26221e', () => openProjects());
   for (const n of ['films', 'games', 'objects', 'people', 'reizen']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
