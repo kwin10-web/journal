@@ -2565,6 +2565,21 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .md-rij button.on { box-shadow: var(--in); color: var(--acc); }
 .md-rij span { margin-left: 7px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (min-width: 700px) { .md-rij { max-width: 460px; } }
+.md-rij em { font-style: normal; } .md-rij button:nth-last-child(3), .md-rij button:nth-last-child(3) ~ button { flex: 1 1 auto; padding: 0 10px; } @container (max-width: 400px) { .md-rij em { display: none; } }
+/* Google Books naast je boeken */
+.gb { display: flex; flex-direction: column; gap: 4px; max-width: 720px; }
+.gb-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 10px; } .gb-h:first-child { margin-top: 0; } .gb-h h3 { margin: 0; font: 600 18px var(--serif); color: var(--ink); }
+.gb-r { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 4px 0; }
+.gb-r > i { flex: none; width: 40px; height: 58px; border-radius: 6px; background: var(--put) center / cover; box-shadow: var(--in); } .gb-r > i[style*=url] { box-shadow: 2px 3px 7px var(--schaduw); }
+.gb-r > span { flex: 1; min-width: 0; font: 500 14.5px/19px var(--sans); color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.gb-r small { display: block; font: 400 12.5px/17px var(--sans); color: var(--muted); }
+.gb-k { flex: none; position: relative; } .gb-r .z-sel { width: 122px; }
+.gb-uitleg { margin: 6px 0 14px; max-width: 460px; font: 400 15px/22px var(--sans); color: var(--muted); }
+.gb-fout { margin: 0 0 12px; padding: 14px 18px 16px; border-radius: 22px; background: var(--put); box-shadow: var(--in); } .gb-fout p { margin: 0; font: 400 15px/21px var(--sans); color: var(--ink); } .gb-fout a { margin-top: 12px; }
+.gb-knop { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; box-sizing: border-box; height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--op); font: 600 14.5px var(--sans); color: var(--ink); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.gb-knop.vol { background: var(--ink); color: var(--d-fbf7ee); } .gb-knop.stil { margin-top: 8px; padding: 0 4px; background: none; box-shadow: none; color: var(--muted); } .gb-knop:disabled { opacity: .55; cursor: default; } .gb-knop[hidden] { display: none; }
+.gb-voet { position: sticky; bottom: calc(-40px - var(--safe-bot)); display: flex; gap: 10px; margin: 10px 0 calc(-40px - var(--safe-bot)); padding: 18px 0 calc(16px + var(--safe-bot)); background: linear-gradient(transparent, var(--paper) 14px); } .gb-voet .vol { flex: 1; min-width: 0; } @container (max-width: 520px) { .gb-voet .gb-knop { padding: 0 14px; font-size: 13.5px; } }
+.gb :is(button, a):focus-visible { outline: 2px solid color-mix(in srgb, var(--acc) 50%, transparent); outline-offset: 2px; }
 .jr { display: grid; gap: 22px; align-items: start; }
 .jr-kal { min-width: 0; padding: 10px 12px 14px; border-radius: 22px; background: var(--put); box-shadow: var(--in); }
 .jr-nav { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
@@ -4732,7 +4747,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-31';
+const APP_VERSION = '2026.12.29-32';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -9374,6 +9389,7 @@ function logKinds(b) {
 }
 // welk deel van Media je bekijkt; de map onthoudt het voor de volgende keer
 function mediaKies(k) {
+  if (k !== 'books' && MD.view === 'google') MD.view = '';
   S.doorKind = k === 'games' ? 'game' : 'film';
   if (k !== 'games' && FL.kind !== k) { FL.kind = k; ls.set('journal-fl-kind', k); }
   if (logHost) ls.set('journal-media', k);
@@ -9449,10 +9465,11 @@ const mediaDeel = () => (S.doorKind === 'game' ? 'games' : FL.kind);
 const doenLijst = k => logItems('watch').filter(x => (x.kind || 'film') === MD_DOEN[k].kind).sort((a, b) => (b.added || '').localeCompare(a.added || ''));
 function mediaKnoppen() {
   const k = mediaDeel(), n = doenLijst(k).length, rij = el('div', 'md-rij');
-  for (const [w, t] of [['doen', MD_DOEN[k].knop], ['jaar', 'Jaaroverzicht']]) {
+  for (const [w, t] of [['doen', MD_DOEN[k].knop], ['jaar', 'Jaaroverzicht'], ...(k === 'books' ? [['google', 'Google']] : [])]) {
     const b = el('button', MD.view === w ? 'on' : '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(MD.view === w));
     if (w === 'doen' && n) b.append(el('span', null, String(n)));
-    b.onclick = () => { MD.view = MD.view === w ? '' : w; MD.m = MD.t = ''; buzz(5); mediaTeken(); const d = logHost && logHost.door.querySelector('.fl-door'); if (d) d.scrollTop = 0; };
+    if (w === 'google') b.append(el('em', null, ' Books'));
+    b.onclick = () => { MD.view = MD.view === w ? '' : w; MD.m = MD.t = ''; buzz(5); if (MD.view === 'google') gbOpen(); mediaTeken(); const d = logHost && logHost.door.querySelector('.fl-door'); if (d) d.scrollTop = 0; };
     rij.append(b);
   }
   return rij;
@@ -9461,7 +9478,7 @@ function mediaExtra(b) {
   const k = mediaDeel(), box = el('div', 'door-in fl-door'), head = el('div', 'fl-dh'), cnt = el('span'), grid = el('div', 'fl-grid');
   flPinch(box); flKop(box, head, cnt, logKinds(b), el('div'), grid); box._fi.remove(); if (MD.view !== 'doen') box.querySelector('.fl-zoom').remove(); flScaleSet(box, flScale);
   const tel = (n, wat, sub) => { const g = el('b'); mvTel(g, n, 'md-' + k + MD.view); const t = el('span', null, wat); t.append(el('small', null, sub)); cnt.replaceChildren(g, t); };
-  if (MD.view === 'doen') renderDoen(k, grid, tel); else { grid.className = 'jr'; renderJaar(k, grid, tel); }
+  if (MD.view === 'doen') renderDoen(k, grid, tel); else if (MD.view === 'google') { grid.className = 'gb'; renderGoogle(grid, tel); } else { grid.className = 'jr'; renderJaar(k, grid, tel); }
   const oud = b.door.querySelector('.fl-door'), sc = oud ? oud.scrollTop : 0;
   b.door.replaceChildren(box); box.scrollTop = sc;
 }
@@ -12221,7 +12238,8 @@ async function watchDone(it) {
     if (it.steam) nw.steam = it.steam;
   } else if (it.kind === 'boek') {
     kind = 'books';
-    nw = { ...base, id: 'b' + nUid(), pages: it.pages || 0, base: 0, baseDate: dayStr(new Date()), views: [], scores: {} };
+    nw = { ...base, id: it.gb ? 'b-gb-' + it.gb : 'b' + nUid(), pages: it.pages || 0, base: 0, baseDate: dayStr(new Date()), views: [], scores: {} };
+    if (it.gb) nw.gb = it.gb;
     if (it.author) nw.author = it.author;
     if (it.genre) nw.genre = it.genre;
   } else {
@@ -12301,7 +12319,7 @@ function watchCard(it, fromEl, vast) {   // vast = 'film', 'serie', 'game' of 'b
     draft.title = ti.value.trim();
     if ((how === 'save' || how === 'done') && !draft.title) how = isNew ? 'cancel' : how === 'done' ? 'cancel' : 'save';
     if (how === 'save' && draft.title) { draft.updated = nowIso(); L.items = L.items.filter(x => x.id !== draft.id).concat(draft); logSave('watch'); }
-    if (how === 'del') { L.items = L.items.filter(x => x.id !== draft.id).concat({ id: draft.id, del: true, updated: nowIso() }); logSave('watch'); }
+    if (how === 'del') { L.items = L.items.filter(x => x.id !== draft.id).concat({ id: draft.id, del: true, updated: nowIso(), ...(draft.gb && { gb: draft.gb }) }); logSave('watch'); }
     scrim.classList.remove('on');
     if (how === 'del' || how === 'done') await big.animate([{ transform: 'none', opacity: 1 }, { transform: how === 'done' ? 'translateY(-40px) scale(.7)' : 'scale(.6) rotate(-6deg)', opacity: 0 }], { duration: 320, fill: 'forwards' }).finished;
     else await anim('none', from, 180, 0, 520);
@@ -20507,7 +20525,7 @@ function bookCard(it, fromEl) {
       if (!draft.title && isNew) how = 'cancel';
       else { draft.updated = nowIso(); L.items = L.items.filter(x => x.id !== draft.id).concat(draft); logSave('books'); bookFront(draft, front); front.style.border = front.style.boxShadow = front.style.background = ''; }
     }
-    if (how === 'del') { L.items = L.items.filter(x => x.id !== draft.id).concat({ id: draft.id, del: true, updated: nowIso() }); logSave('books'); }
+    if (how === 'del') { L.items = L.items.filter(x => x.id !== draft.id).concat({ id: draft.id, del: true, updated: nowIso(), ...(draft.gb && { gb: draft.gb }) }); logSave('books'); }
     scrim.classList.remove('on');
     if (how === 'del') await big.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.6) rotate(-6deg)', opacity: 0 }], { duration: 320, fill: 'forwards' }).finished;
     else await anim('none', from, 180, 0, 520);
@@ -20521,6 +20539,199 @@ function bookCard(it, fromEl) {
   cancel.onclick = () => finish('cancel');
   scrim.onclick = () => finish('save');
   filmCard.close = () => finish('save');
+}
+
+/* ---------- Google Books: je boeken van Google naast die in Media leggen ----------
+   Enkel lezen: hier verandert niets bij Google. Je kiest zelf wat er in Media komt; daarna staat het gewoon in je logboeken (Boeken en Te lezen).
+   De toegang geldt een uur en staat enkel in het geheugen, net als de lijst van Google.
+   Een boek uit Google onthoudt zijn code in `gb`. Wat je hier niet wil of later verwijdert, blijft als gewist kaartje bekend en komt niet vanzelf terug. */
+const GB_SCOPE = 'https://www.googleapis.com/auth/books';
+const GB = { token: '', exp: 0, lijst: null, op: 0, bezig: false, fout: '', link: '', keus: new Map(), weg: false };
+const GB_WAT = [['lees', 'Te lezen'], ['bezig', 'Bezig'], ['klaar', 'Gelezen'], ['niet', 'Niet']];
+const gbFout = (tekst, link) => Object.assign(new Error(tekst), { gb: true, link });
+async function gbInlog() {
+  if (GB.token && Date.now() < GB.exp - 6e4) return;
+  if (!window.google?.accounts?.oauth2) {
+    await loadScript('https://accounts.google.com/gsi/client').catch(() => { throw gbFout('Google is niet bereikbaar.'); });
+    for (let i = 0; i < 50 && !window.google?.accounts?.oauth2; i++) await new Promise(r => setTimeout(r, 100));
+    if (!window.google?.accounts?.oauth2) throw gbFout('Google is niet bereikbaar.');
+  }
+  await new Promise((ja, nee) => google.accounts.oauth2.initTokenClient({
+    client_id: CFG.googleClientId, scope: GB_SCOPE, include_granted_scopes: false,
+    error_callback: e => nee(gbFout(e.type === 'popup_failed_to_open' ? 'Je browser hield het venster van Google tegen. Tik nog eens.' : 'Het inloggen is niet afgerond.')),
+    callback: r => {
+      if (r.error || !google.accounts.oauth2.hasGrantedAllScopes(r, GB_SCOPE)) return nee(gbFout('Je gaf geen toestemming voor Google Books.'));
+      GB.token = r.access_token; GB.exp = Date.now() + r.expires_in * 1000; ls.set('journal-books-eerder', '1'); ja();
+    },
+  }).requestAccessToken({ prompt: '' }));
+}
+async function gbVraag(pad) {
+  let r;
+  try { r = await fetch('https://www.googleapis.com/books/v1/' + pad, { headers: { Authorization: 'Bearer ' + GB.token }, signal: AbortSignal.timeout(30000) }); } catch { throw gbFout('Google Books antwoordt niet. Heb je internet?'); }
+  if (r.ok) return r.json();
+  if (r.status === 401) { GB.token = ''; throw gbFout('Je toegang bij Google is verlopen. Tik op Vernieuwen.'); }
+  const f = JSON.stringify(await r.json().catch(() => ''));
+  if (r.status === 403 && /accessNotConfigured|SERVICE_DISABLED/.test(f)) throw gbFout('De Books API staat nog uit in je Google Cloud. Zet ze één keer aan, wacht een minuutje en tik op Vernieuwen.', 'https://console.cloud.google.com/apis/library/books.googleapis.com?project=' + CFG.googleClientId.split('-')[0]);
+  throw Object.assign(gbFout('Google Books geeft een fout (' + r.status + ').'), { status: r.status });
+}
+async function gbAlles(pad) {
+  const uit = [];
+  for (let i = 0; i < 50; i++) {   // per 40, tot er niets meer komt
+    const d = await gbVraag(`${pad}${pad.includes('?') ? '&' : '?'}maxResults=40&startIndex=${uit.length}`), l = d.items || [];
+    uit.push(...l); if (!l.length || (d.totalItems && uit.length >= d.totalItems)) break;
+  }
+  return uit;
+}
+// "GBS.PA43..." of "GBS.PT43..." = pagina 43; een plaats in een eigen epub of pdf zegt niets over de pagina
+function gbPagina(rp) {
+  const m = [rp && rp.gbImagePosition, rp && rp.gbTextPosition].map(x => /(?:^|\.)P[AT](\d+)/.exec(x || '')).find(Boolean);
+  return m ? +m[1] : 0;
+}
+const gbInfo = v => ({ pages: +v.pageCount || 0, genre: (v.categories || [])[0] || '' });
+function gbBoek(x, plank) {
+  const v = x.volumeInfo || {}, u = x.userInfo || {}, rp = u.readingPosition, im = v.imageLinks || {}, dag = rp && Date.parse(rp.updated);
+  return { id: x.id, title: v.title ? v.title + (v.subtitle ? ': ' + v.subtitle : '') : 'Zonder titel', kort: v.title || '', author: (v.authors || []).join(', '), ...gbInfo(v),
+    cover: (im.thumbnail || im.smallThumbnail || '').replace('http://', 'https://').replace('&edge=curl', ''),
+    pag: gbPagina(rp), dag: dag ? dayStr(new Date(dag)) : '', stand: plank || (rp ? 'bezig' : 'lees') };
+}
+async function gbLees() {
+  const soorten = ['PURCHASED', 'UPLOADED', 'PUBLIC_DOMAIN', 'FAMILY_SHARED', 'PREORDERED', 'RENTED', 'PREVIOUSLY_RENTED'];   // geen fragmenten
+  const plank = n => gbAlles(`mylibrary/bookshelves/${n}/volumes?projection=full&country=BE`).catch(e => { if (e.status === 404) return []; throw e; });
+  const mijn = () => gbAlles('volumes/mybooks?country=BE&' + soorten.map(s => 'acquireMethod=' + s).join('&'))
+    .catch(e => { if (!e.status) throw e; return plank(7).then(l => l.filter(x => x.userInfo && (x.userInfo.isPurchased || x.userInfo.isUploaded))); });
+  const [eigen, lees, bezig, klaar] = await Promise.all([mijn(), plank(2), plank(3), plank(4)]);
+  const M = new Map();
+  for (const [l, s] of [[eigen, ''], [lees, 'lees'], [bezig, 'bezig'], [klaar, 'klaar']]) for (const x of l) {
+    if (!x || !x.id) continue;
+    const n = gbBoek(x, s), o = M.get(x.id);
+    if (o) { for (const k of ['author', 'pages', 'genre', 'cover', 'pag', 'dag']) n[k] = n[k] || o[k]; if (s === 'lees' && o.stand === 'bezig') n.stand = 'bezig'; }   // al begonnen telt zwaarder dan "te lezen"
+    M.set(x.id, n);
+  }
+  return [...M.values()];
+}
+async function gbHaal() {
+  if (GB.bezig) return;
+  GB.bezig = true; GB.fout = GB.link = ''; gbTeken();
+  try { await gbInlog(); const [l] = await Promise.all([gbLees(), logLoad('books'), logLoad('watch')]); GB.lijst = l; GB.op = Date.now(); GB.keus.clear(); }
+  catch (e) { GB.fout = e.gb ? e.message : 'Er ging iets mis bij het lezen van Google Books.'; GB.link = e.link || ''; if (!e.gb) console.error(e); }
+  GB.bezig = false; gbTeken();
+}
+const gbTeken = () => { if (logHost && MD.view === 'google' && mediaDeel() === 'books' && logHost.doorOpen()) mediaTeken(); };
+function gbOpen() {   // de tik op de knop mag het venster van Google openen; was je al eens ingelogd, dan gaat dat vanzelf weer dicht
+  if (GB.lijst ? GB.token && Date.now() < GB.exp - 6e4 && Date.now() - GB.op > 6e5 : !window.GAST && ls.get('journal-books-eerder') === '1') gbHaal();
+}
+// welk boek van Google staat al in Media? Op de code, anders op titel en familienaam van de schrijver
+const gbNorm = t => normS(String(t || '')).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const gbNamen = a => String(a || '').split(',').map(x => gbNorm(x).split(' ').pop()).filter(Boolean);
+function gbVind(l, g) {
+  const T = new Set([gbNorm(g.title), gbNorm(g.kort)].filter(Boolean)), A = gbNamen(g.author);
+  return l.find(x => x.gb === g.id) || l.find(x => !x.gb && T.has(gbNorm(x.title)) && (!A.length || !x.author || gbNamen(x.author).some(n => A.includes(n))));
+}
+function gbDeel() {
+  const B = logItems('books'), W = logItems('watch').filter(x => x.kind === 'boek'), D = { nieuw: [], verder: [], gekend: [], weg: [] };
+  const wis = new Set([...logOf('books').items, ...logOf('watch').items].filter(x => x.del).map(x => x.gb || (/^[bw]-gb-(.+)$/.exec(x.id) || [])[1]).filter(Boolean));
+  for (const g of GB.lijst) {
+    const b = gbVind(B, g), w = !b && gbVind(W, g);
+    if (b) {
+      const s = serStatus(bk(b)), nu = serPos(bk(b)), n = b.pages ? Math.min(g.pag, b.pages - 1) : g.pag;
+      if (s !== 'klaar' && g.stand === 'klaar' && b.pages) D.verder.push({ g, b, n: b.pages, t: 'uitgelezen' });
+      else if (s !== 'klaar' && g.stand !== 'klaar' && n > nu) D.verder.push({ g, b, n, t: nu ? `p.\u00a0${nu}\u00a0→\u00a0p.\u00a0${n}` : `op p. ${n}` });
+      else D.gekend.push({ g });
+    } else if (w) { if (g.stand === 'lees') D.gekend.push({ g }); else D.verder.push({ g, w, t: g.stand === 'klaar' ? 'gelezen' : 'begonnen' }); }
+    else (wis.has(g.id) ? D.weg : D.nieuw).push({ g });
+  }
+  return D;
+}
+const gbKeus = (g, soort) => GB.keus.get(g.id) || (soort === 'verder' ? 'ja' : soort === 'weg' ? 'niet' : g.stand);
+// het aantal pagina's staat niet altijd in de lijst: dan het boek zelf opvragen
+async function gbVul(g) {
+  if (g.pages) return;
+  try { const v = (await gbVraag('volumes/' + encodeURIComponent(g.id) + '?country=BE')).volumeInfo || {}, i = gbInfo(v); g.pages = i.pages; g.genre = g.genre || i.genre; } catch {}
+}
+function gbNieuwBoek(g, stand, basis) {
+  const nu = nowIso(), vandaag = dayStr(new Date());
+  const x = { ...basis, id: 'b-gb-' + g.id, gb: g.id, title: g.title, pages: g.pages || (basis && basis.pages) || 0, base: 0, baseDate: g.dag || (stand === 'klaar' ? '' : vandaag), views: [], scores: {}, created: nu, updated: nu };
+  if (g.author) x.author = g.author; if (g.genre) x.genre = g.genre; if (g.cover && !x.cover && !x.coverUrl) x.coverUrl = g.cover;
+  if (stand === 'klaar') x.base = x.pages;   // al gelezen: geen leesdagen verzinnen in je jaaroverzicht
+  else x.base = Math.max(1, x.pages ? Math.min(g.pag, x.pages - 1) : g.pag);
+  return x;
+}
+async function gbNeem() {
+  if (GB.bezig) return;
+  const D = gbDeel(), doe = [];
+  for (const s of ['nieuw', 'weg']) for (const { g } of D[s]) { const k = gbKeus(g, s); if (!(s === 'weg' && k === 'niet')) doe.push({ g, k }); }
+  const ver = D.verder.filter(v => gbKeus(v.g, 'verder') === 'ja');
+  GB.bezig = true; gbTeken();
+  const vul = [...doe.filter(x => x.k !== 'niet').map(x => x.g), ...ver.filter(v => v.w).map(v => v.g)].filter(g => !g.pages);
+  for (let i = 0; i < vul.length; i += 6) await Promise.all(vul.slice(i, i + 6).map(gbVul));
+  const nu = nowIso(), vandaag = dayStr(new Date()), nb = [], nw = [], zonder = []; let er = 0;
+  const boek = (g, k, basis) => { const x = gbNieuwBoek(g, k, basis); if (k === 'klaar' && !x.pages) zonder.push(x.title); nb.push(x); };
+  for (const { g, k } of doe) {
+    if (k === 'niet') { nb.push({ id: 'b-gb-' + g.id, gb: g.id, del: true, updated: nu }); continue; }
+    er++;
+    if (k !== 'lees') { boek(g, k); continue; }
+    const w = { id: 'w-gb-' + g.id, kind: 'boek', gb: g.id, title: g.title, added: nu, created: nu, updated: nu };
+    if (g.author) w.author = g.author; if (g.genre) w.genre = g.genre; if (g.pages) w.pages = g.pages; if (g.cover) w.coverUrl = g.cover;
+    nw.push(w);
+  }
+  for (const v of ver) {
+    if (v.w) { const { cover, coverUrl, author, genre, pages } = v.w, basis = JSON.parse(JSON.stringify({ cover, coverUrl, author, genre, pages })); nw.push({ id: v.w.id, del: true, updated: nu }); boek({ ...v.g, title: v.w.title }, v.g.stand, basis); continue; }
+    const x = JSON.parse(JSON.stringify(logItems('books').find(y => y.id === v.b.id) || v.b)), vs = x.views || [], laatst = vs.length ? vs[vs.length - 1].d : x.baseDate || '';
+    const d = v.g.dag && v.g.dag >= laatst ? v.g.dag : vandaag;   // de dag waarop je bij Google het laatst las
+    x.views = vs.filter(y => y.d !== d || y.n < v.n).concat({ d, n: v.n }); x.gb = v.g.id; x.updated = nu; nb.push(x);
+  }
+  for (const [n, l] of [['books', nb], ['watch', nw]]) if (l.length) { const ids = new Set(l.map(x => x.id)), L = logOf(n); L.items = L.items.filter(x => !ids.has(x.id)).concat(l); logSave(n); }
+  GB.keus.clear(); GB.bezig = false; gbTeken(); homeKaart(); buzz(12);
+  const wat = [er && `${er} ${er === 1 ? 'boek' : 'boeken'} toegevoegd`, ver.length && `${ver.length} bijgewerkt`].filter(Boolean).join(', ') || 'Bewaard';
+  toast(wat + (zonder.length ? `. Vul bij ${zonder.length === 1 ? '“' + zonder[0] + '”' : zonder.length + ' boeken'} nog het aantal pagina's in, dan staat het bij gelezen.` : ''), zonder.length ? 8000 : 2600);
+}
+function gbRij(g, soort, sub, om) {
+  const r = el('div', 'gb-r'), i = el('i'), t = el('span', null, g.title); t.append(el('small', null, [g.author, sub].filter(Boolean).join(' · ')));
+  if (g.cover) i.style.backgroundImage = `url("${g.cover.replace(/["\\]/g, '')}")`;
+  r.append(i, t);
+  if (soort !== 'gekend') r.append(gbSelect(soort === 'verder' ? [['ja', 'Bijwerken'], ['niet', 'Niet nu']] : GB_WAT, gbKeus(g, soort), g.title, v => { GB.keus.set(g.id, v); om(); }));
+  return r;
+}
+function gbSelect(opties, v, naam, om) {
+  const vak = el('div', 'gb-k'), s = el('select'); s.setAttribute('aria-label', naam);
+  s.append(...opties.map(([k, t]) => new Option(t, k))); s.value = v; vak.append(s); zKies(s);
+  s.onchange = () => { zKies(s); om(s.value); }; return vak;
+}
+function renderGoogle(vak, tel) {
+  const knop = (t, fn, cls = '') => { const b = el('button', 'gb-knop ' + cls, t); b.type = 'button'; b.onclick = fn; return b; };
+  if (GB.fout) {
+    const f = el('div', 'gb-fout'); f.setAttribute('role', 'alert'); f.append(el('p', null, GB.fout));
+    if (GB.link) { const a = el('a', 'gb-knop', 'Books API aanzetten'); a.href = GB.link; a.target = '_blank'; a.rel = 'noopener'; f.append(a); }
+    vak.append(f);
+  }
+  if (!GB.lijst) {
+    tel(0, 'Google Books', GB.bezig ? 'aan het lezen' : 'nog niet gekoppeld');
+    if (GB.bezig) { vak.append(el('p', 'gb-uitleg', 'Je boeken worden opgehaald…')); return; }
+    if (!GB.fout) vak.append(el('p', 'gb-uitleg', 'Haal je boeken uit Google Books en Play Books. Je kiest daarna zelf wat er in Media komt; bij Google verandert er niets.'));
+    vak.append(knop(GB.fout ? 'Vernieuwen' : 'Inloggen bij Google', gbHaal, 'vol')); return;
+  }
+  const D = gbDeel(), n = GB.lijst.length; tel(n, n === 1 ? 'boek bij Google' : 'boeken bij Google', D.nieuw.length ? D.nieuw.length + ' nieuw' : 'alles is bij');
+  const neem = knop('', gbNeem, 'vol'), telKnop = () => {
+    const a = D.nieuw.filter(x => gbKeus(x.g, 'nieuw') !== 'niet').length + D.weg.filter(x => gbKeus(x.g, 'weg') !== 'niet').length, v = D.verder.filter(x => gbKeus(x.g, 'verder') === 'ja').length;
+    neem.textContent = GB.bezig ? 'Even geduld…' : [a && `${a} toevoegen`, v && `${v} bijwerken`].filter(Boolean).join(', ') || 'Bewaren';
+    neem.disabled = GB.bezig || !(a || v || D.nieuw.length); neem.hidden = !(a || v || D.nieuw.length);
+  };
+  const kop = (t, extra) => { const h = el('div', 'gb-h'); h.append(el('h3', null, t)); if (extra) h.append(extra); vak.append(h); };
+  if (D.verder.length) { kop('Verder gelezen'); for (const v of D.verder) vak.append(gbRij(v.g, 'verder', v.t, telKnop)); }
+  if (D.nieuw.length) {
+    kop('Nieuw', D.nieuw.length > 2 && gbSelect([['', 'Voorstel'], ...GB_WAT.map(([k, t]) => [k, 'Alles: ' + t.toLowerCase()])], ['lees', 'bezig', 'klaar', 'niet'].find(k => D.nieuw.every(x => GB.keus.get(x.g.id) === k)) || '', 'Alle nieuwe boeken', v => { D.nieuw.forEach(x => (v ? GB.keus.set(x.g.id, v) : GB.keus.delete(x.g.id))); mediaTeken(); }));
+    for (const { g } of D.nieuw) vak.append(gbRij(g, 'nieuw', g.stand === 'bezig' && g.pag ? 'p. ' + g.pag : '', telKnop));
+  }
+  if (!D.verder.length && !D.nieuw.length) vak.append(el('p', 'gb-uitleg', n ? 'Alles van Google Books staat al in Media.' : 'Er staan geen boeken in je bibliotheek van Google Books.'));
+  const rest = D.gekend.length + D.weg.length;
+  if (rest) {
+    const b = knop(GB.weg ? 'Verberg de andere' : `Toon de andere ${rest}`, () => { GB.weg = !GB.weg; mediaTeken(); }, 'stil'); b.setAttribute('aria-expanded', String(GB.weg)); vak.append(b);
+    if (GB.weg) {
+      if (D.gekend.length) { kop('Al in Media'); for (const { g } of D.gekend) vak.append(gbRij(g, 'gekend')); }
+      if (D.weg.length) { kop('Niet in Media'); for (const { g } of D.weg) vak.append(gbRij(g, 'weg', '', telKnop)); }
+    }
+  }
+  const voet = el('div', 'gb-voet'), v = knop(GB.bezig ? 'Laden…' : 'Vernieuwen', gbHaal); v.disabled = GB.bezig; voet.append(v, neem); telKnop(); vak.append(voet);
 }
 
 /* --- tabjes aan de rand van het boek: je maanden (3 letters) op de zijkant, de andere bladwijzers bovenaan --- */
