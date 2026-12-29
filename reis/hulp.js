@@ -26,7 +26,7 @@ foto:ic('<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7l1.500-3h
 slapen:ic('<path d="M3 19V6M3 15h18v4M21 15v-1.500a3.500 3.500 0 0 0-3.500-3.500H11v5"/><circle cx="7" cy="11.500" r="1.800"/>'),eten:ic('<path d="M5 3v6a2.500 2.500 0 0 0 5 0V3M7.500 3v18M18 21v-7M18 14c-3 0-3-11 0-11z"/>'),doen:ic('<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 8v1.500M14 11.300v1.500M14 14.600v1.500"/>'),
 zoek:ic('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>'),hier:ic('<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),blad:ic('<path d="M6 3h8l5 5v13H6zM14 3v5h5"/>')};
 /* naam, in een zin, en km per uur voor de schatting */
-const MET={auto:['Auto','met de auto',70],camper:['Camper','met de camper',65],trein:['Trein','met de trein',90],fiets:['Fiets','met de fiets',17],voet:['Te voet','te voet',4.5]};
+const MET={auto:['Auto','met de auto',70],camper:['Camper','met de camper',65],trein:['Trein','met de trein',90],fiets:['Fiets','met de fiets',17],voet:['Te voet','te voet',4.5],vlucht:['Vliegtuig','ter plaatse',70]};
 const LOS={boot:['Boot','met de boot'],vlucht:['Vliegtuig','met het vliegtuig']};
 /* het busje van de kaft, klein */
 const BUS='M34 66 H112 Q120 66 124 74 L134 94 Q136 98 136 104 V116 H27 V74 Q27 66 34 66Z';

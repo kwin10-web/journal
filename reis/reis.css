@@ -143,3 +143,8 @@ input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-
 .covb{display:block;width:calc(100% + 8px);margin:0 -4px 18px}.covb .foto{aspect-ratio:5/2;border-radius:24px}
 .straks.mf{flex-wrap:wrap;gap:12px 20px;padding:9px 9px 16px}.straks.mf .foto{aspect-ratio:5/2;border-radius:17px}.straks.mf .dag{margin-left:12px}.straks.mf>span:last-child{flex:1}
 @media(max-width:760px){.straks.mf .foto{aspect-ratio:3/1}.covb .foto{aspect-ratio:3/1}}
+.covl{margin-top:12px}
+#zs{grid-template-columns:repeat(5,1fr);gap:8px}
+.vh{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}
+.vlb{width:100%;margin-bottom:12px}.sk3 .nr svg{width:16px}.hv .pic{font:600 13px var(--titel);display:grid;place-items:center}.hv:empty{margin:0}.tw>div{flex:1;min-width:0}.tw>#pnn{flex:none}.venster .tw .veld{padding-inline:14px}
+.dkol .bk>span{flex:none}
