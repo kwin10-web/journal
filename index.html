@@ -4741,7 +4741,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-31';
+const APP_VERSION = '2026.12.30-1';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6812,7 +6812,7 @@ const POST_ENV = { jaar: ['#e9b84f', '#26221e', 'p-jaar'], jarig: ['#a9cdd8', '#
 function postKies() {
   if (POST.proef) return POST.proef; if (window.GAST) return null;   // gedeeld toestel: geen post
   const d = today(), Y = d.getFullYear(), md = dayStr(d).slice(5), nu = dayStr(d), j = S.data && S.data.jarig, m = j && dayStr(new Date(Y, +j.slice(0, 2) - 1, +j.slice(3), 12));
-  const b = md === '12-31' ? { soort: 'jaar', y: Y } : md <= '01-06' ? { soort: 'jaar', y: Y - 1 } : m && nu >= m && tussenDagen(m, nu) < 3 ? { soort: 'jarig', y: Y } : null; if (!b) return postLang(nu);
+  const b = md === '12-31' ? { soort: 'jaar', y: Y } : md <= '01-06' ? { soort: 'jaar', y: Y - 1 } : m && nu >= m && tussenDagen(m, nu) < 3 ? { soort: 'jarig', y: Y } : null; if (!b) return postToen(nu) || postLang(nu);
   b.id = b.soort + '-' + b.y; const g = logItems('post').find(x => x.id === b.id); return g && g.open && g.open < nu ? null : b;
 }
 function postEnvelop(b) {
@@ -6832,6 +6832,11 @@ function zienLaatst(pp, nu = dayStr(today())) {
   let straks = false; if (N.length) for (const x of agGroup(agUnie(agAdd(new Date(nu + 'T00:00:00'), -400), agAdd(new Date(nu + 'T00:00:00'), 120)))) if (x.type !== 'k' && x.type !== '•' && zienIn(x.title || '', N)) { const d = dayStr(x.start); if (d > nu) straks = true; else neem(d, x.title); }
   return { ...best, straks };
 }
+// zomaar iets van vroeger: om de paar weken een dag, op elk toestel dezelfde, en enkel als je toen iets schreef
+function postToen(nu) {
+  let h = 7; for (const c of nu) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d) >>> 0; if (((h ^ h >>> 12) >>> 0) % 30) return null;
+  const y = +nu.slice(0, 4); return postOpDag(nu.slice(5), y).length ? { id: 'toen-' + nu, soort: 'toen', y } : null;
+}
 function postLang(nu) {   // wat er al ligt, blijft liggen; een nieuw briefje kiest postZoek op de achtergrond
   const L = logItems('post').filter(x => x.soort === 'lang').sort((a, b) => (a.ligt < b.ligt ? 1 : -1)), b = L[0]; if (!b || mapDicht('x-mens') || (b.open ? b.open < nu : tussenDagen(b.ligt, nu) > 6)) return null;
   return { id: b.id, soort: 'lang', y: +nu.slice(0, 4), wie: b.wie, d: b.d, t: b.t };
@@ -6839,6 +6844,7 @@ function postLang(nu) {   // wat er al ligt, blijft liggen; een nieuw briefje ki
 async function postZoek() {
   if (postZoek.bezig || window.GAST || POST.proef || POST.d || !notesUrl() || mapDicht('x-mens') || mapDicht('x-agenda') || opSlot(NJ)) return; const nu = dayStr(today()); if (postZoek.dag === nu) return; postZoek.bezig = true;
   try {
+    await logLocal('people'); if (!logItems('people').some(x => ZIEN[x.zien])) return;
     if (!logNet.post) await logLoad('post'); if (!logNet.people) await logLoad('people'); await contactsLoad(false, true);
     const oud = logItems('post').filter(x => x.soort === 'lang'), W = peopleAll().filter(p => p.own && ZIEN[p.own.zien] && !p.own.hidden); postZoek.dag = nu;
     if (!W.length || postKies() || oud.some(x => tussenDagen(x.ligt, nu) < 7)) return;
@@ -6858,8 +6864,9 @@ function postVrij() {   // drie momenten in de komende drie weken waarop er nog 
 // de envelop op de krant leggen (of weghalen); de eerste keer dwarrelt ze erop
 async function postTeken() {
   const bk = $('.gz-b .c-book'); if (!bk) return; await logLocal('post');
-  if (!postZoek.t) postZoek.t = setTimeout(postZoek, 9000);
+  if (!postZoek.t) postZoek.t = setTimeout(async () => { if (POST.nu && notesUrl() && !window.GAST) { await logLoad('post').catch(() => {}); postTeken(); if (POST.nu) postVooraf(POST.nu); } postZoek(); }, 9000);   // al geopend op een ander toestel? dan is ze hier ook weg
   const b = POST.nu = POST.d ? POST.nu : postKies(), oud = $('.gz-b .brf'); if (oud && (!b || oud.dataset.id !== b.id)) oud.remove(); if (!b || (oud && oud.isConnected) || $('.gz-b .brf')) return;
+  if (!GZ.letters && !POST.letter) { POST.letter = 1; new FontFace('Newsreader', 'url(gazet/lees.woff2)', { weight: '200 800' }).load().then(x => document.fonts.add(x), () => {}); }   // de letter van de krant, als die er nog niet is
   const e = postEnvelop(b); e.dataset.id = b.id; e.title = 'Er ligt een brief voor je'; e.onclick = ev => { ev.stopPropagation(); if (e.closest('.c-item').classList.contains('center')) openPost(); else scrollToBook('x-gazet', true); }; $('.gz-b .c-book').append(e);
   if (ls.get('journal-post') !== b.id) { ls.set('journal-post', b.id); e.style.visibility = 'hidden'; setTimeout(() => { if (!layers.length) scrollToBook('x-gazet', true); setTimeout(() => { e.style.visibility = ''; e.classList.add('valt'); buzz(6); }, 650); }, 900); }
   homeExtrasLabels(); homeKaart();
@@ -6867,16 +6874,17 @@ async function postTeken() {
 const postLaad = () => POST.klaar || (POST.klaar = new Promise((ja, nee) => {
   const c = el('link'), s = el('script'); c.rel = 'stylesheet'; c.href = 'post/post.css?v=' + APP_VERSION; s.src = 'post/post.js?v=' + APP_VERSION; let n = 0; c.onload = s.onload = () => { if (++n === 2) ja(); }; c.onerror = s.onerror = () => { POST.klaar = null; nee(new Error('post')); }; document.head.append(c, s);
 }));
+const postVooraf = b => { if (!POST.voor || POST.voor.id !== b.id) { const p = postKaarten(b); p.catch(() => { POST.voor = null; }); POST.voor = { id: b.id, p }; } return POST.voor.p; };   // de kaartjes al klaarleggen, zodat de envelop meteen opengaat
 async function openPost() {
   const b = POST.nu; if (!b || POST.d) return; POST.d = {}; let P = null, weg = false;
   pushLayer('post', () => { weg = true; const af = () => { POST.d = null; postTeken(); homeKaart(); }; if (P) P.sluit(af); else af(); });
-  buzz(6);
+  buzz(6); const e0 = $('.gz-b .brf'), wieg = e0 && !ovStil() && e0.animate([{ rotate: '0deg' }, { rotate: '2.500deg' }, { rotate: '-2.500deg' }, { rotate: '0deg' }], { duration: 420, iterations: Infinity });   // ze wiebelt tot alles er is
   try {
-    const [, K] = await Promise.all([postLaad(), postKaarten(b)]); if (weg) return;
+    const [, K] = await Promise.all([postLaad(), postVooraf(b)]); POST.voor = null; if (weg) return; if (!K.length) throw new Error('leeg');
     const env = () => $('.gz-b.center .brf'), [kleur, inkt] = POST_ENV[b.soort];
     P = POST.d = window.postOpen({ naam: 'Een brief voor je', kleur, inkt, kaarten: K, kaft: kaftUrl, envelop: () => postEnvelop(b), van: env, weg: v => { const e = env(); if (e) e.classList.toggle('weg', v); }, dicht: () => closeLayer('post'), bewaar: t => logPut('post', { id: 'aan-' + b.soort + '-' + (b.y + 1), t, created: nowIso() }) });
     if (!POST.proef) { const o = logItems('post').find(x => x.id === b.id); if (!o || !o.open) logPut('post', { ...(o || { id: b.id }), open: dayStr(today()) }); }
-  } catch (e) { console.warn('post', e); toast('De brief openen lukt nu niet'); closeLayer('post'); }
+  } catch (e) { console.warn('post', e); toast('De brief openen lukt nu niet'); closeLayer('post'); } finally { if (wieg) wieg.cancel(); }
 }
 const postPagina = (b, e, jaren) => ({ soort: 'citaat', kop: jaren === 1 ? 'Een jaar geleden' : jaren + ' jaar geleden', kaft: POST_ENV[b.soort][2], ...(b.soort === 'jarig' ? { kleur: '#edc0c8', inkt: '#6e2b46' } : { kleur: '#4f7f68' }), wanneer: fmtDayL(e.day), tekst: e.lines.filter(l => l.length > 2).slice(0, 3).join('. ').slice(0, 150), knop: 'Naar die dag', fn: () => { closeLayer('post'); setTimeout(() => jumpTo(e.j, e.p), 1100); } });
 const postOpDag = (md, voor) => { const M = new Map(); for (const e of textEntries()) if (e.day && !e.torn && e.day.slice(5) === md && +e.day.slice(0, 4) < voor && (!M.has(e.day) || e.j !== NJ)) M.set(e.day, e); return [...M.values()].sort((x, y) => (x.day < y.day ? 1 : -1)); };
