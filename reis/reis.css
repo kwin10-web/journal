@@ -150,3 +150,7 @@ input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-
 .dkol .bk>span{flex:none}
 .osm{position:absolute;right:12px;bottom:8px;font-size:11px;line-height:1.4;padding:5px 9px;border-radius:10px;color:var(--mut);text-decoration:none;z-index:1}.osm::before{content:'';position:absolute;inset:-6px}
 @media(max-width:760px){.osm{bottom:auto;top:calc(40% - 30px);right:6px}}
+.pakv .seg{margin:4px 0 14px}.pbalk{height:8px;border-radius:4px;background:var(--put);box-shadow:var(--in);overflow:hidden;margin:10px 0 4px}.pbalk i{display:block;height:100%;border-radius:4px;background:var(--vlak);transition:width .25s var(--uit)}
+.pakv .uitk{margin-top:0}.pakv .uitk button{min-height:46px}.pakv .uitk [aria-checked=true]{background:none}.pakv .uitk [aria-checked=true] b{color:var(--mut);text-decoration:line-through;text-decoration-thickness:1px}.pakv .uitk b{font-weight:500}.pakv .uitk em{font-style:normal;color:var(--mut);font-size:14px}
+.pakv .rijp{display:flex;align-items:center}.pakv .rijp>button:first-child{flex:1}.pakv .rijp .weg{width:46px;flex:none;padding:0;justify-content:center;color:var(--mut)}.weg svg{width:17px}
+.pakv .chips .knop{min-height:40px;font-size:14px;padding:0 14px}
