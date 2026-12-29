@@ -27,7 +27,9 @@ const uren=(km,met)=>{const h=km/(MET[met]||MET.auto)[2];return h<1?Math.max(5,M
 const vluchten=r=>r.pl.filter(p=>p.s=='vlucht'&&p.d>=0),bogen=r=>vluchten(r).filter(p=>p.vv?.xy&&p.vt?.xy).map(p=>({p,v:'vlucht',V:boogV(p.vv.xy,p.vt.xy)})),wiel=r=>r.met=='vlucht'?'auto':r.met;
 const vluchtT=p=>[inUit(p),p.vn,p.ok&&'geboekt'].filter(Boolean).join(', ');
 function vak(r){let L=gepland(r).filter(p=>p.xy);if(!L.length)L=r.pl.filter(p=>p.xy);if(!L.length)L=vluchten(r).slice(0,1).filter(p=>p.vt?.xy).map(p=>p.vt);if(!L.length)return null;const x0=L[0].xy[0],X=L.map(p=>x0+((p.xy[0]-x0+540)%360)-180),Y=L.map(p=>p.xy[1]);return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]}
-const midden=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2],past=(b,o={})=>G.fit(b,{max:16000,...o});
+const midden=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2],past=(b,o={})=>G.fit(b,{max:b[0]==b[2]&&b[1]==b[3]?26e4:DICHT,...o});
+/* van dichtbij: de plek samen met wat er vlakbij ligt, ook je wensen */
+const DICHT=5e5,buurt=p=>{const L=nu.pl.filter(q=>q.xy&&kmT(q.xy,p.xy)<12),X=L.map(q=>q.xy[0]),Y=L.map(q=>q.xy[1]);return G.fit([Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)],{max:L.length>1?DICHT:26e4})};
 /* in welk land ligt een plek, voor de teller en de kleur op de bol */
 const LANDV=BOL.map(([n,L])=>({n,L:L.map(a=>{const P=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i]/10;y+=a[i+1]/10;P.push([x,y])}return P})})),LANDM=new Map();
 function land([x,y]){const k=x.toFixed(2)+','+y.toFixed(2);if(LANDM.has(k))return LANDM.get(k);let uit='',best=9;
@@ -61,7 +63,7 @@ const dieper=()=>zicht!='over'||!!$('.dek')||!!kiesPlek;
 let nestT;function nest(){clearTimeout(nestT);nestT=setTimeout(()=>{J&&J.nest(dieper());if(uitstel&&!$('.dek')&&!kiesPlek)window.reisNieuw()},60)}
 window.reisNest=nest;
 window.reisTerug=()=>{const D=$$('.dek');if(D.length)D[D.length-1]._weg();else if(kiesPlek)stopKies();else if(open){open=null;kaartpop()}else if(zicht=='boek')naar('plan');else if(zicht!='over')overzicht();nest()};
-function teken(){const y=$('.rol,.dagen3',pan)?.scrollTop||0;({over:tekenOver,plan:tekenPlan,kaart:tekenKaartjes,boek:tekenPlan})[zicht]();const q=$('.rol,.dagen3',pan);if(q)q.scrollTop=y;const eerst=db.hidden;db.hidden=zicht!='boek';if(zicht=='boek'){boekStil();if(eerst){const e=$('.dk.nu',db);db.scrollTo(e?e.offsetLeft-$('.hoek4',db).offsetWidth-14:0,0)}}G.vraag()}
+function teken(){DET.zet(nu?nu.pl.filter(p=>p.xy).map(p=>p.xy):[]);const y=$('.rol,.dagen3',pan)?.scrollTop||0;({over:tekenOver,plan:tekenPlan,kaart:tekenKaartjes,boek:tekenPlan})[zicht]();const q=$('.rol,.dagen3',pan);if(q)q.scrollTop=y;const eerst=db.hidden;db.hidden=zicht!='boek';if(zicht=='boek'){boekStil();if(eerst){const e=$('.dk.nu',db);db.scrollTo(e?e.offsetLeft-$('.hoek4',db).offsetWidth-14:0,0)}}G.vraag()}
 function wisselScherm(z){const anders=zicht!=z;zicht=z;teken();const q=$('.rol,.dagen3',pan);if(q&&anders)q.scrollTop=0;if(anders&&!stil)$('.blz',pan).animate([{opacity:0,transform:`translateX(${z=='over'?-20:20}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});nest()}
 const naar=z=>{open=null;aan=-1;actief=-1;wisselScherm(z);heel(900)};
 const heel=(ms=900)=>{const b=nu&&vak(nu);if(b)G.vlieg(past(b),ms)};
@@ -96,7 +98,7 @@ function ga(id,vlieg=1){const r=T.find(x=>x.id==id);if(!r)return;stilMeld();nu=r
   if(f.f=='nu'&&zicht=='kaart'){const L=gepland(r),i=L.findLastIndex(p=>p.d<=f.k-1);if(i>0)setTimeout(()=>nu==r&&zicht=='kaart'&&naarStop(i),vlieg?1700:0)}}
 /* zelf inzoomen opent een reis, helemaal uitzoomen sluit ze. Liggen er meer reizen op die plek, dan kies je zelf */
 G.rust=()=>{if(kiesPlek||$('.dek')||s)return;if(zicht!='over'){if(zicht!='boek'&&G.v.R<G.Rg()*1.35)overzicht(0);return}
-  const C=T.filter(r=>{const b=vak(r);if(!b)return false;const q=G.pr(midden(b)),d=Math.hypot(q[0]-G.cx,q[1]-G.cy);return q[2]>0&&G.v.R>past(b).R*.62&&d<Math.min(G.vrij[2],G.vrij[3])*.6});if(C.length==1)ga(C[0].id,0)};
+  const C=T.filter(r=>{const b=vak(r);if(!b)return false;const q=G.pr(midden(b)),d=Math.hypot(q[0]-G.cx,q[1]-G.cy);return q[2]>0&&G.v.R>Math.min(past(b).R,16000)*.62&&d<Math.min(G.vrij[2],G.vrij[3])*.6});if(C.length==1)ga(C[0].id,0)};
 
 /* ---------- kop van een reis ---------- */
 const TABS=[['plan','Dagen'],['kaart','Kaartjes'],['boek','Draaiboek']],SEG=`<div class="seg" role="group" aria-label="Weergave"><i></i>${TABS.map(([k,t])=>`<button data-z="${k}">${t}</button>`).join('')}</div>`;
@@ -156,7 +158,7 @@ function nacht(j,s){const r=nu,n=nachten(r,j),p=j+n,q=slaapt(r,j);stap();if(q&&q
   if(s>0){let e=-1;for(let k=p;k<N(r);k++)if(!opDag(r,k).length){e=k;break}if(e<0){r.end=plus(r.end,1);for(const x of r.pl)if(x.d>=p)x.d++;meld(`Je reis duurt nu ${dagen(N(r))}`,'Ongedaan maken',terugStap)}else{for(const x of r.pl)if(x.d>=p&&x.d<e)x.d++}}
   else for(const x of r.pl)if(x.d>=p)x.d--;
   aan=-1;open=null;bewaar();teken()}
-function toonDag(j){aan=aan==j?-1:j;open=null;teken();if(aan<0)return heel();const S=route(gepland(nu)),W=[];S.forEach((s,i)=>{if(s.p.d==aan){W.push(s.p.xy);if(i&&s.V)W.push(S[i-1].p.xy)}});for(const p of opDag(nu,aan))if(p.s=='eten'&&p.xy)W.push(p.xy);if(!W.length)for(const {p} of bogen(nu))if(p.d==aan)W.push(p.vv.xy,p.vt.xy);if(!W.length){const v=verblijf(nu,aan);if(v&&v.p.xy)W.push(v.p.xy)}if(!W.length)return;const X=W.map(p=>p[0]),Y=W.map(p=>p[1]);G.vlieg(G.fit([Math.min(...X)-.3,Math.min(...Y)-.12,Math.max(...X)+.3,Math.max(...Y)+.12],{max:14000}),900)}
+function toonDag(j){aan=aan==j?-1:j;open=null;teken();if(aan<0)return heel();const S=route(gepland(nu)),W=[];S.forEach((s,i)=>{if(s.p.d==aan){W.push(s.p.xy);if(i&&s.V)W.push(S[i-1].p.xy)}});for(const p of opDag(nu,aan))if(p.s=='eten'&&p.xy)W.push(p.xy);if(!W.length)for(const {p} of bogen(nu))if(p.d==aan)W.push(p.vv.xy,p.vt.xy);if(!W.length){const v=verblijf(nu,aan);if(v&&v.p.xy)W.push(v.p.xy)}if(!W.length)return;const X=W.map(p=>p[0]),Y=W.map(p=>p[1]);G.vlieg(G.fit([Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)],{max:W.length>1?DICHT:26e4}),900)}
 
 /* slepen: van de kaart, uit de wensen en tussen dagen. Op gsm in de dagen eerst even vasthouden, zodat vegen gewoon scrolt */
 let s=null,sleepte=0;
@@ -206,7 +208,7 @@ addEventListener('touchmove',e=>{if(s&&s.g)e.preventDefault()},{passive:false});
 function los(ok){if(!s)return;const q=s;s=null;clearTimeout(q.t);clearInterval(q.r);if(!q.g)return;sleepte=performance.now();q.g.remove();q.b.style.opacity='';$('.streep',pan)?.remove();$$('.op',pan).forEach(z=>z.classList.remove('op'));if(ok&&q.z)zet(q.id,+q.z.dataset.j,q.p);else if(ok&&q.w)zet(q.id,-1);if(uitstel)nest()}
 addEventListener('resize',()=>{if(nu&&zicht=='boek'&&!$('.dek'))boekStil()});
 addEventListener('pointerup',e=>{if(s&&!s.gast&&e.pointerId==s.pid)los(!buiten('los',e.clientX,e.clientY))});addEventListener('pointercancel',e=>{if(s&&!s.gast&&e.pointerId==s.pid){buiten('uit',0,0);los(false)}});
-$('#app').addEventListener('click',e=>{if(performance.now()-sleepte<80||kiesPlek)return;const t=e.target,b=t.closest('.pp'),c=t.closest('.pc'),n=t.closest('[data-nacht]'),d=t.closest('[data-dag]'),v=t.closest('[data-voeg]');if(b){open=open==b.dataset.id?null:b.dataset.id;kaartpop();G.schets()}else if(n)nacht(+n.dataset.j,+n.dataset.nacht);else if(d)toonDag(+d.dataset.dag);else if(v)zoeken(+v.dataset.voeg);else if(c)bewerk(c.dataset.id);else if(t.closest('[data-open3]'))bewerk(t.closest('[data-open3]').dataset.open3)});
+$('#app').addEventListener('click',e=>{if(performance.now()-sleepte<80||kiesPlek)return;const t=e.target,b=t.closest('.pp'),c=t.closest('.pc'),n=t.closest('[data-nacht]'),d=t.closest('[data-dag]'),v=t.closest('[data-voeg]');if(b){open=open==b.dataset.id?null:b.dataset.id;kaartpop();G.schets();const p=open&&zicht=='plan'&&plek(open);if(p){const d=buurt(p);if(d.R>G.v.R*1.6)G.vlieg(d,900)}}else if(n)nacht(+n.dataset.j,+n.dataset.nacht);else if(d)toonDag(+d.dataset.dag);else if(v)zoeken(+v.dataset.voeg);else if(c)bewerk(c.dataset.id);else if(t.closest('[data-open3]'))bewerk(t.closest('[data-open3]').dataset.open3)});
 
 /* ---------- kaartjes: terugkijken ---------- */
 function tekenKaartjes(){
@@ -221,8 +223,8 @@ function tekenKaartjes(){
   const V=havens(r);G.routes=()=>[...r.lijn?[{stops:S,k:K.vlak,w:5}]:[],{stops:V,k:K.ink,w:3,vl:1,tot:s=>L[actief]&&zelfdeLijn(L[actief],s.p)?0:1},{stops:V,k:K.vlak,w:4,vl:1,tot:s=>s.p==L[actief]?1:0}];if(actief>=0)$$('.sk3',rol)[actief]?.classList.add('aan');
   rol.addEventListener('scroll',()=>{if(performance.now()<vanZelf||zicht!='kaart')return;let i=-1;if(rol.scrollTop>24){const y=rol.scrollTop+rol.clientHeight*.3;$$('.sk3',rol).forEach((a,k)=>{if(a.offsetTop-rol.offsetTop<=y)i=k})}kies(i)},{passive:true});
 }
-function kies(i,ms=800){if(i==actief||!nu)return;actief=i;const L=gepland(nu),p=L[i];$$('.sk3',pan).forEach((a,k)=>a.classList.toggle('aan',k==i));for(const m of G.M){if(m.i==null)continue;const on=m.i==i;$('button',m.el).setAttribute('aria-pressed',on);m.voor=on?99:m.vv;m.el.style.zIndex=on?3:''}if(i<0||!p)return heel(ms);if(p.vv?.xy&&p.vt?.xy){const x=p.vv.xy[0],a=p.vv.xy[1],y=x+((p.vt.xy[0]-x+540)%360)-180,c=p.vt.xy[1];return G.vlieg(G.fit([Math.min(x,y),Math.min(a,c),Math.max(x,y),Math.max(a,c)],{max:9000}),ms)}if(!p.xy)return G.vraag();const b=vak(nu);G.vlieg({lon:p.xy[0],lat:p.xy[1],R:Math.min(past(b).R*(nu.lijn?1.9:2.6),nu.lijn?16000:26000)},ms)}
-function naarStop(i){const rol=$('.stops',pan),a=rol&&$(`.sk3[data-i="${i}"]`,rol);if(!a)return;vanZelf=performance.now()+700;rol.scrollTo({top:a.offsetTop-rol.offsetTop-10,behavior:stil?'auto':'smooth'});kies(i,1000)}
+function kies(i,ms=800,dicht){if(!nu||i==actief&&!dicht)return;actief=i;const L=gepland(nu),p=L[i];$$('.sk3',pan).forEach((a,k)=>a.classList.toggle('aan',k==i));for(const m of G.M){if(m.i==null)continue;const on=m.i==i;$('button',m.el).setAttribute('aria-pressed',on);m.voor=on?99:m.vv;m.el.style.zIndex=on?3:''}if(i<0||!p)return heel(ms);if(p.vv?.xy&&p.vt?.xy){const x=p.vv.xy[0],a=p.vv.xy[1],y=x+((p.vt.xy[0]-x+540)%360)-180,c=p.vt.xy[1];return G.vlieg(G.fit([Math.min(x,y),Math.min(a,c),Math.max(x,y),Math.max(a,c)],{max:9000}),ms)}if(!p.xy)return G.vraag();if(dicht)return G.vlieg(buurt(p),ms);const b=vak(nu);G.vlieg({lon:p.xy[0],lat:p.xy[1],R:Math.min(past(b).R*(nu.lijn?1.9:2.6),past(b).R>26000?DICHT:nu.lijn?16000:26000)},ms)}
+function naarStop(i){const rol=$('.stops',pan),a=rol&&$(`.sk3[data-i="${i}"]`,rol);if(!a)return;vanZelf=performance.now()+700;rol.scrollTo({top:a.offsetTop-rol.offsetTop-10,behavior:stil?'auto':'smooth'});kies(i,1000,1)}
 
 /* ---------- draaiboek: bovenaan waar je slaapt, daaronder een tijdlijn per dag ---------- */
 /* minuten vanaf middernacht; wat voor 5 uur valt, hoort nog bij de avond ervoor */
@@ -288,7 +290,7 @@ function bewerk(id,vers){
     const V=(q,k)=>{const e=$(q,d);e.oninput=()=>{p[k]=e.value;if(e.tagName=='TEXTAREA')groei(e)};return e},groei=e=>{e.style.height='auto';e.style.height=Math.min(340,e.scrollHeight+2)+'px'};
     const pn=V('#pn','n');V('#pu','u');groei(V('#pt','tx'));if(vers&&(!p.n||p.a)){pn.focus();pn.select()}
     let gez=p.a||'',zn=0;const pa=$('#pa',d),pl=$('#pl',d),am=$('.adrm',d),zeg=x=>{am.textContent=x;am.hidden=!x},los=()=>{$('#pz',d).disabled=!pa.value.trim()||pa.value.trim()==gez&&!!p.xy};los();
-    const zetPin=(o,t)=>{p.xy=o.xy.map(x=>Math.round(x*1e5)/1e5);gez=t;pl.innerHTML='';zeg(o.straat?'Het huisnummer is niet gekend, de pin staat in de straat':'De pin staat op dit adres');los();$('#pk',d).lastChild.textContent='Verplaats op de kaart';G.vlieg({lon:p.xy[0],lat:p.xy[1],R:klem(G.v.R,3500,14000)},900)};
+    const zetPin=(o,t)=>{p.xy=o.xy.map(x=>Math.round(x*1e5)/1e5);gez=t;pl.innerHTML='';zeg(o.straat?'Het huisnummer is niet gekend, de pin staat in de straat':'De pin staat op dit adres');los();$('#pk',d).lastChild.textContent='Verplaats op de kaart';G.vlieg({lon:p.xy[0],lat:p.xy[1],R:klem(G.v.R,3500,26e4)},900)};
     const zoekPin=async()=>{const t=pa.value.trim();if(!t||$('#pz',d).disabled)return;const mijn=++zn;$('#pz',d).disabled=true;pl.innerHTML='';zeg('Even zoeken');let A;try{A=await adres(t)}catch{if(mijn==zn&&d.isConnected){zeg('Zoeken lukt nu niet. Probeer het straks opnieuw.');los()}return}
       if(mijn!=zn||!d.isConnected)return;if(!A.length){zeg('Niet gevonden, probeer straat, nummer en stad');return los()}if(A.length==1)return zetPin(A[0],t);zeg('Welk adres is het?');los();pl.innerHTML=A.map(adresRij).join('');pl.onclick=e=>{const b=e.target.closest('[data-x]');if(b)zetPin(A[+b.dataset.x],t)}};
     pa.oninput=()=>{const v=pa.value.trim();if(v)p.a=v;else delete p.a;zn++;zeg('');pl.innerHTML='';los()};pa.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();zoekPin()}};$('#pz',d).onclick=zoekPin;
@@ -309,7 +311,7 @@ function bewerk(id,vers){
     $('#pw',d).onclick=()=>{r.pl=r.pl.filter(x=>x!=p);weg();meld(`${p.n} is weg`,'Ongedaan maken',()=>{if(nu==r&&!r.pl.includes(p)){r.pl.push(p);bewaar(r);teken()}})};
   },af);
 }
-function voegToe(o,dag,meteen){const p={id:'p'+nid(),n:o.n||'',d:dag==null?-1:dag,u:o.u||'',tx:'',img:[]};if(o.a)p.a=o.a;if(o.s)p.s=o.s;if(o.t)p.t=o.t;zetNachten(nu,p);if(o.xy)p.xy=o.xy.map(x=>Math.round(x*1e5)/1e5);stap();nu.pl.push(p);bewaar();teken();const b=vak(nu);if(p.xy){if(p.d>=0&&b)G.vlieg(past(b),900);else G.vlieg({lon:p.xy[0],lat:p.xy[1],R:klem(G.v.R,3500,14000)},900)}if(meteen||!p.n||p.a||p.s)bewerk(p.id,1);else if(p.xy&&p.d<0){open=p.id;kaartpop();G.vraag()}return p}
+function voegToe(o,dag,meteen){const p={id:'p'+nid(),n:o.n||'',d:dag==null?-1:dag,u:o.u||'',tx:'',img:[]};if(o.a)p.a=o.a;if(o.s)p.s=o.s;if(o.t)p.t=o.t;zetNachten(nu,p);if(o.xy)p.xy=o.xy.map(x=>Math.round(x*1e5)/1e5);stap();nu.pl.push(p);bewaar();teken();const b=vak(nu);if(p.xy){if(p.d>=0&&b)G.vlieg(past(b),900);else G.vlieg({lon:p.xy[0],lat:p.xy[1],R:klem(G.v.R,3500,26e4)},900)}if(meteen||!p.n||p.a||p.s)bewerk(p.id,1);else if(p.xy&&p.d<0){open=p.id;kaartpop();G.vraag()}return p}
 
 /* ---------- op de kaart aanwijzen ---------- */
 function kiesOpKaart(fn,xy){kiesPlek=fn;open=null;$('.pk4',box)?.remove();box.classList.add('kies');const b=document.createElement('div');b.className='kiesbalk';b.innerHTML='<span>Tik op de juiste plek</span><button class="knop">Annuleren</button>';$('button',b).onclick=stopKies;$('#app').append(b);if(xy)G.vlieg({lon:xy[0],lat:xy[1],R:Math.max(G.v.R,9000)},800);nest()}
@@ -418,7 +420,7 @@ function kiesPins(P,mid){
 /* ---------- knoppen, toetsen en kleuren ---------- */
 $('#naast')?.addEventListener('click',()=>J.naast(window.reisNu()));
 $('#wereld').onclick=()=>zicht=='over'?G.vlieg(G.bol(G.v.lon,klem(G.v.lat,-40,45)),900):overzicht();
-const zoomStap=f=>G.vlieg({...G.v,R:klem(G.v.R*f,G.Rg()*.8,60000)},320,()=>G.rust());$('#zin').onclick=()=>zoomStap(2);$('#zuit').onclick=()=>zoomStap(.5);
+const zoomStap=f=>G.vlieg({...G.v,R:klem(G.v.R*f,G.Rg()*.8,3e6)},320,()=>G.rust());$('#zin').onclick=()=>zoomStap(2);$('#zuit').onclick=()=>zoomStap(.5);
 addEventListener('keydown',e=>{const veld=/INPUT|TEXTAREA/.test(e.target.tagName);if(e.key=='Escape'&&!e.defaultPrevented){if(dieper()||open)window.reisTerug();else J&&J.dicht()}if((e.ctrlKey||e.metaKey)&&e.key=='z'&&!veld&&!$('.dek')&&nu){e.preventDefault();terugStap()}});
 function thema(){if(!J)return;const o=parent.document.documentElement,c=parent.getComputedStyle(o);R.dataset.uur=o.hasAttribute('data-nacht')?'nacht':'dag';for(const v of['--paper','--put'])R.style.setProperty(v,c.getPropertyValue(v));R.style.setProperty('--vb',c.getPropertyValue('--safe-top')||'0px');R.style.setProperty('--vo',c.getPropertyValue('--safe-bot')||'0px');kleuren();G.vraag()}
 let waak=null;if(J){waak=new MutationObserver(thema);waak.observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-nacht','style']})}

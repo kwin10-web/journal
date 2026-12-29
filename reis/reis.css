@@ -148,3 +148,5 @@ input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-
 .vh{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}
 .vlb{width:100%;margin-bottom:12px}.sk3 .nr svg{width:16px}.hv .pic{font:600 13px var(--titel);display:grid;place-items:center}.hv:empty{margin:0}.tw>div{flex:1;min-width:0}.tw>#pnn{flex:none}.venster .tw .veld{padding-inline:14px}
 .dkol .bk>span{flex:none}
+.osm{position:absolute;right:12px;bottom:8px;font-size:11px;line-height:1.4;padding:5px 9px;border-radius:10px;color:var(--mut);text-decoration:none;z-index:1}.osm::before{content:'';position:absolute;inset:-6px}
+@media(max-width:760px){.osm{bottom:auto;top:calc(40% - 30px);right:6px}}
