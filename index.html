@@ -3794,6 +3794,7 @@ p.h-rij { margin: 0; color: var(--stil); cursor: default; background: none; }
 dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--paper); }
 .deel::backdrop { background: none; }
 .deel iframe { display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .2s; } .deel.klaar iframe { opacity: 1; }
+.ag-ghost.reis { overflow: hidden; z-index: 60; } .ag-ghost.reis .ag-tm { color: var(--ink); opacity: .65; } .ag-ghost.reis :is(b, .ag-tm) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .naast { --put: var(--b-ece5d9); } .naast[open] { display: flex; } .naast iframe.klaar { opacity: 1; } .naast iframe { flex: 1 1 0; min-width: 0; width: auto; }
 .naast iframe[style*="order: 1"] { flex: 0 0 calc((100% - 14px) * var(--deel)); }
 .naast.sleept iframe { pointer-events: none; } .naast.weg-l iframe[style*="order: 1"], .naast.weg-r iframe[style*="order: 3"] { opacity: .3; }
@@ -4704,7 +4705,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-18';
+const APP_VERSION = '2026.12.29-20';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6610,7 +6611,8 @@ const reisApi = {
   taken(id) { const p = !mapDicht('x-proj') && pjItems().find(x => x.id === id); return p ? pjStand(p).open : null; },
   project(id) { closeLayer('reis'); setTimeout(() => openProjects(id), 260); },
   dicht: () => closeLayer('reis'), nest() {},
-  naastKan: () => naastKan(), naast: id => openNaast({ key: 'x-reis', wat: id || '' }),
+  sleep: (fase, x, y, o) => naastSleep(fase, { clientX: x, clientY: y }, o),
+  naastHelft: () => !!HELFT, naastKan: () => naastKan(), naast: id => openNaast({ key: 'x-reis', wat: id || '' }),
 };
 async function openReis(id) {
   if (slotEerst('x-reis', () => openReis(id))) return;
@@ -6828,6 +6830,8 @@ function naastTeken() {   // niet hertekenen terwijl je typt of een kaartje open
 }
 window.journalBuur = {
   krijg: naastKrijg, nu: naastNu,
+  // iets uit de andere helft hangt hier boven ('over'), is weg ('uit') of wordt losgelaten ('los'); true = hier kan het
+  sleep(fase, x, y, o) { if (REIS.dicht) { try { return REIS.f.contentWindow.reisSleep(fase, x, y, o); } catch { return false; } } return agVanReis(fase, x, y, o); },
   mail: () => ({ token: MAIL.token, exp: MAIL.exp }),
   // alles dicht (dat bewaart wat open stond) en wachten tot het in Drive staat; geeft terug wat er nog niet geraakt is
   async sluit() {
@@ -6841,6 +6845,11 @@ window.journalBuur = {
 if (HELFT) try { const m = HELFT.mail(); MAIL.token = m.token; MAIL.exp = m.exp; } catch {}   // al ingelogd bij Mail? dan hoeft het hier niet opnieuw
 window.journalNaast = {
   anderen: w => [window.journalBuur, ...[...NAAST.frames].filter(f => f.contentWindow !== w).map(f => f.contentWindow.journalBuur)],
+  sleep(w, fase, x, y, o) {
+    const F = NAAST.nu ? [...NAAST.frames].filter(f => NAAST.nu.contains(f)) : [], van = F.find(f => f.contentWindow === w), naar = F.find(f => f !== van); if (!van || !naar) return false;
+    const a = van.getBoundingClientRect(), b = naar.getBoundingClientRect(), X = x + a.left - b.left, Y = y + a.top - b.top, in_ = X >= 0 && Y >= 0 && X < b.width && Y < b.height;
+    const B = naar.contentWindow.journalBuur; return !!B && (in_ ? B.sleep(fase, X, Y, o) : (B.sleep('uit', X, Y, o), false));
+  },
   muziek: () => openMuziek(), mail: () => window.journalBuur.mail(),
 };
 /* --- het scherm --- */
@@ -17828,6 +17837,7 @@ function agRand(her, bladeren, x0, y0) {   // x0, y0: waar je vastpakte; enkel w
   };
   raf = requestAnimationFrame(lus);
   return { s, zie: e => { ev = { clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, preventDefault() {} }; },
+    los: () => { ev = null; kant = 0; },
     stop: () => { cancelAnimationFrame(raf); if (AG.sleept !== s) return; AG.sleept = null; if (s.na || s.blad) AG.draw(); } };
 }
 // na het slepen geeft de browser soms nog een klik op de plek van loslaten: die niet als "nieuwe afspraak" lezen
@@ -17845,6 +17855,7 @@ function agDraggable(node, it, mode) {
       drag.rand = agRand(ev => agDragMove(drag, it, mode, ev, node), !resize, x0, y0);
       const w0 = agWhere({ clientX: x0, clientY: y0 }); drag.grab = w0 && w0.day;
       node.classList.add('drag'); document.body.classList.add('ag-dragging'); buzz(10);
+      if (HELFT) try { document.body.setPointerCapture(e.pointerId); } catch {}   // blijven volgen, ook boven de andere helft
       if (mode === 'tijd' && !resize) { const g = node.cloneNode(true); g.classList.add('ag-ghost'); if (agMono()) g.classList.add('mono'); Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0 }); document.body.append(g); drag.g = g; }
       if (mode === 'dag') { const g = node.cloneNode(true); g.classList.add('ag-ghost'); if (agMono()) g.classList.add('mono'); Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' }); document.body.append(g); drag.g = g; }
     };
@@ -17855,16 +17866,22 @@ function agDraggable(node, it, mode) {
         if (Math.hypot(dx, dy) > 8) { moved = true; if (touch) { clearTimeout(lp); end(); return; } begin(); }
         return;
       }
-      ev.preventDefault(); moved = true; drag.rand.zie(ev);
+      ev.preventDefault(); moved = true;
+      if (!resize && naastSleep('over', ev, drag.o = drag.o || agSleepO(it))) {   // boven de andere helft: daar tekent het Reisboek zijn eigen kaartje
+        drag.rand.los(); drag.g.style.visibility = 'hidden'; document.body.classList.remove('ag-fnhover'); $$('.ag-drop').forEach(x => x.classList.remove('ag-drop')); return;
+      }
+      if (drag.g) drag.g.style.visibility = '';
+      drag.rand.zie(ev);
       agDragMove(drag, it, mode, ev, node);
     };
     const end = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); document.removeEventListener('touchmove', block); };
     const block = ev => { if (drag) ev.preventDefault(); };
-    const cancel = () => { clearTimeout(lp); end(); if (drag) { drag.g && drag.g.remove(); node.classList.remove('drag'); document.body.classList.remove('ag-dragging'); $$('.ag-drop').forEach(x => x.classList.remove('ag-drop')); drag.rand.stop(); } };
+    const cancel = () => { clearTimeout(lp); end(); if (drag) { if (drag.o) naastSleep('uit', { clientX: 0, clientY: 0 }, drag.o); drag.g && drag.g.remove(); node.classList.remove('drag'); document.body.classList.remove('ag-dragging'); $$('.ag-drop').forEach(x => x.classList.remove('ag-drop')); drag.rand.stop(); } };
     const up = ev => {
       clearTimeout(lp); end();
       if (drag) {
         drag.g && drag.g.remove(); node.classList.remove('drag'); document.body.classList.remove('ag-dragging');
+        if (moved && drag.o && naastSleep('los', ev, drag.o)) { agGeenKlik(); drag.rand.stop(); AG.draw(); return; }
         if (moved) { agGeenKlik(); try { agDrop(drag, it, mode, ev); } finally { drag.rand.stop(); } return; }
         drag.rand.stop();
         if (longFired) { agMenu(it, ev); return; }
@@ -17908,6 +17925,51 @@ function agDragMove(drag, it, mode, ev, node) {
     const st = AG_H * agSnap() / 60; node.style.height = Math.max(18, Math.round(y / st) * st) + 'px';
   }
   (w.cell || w.col).classList.add('ag-drop');
+}
+/* --- slepen tussen de agenda en het Reisboek, als ze naast elkaar liggen ---
+   Een afspraak blijft in de agenda staan en komt ook in je reis; een plaats blijft in je reis en komt ook in de agenda.
+   Ze onthouden elkaar (p.ag in de reis = de code van de afspraak in Google): sleep je nog eens, dan verhuist wat er al stond. */
+const naastSleep = (fase, ev, o) => { try { return !!HELFT && HELFT.sleep(window, fase, ev.clientX, ev.clientY, o); } catch { return false; } };
+const agIdVan = it => Object.values(it.ids || {})[0] || '';
+const agMetId = id => { if (!id) return null; const f = L => L.find(x => Object.values(x.ids || {}).includes(id)); return f(AG.items) || f(agGroup([...AG.mem.values()].flatMap(c => c.events || []).filter(e => e.id === id))) || null; };
+function agSleepO(it) {
+  const eind = it.allDay ? agAdd(it.end, -1) : it.end, mag = !it.rec && !it.pending && it.cals.every(c => agCal(c).edit);
+  return { soort: 'afspraak', id: it.rec ? '' : agIdVan(it), ids: it.rec ? [] : Object.values(it.ids || {}),   // elke keer van een reeks heeft dezelfde code: die niet onthouden
+     n: it.title || 'Zonder titel', a: it.loc || '', dag: dayStr(it.start), t: it.allDay ? '' : hhmm(it.start), nn: Math.round((agDay(eind) - agDay(it.start)) / 864e5),
+    // op een andere dag gelegd dan in de agenda: enkel als je dat zelf aantikt, verhuist ook de afspraak
+    verzet: mag ? dag => { const n = Math.round((new Date(dag + 'T12:00') - new Date(dayStr(it.start) + 'T12:00')) / 864e5); return agSave({ ...it, start: agAdd(it.start, n), end: agAdd(it.end, n) }, false, true).then(() => AG.refresh()); } : null };
+}
+const hhmm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+// een plaats uit het Reisboek hangt boven de agenda, of wordt er losgelaten
+function agVanReis(fase, x, y, o) {
+  const weg = () => { $$('.ag-ghost.reis').forEach(g => g.remove()); $$('.ag-drop').forEach(e => e.classList.remove('ag-drop')); };
+  weg();
+  if (fase === 'uit' || o.soort !== 'plek' || !AG.ov || !AG.ov.isConnected || ovTop() !== AG.ov || document.querySelector('dialog[open], body > .fc.big')) return false;
+  const w = agWhere({ clientX: x, clientY: y }, { dy: 14 }); if (!w || !w.day) return false;
+  const duur = o.s === 'eten' ? 90 : 60, s = new Date(w.day + 'T00:00:00'); let heel = false;
+  if (w.min != null) s.setMinutes(w.min); else if (o.t && o.s !== 'slapen') s.setHours(...o.t.split(':').map(Number)); else heel = true;
+  const e = heel ? agAdd(s, o.s === 'slapen' ? Math.max(1, o.nn || 1) + 1 : 1) : new Date(+s + duur * 60000);   // een hotel: van de dag dat je aankomt tot de dag dat je vertrekt
+  if (fase === 'over') {
+    const g = el('div', 'ag-ghost reis ag-ev' + (agMono() ? ' mono' : '')); g.append(el('b', null, o.n));
+    g.append(el('span', 'ag-tm', heel ? (o.s === 'slapen' ? `${agKort(s)} tot ${agKort(agAdd(e, -1))}` : 'hele dag') : `${agHM(s)} – ${agHM(e)}`));
+    Object.assign(g.style, { position: 'fixed', margin: 0, left: x - 40 + 'px', top: y - 14 + 'px', width: '150px', height: '44px', boxSizing: 'border-box' });
+    if (w.col) { const q = w.col.getBoundingClientRect(); Object.assign(g.style, { left: q.left + 1 + 'px', width: q.width - 4 + 'px', top: q.top + w.min / 60 * AG_H + 'px', height: Math.max(36, duur / 60 * AG_H - 2) + 'px' }); }
+    document.body.append(g); (w.cell || w.col).classList.add('ag-drop'); return true;
+  }
+  agZetPlek(o, s, e, heel); return true;
+}
+async function agZetPlek(o, s, e, heel) {
+  let oud = agMetId(o.ag);
+  if (o.ag && !oud && o.dag) try { oud = agGroup((await agCall('events', { van: dayStr(agAdd(new Date(o.dag + 'T00:00:00'), -1)), tot: dayStr(agAdd(new Date(o.dag + 'T00:00:00'), 2)), cals: agAlle() })).events || []).find(x => Object.values(x.ids).includes(o.ag)) || null; } catch {}   // niet in beeld: even navragen, anders staat ze er twee keer
+  const vast = oud && !oud.rec && oud.cals.every(c => agCal(c).edit) ? oud : null, wanneer = agKort(s) + (heel ? '' : ' ' + agHM(s));
+  if (!vast && !agEigen().length) { toast('Je agenda is nog niet geladen'); return; }
+  o.gezet(dayStr(s), heel ? '' : hhmm(s));
+  let nu;
+  if (vast) nu = await agSave({ ...vast, start: s, end: !heel && !vast.allDay ? new Date(+s + (vast.end - vast.start)) : e, allDay: heel }, false, true);
+  else nu = await agSave({ title: o.n, type: 'o', allDay: heel, loc: o.a || '', desc: '', cals: agEigen(), ids: {}, groep: '', start: s, end: e }, true, true);
+  if (!nu) { o.terug(); return; }   // niet bewaard: agSave zei al waarom
+  o.vast(agIdVan(nu));
+  undoBar(`${o.n}: ${wanneer}`, () => { o.terug(); if (vast) agSave({ ...nu, start: vast.start, end: vast.end, allDay: vast.allDay }, false, true).then(() => AG.refresh()); else agDelete(nu, null, true); });
 }
 function agDrop(drag, it, mode, ev) {
   $$('.ag-drop').forEach(x => x.classList.remove('ag-drop'));
@@ -18030,6 +18092,7 @@ async function agSave(it, isCopy, quiet) {
     if (!mis.length && !quiet) toast(isCopy ? `Kopie gemaakt${tmp.cals.length > 1 ? ' in ' + tmp.cals.length + ' agenda\'s' : ''}` : 'Bewaard in Google Agenda');
   } catch (e) { toast('Bewaren lukt niet: ' + e.message, 5000); AG.refresh(true); return; }
   if (AG.ov && AG.ov.isConnected) AG.draw();
+  return tmp;
 }
 async function agDelete(it, scope, stil) {
   AG.items = AG.items.filter(x => x.key !== it.key); AG.draw();

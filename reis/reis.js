@@ -2,7 +2,7 @@
    Een reis staat in logboek "reizen":
    { id, name, start, end, met: auto|camper|trein|fiets|voet, lijn: route of losse pins, pj: project waar ze uit komt,
      pl: [{ id, n, xy: [lon, lat] of niets, d: dag vanaf 0 (-1 = wens), a: adres (naast de naam), u: korte notitie, tx: verhaal, img: [codes], v: boot|vlucht, ok: geregeld of gereserveerd,
-            s: slapen|eten|doen of niets (gewone plaats), t: uur '19:30', nn: aantal nachten bij slapen }], imgs: alle foto's }
+            s: slapen|eten|doen of niets (gewone plaats), t: uur '19:30', nn: aantal nachten bij slapen, ag: code van de afspraak in Google Agenda die erbij hoort }], imgs: alle foto's }
    De volgorde binnen een dag is de volgorde in pl. Enkel een adres dat je zelf laat opzoeken gaat naar OpenStreetMap: afstanden zijn een schatting in vogelvlucht. */
 let T=[],nu=null,zicht='over',aan=-1,open=null,OUD=[],actief=-1,wijs=null,vanZelf=0,kiesPlek=null,uitstel=false;
 $('#app').insertAdjacentHTML('beforeend',`<div class="hoek">${J&&J.naastKan&&J.naastKan()?`<button class="knop rond" id="naast" aria-label="Een ander boek ernaast leggen" title="Een ander boek ernaast leggen">${IC.naast}</button>`:''}<button class="knop rond" id="wereld" aria-label="Toon de hele wereldbol">${IC.bol}</button><button class="knop rond zoomk" id="zin" aria-label="Inzoomen">${IC.plus}</button><button class="knop rond zoomk" id="zuit" aria-label="Uitzoomen">${IC.min}</button></div>
@@ -149,17 +149,49 @@ function toonDag(j){aan=aan==j?-1:j;open=null;teken();if(aan<0)return heel();con
 
 /* slepen: van de kaart, uit de wensen en tussen dagen. Op gsm in de dagen eerst even vasthouden, zodat vegen gewoon scrolt */
 let s=null,sleepte=0;
+/* slepen naar en van de agenda in de andere helft (J.sleep, en reisSleep voor wat van daar komt) */
+const buiten=(fase,x,y)=>!!(J&&J.sleep&&s&&s.g&&!s.gast&&J.sleep(fase,x,y,s.uit||(s.uit=naarAgenda(plek(s.id)))));
+function naarAgenda(p){const rid=nu.id,id=p.id,zoek=()=>{const r=T.find(x=>x.id==rid);return[r,r&&r.pl.find(x=>x.id==id)]},oud={d:p.d,t:p.t,nn:p.nn,ag:p.ag};
+  const doe=f=>{const[r,q]=zoek();if(!q)return;f(q,r);for(const k in q)if(q[k]===undefined)delete q[k];bewaar(r);if(nu==r)teken()};
+  return{soort:'plek',id,n:p.n,a:p.a||'',t:p.t||'',s:p.s||'',nn:p.nn,ag:p.ag,dag:p.d>=0?plus(nu.start,p.d):'',gezet(dag,t){doe((q,r)=>{const j=tussen(r.start,dag);if(j<0||j>=N(r))return meld(`${q.n} valt daar buiten je reis`);if(nu==r)stap();if(q.d!=j){q.d=j;r.pl=r.pl.filter(x=>x!=q).concat(q)}if(t)q.t=t;zetNachten(r,q);zetUur(r,q)})},vast(ag){doe(q=>{q.ag=ag})},terug(){doe(q=>Object.assign(q,oud))}}}
+const SOORTW=[['slapen',/hotel|hostel|airbnb|camping|b&b|check.?in|incheck|overnacht|slapen|vakantiehuis|landal/i],['eten',/\beten\b|etentje|diner|lunch|brunch|ontbijt|restaurant|bistro|reserv|tafel|pizza|aperitief/i]];
+function gastPlek(o){const p={id:'gast',n:o.n,d:-1,u:'',tx:'',img:[]};p.s=(SOORTW.find(([,w])=>w.test(o.n))||['doen'])[0];if(o.a)p.a=o.a;if(o.t)p.t=o.t;if(p.s=='slapen')p.nn=Math.max(1,o.nn);if(o.id)p.ag=o.id;return p}
+window.reisSleep=(fase,x,y,o)=>{
+  const op=()=>$$('.reis.op,.straks.op',pan).forEach(e=>e.classList.remove('op'));op();
+  const stop=()=>{if(s&&s.gast){const q=s;s=null;clearInterval(q.r);q.g.remove();$('.streep',pan)?.remove();$$('.op',pan).forEach(z=>z.classList.remove('op'));if(uitstel)nest();return q}};
+  if(fase=='uit'||o.soort!='afspraak'||$('.dek')||kiesPlek||(s&&!s.gast)){stop();return false}
+  const kn=zicht=='over'&&document.elementFromPoint(x,y)?.closest('[data-r]');
+  if(!nu&&!kn){if(fase=='los'){stop();return false}}
+  if(!s){const p=gastPlek(o),h=document.createElement('div');h.innerHTML=kaartje(p);const g=h.firstChild;g.classList.add('geest');document.body.append(g);s={gast:p,g,o:[40,30],x,y};open=null;$('.pk4',box)?.remove()}
+  s.g.style.transform=`translate(${x-40}px,${y-30}px) rotate(1deg)`;
+  if(!nu){if(kn)kn.classList.add('op');if(fase=='over')return true;stop();op();ga(kn.dataset.r);return neemAfspraak(o,null)}
+  const eigen=tussen(nu.start,o.dag),past1=eigen>=0&&eigen<N(nu);let doel={};
+  if(zicht=='boek'){$$('.op',db).forEach(e=>e.classList.remove('op'));const e=document.elementFromPoint(x,y)?.closest('.rs>*'),j=e?+e.style.getPropertyValue('--a')-2:-1;if(e&&j>=0){doel={j,s:e.classList.contains('et')?'eten':'slaap' in e.dataset?'slapen':''};if('slaap' in e.dataset){const q=e.getBoundingClientRect(),k=+e.style.getPropertyValue('--n')||1;doel.j+=klem(Math.floor((y-q.top)/q.height*k),0,k-1)}e.classList.add('op')}}
+  else if(zicht=='plan'){beweeg(x,y);if(s.z)doel={j:+s.z.dataset.j,i:s.p};else if(s.w)doel={j:-1};else if(past1)$(`.d3[data-j="${eigen}"]`,pan)?.classList.add('op')}
+  if(fase=='over')return true;
+  $$('.op',db).forEach(e=>e.classList.remove('op'));stop();return neemAfspraak(o,doel)};
+/* zonder aangewezen dag komt een afspraak op haar eigen dag; valt die buiten de reis, dan bij de wensen */
+function neemAfspraak(o,doel){
+  doel=doel||{};const eigen=tussen(nu.start,o.dag),j=doel.j!=null?doel.j:eigen>=0&&eigen<N(nu)?eigen:-1;let p=nu.pl.find(x=>x.ag&&o.ids.includes(x.ag));const al=!!p;
+  stap();if(!p){p={...gastPlek(o),id:'p'+nid()};nu.pl.push(p)}else{if(o.t)p.t=o.t;else delete p.t}
+  if(doel.s&&(!al||doel.s!=p.s)){p.s=doel.s;if(p.s=='slapen')p.nn=p.nn||Math.max(1,o.nn);else delete p.nn}if(p.nn)p.nn=Math.min(p.nn,Math.max(1,N(nu)-1-Math.max(0,j)));
+  zet(p.id,j,doel.i);OUD.pop();zetUur(nu,p);bewaar();teken();
+  const dag=j>=0&&plus(nu.start,j);if(j<0)meld(`${p.n} staat bij je wensen${doel.j==null?', de dag valt buiten je reis':''}`,'Ongedaan maken',terugStap);
+  else if(dag!=o.dag&&o.verzet)meld(`${p.n} staat op ${kort(dag)}. In je agenda nog op ${kort(o.dag)}.`,'Ook daar verzetten',()=>o.verzet(dag));
+  else meld(`${p.n} staat op ${kort(dag)}${dag!=o.dag?`. In je agenda op ${kort(o.dag)}`:''}`,'Ongedaan maken',terugStap);return true}
 function begin(){const p=plek(s.id),h=document.createElement('div');if(!p){s=null;return}h.innerHTML=kaartje(p);const g=h.firstChild;g.classList.add('geest');document.body.append(g);laadFotos(g);s.g=g;s.o=s.b.classList.contains('pp')?[125,30]:[Math.min(s.x-s.b.getBoundingClientRect().left,230),30];s.b.style.opacity=.35;open=null;$('.pk4',box)?.remove();if(s.touch&&navigator.vibrate)try{navigator.vibrate(12)}catch{}}
-$('#app').addEventListener('pointerdown',e=>{const b=e.target.closest('.pc,.pp');if(!b||e.button||s||zicht!='plan'||kiesPlek)return;s={b,id:b.dataset.id,x:e.clientX,y:e.clientY,pid:e.pointerId,touch:e.pointerType!='mouse',lang:!!b.closest('.dagen3')};if(s.touch&&s.lang)s.t=setTimeout(()=>{if(s&&!s.g){begin();s&&beweeg(s.x,s.y)}},300)});
-function beweeg(x,y){s.g.style.transform=`translate(${x-s.o[0]}px,${y-s.o[1]}px) rotate(1deg)`;const dl=$('.dagen3',pan),o=document.elementFromPoint(x,y),z=o?.closest('.d3'),p=plek(s.id),w=p&&p.d>=0&&(o?.closest('.wensen')||(o?.closest('.kv')?$('.wensen',pan):null));$$('.op',pan).forEach(q=>q.classList.remove('op'));$('.streep',pan)?.remove();s.z=z;s.w=w;s.p=null;if(w)w.classList.add('op');
+$('#app').addEventListener('pointerdown',e=>{const b=e.target.closest(zicht=='boek'?'.bk[data-eet],.bk[data-slaap],.bk[data-naar]':'.pc,.pp');if(!b||e.button||s||(zicht!='plan'&&zicht!='boek')||kiesPlek)return;let id=b.dataset.id||b.dataset.eet||b.dataset.slaap;if('naar' in b.dataset){const L=nu?opDag(nu,+b.dataset.naar).filter(p=>!p.s||p.s=='doen'):[],k=$$('span',b).findIndex(q=>q==e.target);id=(L[k]||L[0]||{}).id}if(!id||(zicht=='boek'&&!(J&&J.naastHelft&&J.naastHelft())))return;s={b,id,x:e.clientX,y:e.clientY,pid:e.pointerId,touch:e.pointerType!='mouse',lang:!!b.closest('.dagen3,.db')};if(s.touch&&s.lang)s.t=setTimeout(()=>{if(s&&!s.g){begin();s&&zicht!='boek'&&beweeg(s.x,s.y)}},300)});
+function beweeg(x,y){s.g.style.transform=`translate(${x-s.o[0]}px,${y-s.o[1]}px) rotate(1deg)`;const dl=$('.dagen3',pan),o=document.elementFromPoint(x,y),z=o?.closest('.d3'),p=plek(s.id),w=(s.gast||p&&p.d>=0)&&(o?.closest('.wensen')||(!s.gast&&o?.closest('.kv')?$('.wensen',pan):null));$$('.op',pan).forEach(q=>q.classList.remove('op'));$('.streep',pan)?.remove();s.z=z;s.w=w;s.p=null;if(w)w.classList.add('op');
   if(z){z.classList.add('op');const L=$$('.pc',z);let i=L.findIndex(c=>{const r=c.getBoundingClientRect();return y<r.top+r.height/2});if(i<0)i=L.length;s.p=i;if(L.length){const t=document.createElement('div');t.className='streep';L[i]?L[i].before(t):L[L.length-1].after(t)}}
   s.x=x;s.y=y;const r=dl.getBoundingClientRect(),k=Math.min(44,r.height*.18),nr=x>r.left&&x<r.right?(y<r.top+k&&y>r.top-60?-6:y>r.bottom-k&&y<r.bottom+10?6:0):0;
   /* pas rollen als je even aan de rand blijft, niet als je er voorbij sleept */
   if(nr!=s.rol){s.rol=nr;s.wacht=performance.now()+260}if(s.rol&&!s.r)s.r=setInterval(()=>{if(!s||!s.rol||performance.now()<s.wacht)return;const v=dl.scrollTop;dl.scrollTop+=s.rol;if(dl.scrollTop!=v)beweeg(s.x,s.y)},16)}
-addEventListener('pointermove',e=>{if(!s||e.pointerId!=s.pid)return;if(!s.g){if(Math.hypot(e.clientX-s.x,e.clientY-s.y)<8)return;if(s.touch&&s.lang){clearTimeout(s.t);s=null;return}begin();if(!s)return}beweeg(e.clientX,e.clientY)});
+addEventListener('pointermove',e=>{if(!s||s.gast||e.pointerId!=s.pid)return;if(!s.g){if(Math.hypot(e.clientX-s.x,e.clientY-s.y)<8)return;if(s.touch&&s.lang){clearTimeout(s.t);s=null;return}begin();if(!s)return;if(J&&J.naastHelft&&J.naastHelft())try{R.setPointerCapture(e.pointerId)}catch{}}
+  if(buiten('over',e.clientX,e.clientY)){s.g.style.visibility='hidden';s.z=s.w=null;s.rol=0;$('.streep',pan)?.remove();$$('.op',pan).forEach(z=>z.classList.remove('op'));return}
+  s.g.style.visibility='';if(zicht=='boek')s.g.style.transform=`translate(${e.clientX-s.o[0]}px,${e.clientY-s.o[1]}px) rotate(1deg)`;else beweeg(e.clientX,e.clientY)});
 addEventListener('touchmove',e=>{if(s&&s.g)e.preventDefault()},{passive:false});addEventListener('contextmenu',e=>{if(s||e.target.closest('.pc,.pp'))e.preventDefault()});
 function los(ok){if(!s)return;const q=s;s=null;clearTimeout(q.t);clearInterval(q.r);if(!q.g)return;sleepte=performance.now();q.g.remove();q.b.style.opacity='';$('.streep',pan)?.remove();$$('.op',pan).forEach(z=>z.classList.remove('op'));if(ok&&q.z)zet(q.id,+q.z.dataset.j,q.p);else if(ok&&q.w)zet(q.id,-1);if(uitstel)nest()}
-addEventListener('pointerup',e=>{if(s&&e.pointerId==s.pid)los(true)});addEventListener('pointercancel',e=>{if(s&&e.pointerId==s.pid)los(false)});
+addEventListener('pointerup',e=>{if(s&&!s.gast&&e.pointerId==s.pid)los(!buiten('los',e.clientX,e.clientY))});addEventListener('pointercancel',e=>{if(s&&!s.gast&&e.pointerId==s.pid){buiten('uit',0,0);los(false)}});
 $('#app').addEventListener('click',e=>{if(performance.now()-sleepte<80||kiesPlek)return;const t=e.target,b=t.closest('.pp'),c=t.closest('.pc'),n=t.closest('[data-nacht]'),d=t.closest('[data-dag]'),v=t.closest('[data-voeg]');if(b){open=open==b.dataset.id?null:b.dataset.id;kaartpop();G.schets()}else if(n)nacht(+n.dataset.j,+n.dataset.nacht);else if(d)toonDag(+d.dataset.dag);else if(v)zoeken(+v.dataset.voeg);else if(c)bewerk(c.dataset.id)});
 
 /* ---------- kaartjes: terugkijken ---------- */
