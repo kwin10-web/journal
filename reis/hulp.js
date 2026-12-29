@@ -19,6 +19,7 @@ trein:ic('<rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M8 2
 fiets:ic('<circle cx="6" cy="16" r="3.500"/><circle cx="18" cy="16" r="3.500"/><path d="M6 16l4-8h5l3 8M10 8l4 8H6M14 5h2l-1 3"/>'),
 voet:ic('<path d="M8 4c2 0 3 2 3 5s-1 4-1 4H6s-1-2-1-5 1-4 3-4zM6 15h4v1a2 2 0 0 1-4 0zM16 8c2 0 3 1 3 4s-1 5-1 5h-4s-1-1-1-4 1-5 3-5zM14 19h4v1a2 2 0 0 1-4 0z"/>'),
 boot:ic('<path d="M3 15h18l-3 5H6zM12 15V4l6 8h-6"/>'),vlucht:ic('<path d="M3 13l18-8-6 15-4-6z"/>'),
+koffer:ic('<rect x="4" y="8" width="16" height="12" rx="2.500"/><path d="M9 8V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V8M8.500 8v12M15.500 8v12"/>'),
 naast:ic('<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/>'),terug:ic('<path d="M15 5l-7 7 7 7"/>'),rechts:ic('<path d="M9 5l7 7-7 7"/>'),plus:ic('<path d="M12 5v14M5 12h14"/>'),min:ic('<path d="M5 12h14"/>'),kruis:ic('<path d="M6 6l12 12M18 6L6 18"/>'),
 boek:ic('<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 4v16"/>'),maan:ic('<path d="M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z"/>'),undo:ic('<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>'),
 bol:ic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>'),meer:ic('<path d="M12 5.500v.01M12 12v.01M12 18.500v.01" stroke-width="3.200"/>'),pen:ic('<path d="M4 20l1-4L16 5l3 3L8 19z"/>'),
