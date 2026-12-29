@@ -3347,6 +3347,21 @@ dialog:has(> .settings)::backdrop, .orddlg::backdrop { background: rgba(48,36,22
 :is(#zz, .mv-pick) { gap: 4px; padding: 12px; }
 :is(#zz, .mv-pick .mv-new button, .mv-pick .mv-ag button) { min-width: 44px; min-height: 44px; border-radius: 22px; background: var(--ink); color: var(--d-fbf7ee); box-shadow: var(--op1); }
 :is(#zz, .mv-pick .mv-zin) { font-size: 15px; }
+.mv-pick.meld { width: min(400px, calc(100vw - 20px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; bottom: max(12px, env(safe-area-inset-bottom)); }
+.notedlg .mv-pick.meld { z-index: 40; }
+.meld-r { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 2px; }
+:is(#zz, .meld-r button) { min-height: 40px; border: 0; border-radius: 20px; padding: 6px 13px; background: var(--paper); box-shadow: var(--op1); color: var(--ink); font: 500 14px var(--sans); cursor: pointer; }
+:is(#zz, .meld-r button.on) { background: var(--put); box-shadow: var(--in); color: var(--acc); font-weight: 600; }
+:is(#zz, .mv-pick.meld .mv-zin) { width: 100%; margin: 0; }
+:is(#zz, .meld-r input) { width: 112px; text-align: center; min-height: 40px !important; padding: 6px 12px !important; font: 500 15px var(--sans); }
+:is(#zz, .mv-pick > button.meld-go) { justify-content: center; background: var(--ink); color: var(--d-fbf7ee); box-shadow: var(--op1); font-weight: 600; }
+:is(#zz, .mv-pick > button.meld-go):is(:hover, :active) { background: var(--ink); box-shadow: var(--op1); } .meld-r input::-webkit-calendar-picker-indicator { display: none; } .meld-go:disabled { opacity: .45; cursor: default; }
+:is(#zz, .mv-pick > button.meld-weg) { justify-content: center; color: var(--rood); }
+.page.note .nl-h { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: .8cqw; height: var(--lh); margin-left: 1.6cqw; font: 600 max(2.7cqw, 10px)/var(--lh) var(--sans); color: var(--t-c8661a); white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.page.note .nl-h svg { width: 3.4cqw; height: 3.4cqw; } .page.note .nl-h.oud { color: #a39a90; }
+.meld-lijst { display: grid; gap: 2px; } .meld-lijst p { margin: 0; }
+.meld-lijst button { display: flex; gap: 12px; align-items: baseline; min-height: 44px; border: 0; background: none; padding: 8px 4px; text-align: left; color: var(--ink); font: 15px var(--sans); cursor: pointer; }
+.meld-lijst b { flex: none; min-width: 104px; font-weight: 600; color: var(--acc); font-variant-numeric: tabular-nums; } .meld-lijst span { overflow-wrap: anywhere; }
 :is(#zz, .pm-stpick) { gap: 8px; width: 180px; }
 :is(#zz, .tk-lade button) { background: var(--paper); box-shadow: var(--op); }
 :is(#zz, .tk-lade button.meer) { background: none; box-shadow: none; }
@@ -4158,6 +4173,12 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
       <label class="toggle"><input type="checkbox" id="set-plek"> <span>Zon van waar je bent <button type="button" class="set-i" data-info="De kleuren en het weer volgen de plek waar je bent. Staat dit uit, dan rekent de app met Mechelen. Je plaats wordt afgerond op ongeveer een kilometer en gaat enkel naar Open-Meteo, dat het weer levert." aria-label="Uitleg">i</button></span></label>
       <label class="toggle"><input type="checkbox" id="set-hints"> <span>Tips in de app <button type="button" class="set-i" data-info="Korte uitleg op plaatsen in de app zelf (niet hier in de instellingen: daar staat uitleg achter de i)." aria-label="Uitleg">i</button></span></label>
       </section>
+      <section class="set-card">
+      <label class="toggle"><input type="checkbox" id="set-meld"> <span>Herinneringen <button type="button" class="set-i" data-info="Je krijgt een melding op het moment dat je koos, ook als de app dicht is. Zet dit aan op elk toestel waar je ze wil. Op je pc moet je browser wel lopen. Je Google-script stuurt enkel een leeg seintje; de tekst haalt dit toestel zelf op." aria-label="Uitleg">i</button></span></label>
+      <p class="muted small" id="set-meld-info"></p>
+      <div class="set-actions"><button type="button" id="set-meld-proef" hidden>Proefmelding sturen</button></div>
+      <div class="meld-lijst" id="set-meld-lijst"></div>
+      </section>
       <div class="set-actions row">
         <button type="button" id="set-reload">Opnieuw inlezen</button>
         <button type="button" id="set-notes-torn">Uitgescheurde pagina's</button>
@@ -4348,6 +4369,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
         <button type="button" id="ne-in" title="Inspringen (Tab)" aria-label="Inspringen"><svg viewBox="0 0 24 24"><path d="M20 5v14"/><path d="M4 12h11.5"/><path d="M11 7l5 5-5 5"/></svg></button>
         <i class="sep"></i>
         <button type="button" id="ne-foto" title="Foto's bij deze dag" aria-label="Foto's bij deze dag"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.8" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 5 4"/></svg></button>
+        <button type="button" id="ne-bel" title="Herinnering bij deze regel" aria-label="Herinnering bij deze regel"><svg viewBox="0 0 24 24"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/></svg></button>
         <button type="button" class="weg" id="ne-mv" title="Taak verplaatsen naar… (kies de pagina)">↦</button>
         <button type="button" class="weg" id="ne-clean" title="Afgevinkte taken nu verwijderen" hidden>🗑</button>
         <button type="button" class="weg" id="ne-hide" title="Regel verbergen / tonen ">◌</button>
@@ -4734,6 +4756,7 @@ async function vertrouw(aan) {
 }   // ophogen bij elke nieuwe versie (staat onderaan in Instellingen)
 // alles van je journals op dit toestel weg: eerst leegmaken (een open databank laat zich niet altijd meteen verwijderen)
 async function wisOpslag() {
+  try { await Promise.race([meldUit(), new Promise(r => setTimeout(r, 4000))]); } catch {}   // dit toestel krijgt geen herinneringen meer
   for (const s of ['kv', 'pages', 'pdfs']) await idb.clear(s);
   await new Promise(r => { const q = indexedDB.deleteDatabase('journal-app'); q.onsuccess = q.onerror = q.onblocked = r; });
   for (const k of await caches.keys()) await caches.delete(k);
@@ -7092,13 +7115,14 @@ window.addEventListener('resize', () => { if (MUZ.vorm === 'klein' && !muzKan())
 // de typbalk: met een dag of uur in je agenda, anders in je fieldnotes van vandaag
 function homeTyp() {
   const f = $('#h-typ'), i = $('input', f), naar = $('span', f);
-  i.oninput = () => { const x = i.value.trim() && agLees(i.value, new Date()); naar.textContent = !x ? '' : x.fn ? 'Fieldnotes' : hkDag(x.s) + (x.allDay ? '' : ' ' + agHM(x.s)); };
+  i.oninput = () => { const x = i.value.trim() && agLees(i.value, new Date()); naar.textContent = !x ? '' : x.h ? x.wanneer.replace('Herinnering ', '') : x.fn ? 'Fieldnotes' : hkDag(x.s) + (x.allDay ? '' : ' ' + agHM(x.s)); };
   i.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); i.value = ''; i.oninput(); i.blur(); } };
   f.onsubmit = async e => {
     e.preventDefault();
     const tekst = i.value, x = agLees(tekst, new Date()); if (!tekst.trim() || !x.titel) return;
     const leeg = () => { i.value = ''; i.oninput(); i.blur(); };
     if (x.fn) {
+      if (x.h) { if (await meldTyp(x)) { leeg(); homeKaart(); } return; }
       const k = x.soort || '•'; leeg();
       await naarVandaag({ k, t: x.titel }); homeKaart();
       toast(`In je fieldnotes: ${k === '-' ? '–' : k} ${x.titel.slice(0, 40)}`); return;
@@ -7846,6 +7870,7 @@ function notities(e, body) {
   if (e.parameter.zoek) return out(zoek(e.parameter.zoek, e.parameter.q || '', e.parameter.id || ''));
   if (e.parameter.recept) return out(receptOphalen(e.parameter.recept));
   if (e.parameter.receptfoto) { try { return out({ tekst: herken(Utilities.newBlob(Utilities.base64Decode((body && body.foto) || ''), 'image/jpeg', 'recept.jpg')) }); } catch (x) { return out({ error: 'foto', fout: String(x.message || x).slice(0, 150) }); } }
+  if (e.parameter.melding) { try { return out(melding(e.parameter.melding, body || {})); } catch (x) { return out({ error: 'melding-fout', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.contacten) return out(contacten());
   if (e.parameter.contact) { try { return out(contactSave((body && body.contact) || {})); } catch (x) { return out({ error: 'contact', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.agenda) return out(agendaApp(e.parameter.agenda, e.parameter, body || {}));
@@ -7899,6 +7924,7 @@ function fieldnotes(body) {
       merged.updated = new Date().toISOString();
       const s = JSON.stringify(merged);
       if (f) f.setContent(s); else data.createFile('fieldnotes.json', s, 'application/json');
+      try { mPlan('F', mUitNotes(merged)); } catch (x) {}   // de volgende herinnering
     }
     doc = merged;
   }
@@ -7922,6 +7948,7 @@ function logboek(naam, inkomend) {
     if (JSON.stringify(nieuw) !== JSON.stringify(doc)) {
       const t = JSON.stringify(nieuw);
       if (f) f.setContent(t); else data.createFile(file, t, 'application/json');
+      if (naam === 'agsoort') { try { mPlan('A', mUitAgenda(nieuw)); } catch (x) {} }
     }
     doc = botst.length ? Object.assign({}, nieuw, { botst: botst }) : nieuw;
   }
@@ -8180,7 +8207,183 @@ function journalMap() {
   try { return DriveApp.getFolderById(JOURNAL_MAP_ID); } catch (e) { return DriveApp.getFoldersByName(JOURNAL_MAP_NAAM).next(); }
 }
 
-function verwerk() { langWerk(verwerkNu); }
+/* --- Herinneringen: op het gekozen moment een melding op je gsm en pc, ook als de app dicht is.
+   Een belletje op een regel in je fieldnotes = l.h (het moment); bij een afspraak = "hm|agenda|id" in het logboek agsoort.
+   Dit script stuurt enkel een leeg seintje naar je toestel (via de pushdienst van je browser); de tekst haalt de app daarna zelf hier op.
+   De sleutel om te versturen maakt het script één keer zelf aan. Er loopt enkel een klok per minuut als er binnen 20 minuten iets komt. */
+function mProp(k, v) {
+  const p = PropertiesService.getScriptProperties();
+  if (v === undefined) { try { return JSON.parse(p.getProperty(k) || 'null'); } catch (x) { return null; } }
+  if (v === null) p.deleteProperty(k); else p.setProperty(k, JSON.stringify(v));
+  return v;
+}
+const mHash = s => Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)).slice(0, 12);
+const mKaal = t => String(t || '').replace(/<[^>]+>/g, '').replace(/\*\*/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+function mLees(naam) {
+  const it = journalMap().getFoldersByName('data').next().getFilesByName(naam);
+  if (!it.hasNext()) return { f: null, doc: null };
+  const f = it.next(); return { f: f, doc: JSON.parse(f.getBlob().getDataAsString() || '{}') };
+}
+// alles met een belletje dat nog niet afgevinkt, verplaatst of uitgescheurd is
+function mUitNotes(doc) {
+  const uit = [];
+  ((doc && doc.pages) || []).forEach(p => { if (!p || p.torn) return; const n = {}; (p.lines || []).forEach((l, i) => {
+    if (!l.h) return;
+    n[l.h] = (n[l.h] || 0) + 1;   // het hoeveelste belletje op dat moment: de tekst aanpassen geeft zo geen tweede melding
+    if (['x', 'c', 's', '>', '<'].indexOf(l.k || '') < 0) uit.push({ id: mHash(p.id + '|' + l.h + '|' + n[l.h]), om: Date.parse(l.h), t: mKaal(l.t).slice(0, 160), p: p.id, i: i, v: mHash(String(l.t)) });
+  }); });
+  return uit.filter(x => x.om);
+}
+function mUitAgenda(doc) {
+  const items = (doc && doc.items) || [], weg = {};
+  items.forEach(x => { if (x.af && !x.del && String(x.id).indexOf('x|') === 0) weg[x.id.slice(2)] = 1; });
+  return items.filter(x => !x.del && x.om && String(x.id).indexOf('hm|') === 0 && !weg[x.id.split('|').slice(1, 3).join('|') + '|' + x.dag])
+    .map(x => ({ id: mHash(x.id + '|' + x.om), g: x.g || x.id, om: Date.parse(x.om), t: mKaal(x.t).slice(0, 160), a: x.start || '', k: x.id, m: x.min || 0 })).filter(x => x.om);
+}
+const mGeldig = (x, weg, sinds, nu) => !weg[x.id] && x.om > Math.max(sinds, nu - 864e5);
+// na elke bewaring: wanneer is de volgende? soort F (fieldnotes) of A (agenda)
+function mPlan(soort, lijst) {
+  const T = mProp('MELD_TOESTEL'); if (!T || !T.length) return;
+  const weg = mProp('MELD_WEG') || {}, sinds = mProp('MELD_SINDS') || 0, nu = Date.now();
+  const om = lijst.filter(x => mGeldig(x, weg, sinds, nu)).reduce((a, x) => Math.min(a, x.om), Infinity);
+  const oud = mProp('MELD_' + soort) || 0, nieuw = om === Infinity ? 0 : om;
+  if (oud !== nieuw) mProp('MELD_' + soort, nieuw);
+  mKlok(false);
+}
+const mVolgende = () => Math.min(mProp('MELD_F') || Infinity, mProp('MELD_A') || Infinity);
+function mKlok(zeker) {   // de klok per minuut aan of uit; zeker = ook nakijken of ze er echt nog is
+  const moet = mVolgende() < Date.now() + 20 * 6e4, loopt = !!mProp('MELD_KLOK');
+  if (moet === loopt && !(zeker && moet)) return;
+  const er = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'herinner');
+  if (moet && !er.length) ScriptApp.newTrigger('herinner').timeBased().everyMinutes(1).create();
+  if (!moet) er.forEach(t => ScriptApp.deleteTrigger(t));
+  mProp('MELD_KLOK', moet ? 1 : null);
+}
+function mNakijken() {   // elke 10 minuten, samen met "verwerk": vangt ook op wat rechtstreeks in Drive veranderde
+  const T = mProp('MELD_TOESTEL'); if (!T || !T.length) return;
+  mPlan('F', mUitNotes(mLees('fieldnotes.json').doc)); mPlan('A', mUitAgenda(mLees('log-agsoort.json').doc)); mKlok(true);
+}
+function herinner() {
+  if (mVolgende() > Date.now()) { mKlok(false); return; }
+  const klaar = metSlot(() => {
+    const nu = Date.now(), weg = mProp('MELD_WEG') || {}, sinds = mProp('MELD_SINDS') || 0;
+    Object.keys(weg).forEach(k => { if (weg[k] < nu - 26 * 36e5) delete weg[k]; });
+    const F = mUitNotes(mLees('fieldnotes.json').doc), al = {}, schuif = {}; let A = mUitAgenda(mLees('log-agsoort.json').doc);
+    const nuDan = F.concat(A).filter(x => x.om <= nu && mGeldig(x, weg, sinds, nu)).filter(x => {
+      weg[x.id] = nu;
+      if (x.g) { if (al[x.g]) return false; al[x.g] = 1; }   // dezelfde afspraak in twee agenda's: één melding
+      const s = x.k ? mAfspraakStart(x) : 0;
+      if (s === null) return false;   // geschrapt
+      if (s && s - x.m * 6e4 > nu) { delete weg[x.id]; schuif[x.k] = s; return false; }   // in Google naar later verplaatst: de melding schuift mee
+      return true;
+    });
+    if (Object.keys(schuif).length) {
+      const d = mLees('log-agsoort.json'); d.doc.items.forEach(x => { if (schuif[x.id]) { x.start = new Date(schuif[x.id]).toISOString(); x.om = new Date(schuif[x.id] - (x.min || 0) * 6e4).toISOString(); x.updated = new Date().toISOString(); } });
+      d.f.setContent(JSON.stringify(d.doc)); A = mUitAgenda(d.doc);
+    }
+    mProp('MELD_WEG', weg);
+    if (nuDan.length) mProp('MELD_LAATST', (mProp('MELD_LAATST') || []).filter(x => x.nu > nu - 864e5).concat(nuDan.map(x => ({ id: x.id, t: x.t, p: x.p, v: x.v, a: x.a, nu: nu }))).slice(-14));
+    mPlan('F', F); mPlan('A', A);
+    return nuDan.length;
+  });
+  if (klaar) mSeintje();
+}
+// begint de afspraak nog op hetzelfde uur? Geeft 0 (ja, of niet na te gaan), null (geschrapt) of het nieuwe begin
+function mAfspraakStart(x) {
+  try {
+    const d = x.k.split('|'), c = CalendarApp.getCalendarById(d[1]); if (!c) return 0;
+    const ev = c.getEventById(d[2]); if (!ev) return null;
+    if (ev.isRecurringEvent() || !x.a) return 0;
+    const s = +(ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime()); return s === Date.parse(x.a) ? 0 : s;
+  } catch (e) { return 0; }
+}
+const M_DIENST = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)\//;
+function mSeintje(enkel) {
+  const T = mProp('MELD_TOESTEL') || [], dood = [], uit = [];
+  T.filter(t => !enkel || t.id === enkel).forEach(t => {
+    try {
+      const r = UrlFetchApp.fetch(t.e, { method: 'post', payload: '', headers: { Authorization: mBewijs(t.e.match(/^https:\/\/[^\/]+/)[0]), TTL: '86400', Urgency: 'high' }, muteHttpExceptions: true });
+      const c = r.getResponseCode(); uit.push(c);
+      if (c === 404 || c === 410) dood.push(t.e);   // toestel bestaat niet meer, of meldingen staan er uit
+      else if (c >= 300) console.warn('melding: ' + c + ' ' + r.getContentText().slice(0, 200));
+    } catch (x) { uit.push(0); console.warn('melding: ' + x); }
+  });
+  if (dood.length) metSlot(() => mProp('MELD_TOESTEL', (mProp('MELD_TOESTEL') || []).filter(t => dood.indexOf(t.e) < 0)));
+  return uit;
+}
+function melding(wat, body) {
+  if (wat === 'sleutel') return { key: mSleutel().pub, toestellen: (mProp('MELD_TOESTEL') || []).map(t => ({ id: t.id, naam: t.naam })) };
+  if (wat === 'nu') return { items: mProp('MELD_LAATST') || [] };
+  if (wat === 'aan') {
+    if (!/^[a-z0-9]{6,24}$/.test(body.id || '') || !M_DIENST.test(body.e || '') || body.e.length > 900) return { error: 'toestel' };
+    metSlot(() => {
+      const T = (mProp('MELD_TOESTEL') || []).filter(t => t.id !== body.id && t.e !== body.e);
+      if (!T.length) mProp('MELD_SINDS', Date.now());   // wat al voorbij was, komt niet alsnog
+      mProp('MELD_TOESTEL', T.concat({ id: body.id, naam: String(body.naam || '').slice(0, 40), e: body.e }).slice(-8));
+    });
+    mNakijken(); return { ok: true };
+  }
+  if (wat === 'uit') { metSlot(() => mProp('MELD_TOESTEL', (mProp('MELD_TOESTEL') || []).filter(t => t.id !== body.id))); return { ok: true }; }
+  if (wat === 'proef') {
+    metSlot(() => mProp('MELD_LAATST', (mProp('MELD_LAATST') || []).concat({ id: 'proef' + Date.now(), t: 'Het werkt: zo ziet een herinnering eruit.', nu: Date.now(), voor: body.id }).slice(-14)));
+    return { codes: mSeintje(body.id) };
+  }
+  if (wat === 'klaar' || wat === 'later') return metSlot(() => {   // de knopjes op de melding zelf
+    const F = mLees('fieldnotes.json'), L = mUitNotes(F.doc), x = L.find(x => x.id === body.id && x.v === body.v) || L.find(x => x.p === body.p && x.v === body.v); let ok = false;
+    if (x) {
+      const p = F.doc.pages.find(p => p.id === x.p), l = p.lines[x.i];
+      if (wat === 'klaar') l.k = 'x'; else l.h = new Date(Math.ceil((Date.now() + 36e5) / 6e4) * 6e4).toISOString();
+      p.updated = new Date().toISOString(); ok = true;
+    }
+    if (ok) { F.doc.updated = new Date().toISOString(); F.f.setContent(JSON.stringify(F.doc)); mPlan('F', mUitNotes(F.doc)); return { ok: true }; }
+    if (wat === 'klaar') return { ok: false };
+    const A = mLees('log-agsoort.json'), nu = new Date().toISOString();
+    ((A.doc && A.doc.items) || []).forEach(x => { if (!x.del && x.om && mHash(x.id + '|' + x.om) === body.id) { x.om = new Date(Math.ceil((Date.now() + 36e5) / 6e4) * 6e4).toISOString(); x.later = 1; x.updated = nu; ok = true; } });
+    if (ok) { A.f.setContent(JSON.stringify(A.doc)); mPlan('A', mUitAgenda(A.doc)); }
+    return { ok: ok };
+  });
+  return { error: 'melding' };
+}
+/* De handtekening die elke pushdienst vraagt (VAPID, ES256). Apps Script kent die niet, dus rekenen we ze zelf uit op de kromme P-256. */
+const EC = { p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  g: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')] };
+const ecMod = (a, m) => { const r = a % m; return r < BigInt(0) ? r + m : r; };
+function ecInv(a, m) { let r0 = m, r1 = ecMod(a, m), t0 = BigInt(0), t1 = BigInt(1); while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [t0, t1] = [t1, t0 - q * t1]; } return ecMod(t0, m); }
+function ecPlus(A, B) {
+  if (!A) return B; if (!B) return A;
+  const p = EC.p; let s;
+  if (A[0] === B[0]) { if (A[1] !== B[1]) return null; s = BigInt(3) * (A[0] * A[0] - BigInt(1)) * ecInv(BigInt(2) * A[1], p); } else s = (B[1] - A[1]) * ecInv(B[0] - A[0], p);
+  const x = ecMod(s * s - A[0] - B[0], p); return [x, ecMod(s * (A[0] - x) - A[1], p)];
+}
+function ecMaal(k, P) { let R = null; for (; k; k >>= BigInt(1)) { if (k & BigInt(1)) R = ecPlus(R, P); P = ecPlus(P, P); } return R; }
+const ecHex = b => b.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join(''), ecGetal = b => BigInt('0x' + ecHex(b));
+const ecBytes = n => { const h = n.toString(16).padStart(64, '0'), b = []; for (let i = 0; i < 64; i += 2) { const v = parseInt(h.substr(i, 2), 16); b.push(v > 127 ? v - 256 : v); } return b; };
+const ecB64 = b => Utilities.base64EncodeWebSafe(b).replace(/=+$/, '');
+const ecSha = s => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8);
+function mSleutel() {
+  const er = mProp('MELD_SLEUTEL'); if (er) return er;
+  return metSlot(() => {
+    const nog = mProp('MELD_SLEUTEL'); if (nog) return nog;
+    let zaad = ''; for (let i = 0; i < 8; i++) zaad += Utilities.getUuid();
+    const d = ecMod(ecGetal(ecSha(zaad)), EC.n - BigInt(1)) + BigInt(1), Q = ecMaal(d, EC.g);
+    return mProp('MELD_SLEUTEL', { d: d.toString(16), pub: ecB64([4].concat(ecBytes(Q[0]), ecBytes(Q[1]))) });
+  });
+}
+function mBewijs(aud) {
+  const K = mSleutel(), oud = mProp('MELD_BEWIJS') || {}, nu = Math.floor(Date.now() / 1000);
+  if (oud[aud] && oud[aud].tot > nu + 3600 && oud[aud].pub === K.pub) return oud[aud].v;
+  const tekst = ecB64(Utilities.newBlob('{"typ":"JWT","alg":"ES256"}').getBytes()) + '.' + ecB64(Utilities.newBlob(JSON.stringify({ aud: aud, exp: nu + 12 * 3600, sub: 'https://kwintendiddens.be/journal/' })).getBytes());
+  const h = ecSha(tekst), z = ecGetal(h), d = BigInt('0x' + K.d), n = EC.n; let r = BigInt(0), s = BigInt(0);
+  for (let i = 0; !r || !s; i++) {
+    const k = ecMod(ecGetal(Utilities.computeHmacSha256Signature(ecHex(h) + '|' + i, K.d)), n); if (!k) continue;
+    r = ecMod(ecMaal(k, EC.g)[0], n); s = ecMod(ecInv(k, n) * (z + r * d), n);
+  }
+  const v = 'vapid t=' + tekst + '.' + ecB64(ecBytes(r).concat(ecBytes(s))) + ', k=' + K.pub;
+  oud[aud] = { v: v, tot: nu + 12 * 3600, pub: K.pub }; mProp('MELD_BEWIJS', oud);
+  return v;
+}
+
+function verwerk() { try { mNakijken(); } catch (x) { console.warn('herinneringen: ' + x); } langWerk(verwerkNu); }
 function verwerkNu() {
   if (reservekopie()) return;   // één keer per week; de rest is 10 minuten later aan de beurt
   const root = journalMap();
@@ -9515,6 +9718,7 @@ function migrateAll(mg) {
     if (covered.has(pg.id + ':' + i)) continue;   // al meegenomen als deeltaak
     const l = pg.lines[i], o = { k: '•', t: l.t };
     if (l.sig) o.sig = l.sig;
+    if (meldStraks(l.h)) o.h = l.h;
     const kids = subCopies(pg.lines, i);
     subLines(pg.lines, i).forEach(j => covered.add(pg.id + ':' + j));
     mg.to.lines.push(o, ...kids.map(x => x.o));
@@ -16865,7 +17069,7 @@ function agFnVak(titel, id0, koppel) {
 }
 const agMailUrl = m => 'https://mail.google.com/mail/' + (m.wie ? '?authuser=' + encodeURIComponent(m.wie) : 'u/0/') + '#all/' + m.id;
 // na een wijziging: soort en status opnieuw op alle getoonde items zetten (zodat het symbool overal meteen klopt)
-function agSoortApply() { for (const x of AG.items) { const s = agSoortGet(x); if (s) x.type = s; x.af = agAfGet(x); x.ticket = agTicketGet(x); x.mails = agMailsGet(x); x.fn = agFnGet(x); } }
+function agSoortApply() { for (const x of AG.items) { const s = agSoortGet(x); if (s) x.type = s; x.af = agAfGet(x); x.ticket = agTicketGet(x); x.mails = agMailsGet(x); x.fn = agFnGet(x); x.hm = agHmGet(x); } agHmVolg(); }
 function agSoortSet(it, type) {
   const L = logOf('agsoort'), now = new Date().toISOString();
   for (const [cal, id] of Object.entries(it.ids || {})) {
@@ -17572,9 +17776,152 @@ async function naarVandaag(l) {
   pg.lines.push(l); pg.updated = nowIso(); saveNotes(); registerProjects(pg);
   try { refreshNotePage(pg.n); } catch {}
 }
+/* --- Herinneringen: een belletje op een regel (l.h = het moment) of op een afspraak ("hm|agenda|id" in agsoort).
+   Je Google-script stuurt op dat moment een seintje naar elk toestel waar meldingen aanstaan; sw.js toont ze, ook als de app dicht is. --- */
+const BEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/></svg>';
+const MELD = { cfg: null };
+const meldKan = () => !window.GAST && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const meldWanneer = d => { const n = Math.round((agDay(d) - agDay(new Date())) / 864e5); return (n === 0 ? 'vandaag' : n === 1 ? 'morgen' : n > 1 && n < 7 ? AG_WD[(d.getDay() + 6) % 7] : `${d.getDate()} ${MON3[d.getMonth()]}`) + ' ' + agHM(d); };
+async function meldCall(wat, body) {
+  const url = notesUrl(); if (!url) throw new Error('koppel eerst je Google-script (Instellingen, Fieldnotes)');
+  const u = url + (url.includes('?') ? '&' : '?') + 'melding=' + wat + '&t=' + Date.now();
+  const d = await (await fetch(u, body ? { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(30000) } : { signal: AbortSignal.timeout(30000) })).json();
+  if (d && (d.pages || d.error === 'melding')) throw new Error('je Google-script kent nog geen meldingen: plak er eerst de nieuwe versie in');
+  if (!d || d.error) throw new Error((d && d.error) || 'geen antwoord');
+  return d;
+}
+const meldCfg = async () => MELD.cfg || (MELD.cfg = await idb.get('kv', 'melding') || null);
+const meldAanNu = async () => meldKan() && Notification.permission === 'granted' && !!await meldCfg();
+const meldNaam = () => { const a = navigator.userAgent; return (/android/i.test(a) ? 'Android' : /iphone|ipad/i.test(a) ? 'iPhone of iPad' : /windows/i.test(a) ? 'Windows' : /mac os/i.test(a) ? 'Mac' : 'Toestel') + (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches ? ', app' : ', browser'); };
+async function meldAan(stil) {   // aanzetten op dit toestel; enkel na een tik vraagt de browser toestemming
+  if (!meldKan()) throw new Error(window.GAST ? 'zet eerst "Vertrouw dit toestel" aan' : 'deze browser kan geen meldingen tonen');
+  if (!stil && Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') throw new Error('meldingen staan uit voor deze site. Zet ze aan bij de instellingen van je browser of je gsm');
+  if (Notification.permission !== 'granted') return false;
+  const reg = await navigator.serviceWorker.ready, { key } = await meldCall('sleutel'), oud = await meldCfg();
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && (!oud || oud.key !== key)) { await sub.unsubscribe().catch(() => {}); sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const c = { id: (oud && oud.id) || Array.from(crypto.getRandomValues(new Uint8Array(6)), x => x.toString(16).padStart(2, '0')).join(''), url: notesUrl(), key, e: sub.endpoint, naam: meldNaam(), sinds: (oud && oud.sinds) || Date.now(), slot: !!slotVan(NJ), slotA: !!slotVan(slotMap('x-agenda')) };
+  await meldCall('aan', { id: c.id, naam: c.naam, e: c.e });
+  MELD.cfg = c; await idb.set('kv', 'melding', c); return true;
+}
+async function meldUit() {
+  const c = await meldCfg(); MELD.cfg = null; await idb.del('kv', 'melding');
+  try { const s = await (await navigator.serviceWorker.getRegistration()).pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch {}
+  if (c) await meldCall('uit', { id: c.id });
+}
+async function meldStart() {   // bij het openen: is het adres van dit toestel veranderd, of staat er intussen een slot op, dan bijwerken
+  const c = await meldCfg(); if (!c || !meldKan() || Notification.permission !== 'granted') return;
+  try {
+    const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (!s || s.endpoint !== c.e || c.url !== notesUrl()) await meldAan(true);
+    else if (c.slot !== !!slotVan(NJ) || c.slotA !== !!slotVan(slotMap('x-agenda'))) { Object.assign(c, { slot: !!slotVan(NJ), slotA: !!slotVan(slotMap('x-agenda')) }); await idb.set('kv', 'melding', c); }
+  } catch (e) { console.warn('melding', e); }
+}
+async function meldVraag() {   // net een belletje gezet: staan meldingen hier nog uit, dan meteen aanzetten
+  if (await meldAanNu() || !meldKan()) return;
+  try { await meldAan(); toast('Meldingen staan aan op dit toestel'); } catch (e) { toast('Herinnering bewaard, maar meldingen lukken hier nog niet: ' + netErr(e), 6000); }
+}
+// "herinner me morgen 9u aan de vuilbak": een taak met een belletje op je pagina van vandaag
+const MELD_ZIN = /^\s*(?:[•*–-]\s+)?herinner(?:ing)?(?:\s+(?:me|mij))?(?=[\s:])[\s:]*/i;
+function meldMoment(z) {   // zonder uur: 9 uur; zonder dag: vandaag, of morgen als dat uur al voorbij is
+  const uur = z.tijd || '09:00', d = new Date((z.dag || dayStr(new Date())) + 'T' + uur + ':00');
+  if (!z.dag && d <= new Date()) d.setDate(d.getDate() + 1);
+  return d;
+}
+function meldLees(tekst) {
+  if (!MELD_ZIN.test(tekst)) return null;
+  const z = agZin(tekst.replace(MELD_ZIN, '')), d = meldMoment(z), t = z.titel.replace(/^(?:(?:aan|om|dat|te)\s+)+/i, '').trim();
+  return { h: d, titel: t.charAt(0).toUpperCase() + t.slice(1), wanneer: 'Herinnering ' + meldWanneer(d) };
+}
+async function meldTyp(x) {
+  if (x.h <= new Date()) { toast('Dat moment is al voorbij'); return false; }
+  await naarVandaag({ k: '•', t: x.titel, h: x.h.toISOString() });
+  toast(`${x.wanneer}: ${x.titel.slice(0, 40)}`); meldVraag(); return true;
+}
+// het venstertje: typen in gewone taal, of een dag en een uur aantikken
+function meldKies(host, o, onPick) {   // o: { h, tekst, dag, tm }
+  document.querySelectorAll('.mv-pick').forEach(x => x.remove());
+  const m = el('div', 'mv-pick meld'), nu = new Date(), z0 = agZin(mdStrip(o.tekst || ''));
+  const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
+  const out = e => { if (!m.contains(e.target) && !e.target.closest('#cijferblok')) close(); };
+  let d = o.h ? new Date(o.h) : o.tm || z0.tijd || z0.dag ? meldMoment({ dag: z0.dag || (o.dag >= dayStr(nu) ? o.dag : null), tijd: o.tm || z0.tijd }) : new Date(dayStr(agAdd(agDay(nu), 1)) + 'T09:00:00');
+  if (d <= nu) d = new Date(dayStr(agAdd(agDay(nu), 1)) + 'T' + agHMi(d) + ':00');
+  const zi = el('input', 'mv-zin'); zi.placeholder = 'bv. morgen 9u, vr 17u, 14/1 8u30'; zi.setAttribute('aria-label', 'Wanneer herinneren'); zi.autocomplete = 'off'; zi.enterKeyHint = 'done';
+  const dagen = el('div', 'meld-r'), uren = el('div', 'meld-r'), ti = el('input'), go = el('button', 'meld-go'); ti.type = 'time'; ti.setAttribute('aria-label', 'Uur'); go.type = 'button';
+  const zet = (ds, hm) => { d = new Date(ds + 'T' + hm + ':00'); teken(); };
+  const knop = (box, t, aan, fn) => { const b = el('button', aan ? 'on' : '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(!!aan)); b.onclick = () => { zi.value = ''; fn(); buzz(5); }; box.append(b); };
+  const teken = () => {
+    const ds = dayStr(d), hm = agHMi(d); dagen.replaceChildren(); uren.replaceChildren();
+    let er = false;
+    for (let i = 0; i < 7; i++) { const q = agAdd(agDay(nu), i), qs = dayStr(q); er = er || qs === ds; knop(dagen, i === 0 ? 'vandaag' : i === 1 ? 'morgen' : AG_WD[(q.getDay() + 6) % 7] + ' ' + q.getDate(), qs === ds, () => zet(qs, hm)); }
+    if (!er) knop(dagen, d.getDate() + ' ' + MON3[d.getMonth()], true, () => {});
+    for (const u of ['09:00', '12:00', '17:00', '20:00']) knop(uren, +u.slice(0, 2) + 'u', u === hm, () => zet(ds, u));
+    ti.value = hm; uren.append(ti);
+    const mag = d > new Date(); go.disabled = !mag; go.textContent = mag ? 'Herinner me ' + meldWanneer(d) : 'Dat moment is al voorbij';
+  };
+  ti.onchange = () => { if (ti.value) zet(dayStr(d), ti.value); };
+  zi.oninput = () => { const z = agZin(zi.value); if (z.dag || z.tijd) { d = meldMoment(z); teken(); } };
+  zi.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go.click(); } if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  go.onclick = () => { if (d <= new Date()) { teken(); return; } close(); onPick(d.toISOString()); meldVraag(); };
+  m.append(el('h5', null, 'Herinnering'), zi, dagen, uren, go);
+  if (o.h) { const w = el('button', 'meld-weg', 'Herinnering weghalen'); w.type = 'button'; w.onclick = () => { close(); onPick(''); }; m.append(w); }
+  teken(); host.append(m); setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+}
+const agHMi = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+const meldStraks = h => (h && Date.parse(h) > Date.now() ? h : '');   // verhuist een regel, dan gaat enkel een belletje mee dat nog moet komen
+function meldMerk(l) {
+  const b = el('span', 'nl-h' + (meldStraks(l.h) && !['x', 'c', '>', '<'].includes(l.k) ? '' : ' oud')); b.innerHTML = BEL; b.contentEditable = 'false';
+  b.append(el('span', null, meldWanneer(new Date(l.h)))); b.title = 'Herinnering'; return b;
+}
+// bij een afspraak: minuten vooraf; bij een hele dag gerekend vanaf middernacht (-540 = die dag om 9u, 300 = de avond ervoor om 19u)
+const AG_HM = [[0, 'bij het begin'], [10, '10 min'], [30, '30 min'], [60, '1 uur'], [1440, '1 dag']], AG_HMD = [[-540, 'die dag om 9u'], [300, 'avond ervoor 19u']];
+const agHmKey = (cal, id, it) => 'hm|' + cal + '|' + id + (it.rec ? '|' + dayStr(it.start) : '');
+const agHmVind = it => { const L = logOf('agsoort').items; for (const [cal, id] of Object.entries(it.ids || {})) { const x = L.find(y => y.id === agHmKey(cal, id, it) && !y.del && y.om); if (x) return x; } return null; };
+const agHmGet = it => { const x = agHmVind(it); return x ? x.min : null; };
+function agHmSet(it, min) {
+  const L = logOf('agsoort'), now = nowIso(), weg = min == null; let iets = false;
+  for (const [cal, id] of Object.entries(it.ids || {})) {
+    const k = agHmKey(cal, id, it), x = L.items.find(y => y.id === k);
+    if (weg && (!x || x.del)) continue;
+    const v = weg ? { del: true, om: '' } : { del: false, min, om: new Date(+it.start - min * 6e4).toISOString(), start: it.start.toISOString(), t: `${it.title}${it.allDay ? '' : ', ' + agHM(it.start)}`, g: it.groep || id, dag: dayStr(it.start), later: 0 };
+    if (x && Object.keys(v).every(q => x[q] === v[q])) continue;
+    iets = true; if (x) Object.assign(x, v, { updated: now }); else L.items.push({ id: k, ...v, updated: now });
+  }
+  if (iets) logSave('agsoort'); it.hm = weg ? null : min;
+}
+function agHmVolg() {   // een afspraak die in Google verschoof: de melding schuift mee
+  for (const it of AG.items) { if (it.hm == null || it.pending || it.rec) continue; const x = agHmVind(it); if (x && (x.start !== it.start.toISOString() || !x.later && !x.t.startsWith(it.title)) && +it.start > Date.now()) agHmSet(it, x.min); }
+}
+// Instellingen
+async function meldInstellingen() {
+  const c = $('#set-meld'), info = $('#set-meld-info'), proef = $('#set-meld-proef'), lijst = $('#set-meld-lijst');
+  const toon = async t => {
+    const aan = await meldAanNu(); c.checked = aan; proef.hidden = !aan; c.disabled = !meldKan();
+    info.textContent = t || (!meldKan() ? (window.GAST ? 'Kan enkel op een toestel dat je vertrouwt.' : 'Deze browser kan geen meldingen tonen. Op een iPhone lukt het enkel als je de app op je beginscherm zet.') : aan ? 'Staat aan op dit toestel.' : 'Staat uit op dit toestel.');
+  };
+  c.onchange = async () => { c.disabled = true; try { if (c.checked) { info.textContent = 'Even aanzetten…'; await meldAan(); } else await meldUit(); await toon(); } catch (e) { await toon('Lukt niet: ' + netErr(e)); } c.disabled = !meldKan(); };
+  proef.onclick = async () => { proef.disabled = true; try { const r = await meldCall('proef', { id: (await meldCfg()).id }), k = (r.codes || [])[0]; await toon(k >= 200 && k < 300 ? 'Verstuurd. Ze komt binnen enkele tellen.' : 'De pushdienst weigerde de melding (' + (k || 'geen antwoord') + '). Zet ze eens uit en weer aan.'); } catch (e) { await toon('Lukt niet: ' + netErr(e)); } proef.disabled = false; };
+  await logLocal('agsoort');
+  const nu = Date.now(), R = [];
+  if (!opSlot(NJ)) for (const p of notesLive()) p.lines.forEach((l, i) => { if (l.h && Date.parse(l.h) > nu && !['x', 'c', 's', '>', '<'].includes(l.k)) R.push({ om: Date.parse(l.h), t: mdStrip(l.t), fn: () => jumpTo(NJ, p.n) }); });
+  const G = new Set();
+  if (!mapDicht('x-agenda')) for (const x of logOf('agsoort').items) if (/^hm\|/.test(x.id) && !x.del && Date.parse(x.om) > nu && !G.has(x.g + x.om)) { G.add(x.g + x.om); R.push({ om: Date.parse(x.om), t: x.t, fn: () => meldAgenda(x.start) }); }
+  R.sort((a, b) => a.om - b.om);
+  lijst.replaceChildren(...R.slice(0, 20).map(x => { const b = el('button'); b.type = 'button'; b.append(el('b', null, meldWanneer(new Date(x.om))), el('span', null, x.t)); b.onclick = () => { $('#settings').close(); setTimeout(x.fn, 120); }; return b; }));
+  if (!R.length) lijst.append(el('p', 'muted small', 'Nog geen herinneringen. Zet er een met het belletje bij je fieldnotes of een afspraak, of typ "herinner me morgen 9u aan …".'));
+  await toon();
+}
+function meldAgenda(start) { const d = new Date(start); if (!isNaN(d)) { AG.view = 'dag'; AG.at = agDay(d); } openAgenda(); }
+async function meldOpen(p, a) {   // op een melding getikt
+  if (a) { meldAgenda(a); return; }
+  await syncNotes(false).catch(() => {}); const pg = p && S.notes.pages.find(x => x.id === p && !x.torn); jumpTo(NJ, pg ? pg.n : 1);
+}
+
 // ---------- typbalk: "tandarts do 15u" en het staat op de juiste dag ----------
 // wat je typte: een afspraak, of (zonder dag of uur) een lijn voor je fieldnotes
 function agLees(tekst, dag0) {
+  const hm = meldLees(tekst); if (hm) return { ...hm, soort: '•', cals: [], fn: true };
   const tk = tekst.match(/^\s*([•*–-])\s+/), soort = tk ? (/[•*]/.test(tk[1]) ? '•' : '-') : '';   // • of – vooraan: een taak of een notitie
   const x = agZinReeks(tk ? tekst.slice(tk[0].length) : tekst), kort = q => `${['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][q.getDay()]} ${q.getDate()} ${MAAND[q.getMonth()].slice(0, 3)}`;
   if (!x.s && !x.dag && !x.tijd && !x.cals.length) return { ...x, soort, fn: true, wanneer: 'Fieldnotes' };   // geen dag of uur: naar je fieldnotes van vandaag
@@ -17601,7 +17948,7 @@ function agTypbalk() {
     }
     go.textContent = '+'; go.title = 'Toevoegen';
     uit.hidden = !vol; go.disabled = !x || !x.titel;
-    if (x) uit.replaceChildren(document.createTextNode(x.wanneer), el('span', null, ' · ' + (x.soort || x.fn ? (x.soort === '-' ? '– ' : '• ') : '') + (x.titel || 'nog een titel') + (x.cals.length ? ' · ' + x.cals.map(c => agCal(c).name).join(', ') : '')));
+    if (x) uit.replaceChildren(document.createTextNode(x.wanneer), el('span', null, ' · ' + (x.h ? '' : x.soort || x.fn ? (x.soort === '-' ? '– ' : '• ') : '') + (x.titel || 'nog een titel') + (x.cals.length ? ' · ' + x.cals.map(c => agCal(c).name).join(', ') : '')));
   };
   i.oninput = toon;
   const potZet = aan => { AG.pot = aan; box.classList.toggle('pot', aan); pot.setAttribute('aria-pressed', String(aan)); i.placeholder = aan ? 'bv. etentje 19u' : 'bv. tandarts do 15u'; i.value = ''; toon(); };
@@ -17616,6 +17963,7 @@ function agTypbalk() {
     }
     const x = lees(); if (!i.value.trim() || !x.titel) return;
     if (x.fn) {
+      if (x.h) { if (await meldTyp(x)) { i.value = ''; toon(); i.blur(); if (AG.fnRedraw) AG.fnRedraw(); AG.draw(); } return; }
       const k = x.soort || '•'; i.value = ''; toon(); i.blur();
       await naarVandaag({ k, t: x.titel }); if (AG.fnRedraw) AG.fnRedraw(); AG.draw();
       toast(`In je fieldnotes: ${k === '-' ? '–' : k} ${x.titel.slice(0, 40)}`); return;
@@ -18150,6 +18498,7 @@ async function agSave(it, isCopy, quiet) {
     if (agSoortGet(tmp) !== (tmp.type || 'o')) agSoortSet(tmp, tmp.type || 'o');
     if (isCopy && !it.po) tmp.fn = null;   // een kopie begint zonder lijstje
     else if (tmp.fn && agFnGet(tmp) !== tmp.fn) agFnSet(tmp, tmp.fn);   // nieuw, of verhuisd naar een andere agenda: de fieldnote gaat mee
+    if (isCopy && !it.po) tmp.hm = agHmGet(tmp); else if (tmp.hm != null || agHmVind(tmp)) agHmSet(tmp, tmp.hm);   // nieuw, verplaatst of hernoemd: de melding volgt
     agMemPatch();
     if (!mis.length && !quiet) toast(isCopy ? `Kopie gemaakt${tmp.cals.length > 1 ? ' in ' + tmp.cals.length + ' agenda\'s' : ''}` : 'Bewaard in Google Agenda');
   } catch (e) { toast('Bewaren lukt niet: ' + e.message, 5000); AG.refresh(true); return; }
@@ -18157,7 +18506,7 @@ async function agSave(it, isCopy, quiet) {
   return tmp;
 }
 async function agDelete(it, scope, stil) {
-  AG.items = AG.items.filter(x => x.key !== it.key); AG.draw();
+  AG.items = AG.items.filter(x => x.key !== it.key); AG.draw(); if (agHmVind(it)) agHmSet(it, null);
   try { await agCall('del', {}, { ev: { ids: it.ids, ...(it.rec ? { rec: true, scope: scope || 'deze', orig: it.start.toISOString() } : {}) } }); agMemPatch(); if (!stil) toast(it.rec && scope === 'reeks' ? 'Hele reeks verwijderd' : 'Verwijderd'); if (it.rec) AG.refresh(true); }
   catch (e) { toast('Verwijderen lukt niet: ' + e.message, 5000); AG.refresh(true); }
 }
@@ -18758,6 +19107,20 @@ function agEdit(it0, startAt, allDay, endAt) {
     if (!agIsReis(it)) {   // een fieldnote erbij, bv. je boodschappenlijstje
       const vol = !!agFnPg(it.fn), fv = agFnVak(() => t.value, it.fn, id => { it.fn = id; if (it0) { agFnSet(it0, id); agSoortApply(); AG.draw(); } });
       fnv = fv; t.addEventListener('input', fv._titel); vak('+ Fieldnote', fv, vol, fv._titel); if (vol) r1.after(fv);
+    }
+    if (!agIsReis(it)) {   // een melding op je toestel
+      const hb = el('div', 'ag-reis');
+      const tekenHm = () => {
+        hb.replaceChildren(el('span', 'ag-reisl', hdc.checked ? 'Herinnering' : 'Herinnering, vooraf' + (ro ? ' (enkel deze keer)' : '')));
+        const K = hdc.checked ? AG_HMD : AG_HM;
+        for (const [m, naam] of K) {
+          const b = el('button', it.hm === m ? 'on' : '', naam); b.type = 'button'; b.setAttribute('aria-pressed', String(it.hm === m));
+          b.onclick = () => { it.hm = it.hm === m ? null : m; tekenHm(); buzz(5); if (ro) { agHmSet(it0, it.hm); toast(it.hm == null ? 'Herinnering weg' : 'Herinnering gezet'); } if (it.hm != null) meldVraag(); };
+          hb.append(b);
+        }
+      };
+      hdc.addEventListener('change', () => { if (it.hm != null) it.hm = hdc.checked ? -540 : 30; tekenHm(); });
+      tekenHm(); vak('+ Herinnering', hb, it.hm != null, () => {});
     }
     vak('+ Plaats', agLocBox(loc), !!it.loc);
     if (!agIsReis(it)) vak('+ Reistijd', reis, !!rMin, () => {});
@@ -21260,7 +21623,7 @@ const nowIso = () => new Date().toISOString();
 function noteDayPg(p) { const t = (p && p.ti) || ''; return !/^\s*to-?do\s*$/i.test(t) && (!t || /^\s*([a-z]{2,3}[.\s]\s*)?\d{1,2}[.\/-]\d{1,2}([.\/-]\d{2,4})?\s*$/i.test(t)); }
 const noteGroup = p => (p.pin ? 0 : noteDayPg(p) ? 2 : 1);
 // volgorde van de fieldnotes: wordt heel vaak opgevraagd, dus onthouden zolang er niets aan de pagina's veranderde
-let NL = { sig: null, list: [] };
+let NL = { sig: null, list: [], ps: [] };
 // binnen één stuk werk (bv. alle paginanummers van de index) hoeft de lijst maar één keer berekend te worden
 let NL_FAST = null;
 const notesLive = () => {
@@ -21269,10 +21632,10 @@ const notesLive = () => {
   const keep = list => { NL_FAST = { ps, len: ps.length, list }; queueMicrotask(() => { NL_FAST = null; }); return list.slice(); };
   let sig = ps.length + '';
   for (const p of ps) sig += '|' + p.n + (p.torn ? 't' : '') + (p.pin || '') + '~' + (p.ord ?? '') + '~' + (p.ti || '') + '~' + (p.day || '') + (p.created || '');
-  if (sig === NL.sig) return keep(NL.list);
+  if (sig === NL.sig && NL.ps.every((p, i) => p === ps[i])) return keep(NL.list);   // ook dezelfde objecten: na het samenvoegen met Drive is een aangepaste pagina een nieuw object
   if (ps.some(p => p.ord == null)) ordMigreer(ps);
   const list = ps.filter(p => !p.torn).sort((a, b) => a.ord - b.ord || a.n - b.n);
-  NL = { sig, list };
+  NL = { sig, list, ps: ps.slice() };
   return keep(list);
 };
 const notePage = n => S.notes.pages.find(p => p.n === n && !p.torn) || null;
@@ -21704,6 +22067,7 @@ function noteLineEl(l, i, edit, tmCol, sigCol) {
   }
   if (edit) { t.contentEditable = 'true'; t.spellcheck = true; }
   r.append(t);
+  if (l.h) r.append(meldMerk(l));
   if (edit) {   // greep om de regel te verslepen (zoals in Keep)
     const g = el('span', 'nl-drag');
     g.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
@@ -21890,7 +22254,7 @@ function subCopies(lines, i) {
   const base = lines[i].i || 0;
   return subLines(lines, i)
     .filter(j => mdStrip(lines[j].t || '').trim() && !['x', '>', '<'].includes(lines[j].k || ''))
-    .map(j => { const s = lines[j], o = { k: s.k || '', t: s.t, i: Math.max(1, (s.i || 0) - base) }; if (s.sig) o.sig = s.sig; return { j, o }; });
+    .map(j => { const s = lines[j], o = { k: s.k || '', t: s.t, i: Math.max(1, (s.i || 0) - base) }; if (s.sig) o.sig = s.sig; if (meldStraks(s.h)) o.h = s.h; return { j, o }; });
 }
 function copyTask(me, curN, l, k, onNew, kids) {
   let to, where;
@@ -21903,6 +22267,7 @@ function copyTask(me, curN, l, k, onNew, kids) {
   }
   const o = { k: '•', t: l.t };
   if (l.sig) o.sig = l.sig;
+  if (meldStraks(l.h)) o.h = l.h;
   to.lines.push(o, ...(kids || []));
   inkNew([o, ...(kids || [])]);
   to.updated = nowIso();
@@ -21918,7 +22283,7 @@ function copyTaskTo(curN, l, dest, onNew, kids) {
   else if (dest.n != null) { to = notePage(dest.n); where = to ? (to.ti || fmtDay(pageDay(to) + 'T12:00:00')) : ''; }
   else { to = notesLive().filter(p => p.n !== curN && !isTodo(p) && pageDay(p) === dest.day && (!p.ti || /^\s*[a-z]{2}\.\d{2}\.\d{2}\s*$/i.test(p.ti))).pop() || mk(Object.assign({ pin: nowIso() }, dest.day !== dayStr(new Date()) ? { day: dest.day } : {})); where = fmtDay(dest.day + 'T12:00:00'); }
   if (!to) return null;
-  const o = { k: '•', t: l.t }; if (l.sig) o.sig = l.sig;
+  const o = { k: '•', t: l.t }; if (l.sig) o.sig = l.sig; if (meldStraks(l.h)) o.h = l.h;
   to.lines.push(o, ...(kids || [])); inkNew([o, ...(kids || [])]); to.updated = nowIso(); registerProjects(to); saveNotes();
   return { where, todo: !!dest.todo, pg: to, objs: [o, ...(kids || [])] };
 }
@@ -22522,7 +22887,7 @@ async function agendaToday() {
     if (!pg) continue;
     const lines = pg.lines.map(l => ({ ...l })), oldEv = new Set(pg.lines.map(l => l.ev).filter(Boolean));
     if (!mergeAgenda(lines, evs, null, new Set(pg.mute || [])) && pg.lines.length) continue;
-    pg.lines = lines.map(l => { const o = { k: l.k || '', t: l.t }; ['i', 'tm', 'plan', 'ev', 'sig', 'xd', 'hid', 'af', 'wv'].forEach(f => { if (l[f]) o[f] = l[f]; }); return o; });
+    pg.lines = lines.map(l => { const o = { k: l.k || '', t: l.t }; ['i', 'tm', 'plan', 'ev', 'sig', 'xd', 'hid', 'af', 'wv', 'h'].forEach(f => { if (l[f]) o[f] = l[f]; }); return o; });
     inkNew(pg.lines.filter(l => l.ev && !oldEv.has(l.ev)));
     pg.updated = nowIso();
     last = pg;
@@ -22611,7 +22976,7 @@ function openNoteEditor(n, at) {
   if (slotEerst('fieldnotes', () => openNoteEditor(n, at))) return;
   const d = $('#notedlg'), box = $('#ne-page');
   const pg = notePage(n);
-  const lines = pg ? pg.lines.map(l => ({ k: l.k || '', t: l.t || '', i: l.i || 0, tm: l.tm || '', plan: l.plan || '', ev: l.ev || '', sig: l.sig || '', xd: l.xd || '', hid: l.hid || 0, af: l.af || 0, wv: l.wv || 0 })) : [];
+  const lines = pg ? pg.lines.map(l => ({ k: l.k || '', t: l.t || '', i: l.i || 0, tm: l.tm || '', plan: l.plan || '', ev: l.ev || '', sig: l.sig || '', xd: l.xd || '', hid: l.hid || 0, af: l.af || 0, wv: l.wv || 0, h: l.h || '' })) : [];
   if (!lines.length || (at == null && lines[lines.length - 1].t)) {   // meteen verder schrijven onderaan, zelfde soort regel
     const last = lines[lines.length - 1];
     lines.push({ k: last && (last.k === '•' || last.k === 'x') ? '•' : last && last.k === '-' ? '-' : '', t: '', i: last ? last.i : 0, tm: '' });
@@ -22637,7 +23002,7 @@ function openNoteEditor(n, at) {
         if (have.has(id)) { subLines(p.lines, i).forEach(j => mee.add(j)); return; }
         ed.imp[id] = { pg: p, l };
         const got = []; groepen.push({ dag: pageDay(p), r: got });
-        got.push({ k: '•', t: l.t, i: 0, tm: '', plan: '', ev: '', sig: l.sig || '', imp: id });
+        got.push({ k: '•', t: l.t, i: 0, tm: '', plan: '', ev: '', sig: l.sig || '', imp: id, h: meldStraks(l.h) });
         const base = l.i || 0;
         let skip = Infinity;   // onder een afgewerkte deeltaak: die tak blijft achter
         subLines(p.lines, i).forEach(j => {   // open deeltaken en notities eronder komen mee
@@ -22646,7 +23011,7 @@ function openNoteEditor(n, at) {
           if ((s.i || 0) > skip) return; skip = Infinity;
           if (['x', '>', '<', 'c'].includes(s.k || '')) { skip = s.i || 0; return; }
           if (!mdStrip(s.t || '').trim()) return;
-          const o = { k: s.k || '', t: s.t, i: Math.max(1, (s.i || 0) - base), tm: '', plan: '', ev: '', sig: s.sig || '' };
+          const o = { k: s.k || '', t: s.t, i: Math.max(1, (s.i || 0) - base), tm: '', plan: '', ev: '', sig: s.sig || '', h: meldStraks(s.h) };
           if (s.k === '•') { const sid = p.id + ':' + j; o.imp = sid; ed.imp[sid] = { pg: p, l: s }; }
           got.push(o);
         });
@@ -22894,6 +23259,11 @@ function openNoteEditor(n, at) {
     draw(at, 0);
     if (!weg) toast(`Naar ${where}: ${mdStrip(text).slice(0, 40)}`);
   };
+  const bel = i => {   // een herinnering op deze regel
+    syncAll(); const l = lines[i]; if (!l || !mdStrip(l.t).trim()) { toast('Zet de cursor in een regel met tekst'); return; }
+    if (document.activeElement) document.activeElement.blur();
+    meldKies(d, { h: l.h, tekst: l.t, tm: toVal(l.tm), dag: pageDay(meNow()) }, h => { syncAll(); const j = lines.indexOf(l); if (j < 0) return; l.h = h; if (h && !l.k) l.k = '•'; draw(null); record('struct'); });
+  };
   // werkbalk: teken, inspringen, vet/cursief
   const updateBar = () => {
     const i = curI(), l = i != null ? lines[i] : null;
@@ -22929,6 +23299,7 @@ function openNoteEditor(n, at) {
         buzz(10);
       });
     }
+    else if (b.id === 'ne-bel') bel(i);
     else if (b.id === 'ne-hide') { syncAll(); if (lines[i]) { lines[i].hid = lines[i].hid ? 0 : 1; draw(i, 0); record('struct'); } }
     else if (b.id === 'ne-clean') {
       syncAll();
@@ -23070,6 +23441,7 @@ function openNoteEditor(n, at) {
   list.onclick = e => {   // een teken aantikken = het volgende
     const ck = e.target.closest('.nl-clk, .nl-tm');
     if (ck) { pickTime(+rowOf(ck).dataset.i); return; }
+    const hb = e.target.closest('.nl-h'); if (hb) { bel(+rowOf(hb).dataset.i); return; }
     const bt = e.target.closest('.nl-b.tap');
     if (!bt) return;
     const i = +rowOf(bt).dataset.i;
@@ -23289,6 +23661,7 @@ function commitNote(ed) {
     if (l.wv) o.wv = l.wv;
     if (l.hid) o.hid = 1;
     if (l.af) o.af = 1;
+    if (l.h && o.t) o.h = l.h;
     return o;
   });
   while (lines.length && !lines[lines.length - 1].t) lines.pop();   // lege regels onderaan weg
@@ -23533,6 +23906,7 @@ function migrateTasks(pg, sel) {
     if (covered.has(i)) continue;   // gaat al mee als deeltaak
     const l = pg.lines[i], o = { k: '•', t: l.t }, to = target(k);
     if (l.sig) o.sig = l.sig;
+    if (meldStraks(l.h)) o.h = l.h;
     const kids = subCopies(pg.lines, i);
     subLines(pg.lines, i).forEach(j => covered.add(j));
     to.lines.push(o, ...kids.map(x => x.o));
@@ -23821,12 +24195,14 @@ async function start(src) {
   const cur = pickCurrent(S.journals);
   if (cur && !HELFT) setTimeout(() => { if (!S.current) prefetchThumbs(cur); }, 2500);
   setTimeout(() => { if (!S.current) checkNewPages(); }, 1200);
+  if (!HELFT) setTimeout(meldStart, 5000);
   if (!agVroeg) setTimeout(() => { agVoorladen(); }, 2000);   // agenda alvast klaarzetten: openen gaat dan meteen
   // snelkoppelingen: lang drukken op het app-icoon (Agenda, Fieldnotes, Projecten), of kwintendiddens.be/cal en /projects
   { const sp = new URLSearchParams(location.search), q = sp.get('open'), deel = ['title', 'text', 'url'].map(k => (sp.get(k) || '').trim());
     if (deel.some(Boolean)) { try { history.replaceState(history.state, '', location.pathname); } catch {} setTimeout(() => deelNaarNotes(...deel), 80); }
     if (q) { try { history.replaceState(history.state, '', location.pathname); } catch {}
-      if (q === 'agenda') setTimeout(() => openAgenda(), 50);
+      if (q === 'melding') setTimeout(() => meldOpen(sp.get('p'), sp.get('a')), 50);
+      else if (q === 'agenda') setTimeout(() => openAgenda(), 50);
       else if (q === 'projecten' || q === 'projects') setTimeout(() => openProjects(), 50);
       else if (q === 'vandaag') setTimeout(openVandaag, 50);
       else if (q === 'fieldnotes') setTimeout(() => { const pg = agFnPage(dayStr(new Date())); jumpTo(NJ, pg ? pg.n : 1); }, 50); } }
@@ -24876,6 +25252,8 @@ if (navigator.serviceWorker) {
   let geraakt = false;
   for (const x of ['pointerdown', 'keydown', 'wheel']) addEventListener(x, () => { geraakt = true; }, { capture: true, once: true, passive: true });
   navigator.serviceWorker.addEventListener('message', e => {
+    if (!HELFT && e.data && e.data.soort === 'melding') { meldOpen(e.data.p, e.data.a); return; }
+    if (e.data && e.data.soort === 'melding-bij') { syncNotes(false); logLoad('agsoort').catch(() => {}); return; }
     if (!e.data || e.data.soort !== 'nieuw' || HELFT || NAAST.nu || geraakt || performance.now() > 20000) return;
     if (document.querySelector('dialog[open], .ov') || $('#view-home').hidden || S.notesDirty) return;
     try { if (sessionStorage.getItem('journal-net-ververst')) return; sessionStorage.setItem('journal-net-ververst', '1'); } catch { return; }
@@ -24934,6 +25312,7 @@ async function openSettings() {
   updateTicketSettings();
   updateNotesSettings();
   updateOcrSettings();
+  meldInstellingen();
   $('#set-version').textContent = `Versie ${APP_VERSION}`;
   $('#set-update').onclick = () => checkUpdate(true);
   lockSettings();

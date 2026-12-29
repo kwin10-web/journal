@@ -57,3 +57,53 @@ self.addEventListener('fetch', e => {
     })));
   }
 });
+
+/* --- Herinneringen: het Google-script stuurt op het juiste moment een leeg seintje; hier halen we de tekst op en tonen we de melding.
+   Wat dit toestel ervoor nodig heeft (het adres van het script) staat in de opslag van de app: kv, sleutel "melding". --- */
+const kv = (mode, fn) => new Promise((ja, nee) => {
+  const r = indexedDB.open('journal-app', 1);
+  r.onupgradeneeded = () => { ['kv', 'pages', 'pdfs'].forEach(s => r.result.createObjectStore(s)); };
+  r.onerror = () => nee(r.error);
+  r.onsuccess = () => { const db = r.result, tx = db.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => { db.close(); ja(q.result); }; tx.onabort = tx.onerror = () => { db.close(); nee(tx.error); }; };
+});
+const meldVraag = (c, wat, body) => fetch(c.url + (c.url.includes('?') ? '&' : '?') + 'melding=' + wat + '&t=' + Date.now(), { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(20000) }).then(r => r.json());
+const toonMelding = (titel, o) => self.registration.showNotification(titel, { icon: 'app-192.png', badge: 'melding.png', lang: 'nl', ...o });
+let meldBeurt = Promise.resolve();   // twee seintjes kort na elkaar: om beurten, anders komt dezelfde melding twee keer
+self.addEventListener('push', e => { meldBeurt = meldBeurt.then(haalMeldingen, haalMeldingen); e.waitUntil(meldBeurt); });
+async function haalMeldingen() {
+  let c = null, n = 0;
+  try {
+    c = await kv('readonly', s => s.get('melding'));
+    if (c) {
+      const al = (await kv('readonly', s => s.get('melding-al'))) || [];
+      let d; try { d = await meldVraag(c, 'nu'); } catch { d = await meldVraag(c, 'nu'); }   // één keer opnieuw, bv. net wakker
+      for (const x of d.items || []) {
+        const sleutel = x.id + '|' + x.nu;
+        if (x.nu < c.sinds || al.includes(sleutel) || (x.voor && x.voor !== c.id)) continue;
+        const proef = !!x.voor, dicht = x.p ? c.slot : x.a ? c.slotA : false;   // staat het boek op slot, dan verklapt de melding niets
+        await toonMelding(dicht ? 'Herinnering' : x.t || 'Herinnering', {
+          tag: x.id, renotify: true, timestamp: x.nu, body: dicht ? 'Open je journal om ze te lezen.' : proef ? '' : x.a ? 'Uit je agenda' : 'Uit je fieldnotes', data: x,
+          actions: proef ? [] : [...(x.p ? [{ action: 'klaar', title: 'Klaar' }] : []), { action: 'later', title: 'Over 1 uur' }] });
+        al.push(sleutel); n++;
+      }
+      if (n) await kv('readwrite', s => s.put(al.slice(-60), 'melding-al'));
+    }
+  } catch (x) { console.warn('melding', x); }
+  if (!n) await toonMelding('Herinnering', { tag: 'algemeen', body: 'Open je journal om ze te lezen.', data: {} });   // de browser eist bij elk seintje een melding
+}
+self.addEventListener('notificationclick', e => {
+  const x = e.notification.data || {}; e.notification.close();
+  e.waitUntil((async () => {
+    if (e.action) {
+      try {
+        const c = await kv('readonly', s => s.get('melding')), d = await meldVraag(c, e.action, { id: x.id, v: x.v, p: x.p });
+        if (!d.ok) throw new Error('niet gevonden');
+        for (const w of await self.clients.matchAll({ type: 'window' })) w.postMessage({ soort: 'melding-bij' });
+      } catch { await toonMelding(x.t || 'Herinnering', { tag: x.id, body: 'Dat lukte niet. Tik om ze in je journal te openen.', data: x }); }
+      return;
+    }
+    const thuis = new URL('./', self.registration.scope).href, w = (await self.clients.matchAll({ type: 'window' })).find(w => w.url.split(/[?#]/)[0] === thuis);
+    if (w) { w.postMessage({ soort: 'melding', p: x.p, a: x.a }); return w.focus(); }
+    return self.clients.openWindow('./?open=melding' + (x.p ? '&p=' + encodeURIComponent(x.p) : '') + (x.a ? '&a=' + encodeURIComponent(x.a) : ''));
+  })());
+});
