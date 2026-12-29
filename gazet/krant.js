@@ -5,6 +5,8 @@ const J = parent.journalApp.gazet;   // de journal eronder: editie, knipsels, kl
 let N, S, n; const puz = Puzzels(krant, esc, () => omWeg()); const neem = k => { N = k; S = N.stukken; n = N.bladen.length; puz.zet(N.puzzels, N.dag); }; neem(J.editie());
 const RAND = J.rand(), BALK = 52 + RAND.top;
 app.style.setProperty('--balk', BALK + 'px'); app.style.setProperty('--onder', RAND.onder + 'px');
+const mapje = document.createElement('button'); mapje.className = 'mapje'; mapje.hidden = true;
+const KAFT = !!frameElement?.dataset.kaft;   // onzichtbaar geopend, enkel om de voorpagina voor op de plank te maken
 let nu = 0, dubbel = null, vellen = [], bezig = 0, tp;
 /* ---- bladen ---- */
 const art = (id, groot, o = {}) => { const a = S[id]; return `<article class="art ${groot ? 'groot' : ''}" data-id="${id}" style="${o.stijl || ''}"><h3><button>${esc(a.kop)}</button></h3>${groot ? plaat(a) : ''}${a.cijfers && groot ? cijfers(a.cijfers) : ''}${groot ? `<p class="bron">Bron: ${esc(a.bron)}</p>` : ''}<div class="t"><p>${esc(a.tekst.join(' '))}</p></div></article>`; };
@@ -14,7 +16,7 @@ const kort = () => `<section class="kort minder"><h3>En ook nog</h3>${N.kort.map
 const weer = () => { const w = N.weer; if (!w) return ''; const m = Math.max(.1, ...w.regen); return `<section class="weer"><h3>Morgen in ${esc(w.plek)}</h3><p>${esc(w.tekst)}</p><div class="minder"><div class="regen" role="img" aria-label="Regen per uur">${w.regen.map(v => `<i style="height:${v / m * 100}%"></i>`).join('')}</div><div class="uren"><span>${+w.van}u</span><span>regen per uur</span><span>${+w.van + w.regen.length - 1}u</span></div></div></section>`; };
 const net = ids => `<div class="net">${ids.map(i => { const a = S[i]; return `<article class="art" data-id="${i}"><b>${esc(a.uur)}</b><h3><button>${esc(a.kop)}</button></h3><div class="t"><p>${esc(a.tekst.join(' '))}</p></div></article>`; }).join('')}</div>`;
 const uit = () => `<section class="uit"><h3>Nog open</h3>${N.uit.map(u => `<a href="${esc(veilig(u[2]))}" target="_blank" rel="noopener"><b>${esc(u[0])}</b><span>${esc(u[1])}</span></a>`).join('')}</section>`;
-const inh = () => { let p = 0; return `<nav class="inh" aria-label="In deze krant">${N.bladen.map((b, j) => !j || puz.is(b[2]) && p++ ? '' : `<button data-naar="${j}">${puz.is(b[2]) ? 'Puzzels' : esc(b[0])}<i>${j + 1}</i></button>`).join('')}</nav>`; };
+const inh = () => { let p = 0; return `<nav class="inh" aria-label="In deze krant">${N.bladen.map((b, j) => !j || puz.is(b[2]) && p++ ? '' : `<button data-naar="${j}">${puz.is(b[2]) ? 'Puzzels' : esc(b[0])}<i>${j + 1}</i></button>`).join('')}<button data-naar="${n}">Knipsels</button></nav>`; };
 function blad(i) { const [naam, ids, soort] = N.bladen[i], [een, ...meer] = ids, w = N.weer || {};
   if (i === 0 && N.weekend) return `<div class="vk omslag"><header class="titel"><h1>${esc(N.naam)}</h1></header><div class="datum"><span>${esc(N.lang)}</span><b>Weekendeditie</b></div><div class="vak">${art(een, 1, { stijl: '--g:2.9;--b:66%' })}${rest(meer)}</div>${inh()}</div>`;
   if (i === 0) return `<div class="vk voor"><header class="titel"><p class="oor"><b>Morgen</b><br>${esc(w.graden || '')}<br>${esc(w.kort || '')}</p><h1>${esc(N.naam)}</h1><p class="oor"><b>In deze krant</b><br>${n} bladzijden,<br>dan is het uit</p></header><div class="datum"><span>${esc(N.lang)}</span><span>${esc(N.nr)}</span></div><div class="vak">${art(een, 1, { stijl: '--b:46%' })}${rest(meer)}</div>${inh()}</div>`;
@@ -28,8 +30,8 @@ for (const s of ['load', 'error']) app.addEventListener(s, e => { const i = e.ta
 /* ---- vellen: op gsm één blad per vel, op pc voor- en achterkant ---- */
 function bouw() { stop(); const W = tafel.clientWidth, d = W >= 900 && W > app.clientHeight; const R = .7, H0 = app.clientHeight - BALK - RAND.onder - (d ? 22 : 12), bw = Math.round(d ? Math.min((W - 72) / 2, H0 * R, 860)   : W < 560 ? W - 20 : Math.min(W - 48, H0 * R)), H = d || W >= 560 ? Math.min(H0, Math.round(bw / R)) : H0;   // R: breedte op hoogte van een krantenblad
   if (d !== dubbel) { dubbel = d; app.classList.toggle('dubbel', d); vellen = [];
-    krant.innerHTML = Array.from({ length: d ? n / 2 : n }, (_, v) => d ? `<div class="vel"><div class="blad" data-b="${2 * v}">${blad(2 * v)}</div><div class="blad achter" data-b="${2 * v + 1}">${blad(2 * v + 1)}</div></div>` : `<div class="vel"><div class="blad" data-b="${v}">${blad(v)}</div><div class="blad achter"></div></div>`).join(''); vellen = [...krant.children]; }
-  omWeg(); BW = bw; BH = H; for (const e of [krant, vouw]) { e.style.setProperty('--bw', bw + 'px'); e.style.setProperty('--sch', Math.max(1, bw / 700)); e.style.setProperty('--bh', H + 'px'); } krant.style.top = (H0 - H) / 2 + 'px'; app.classList.toggle('breed', bw >= 600); app.classList.toggle('klein', H < 690); pas(); leg(); if (thuis) vouwMaak(); }
+    krant.innerHTML = Array.from({ length: d ? n / 2 : n }, (_, v) => d ? `<div class="vel"><div class="blad" data-b="${2 * v}">${blad(2 * v)}</div><div class="blad achter" data-b="${2 * v + 1}">${blad(2 * v + 1)}</div></div>` : `<div class="vel"><div class="blad" data-b="${v}">${blad(v)}</div><div class="blad achter"></div></div>`).join(''); vellen = [...krant.children]; krant.append(mapje); nu = Math.min(nu, eind()); }
+  omWeg(); BW = bw; BH = H; for (const e of [krant, vouw]) { e.style.setProperty('--bw', bw + 'px'); e.style.setProperty('--sch', Math.max(1, bw / 700)); e.style.setProperty('--bh', H + 'px'); } krant.style.top = (H0 - H) / 2 + 'px'; app.classList.toggle('breed', bw >= 600); app.classList.toggle('klein', H < 690); pas(); leg(); if (thuis && !KAFT) vouwMaak(); }
 /* elke tekst wordt op een woord afgebroken zodat hij juist in zijn kolommen past */
 /* enkel wat je ziet wordt meteen gedaan, de andere bladen een voor een als de telefoon niets anders doet */
 const vuil = new Set();
@@ -44,13 +46,13 @@ function fris(bl) { if (!bl || !vuil.delete(bl)) return; if (om && (om.vb === bl
 /* ---- omslaan: het blad buigt over een schuine lijn, de rand gaat voorop en de rug volgt ---- */
 let BW = 0, BH = 0, om = null, T = null, rij = 0;
 const kl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), glad = u => u * u * (3 - 2 * u), LOS = .62, KIJK = [-.42, -.24, .87];
-const stof = i => dubbel ? Math.ceil(i / 2) : i, stand = () => stof(nu), max = () => dubbel ? n / 2 : n - 1;
+const stof = i => dubbel ? Math.ceil(i / 2) : i, stand = () => stof(nu), max = () => dubbel ? n / 2 : n, eind = () => dubbel ? n - 1 : n;   // na het laatste blad ligt het mapje Knipsels: op pc ernaast, op gsm eronder
 const voor = s => vellen[s]?.children[0], achter = s => dubbel ? vellen[s]?.children[1] : null;
 function omWeg() { if (T) return; om?.el.remove(); om = null; }
 /* wat plat ligt: links de achterkant van vel l, rechts de voorkant van vel r */
 function plat(l, r) { fris(voor(r)); fris(achter(l)); vellen.forEach((v, i) => { const R = i === r, L = dubbel && i === l; v.style.transform = L ? 'rotateY(-180deg)' : ''; v.children[0].style.visibility = R ? 'visible' : 'hidden'; v.children[1].style.visibility = L ? 'visible' : 'hidden'; v.children[0].inert = !R; v.children[1].inert = !L; }); }
-const schuif = s => !dubbel ? 0 : s <= 0 ? 0 : s >= max() ? 100 : 50;
-function leg() { if (T) return; const s = stand(); plat(s - 1, s); krant.style.transform = `translateX(${schuif(s)}%)`; krant.style.setProperty('--le', s > 0 ? 1 : 0); krant.style.setProperty('--re', s < max() ? 1 : 0); $('#waar').textContent = nu ? N.bladen[nu][0] : N.weekend ? 'Weekendeditie' : ''; klaarLeg(); }
+const schuif = s => !dubbel || s <= 0 ? 0 : 50;
+function leg() { if (T) return; const s = stand(); plat(s - 1, s); mapje.hidden = s < max(); mapje.inert = s < max(); krant.style.transform = `translateX(${schuif(s)}%)`; krant.style.setProperty('--le', s > 0 ? 1 : 0); krant.style.setProperty('--re', s < max() ? 1 : 0); $('#waar').textContent = nu ? N.bladen[nu]?.[0] || 'Knipsels' : N.weekend ? 'Weekendeditie' : ''; klaarLeg(); }
 /* het volgende blad ligt al klaar, zodat omslaan meteen begint */
 const later = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 900 }) : f => setTimeout(f, 200); let kt;
 function klaarLeg() { clearTimeout(kt); if (rust) return; kt = setTimeout(() => later(() => { const s = stand(); if (T || !BW) return; const bl = [voor(s + 1), achter(s), voor(s - 1), achter(s - 2), ...vuil].find(b => vuil.has(b)); if (bl) { fris(bl); klaarLeg(); } else if (s < max()) maak(voor(s), achter(s)); }), vuil.size ? 30 : 260); }
@@ -77,10 +79,10 @@ function teken() { const { g, dir, a, b, golf } = T, { st, x, t, M, sl } = om; l
   sl[1].style.visibility = dubbel && Math.min(a, b) > 0 && lo < -1 ? 'visible' : 'hidden'; sl[1].style.opacity = Math.min(1, d * 1.2); sl[1].style.background = verloop(BW, t * 1.4, [[K(0), BW + lo - len], [K(.14), BW + lo - len * .4], [K(.32), BW + lo]]);
   const p = dir > 0 ? g : 1 - g; krant.style.transform = `translateX(${schuif(a) + (schuif(b) - schuif(a)) * glad(p)}%)`; krant.style.setProperty('--le', Math.min(a, b) > 0 ? 1 : kl(g * 6 - 5)); krant.style.setProperty('--re', Math.max(a, b) < max() ? 1 : kl(1 - g * 6)); }
 /* a en b zijn standen; vooruit gaat g van 0 naar 1, terug van 1 naar 0 */
-function begin(a, b, t) { stop(); clearTimeout(kt); const dir = b > a ? 1 : -1; const l = Math.min(a, b), h = Math.max(a, b); puz.uit(); maak(voor(l), achter(h - 1)); knip(t); T = { a, b, dir, g: dir > 0 ? 0 : 1, golf: 0 }; plat(l - 1, h); om.sl[1].style.transform = 'translate3d(-100%,0,.6px)'; om.sl[0].style.transform = 'translateZ(.6px)'; teken(); om.el.classList.add('aan'); ritsel(); }
+function begin(a, b, t) { stop(); clearTimeout(kt); const dir = b > a ? 1 : -1; const l = Math.min(a, b), h = Math.max(a, b); puz.uit(); maak(voor(l), achter(h - 1)); knip(t); T = { a, b, dir, g: dir > 0 ? 0 : 1, golf: 0 }; plat(l - 1, h); mapje.hidden = h < max(); om.sl[1].style.transform = 'translate3d(-100%,0,.6px)'; om.sl[0].style.transform = 'translateZ(.6px)'; teken(); om.el.classList.add('aan'); ritsel(); }
 function stop() { if (!T) return; cancelAnimationFrame(rij); T = null; om.el.classList.remove('aan'); om.sl.forEach(s => s.style.visibility = ''); leg(); }
 function loop(doel, ms, zacht) { const g0 = T.g, t0 = performance.now(), w0 = T.golf; const stap = t => { if (!T) return; const u = kl((t - t0) / ms), e = zacht ? u < .5 ? 2.6 * u * u / (1 + .3) : 1 - Math.pow(1 - u, 2.4) * (1 - 2 * .25) / Math.pow(.5, 2.4) : 1 - Math.pow(1 - u, 2.6); T.g = g0 + (doel - g0) * kl(e); T.golf = w0 + (9 - w0) * Math.min(1, u * 3); teken(); if (u < 1) rij = requestAnimationFrame(stap); else stop(); }; rij = requestAnimationFrame(stap); }
-function naar(i) { i = kl(i, 0, n - 1); if (T) stop(); const a = stand(), b = stof(i); nu = i; if (a === b) return leg(); if (rust) { puz.uit(); return leg(); } begin(a, b, -.12); loop(b > a ? 1 : 0, dubbel ? 980 : 760, 1); }
+function naar(i) { i = kl(i, 0, eind()); if (T) stop(); const a = stand(), b = stof(i); nu = i; if (a === b) return leg(); if (rust) { puz.uit(); return leg(); } begin(a, b, -.12); loop(b > a ? 1 : 0, dubbel ? 980 : 760, 1); }
 const verder = d => dubbel ? naar(d > 0 ? (nu === 0 ? 1 : Math.min(n - 1, 2 * stand() + 1)) : 2 * (stand() - 1) - (stand() > 1 ? 1 : 0)) : naar(nu + d);
 /* papier dat ritselt, enkel als het geluid aan staat */
 let ac; function ritsel() { if (kies.geluid !== 'aan') return; try { ac ??= new AudioContext(); ac.resume(); const d = .62, r = ac.sampleRate, b = ac.createBuffer(1, r * d, r), x = b.getChannelData(0); let k = 0; for (let i = 0; i < x.length; i++) { const u = i / x.length; if (Math.random() < .0016) k = 1; k *= .9975; x[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * Math.pow(u, .6)) * (.16 + k * .75); } const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.setValueAtTime(2100, ac.currentTime); f.frequency.linearRampToValueAtTime(3600, ac.currentTime + d); f.Q.value = .5; v.gain.value = .32; s.connect(f).connect(v).connect(ac.destination); s.start(); } catch { } }
@@ -94,7 +96,7 @@ const los = e => { if (!P || e.pointerId !== P.id) return; const p = P; P = null
 addEventListener('pointerup', los); addEventListener('pointercancel', los);
 tafel.addEventListener('dragstart', e => e.preventDefault());
 let wiel = 0; tafel.addEventListener('wheel', e => { if (Math.abs(e.deltaX) < 12 && Math.abs(e.deltaY) < 12 || performance.now() - wiel < 650) return; wiel = performance.now(); verder(e.deltaX + e.deltaY > 0 ? 1 : -1); }, { passive: true });
-tafel.addEventListener('click', e => { if (performance.now() - stil < 250) return e.preventDefault(); const g = e.target.closest('[data-naar]'), a = e.target.closest('.art'); if (puz.tik(e)) return; if (g) return naar(+g.dataset.naar); if (a) return open(a); if (e.target.closest('a')) return; const r = tafel.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; if (x > .8) verder(1); else if (x < .2) verder(-1); });
+tafel.addEventListener('click', e => { if (performance.now() - stil < 250) return e.preventDefault(); const g = e.target.closest('[data-naar]'), a = e.target.closest('.art'); if (e.target.closest('.mapje')) return mapOpen(); if (puz.tik(e)) return; if (g) return naar(+g.dataset.naar); if (a) return open(a); if (e.target.closest('a')) return; const r = tafel.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; if (x > .8) verder(1); else if (x < .2) verder(-1); });
 /* ---- lezen: het stuk komt uit zijn plaats op het blad ---- */
 const lees = $('#lees'), kn = $('.knipsel'); let bronEl = null;
 const van = () => { const a = bronEl.getBoundingClientRect(), b = kn.getBoundingClientRect(); return `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`; };
@@ -106,8 +108,12 @@ function knipKnop() { const b = $('#knip'), ja = J.geknipt(knipId(nuId)); b.inne
 const merk = () => krant.querySelectorAll('.art').forEach(a => a.classList.toggle('geknipt', J.geknipt(knipId(a.dataset.id))));
 $('.rol').addEventListener('click', e => { if (!e.target.closest('#knip')) return; const id = knipId(nuId), ja = J.geknipt(id), a = S[nuId];
   if (ja) J.plak(id); else { const { rubriek, kop, bron, url, foto, beeld, cijfers: c, nodig, stappen, tekst } = a; J.knip({ id, dag: N.dag, krant: N.lang, rubriek, kop, bron, url, foto, beeld, cijfers: c, nodig, stappen, tekst }); ritsel(); if (!rust) { kn.classList.remove('knipt'); void kn.offsetWidth; kn.classList.add('knipt'); setTimeout(() => kn.classList.remove('knipt'), 700); } }
-  knipKnop(); merk(); omWeg(); klaarLeg(); });
-window.gazetNieuw = () => { if (!lees.hidden) knipKnop(); merk(); };   // op een ander toestel geknipt
+  knipKnop(); merk(); omWeg(); klaarLeg(); mapVul(); });
+window.gazetNieuw = () => { if (!lees.hidden) knipKnop(); merk(); omWeg(); klaarLeg(); mapVul(); };   // op een ander toestel geknipt, of weggehaald in het mapje
+/* ---- het mapje Knipsels, na het laatste blad ---- */
+function mapVul() { const L = J.knipsels(), k = L.length; mapje.innerHTML = `<span class="rugzij"></span>${L.slice(0, 3).reverse().map((a, i, A) => `<span class="snip s${A.length - i}"><b>${esc(a.kop)}</b><em>${esc(a.tekst.join(' '))}</em></span>`).join('')}<span class="flapje"><i></i><b>Knipsels</b><small>${k ? `${k} knipsel${k === 1 ? '' : 's'}` : 'Nog leeg. Open een stuk en kies Knip uit.'}</small></span>`; mapje.setAttribute('aria-label', `Open je knipsels, ${k || 'nog geen'} bewaard`); }
+let mt; function mapOpen() { if (mapje.classList.contains('op')) return; mapje.classList.add('op'); ritsel(); clearTimeout(mt); mt = setTimeout(() => J.map(), rust ? 0 : 380); }
+window.gazetMap = () => { clearTimeout(mt); mapje.classList.remove('op'); mapje.focus({ preventScroll: true }); };
 function dicht() { if (lees.hidden || bezig) return; J.nest(false); bezig = 1; lees.classList.remove('open'); const klaar = () => { bezig = 0; lees.hidden = true; $('.balk').inert = tafel.inert = false; bronEl.querySelector('button').focus({ preventScroll: true }); if (rust) return; }; if (rust) return klaar(); const k = kn.animate([{ transform: 'none', opacity: 1 }, { transform: van(), opacity: 0 }], { duration: 210, easing: 'ease-in', fill: 'forwards' }); k.onfinish = () => { klaar(); k.cancel(); }; }
 $('#ldicht').onclick = dicht; lees.querySelector('.k-dek').onclick = dicht;
 /* ---- letters ---- */
@@ -147,7 +153,11 @@ function vouwOpen(t) { if (t >= 1 || !vk) return vouwTeken(t); vt = t; const { e
   grond.style.opacity = glad(kl((t - .12) / .4)); $('.balk').style.setProperty('--open', kl(t * 2.5 - 1.5)); }
 const lerp2 = (a, b, f) => a + (b - a) * f;
 function toestand() { app.classList.toggle('thuis', thuis); tafel.inert = thuis; $('#terug').inert = $('#aak').inert = thuis; }
-function vouwNaar(doel) { if (!BW || app.classList.contains('vouwt') || doel === 1 !== thuis) return; plekNu(); if (doel === 0) { stop(); puz.uit(); aaZet(false); if (nu) { nu = 0; leg(); } vt = 1; vouwMaak(); } else { if (!vk) vouwMaak(); if (!rust) J.duw(); } vouw.hidden = false; cancelAnimationFrame(vraf); app.classList.add('vouwt'); let t0 = 0, warm = 0; const v0 = vt, ms = rust || !doel && document.hidden ? 1 : doel ? 1550 : 1050; let plof = !doel; if (!doel) ritsel();
+/* de echte voorpagina gaat naar de plank, zodat de geplooide krant toont wat je ziet als ze openplooit */
+function kaftNaar() { const b = voor(0); if (!b) return; fris(b); const k = b.cloneNode(true), C = [...b.querySelectorAll('canvas')]; k.removeAttribute('style'); k.querySelectorAll('.geknipt').forEach(a => a.classList.remove('geknipt'));
+  k.querySelectorAll('canvas').forEach((q, i) => { if (C[i].width) q.style.background = `url(${C[i].toDataURL('image/webp', .8)}) 0 0/100% 100%`; q.width = q.height = 1; }); k.querySelectorAll('img').forEach(i => { i.alt = ''; i.closest('.plaat').classList.add('ja'); });
+  J.kaft({ dag: N.dag, html: k.outerHTML, bw: BW, bh: BH, klas: [...app.classList].filter(c => !/thuis|vouwt/.test(c)).join(' '), sch: krant.style.getPropertyValue('--sch'), k: kies.maat, korrel: getComputedStyle(root).getPropertyValue('--korrel') }); }
+function vouwNaar(doel) { if (!BW || app.classList.contains('vouwt') || doel === 1 !== thuis) return; plekNu(); if (doel === 0) { stop(); puz.uit(); aaZet(false); if (nu) { nu = 0; leg(); } vt = 1; vouwMaak(); kaftNaar(); } else { if (!vk) vouwMaak(); if (!rust) J.duw(); } vouw.hidden = false; cancelAnimationFrame(vraf); app.classList.add('vouwt'); let t0 = 0, warm = 0; const v0 = vt, ms = rust || !doel && document.hidden ? 1 : doel ? 1550 : 1050; let plof = !doel; if (!doel) ritsel();
   const klaar = () => { thuis = !doel; app.classList.remove('vouwt'); toestand(); if (doel) { vouw.innerHTML = ''; vk = null; vouw.hidden = true; $('#waar').textContent = 'Voorpagina'; tafel.focus({ preventScroll: true }); } const f = naVouw; naVouw = null; f?.(); };
   const stap = t => { if (warm++ < 3) { if (warm > 2) t0 = t; vraf = requestAnimationFrame(stap); return; }   // eerst een paar beelden laten tekenen, dan pas vertrekken
     const f = kl((t - t0) / ms); if (doel) vouwOpen(f); else vouwTeken(v0 + (doel - v0) * f); if (!plof && f > .54) { plof = true; J.plof(); ritsel(); } if (f < 1) vraf = requestAnimationFrame(stap); else klaar(); }; vraf = requestAnimationFrame(stap); }
@@ -156,10 +166,10 @@ function plekNu() { const p = J.plek(); plek = p || { left: innerWidth / 2 - 90,
 $('#terug').onclick = () => J.dicht();
 window.gazetSluit = klaar => { if (!lees.hidden) { lees.hidden = true; lees.classList.remove('open'); $('.balk').inert = false; } if (thuis || app.classList.contains('vouwt')) return klaar(); naVouw = klaar; vouwNaar(0); };
 window.gazetTerug = dicht;
-toestand(); plekNu(); merk();
+toestand(); plekNu(); merk(); mapVul();
 let tr; new ResizeObserver(() => { clearTimeout(tr); if (dubbel !== null) tr = setTimeout(() => { plekNu(); bouw(); merk(); }, 80); }).observe(app);
 /* pas starten als letters en eerste foto er zijn, maar nooit lang wachten */
-document.fonts.ready.then(() => { bouw(); merk(); const f = voor(0).querySelector('img'), wacht = f && !f.complete ? new Promise(r => { f.onload = f.onerror = r; setTimeout(r, 350); }) : null;
+document.fonts.ready.then(() => { bouw(); if (KAFT) { const f = voor(0).querySelector('img'); return void Promise.race([f && !f.complete ? new Promise(r => { f.addEventListener('load', r); f.addEventListener('error', r); }) : 1, new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(kaftNaar, 80)); } merk(); const f = voor(0).querySelector('img'), wacht = f && !f.complete ? new Promise(r => { f.onload = f.onerror = r; setTimeout(r, 350); }) : null;
   Promise.resolve(wacht).then(() => requestAnimationFrame(() => { if (wacht || f) { frisNu(); vouwMaak(); } J.klaar(); vouwNaar(1); const id = J.start(); if (id) naVouw = () => { const i = N.bladen.findIndex(b => b[1].includes(id)); if (i < 0) return; nu = i; leg(); fris(voor(stand())); const el = krant.querySelector(`.vel .art[data-id="${CSS.escape(id)}"]`); if (el) open(el); }; })); });
 document.fonts.addEventListener?.('loadingdone', pas);
 }

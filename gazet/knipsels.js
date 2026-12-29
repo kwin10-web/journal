@@ -1,6 +1,6 @@
 /* De map Knipsels: stukken die je uit De Gazet knipte, per maand opgeplakt. Bewaard als logboek "knipsels". */
 {
-const J = parent.journalApp.gazet, $ = s => document.querySelector(s), app = $('#app'), map = $('#map'), lees = $('#lees'), kn = $('.knipsel'), rust = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const J = parent.journalApp.knipsels, $ = s => document.querySelector(s), app = $('#app'), map = $('#map'), lees = $('#lees'), kn = $('.knipsel'), rust = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const MND = 'januari februari maart april mei juni juli augustus september oktober november december'.split(' '), norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const RAND = J.rand(); app.style.setProperty('--balk', 52 + RAND.top + 'px'); app.style.setProperty('--onder', RAND.onder + 'px');
 let open = null, bronEl = null;
