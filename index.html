@@ -4705,7 +4705,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.29-23';
+const APP_VERSION = '2026.12.29-24';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6596,7 +6596,15 @@ const tussenDagen = (a, b) => Math.round((dayMs(b) - dayMs(a)) / 864e5);
 const reisApi = {
   lijst: reisLijst, zet(r) { logPut('reizen', r); homeKaart(); homeExtrasLabels(); }, wis(id) { logDel('reizen', id); homeKaart(); homeExtrasLabels(); },
   start() { const a = REIS.start; REIS.start = ''; return a; },
-  foto: id => imgGet(id),
+  foto: id => (/^https:/.test(id) ? Promise.resolve(id) : imgGet(id)),
+  // een foto van een link: liefst een eigen kopie. Laat de site dat niet toe, dan tonen we de foto van de link zelf
+  async fotoLink(u) {
+    let b = null; try { const r = await fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) }); if (r.ok) b = await r.blob(); } catch {}
+    if (b && /^image\//.test(b.type)) try { return await this.fotoBestand(b); } catch {}
+    if (!/^https:/.test(u) || b && /html/.test(b.type)) throw new Error('geen foto');
+    await new Promise((ok, nee) => { const i = new Image(), t = setTimeout(nee, 15000); i.referrerPolicy = 'no-referrer'; i.onload = () => { clearTimeout(t); ok(); }; i.onerror = () => { clearTimeout(t); nee(new Error('geen foto')); }; i.src = u; });
+    return u;
+  },
   async fotoBestand(f) { const { data } = await photoFromFile(f), id = 'r' + nUid(); await imgPut(id, data); return id; },
   // welke bladzijden horen bij deze dagen; een boek op slot zit niet in textEntries
   bladen(van, tot) {

@@ -143,3 +143,4 @@ input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-
 .covb{display:block;width:calc(100% + 8px);margin:0 -4px 18px}.covb .foto{aspect-ratio:5/2;border-radius:24px}
 .straks.mf{flex-wrap:wrap;gap:12px 20px;padding:9px 9px 16px}.straks.mf .foto{aspect-ratio:5/2;border-radius:17px}.straks.mf .dag{margin-left:12px}.straks.mf>span:last-child{flex:1}
 @media(max-width:760px){.straks.mf .foto{aspect-ratio:3/1}.covb .foto{aspect-ratio:3/1}}
+.covl{margin-top:12px}
