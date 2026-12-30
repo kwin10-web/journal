@@ -4743,7 +4743,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.30-2';
+const APP_VERSION = '2026.12.30-3';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6637,6 +6637,11 @@ const reisApi = {
   lijst: reisLijst, zet(r) { logPut('reizen', r); homeKaart(); homeExtrasLabels(); }, wis(id) { logDel('reizen', id); homeKaart(); homeExtrasLabels(); },
   // je eigen vaste paklijst staat als één item zonder datums in hetzelfde logboek
   pak: () => { const p = logItems('reizen').find(r => r.id === 'paklijst'); return p ? kopie(p) : null; }, zetPak(p) { logPut('reizen', { ...p, id: 'paklijst', name: 'Paklijst' }); },
+  // reizen die Claude klaarzette in data/log-reisklaar.json. Overnemen zet ze in "reizen" (zelfde id), en dan staan ze hier niet meer
+  klaar: () => { const al = new Set(logOf('reizen').items.map(r => r.id)); return logItems('reisklaar').filter(r => r.start && r.end && Array.isArray(r.pl) && !al.has(r.id)).sort((a, b) => (a.start < b.start ? 1 : -1)).map(kopie); },
+  // met de datum van het klaarzetten: is de reis op een ander toestel al overgenomen en aangepast, dan wint die
+  klaarNeem(r) { const L = logOf('reizen'); if (L.items.some(x => x.id === r.id)) return; L.items = L.items.concat(r); logSave('reizen'); homeKaart(); homeExtrasLabels(); },
+  klaarNee(r, terug) { if (terug) logPut('reisklaar', r); else logDel('reisklaar', r.id); },
   start() { const a = REIS.start; REIS.start = ''; return a; },
   foto: id => (/^https:/.test(id) ? Promise.resolve(id) : imgGet(id)),
   // een foto van een link: liefst een eigen kopie. Laat de site dat niet toe, dan tonen we de foto van de link zelf
@@ -6687,9 +6692,9 @@ async function openReis(id) {
   if (!rustig) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
   const ververs = () => { if (!weg) try { f.contentWindow.reisNieuw(); } catch {} };
   try {
-    const [r] = await Promise.all([fetch('reis/index.html'), logLocal('reizen'), logLocal('projects'), logLocal('dagfotos')]); if (!r.ok) throw new Error(r.status);
+    const [r] = await Promise.all([fetch('reis/index.html'), logLocal('reizen'), logLocal('projects'), logLocal('dagfotos'), logLocal('reisklaar')]); if (!r.ok) throw new Error(r.status);
     const h = (await r.text()).replace('<head>', '<head><base href="reis/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
-    if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify([reisLijst(), reisApi.projecten()]); Promise.all(['reizen', 'projects', 'dagfotos'].map(n => logLoad(n).catch(() => {}))).then(() => { if (JSON.stringify([reisLijst(), reisApi.projecten()]) !== voor) ververs(); }); }; f.srcdoc = h;
+    if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]); Promise.all(['reizen', 'projects', 'dagfotos', 'reisklaar'].map(n => logLoad(n).catch(() => {}))).then(() => { if (JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]) !== voor) ververs(); }); }; f.srcdoc = h;
   } catch { toast('Reisboek openen lukt nu niet'); closeLayer('reis'); }
 }
 /* ---------- De Gazet: een krant met het nieuws van de dag, en de map Knipsels ----------
@@ -11963,9 +11968,9 @@ async function logStuur(n) {
    Botsing: hetzelfde blad of kaartje werd hier én elders aangepast sinds dit toestel het laatst in Drive keek. De nieuwste versie blijft staan,
    de andere gaat naar het logboek "botsingen" (dus ook te zien op je andere toestellen) tot je kiest.
    BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
-const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', knipsels: 'Knipsels', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
+const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', reisklaar: 'Reisboek, klaargezet', knipsels: 'Knipsels', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
 const logNaam = n => LOG_NAAM[n] || n;
-const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels']);   // daar mag de laatste gewoon winnen
+const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels', 'reisklaar']);   // daar mag de laatste gewoon winnen
 const BASIS = {};
 const basisLees = n => BASIS[n] || (BASIS[n] = idb.get('kv', 'basis:' + n).catch(() => null).then(b => b || {}));
 // voor wat hier veranderde: welke versies kende dit toestel al? Meteen onthouden dat deze versie vertrekt
