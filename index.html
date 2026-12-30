@@ -1993,6 +1993,8 @@ dialog.fg::backdrop { background: none; }
 .pj-sr { user-select: none; -webkit-user-select: none; touch-action: pan-y; }
 body.pj-dragging, body.pj-dragging * { user-select: none !important; -webkit-user-select: none !important; cursor: grabbing !important; }
 .pj-ghost button { display: none; }
+.pn-kaart, .pn-regel { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } :is(.pn-kaart, .pn-regel).dragging { opacity: .35; }
+:is(.pn-kaart, .pn-regel).pj-ghost { width: max-content; max-width: 280px; min-height: 0; padding: 10px 16px; border: 0; border-radius: 16px; background: var(--paper); box-shadow: 0 12px 28px -8px var(--s-rgba_0_0_0_4); opacity: 1; } .pj-ghost :is(em, .pn-r + .pn-r) { display: none; }
 
 /* ==== RECEPTEN begin */
 .rc .ov-body, .rc-one .ov-body, .rc-ed .ov-body { --rc: #b5532d; }
@@ -4741,7 +4743,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.30-1';
+const APP_VERSION = '2026.12.30-2';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -13215,6 +13217,15 @@ async function openProjects(focusId) {
     PJ_BREED.addEventListener('change', wissel);
     ov.classList.toggle('breed', breed);
     const sortKey = p => dayMs((p.start && p.end ? p.start : p.deadline || p.start || '9999-01-01').slice(0, 10));
+    // project o op project p gesleept: samen verder als p, met een knop om het terug te draaien
+    const voegSamen = (p0, o0) => {
+      los();
+      const it = id => pjItems().find(x => x.id === id), p = it(p0.id), o = it(o0.id); if (!p || !o) return;
+      const oud = JSON.stringify([p, o]), open = een._pn && [p.id, o.id].includes(een._pn.id);
+      const klaar = () => { if (open && een._pn) kies(it(p.id)); else draw(); };
+      logPut('projects', pjMerge(JSON.parse(JSON.stringify(p)), o)); logDel('projects', o.id); buzz(12); klaar();
+      undoBar(`${o.name || 'Zonder naam'} zit nu in ${p.name || 'Zonder naam'}`, () => { los(); JSON.parse(oud).forEach(x => logPut('projects', x)); klaar(); });
+    };
     const kaart = p => {
       const st = pjStand(p), w = pjWhen(p), c = el('button', 'pn-kaart' + (breed && een._pn && een._pn.id === p.id ? ' on' : '')); c.type = 'button'; c.dataset.pid = p.id;
       const r = el('span', 'pn-r'), b = el('span', 'pn-r'), balk = pjBalk(p);
@@ -13222,10 +13233,10 @@ async function openProjects(focusId) {
       const wt = w ? pjVoluit(w.t) : pjSt(p) === 'stuck' ? 'zit vast' : p.revived ? 'terug' : '';
       if (wt) r.append(el('em', w ? w.cls : '', wt));
       balk._zet(st); b.append(balk, el('span', 'pn-pct', st.pct + '%'));
-      c.append(r, b); c.onclick = () => kies(p);
+      c.append(r, b); c.onclick = () => { if (!c._gesleept) kies(p); }; pjSleep(c, q => voegSamen(q, p));
       return c;
     };
-    const regel = (p, t) => { const r = el('button', 'pn-regel' + (breed && een._pn && een._pn.id === p.id ? ' on' : '')); r.type = 'button'; r.dataset.pid = p.id; r.append(el('span', null, p.name || 'Zonder naam'), el('em', null, t)); r.onclick = () => kies(p); return r; };
+    const regel = (p, t) => { const r = el('button', 'pn-regel' + (breed && een._pn && een._pn.id === p.id ? ' on' : '')); r.type = 'button'; r.dataset.pid = p.id; r.append(el('span', null, p.name || 'Zonder naam'), el('em', null, t)); r.onclick = () => { if (!r._gesleept) kies(p); }; pjSleep(r, q => voegSamen(q, p)); return r; };
     const body = ov._body, kop = el('div', 'z-kop'), telBox = el('div', 'pn-telbox'), flt = el('div', 'z-flt'), list = el('div', 'pn-list');
     flt.hidden = !filt;
     const fi = zFilter(() => filt, () => { filt = !filt; mvKlap(flt, filt); if (!filt && (q || tagF)) { q = ''; tagF = ''; ls.set('journal-pm-tag', ''); draw(); } });
@@ -13298,42 +13309,75 @@ function pjMerk(t, ws) {   // het gezochte woord geel; normS kan de lengte veran
   if (!w) return escH(t);
   const i = n.indexOf(w); return escH(t.slice(0, i)) + '<mark>' + escH(t.slice(i, i + w.length)) + '</mark>' + escH(t.slice(i + w.length));
 }
+// project o gaat op in p: taken (in een kolom van dezelfde soort), notities, werkdagen, tags en zijn naam als schrijfwijze
+function pjMerge(p, o) {
+  const cs = pjCols(p), co = pjCols(o), kol = t => {
+    const id = pjKcol(o, t), i = Math.max(0, co.findIndex(c => c.id === id)), van = pjSoort(co[i], i), zelfde = co[i].t.trim().toLowerCase();
+    const past = cs.filter((c, j) => pjSoort(c, j) === van);
+    return (past.find(c => c.t.trim().toLowerCase() === zelfde) || past[0] || (van > 1 ? cs.find(c => c.done) : null) || cs[0]).id;
+  };
+  p.fncol = { ...(p.fncol || {}) }; p.farch = { ...(p.farch || {}), ...(o.farch || {}) };
+  for (const t of pjNoteTasks(o)) p.fncol[t.id] = kol(t);
+  p.todos = (p.todos || []).concat((o.todos || []).filter(t => !t.del).map(t => { const n = { ...t, col: kol(t) }; delete n.cancel; return n; }));
+  p.bundle = (p.bundle || []).concat((o.bundle || []).filter(t => !t.del));
+  p.days = [...new Set([...(p.days || []), ...(o.days || [])])].sort();
+  p.keys = [...new Set([...(p.keys || []), ...(normS(o.name) !== normS(p.name) ? [o.name] : []), ...(o.keys || [])])];
+  if (!p.keys.length) delete p.keys;
+  p.tags = [...new Set([...pjTags(p), ...pjTags(o)])];
+  if (o.deadline && !p.start && (!p.deadline || o.deadline < p.deadline)) p.deadline = o.deadline;
+  if (!p.thumb && !p.thumbUrl) { if (o.thumb) p.thumb = o.thumb; else if (o.thumbUrl) p.thumbUrl = o.thumbUrl; }
+  if (pjSt(o) === 'lopend' && pjSt(p) !== 'lopend') { p.status = 'lopend'; delete p.doneAt; }
+  return p;
+}
 // een gevonden vermelding op een project slepen: die naam telt voortaan als dat project (en zijn dagen als werkdagen)
 function pjSugDrag(row, s, after) {
   row.classList.add('drag-ok');
+  pjSleep(row, p => {
+    const before = pjInfo(p).days.length;
+    p.keys = [...new Set([...(p.keys || []), s.name])];
+    logPut('projects', p); buzz(12);
+    const added = pjInfo(p).days.length - before;
+    toast(`"${s.name}" hoort nu bij ${p.name}` + (added > 0 ? ` · +${added} werkdag${added === 1 ? '' : 'en'}` : ''));
+    after();
+  });
+}
+// iets op een project slepen (muis: meteen, vinger: even vasthouden); aan de rand schuift de lijst mee
+function pjSleep(row, naar) {
   row.addEventListener('pointerdown', e => {
-    if (e.button > 0 || e.target.closest('button')) return;
+    const kn = e.target.closest('button'); if (e.button > 0 || (kn && kn !== row)) return;
     const touch = e.pointerType !== 'mouse', x0 = e.clientX, y0 = e.clientY;
-    let g = null, lp = null, over = null;
+    let g = null, lp = null, over = null, rand = 0;
+    const bak = row.closest('.ov-body'), rol = () => { if (!g) return; if (rand && bak) { bak.scrollTop += rand; } requestAnimationFrame(rol); };
     const begin = () => {
       const r = row.getBoundingClientRect();
       g = row.cloneNode(true); g.classList.add('pj-ghost');
       Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: Math.min(r.width, 320) + 'px' });
       document.body.append(g); row.classList.add('dragging'); document.body.classList.add('pj-dragging'); getSelection().removeAllRanges(); buzz(10);
       g._dx = x0 - r.left; g._dy = y0 - r.top;
+      if (row.dataset.pid) {   // een project: enkel zijn naam, naast de muis of boven je vinger, zodat je ziet waar je hem neerlegt
+        g.style.width = ''; g._dx = touch ? g.offsetWidth / 2 : -14; g._dy = touch ? g.offsetHeight + 26 : -14;
+        g.style.left = (x0 - g._dx) + 'px'; g.style.top = (y0 - g._dy) + 'px';
+      }
+      rol();
     };
     if (touch) lp = setTimeout(begin, 350);
-    const target = ev => { const t = document.elementFromPoint(ev.clientX, ev.clientY); return t && t.closest && t.closest('[data-pid]'); };
+    const target = ev => { const t = document.elementFromPoint(ev.clientX, ev.clientY); const k = t && t.closest && t.closest('[data-pid]'); return k && k.dataset.pid !== row.dataset.pid ? k : null; };
     const move = ev => {
       if (!g) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 6) { if (touch) { clearTimeout(lp); end(); return; } begin(); } else return; }
       ev.preventDefault();
       g.style.left = (ev.clientX - g._dx) + 'px'; g.style.top = (ev.clientY - g._dy) + 'px';
+      const br = bak && bak.getBoundingClientRect(); rand = !br ? 0 : ev.clientY < br.top + 50 ? -7 : ev.clientY > br.bottom - 50 ? 7 : 0;
       const t = target(ev); if (t !== over) { over && over.classList.remove('drop'); over = t; over && over.classList.add('drop'); }
     };
     const block = ev => { if (g) ev.preventDefault(); };
     const end = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); document.removeEventListener('touchmove', block); };
-    const up = () => {
+    const up = ev => {
       clearTimeout(lp); end();
       if (!g) return;
       g.remove(); row.classList.remove('dragging'); document.body.classList.remove('pj-dragging'); over && over.classList.remove('drop');
-      const t = over; if (!t) return;
-      const p = pjItems().find(x => x.id === t.dataset.pid); if (!p) return;
-      const before = pjInfo(p).days.length;
-      p.keys = [...new Set([...(p.keys || []), s.name])];
-      logPut('projects', p); buzz(12);
-      const added = pjInfo(p).days.length - before;
-      toast(`"${s.name}" hoort nu bij ${p.name}` + (added > 0 ? ` · +${added} werkdag${added === 1 ? '' : 'en'}` : ''));
-      after();
+      row._gesleept = true; setTimeout(() => { row._gesleept = false; }, 60);   // de klik die nog volgt, opent het project niet
+      g = null;
+      const p = over && ev.type === 'pointerup' && pjItems().find(x => x.id === over.dataset.pid); if (p) naar(p);
     };
     window.addEventListener('pointermove', move, { passive: false });
     window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
@@ -13778,14 +13822,7 @@ function pjEdit(p0, after, vak) {
         const b = chip(o.name, false);
         b.onclick = () => {
           if (b.dataset.sure !== '1') { mgBox.querySelectorAll('.ov-chip').forEach(x => { x.dataset.sure = ''; x.classList.remove('on'); }); b.dataset.sure = '1'; b.classList.add('on'); b.textContent = `${o.name} → hierin? Tik nog eens`; return; }
-          p.todos = p.todos.concat((o.todos || []).filter(t => !t.del));
-          p.bundle = p.bundle.concat((o.bundle || []).filter(t => !t.del));
-          p.days = [...new Set([...p.days, ...(o.days || [])])].sort();
-          p.keys = [...new Set([...(p.keys || []), ...(normS(o.name) !== normS(p.name) ? [o.name] : []), ...(o.keys || [])])];
-          p.tags = [...new Set([...p.tags, ...pjTags(o)])];
-          if (o.deadline && (!p.deadline || o.deadline < p.deadline)) p.deadline = o.deadline;
-          if (!p.thumb && o.thumb) p.thumb = o.thumb;
-          if (pjSt(o) === 'lopend' && pjSt(p) !== 'lopend') { p.status = 'lopend'; delete p.doneAt; }
+          pjMerge(p, o);
           logDel('projects', o.id); dirty = true; save();
           kIn.value = (p.keys || []).join(', '); mgBox.hidden = true; alles();
           toast(`${o.name} zit nu in ${p.name}`); buzz(12);
