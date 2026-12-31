@@ -175,7 +175,7 @@ function vouwOpen(t) { if (t >= 1 || !vk) return vouwTeken(t); vt = t; const { e
   let c = new DOMMatrix().translate(0, h, -.6), o = 0; st.forEach(({ e, s }, k) => { const z = Math.pow(kl(v * 1.3 - .3 * k / (PLOOI - 1)), 1.35), w = -178 * Math.exp(-6 * z) * Math.cos(7.5 * z) * (1 - Math.pow(v, 6)); c.rotateAxisAngleSelf(1, 0, 0, w - o); o = w; e.style.visibility = v > 0 ? 'visible' : 'hidden'; e.style.transform = c.toString(); s.style.opacity = .34 * (1 - Math.cos(w * Math.PI / 180)) / 1.4; c.translateSelf(0, hh, 0); });
   grond.style.opacity = glad(kl((t - .12) / .4)); $('.balk').style.setProperty('--open', kl(t * 2.5 - 1.5)); }
 const lerp2 = (a, b, f) => a + (b - a) * f;
-function toestand() { app.classList.toggle('thuis', thuis); tafel.inert = thuis; $('#terug').inert = $('#aak').inert = $('#naast').inert = thuis; }
+function toestand() { app.classList.toggle('thuis', thuis); tafel.inert = thuis; $('#terug').inert = $('#aak').inert = $('#naast').inert = $('#busk').inert = thuis; }
 /* de echte voorpagina gaat naar de plank, zodat de geplooide krant toont wat je ziet als ze openplooit */
 function kaftNaar() { const b = voor(0); if (!b) return; fris(b); const k = b.cloneNode(true), C = [...b.querySelectorAll('canvas')]; k.removeAttribute('style'); k.querySelectorAll('.geknipt').forEach(a => a.classList.remove('geknipt'));
   k.querySelectorAll('canvas').forEach((q, i) => { if (C[i].width) q.style.background = `url(${C[i].toDataURL('image/webp', .8)}) 0 0/100% 100%`; q.width = q.height = 1; }); k.querySelectorAll('img').forEach(i => { i.alt = ''; i.closest('.plaat').classList.add('ja'); });
@@ -186,7 +186,7 @@ function vouwNaar(doel) { if (!BW || app.classList.contains('vouwt') || doel ===
     const f = kl((t - t0) / ms); if (doel) vouwOpen(f); else vouwTeken(v0 + (doel - v0) * f); if (!plof && f > .54) { plof = true; J.plof(); ritsel(); } if (f < 1) vraf = requestAnimationFrame(stap); else klaar(); }; vraf = requestAnimationFrame(stap); }
 /* waar de krant op de plank ligt; ligt ze niet in beeld, dan komt ze van onderaan */
 function plekNu() { const p = J.plek(); plek = p || { left: innerWidth / 2 - 90, top: innerHeight + 40, width: 180, height: 255 }; }
-$('#terug').onclick = () => J.dicht(); if (J.naastKan && J.naastKan()) { $('#naast').hidden = false; $('#naast').onclick = () => J.naast(); }
+$('#terug').onclick = () => J.dicht(); if (J.brieven()) { $('#busk').hidden = false; $('#busk').onclick = () => J.post(); } if (J.naastKan && J.naastKan()) { $('#naast').hidden = false; $('#naast').onclick = () => J.naast(); }
 window.gazetSluit = klaar => { if (!lees.hidden) { lees.hidden = true; lees.classList.remove('open'); $('.balk').inert = false; } if (thuis || app.classList.contains('vouwt')) return klaar(); naVouw = klaar; vouwNaar(0); };
 window.gazetTerug = dicht;
 toestand(); plekNu(); merk(); mapVul();

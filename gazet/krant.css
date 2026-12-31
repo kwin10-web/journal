@@ -138,3 +138,5 @@ html,body{margin:0;height:100%;overflow:hidden}body{background:none}#grond{posit
 #app:not(.dubbel) .bus{inset:auto 9% 4%}
 @media(hover:hover){.mapje:not(.op):hover .flapje{transform:translateZ(2px) rotateY(-9deg)}.mapje:not(.op):hover .snip{translate:0 -1.5%}}@media(prefers-reduced-motion:reduce){.mapje *{transition:none!important}}
 .k.breed .inh{column-gap:8px}.k.breed .inh button{font-size:14px}.breed .inh i{margin-left:3px}
+
+.balk #busk{margin-right:8px;width:52px}.balk #busk svg{width:20px}.balk #naast:not([hidden])~#busk{margin-left:0}.balk #busk:not([hidden])~#aak{margin-left:0}#busk[hidden]{display:none}

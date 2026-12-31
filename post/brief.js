@@ -100,7 +100,7 @@ window.brievenBus = B => {
   const titel = b => b.naam || b.titel || { jaar: b.op.slice(5) === '12-31' ? 'Einde ' + b.op.slice(0, 4) : 'Nieuwjaar', jarig: b.oud ? `Als je ${b.oud} wordt` : 'Verjaardag' }[b.naar] || voluit(b.op);
   const tegel = (b, st) => {
     const t = E('article', 'bb-t ' + st), e = B.envelop(b), a = kn('bb-e', '', () => { if (st === 'dicht') { op = op === b.id ? '' : b.id; teken(); if (!rustig()) { const q = rol.querySelector('.op .brf'); if (q) q.animate([{ rotate: '0deg' }, { rotate: '1.500deg' }, { rotate: '-1.500deg' }, { rotate: '0deg' }], 260); } const f = rol.querySelector(`[data-id="${b.id}"] .bb-e`); if (f) f.focus({ preventScroll: true }); } else B.open(b, e); }, titel(b)); t.dataset.id = b.id; a.append(e);
-    const s = st === 'concept' ? 'Nog niet afgegeven' : st === 'dicht' ? `${dag(b.op)}, ${nog(B.vandaag, b.op)}` : b.naar === 'bewaard' ? 'Bewaard op ' + dag(b.created.slice(0, 10)) : b.open ? 'Geschreven op ' + dag(b.created.slice(0, 10)) : 'Nieuw, nog niet gelezen';
+    const s = st === 'concept' ? 'Nog niet afgegeven' : st === 'dicht' ? `${dag(b.op)}, ${nog(B.vandaag, b.op)}` : b.naar === 'bewaard' ? 'Geschreven op ' + dag(b.created.slice(0, 10)) : b.open ? 'Aangekomen op ' + dag(b.op) : 'Nieuw, nog niet gelezen';
     t.append(a, E('b', null, titel(b)), E('small', b.open || st !== 'aan' || b.naar === 'bewaard' ? '' : 'nieuw', s));
     if (st === 'dicht' && op === b.id) { t.classList.add('op'); const r = E('div', 'bb-k'); if (b.verder) r.append(kn('', 'Schrijf verder', () => B.open(b, e))); else r.append(E('p', null, 'Dichtgeplakt tot dan.')); r.append(kn('stil', 'Weggooien', () => B.weg(b))); t.append(r); }
     return t;
