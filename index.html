@@ -4743,7 +4743,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.30-3';
+const APP_VERSION = '2026.12.31-1';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6341,7 +6341,7 @@ const HK_KAART = {
     const straks = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1)), voorbij = L.filter(r => r.end < nu).sort((a, b) => (a.start < b.start ? 1 : -1));
     return [straks.length ? 'Op reis' : 'Terugkijken', [...straks.map(r => rij(r, r.start <= nu ? `dag ${1 - tussenDagen(nu, r.start)} van ${tussenDagen(r.start, r.end) + 1}` : 'nog ' + dg(tussenDagen(nu, r.start)))), ...voorbij.map(r => rij(r, dg(tussenDagen(r.end, nu)) + ' geleden'))].slice(0, 7), 'Tik op het boek om een reis te maken'];
   },
-  'x-gazet': () => ['In de krant', [...(POST.nu ? [{ t: 'Er ligt een brief voor je', r: 'Openen', let: 1, fn: () => openPost() }] : []), ...(GZ.nu ? [...new Set(GZ.nu.bladen.flatMap(b => b[1]))].slice(0, 7).map(id => ({ t: GZ.nu.stukken[id].kop, r: GZ.nu.stukken[id].rubriek || '', fn: () => openGazet(id) })) : [])], 'Elke ochtend ligt hier een nieuwe krant'],
+  'x-gazet': () => ['In de krant', [...(POST.nu ? [{ t: 'Er ligt een brief voor je', r: 'Openen', let: 1, fn: () => openPost() }] : []), ...(GZ.nu ? [...new Set(GZ.nu.bladen.flatMap(b => b[1]))].slice(0, 7).map(id => ({ t: GZ.nu.stukken[id].kop, r: GZ.nu.stukken[id].rubriek || '', fn: () => openGazet(id) })) : []), ...(brfGast() ? [] : [{ t: 'Brievenbus', r: brfTel().onderweg ? brfTel().onderweg + ' onderweg' : '', fn: () => openBrieven() }])], 'Elke ochtend ligt hier een nieuwe krant'],
   'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
   journal(j) {
     if (opSlot(j)) return ['Op slot', [], 'Tik op het boek en geef je pincode'];
@@ -6774,7 +6774,7 @@ const gazetApi = {
   },
   knipsels: knAlle, geknipt: id => logItems('knipsels').some(x => x.id === id), knip(x) { logPut('knipsels', x); homeKaart(); }, nest() {},
   plak(id, terug) { const o = logItems('knipsels').find(x => x.id === id); logDel('knipsels', id); homeKaart(); if (terug && o) undoBar('Knipsel weggehaald', () => { logPut('knipsels', o); homeKaart(); gzMeld(); }, KN.d || GZ.d); },
-  map: () => openKnipsels(), kaft: o => gzKaftBinnen(o),
+  map: () => openKnipsels(), post: () => openBrieven(), brieven: () => (brfGast() ? '' : brfStand()), kaft: o => gzKaftBinnen(o),
   dicht: () => closeLayer('gazet'),
 };
 const knipApi = { ...gazetApi, start() { const a = KN.start; KN.start = ''; return a; }, dicht: () => closeLayer('knip'), naast: () => openNaast({ key: 'x-knip' }) };
@@ -6812,19 +6812,20 @@ async function gzOpen(blad, naam, id) {
 }
 /* ---------- Een briefje bij de post ----------
    Af en toe ligt er een envelop op De Gazet: op oudejaar je jaar in kaartjes, op je verjaardag, of zomaar iets van vroeger. Ze ligt er tot het einde van de dag waarop je ze opende.
-   Logboek "post": wat al open was ({ id: brief, open: dag }) en wat je aan jezelf schreef ({ id: 'aan-<brief van volgend jaar>', t }). Het scherm zelf staat in post/ en wordt pas geladen als er een brief ligt.
+   Logboek "post": wat al open was ({ id: brief, open: dag }) en je brieven (zie Brieven naar de toekomst). Het scherm zelf staat in post/ en wordt pas geladen als er een brief ligt.
    Regels: enkel uit boeken die niet op slot zijn, en nooit iets uit je dromen. Een kaartje waar niets op te zeggen valt, komt er niet bij. */
 const POST = { nu: null, d: null, klaar: null, proef: null };
-const POST_ENV = { jaar: ['#e9b84f', '#26221e', 'p-jaar'], jarig: ['#a9cdd8', '#26221e', 'p-taart'], toen: ['#f0b49a', '#26221e', 'p-toen'], lang: ['#b5b8de', '#26221e', 'mens'] };
+const POST_ENV = { jaar: ['#e9b84f', '#26221e', 'p-jaar'], jarig: ['#a9cdd8', '#26221e', 'p-taart'], toen: ['#f0b49a', '#26221e', 'p-toen'], lang: ['#b5b8de', '#26221e', 'mens'], dag: ['#b9cfae', '#26221e', 'p-toen'], bewaard: ['#efe3cc', '#26221e', 'p-toen'] }; POST_ENV.brief = POST_ENV.dag;
 function postKies() {
   if (POST.proef) return POST.proef; if (window.GAST) return null;   // gedeeld toestel: geen post
   const d = today(), Y = d.getFullYear(), md = dayStr(d).slice(5), nu = dayStr(d), j = S.data && S.data.jarig, m = j && dayStr(new Date(Y, +j.slice(0, 2) - 1, +j.slice(3), 12));
-  const b = md === '12-31' ? { soort: 'jaar', y: Y } : md <= '01-06' ? { soort: 'jaar', y: Y - 1 } : m && nu >= m && tussenDagen(m, nu) < 3 ? { soort: 'jarig', y: Y } : null; if (!b) return postToen(nu) || postLang(nu);
-  b.id = b.soort + '-' + b.y; const g = logItems('post').find(x => x.id === b.id); return g && g.open && g.open < nu ? null : b;
+  const b = md === '12-31' ? { soort: 'jaar', y: Y } : md <= '01-06' ? { soort: 'jaar', y: Y - 1 } : m && nu >= m && tussenDagen(m, nu) < 3 ? { soort: 'jarig', y: Y } : null;
+  if (b) { b.id = b.soort + '-' + b.y; const g = logItems('post').find(x => x.id === b.id); if (!(g && g.open && g.open < nu)) return b; }
+  const L = brfKlaar(nu); if (L.length) return { id: 'brief-' + L[0].id, soort: 'brief', y: Y }; return b ? null : postToen(nu) || postLang(nu);
 }
 function postEnvelop(b) {
-  const [k, i, z] = POST_ENV[b.soort], e = el('span', 'brf'), t = el('b', null, 'Kwinten'), s = el('span', 'brf-z'), p = el('i'); e.style.setProperty('--ek', k); e.style.setProperty('--ei', i); p.style.setProperty('--z', `url(${kaftUrl(z)})`); s.append(p);
-  t.append(el('em', null, { jaar: 'bij de krant', jarig: 'persoonlijk', toen: 'van vroeger', lang: 'over iemand' }[b.soort])); e.append(s); e.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 76 40" fill="none" stroke="currentColor" stroke-width="1.300"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="11"/><path d="M38 11q5-4 10 0t10 0 10 0 8 0M39 18q5-4 10 0t10 0 10 0 7 0M39 25q5-4 10 0t10 0 10 0 7 0"/></svg>'); e.append(t); return e;
+  const [k, i, z] = POST_ENV[b.soort], e = el('span', 'brf'), t = el('b', null, b.naam || 'Kwinten'), s = el('span', 'brf-z'), p = el('i'); e.style.setProperty('--ek', k); e.style.setProperty('--ei', i); p.style.setProperty('--z', `url(${kaftUrl(z)})`); s.append(p);
+  t.append(el('em', null, b.em || { brief: 'van vroeger', jaar: 'bij de krant', jarig: 'persoonlijk', toen: 'van vroeger', lang: 'over iemand' }[b.soort])); e.append(s); e.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 76 40" fill="none" stroke="currentColor" stroke-width="1.300"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="11"/><path d="M38 11q5-4 10 0t10 0 10 0 8 0M39 18q5-4 10 0t10 0 10 0 7 0M39 25q5-4 10 0t10 0 10 0 7 0"/></svg>'); e.append(t); return e;
 }
 /* Lang niet gezien: bij een contact kies je hoe vaak je elkaar wil zien (own.zien). Duurt het langer, dan ligt er een briefje, hoogstens één per week en per persoon één per maand.
    Laatst gezien = de laatste afspraak met de naam erin, de laatste keer dat de naam in je journals of fieldnotes stond (taken tellen niet), of wat je zelf aantikte (own.gezien). */
@@ -6879,7 +6880,7 @@ async function postTeken() {
   homeExtrasLabels(); homeKaart();
 }
 const postLaad = () => POST.klaar || (POST.klaar = new Promise((ja, nee) => {
-  const c = el('link'), s = el('script'); c.rel = 'stylesheet'; c.href = 'post/post.css?v=' + APP_VERSION; s.src = 'post/post.js?v=' + APP_VERSION; let n = 0; c.onload = s.onload = () => { if (++n === 2) ja(); }; c.onerror = s.onerror = () => { POST.klaar = null; nee(new Error('post')); }; document.head.append(c, s);
+  const c = el('link'), s = el('script'); c.rel = 'stylesheet'; const c2 = el('link'), s2 = el('script'), A = [c, s, c2, s2]; c2.rel = 'stylesheet'; c.href = 'post/post.css?v=' + APP_VERSION; s.src = 'post/post.js?v=' + APP_VERSION; c2.href = 'post/brief.css?v=' + APP_VERSION; s2.src = 'post/brief.js?v=' + APP_VERSION; let n = 0; for (const x of A) { x.onload = () => { if (++n === 4) ja(); }; x.onerror = () => { POST.klaar = null; nee(new Error('post')); }; } document.head.append(...A);
 }));
 const postVooraf = b => { if (!POST.voor || POST.voor.id !== b.id) { const p = postKaarten(b); p.catch(() => { POST.voor = null; }); POST.voor = { id: b.id, p }; } return POST.voor.p; };   // de kaartjes al klaarleggen, zodat de envelop meteen opengaat
 async function openPost() {
@@ -6889,20 +6890,22 @@ async function openPost() {
   try {
     const [, K] = await Promise.all([postLaad(), postVooraf(b)]); POST.voor = null; if (weg) return; if (!K.length) throw new Error('leeg');
     const env = () => $('.gz-b.center .brf'), [kleur, inkt] = POST_ENV[b.soort];
-    P = POST.d = window.postOpen({ naam: 'Een brief voor je', kleur, inkt, kaarten: K, kaft: kaftUrl, envelop: () => postEnvelop(b), van: env, weg: v => { const e = env(); if (e) e.classList.toggle('weg', v); }, dicht: () => closeLayer('post'), bewaar: t => logPut('post', { id: 'aan-' + b.soort + '-' + (b.y + 1), t, created: nowIso() }) });
-    if (!POST.proef) { const o = logItems('post').find(x => x.id === b.id); if (!o || !o.open) logPut('post', { ...(o || { id: b.id }), open: dayStr(today()) }); }
+    P = POST.d = window.postOpen({ naam: 'Een brief voor je', kleur, inkt, kaarten: K, kaft: kaftUrl, envelop: () => postEnvelop(b), van: env, weg: v => { const e = env(); if (e) e.classList.toggle('weg', v); }, dicht: () => closeLayer('post') });
+    if (!POST.proef && b.soort !== 'brief') { const o = logItems('post').find(x => x.id === b.id); if (!o || !o.open) logPut('post', { ...(o || { id: b.id }), open: dayStr(today()) }); }
   } catch (e) { console.warn('post', e); toast('De brief openen lukt nu niet'); closeLayer('post'); } finally { if (wieg) wieg.cancel(); }
 }
 const postPagina = (b, e, jaren) => ({ soort: 'citaat', kop: jaren === 1 ? 'Een jaar geleden' : jaren + ' jaar geleden', kaft: POST_ENV[b.soort][2], ...(b.soort === 'jarig' ? { kleur: '#edc0c8', inkt: '#6e2b46' } : { kleur: '#4f7f68' }), wanneer: fmtDayL(e.day), tekst: e.lines.filter(l => l.length > 2).slice(0, 3).join('. ').slice(0, 150), knop: 'Naar die dag', fn: () => { closeLayer('post'); setTimeout(() => jumpTo(e.j, e.p), 1100); } });
 const postOpDag = (md, voor) => { const M = new Map(); for (const e of textEntries()) if (e.day && !e.torn && e.day.slice(5) === md && +e.day.slice(0, 4) < voor && (!M.has(e.day) || e.j !== NJ)) M.set(e.day, e); return [...M.values()].sort((x, y) => (x.day < y.day ? 1 : -1)); };
 async function postKaarten(b) {
   { const n = window.POST_NEP && window.POST_NEP(b); if (n) return n; }
-  await contactsLoad(false, true).catch(() => {}); const aan = logItems('post').find(x => x.id === 'aan-' + b.id), K = [];
-  const vorig = aan && { soort: 'citaat', kop: 'Van jezelf', kaft: POST_ENV[b.soort][2], ...(b.soort === 'jarig' ? { kleur: '#edc0c8', inkt: '#6e2b46' } : { kleur: '#2e3560' }), wanneer: 'Dit schreef je ' + fmtDayL(aan.created.slice(0, 10)), tekst: aan.t };
+  await contactsLoad(false, true).catch(() => {}); const K = [], nu = dayStr(today()), Q = b.soort === 'jarig' ? { kleur: '#edc0c8', inkt: '#6e2b46' } : b.soort === 'brief' ? { kleur: '#4f7f68' } : { kleur: '#2e3560' };
+  const vorig = brfKlaar(nu).map(x => ({ soort: 'vouw', kop: 'Van jezelf', kaft: POST_ENV[b.soort][2], ...Q, tekst: 'Dit schreef je op ' + fmtDayL(brfDag(x)) + '.', open: (e, zet) => brfOpen(x, e, zet) }));
+  const schrijf = (naar, kop, tekst) => { const id = 'aan-' + naar + '-' + (b.y + 1), is = () => brfLijst().find(x => x.id === id); return { soort: 'schrijf', kop, kaft: POST_ENV[b.soort][2], ...Q, tekst, klaar: 'Je brief zit in de envelop. Tot volgend jaar!', stand: () => { const x = is(); return !x ? 'nieuw' : x.concept ? 'concept' : 'dicht'; }, open: (e, zet) => brfOpen(is() || { id, naar, op: naar === 'jaar' ? b.y + 1 + '-12-31' : b.y + 1 + '-' + S.data.jarig, vast: 1 }, e, zet) }; };
+  if (b.soort === 'brief') return vorig;
   if (b.soort === 'jarig') {
     K.push({ soort: 'brief', kop: 'Proficiat!', kaft: 'p-taart', kleur: '#edc0c8', inkt: '#6e2b46', tekst: ['Dag Kwinten,', 'Een heel gelukkige verjaardag! Ik ben even in je journals gaan bladeren, op zoek naar hoe je de vorige keren vierde.', 'Maak er een mooie dag van.'] });
-    if (vorig) K.push(vorig); for (const e of postOpDag(S.data.jarig, b.y).slice(0, 5)) K.push(postPagina(b, e, b.y - +e.day.slice(0, 4)));
-    K.push({ soort: 'schrijf', kop: 'Volgend jaar', kaft: 'p-taart', kleur: '#edc0c8', inkt: '#6e2b46', tekst: 'Schrijf iets aan jezelf. Je krijgt het op je volgende verjaardag terug.', plek: 'Beste ik,' }); return K;
+    K.push(...vorig); for (const e of postOpDag(S.data.jarig, b.y).slice(0, 5)) K.push(postPagina(b, e, b.y - +e.day.slice(0, 4)));
+    K.push(schrijf('jarig', 'Volgend jaar', 'Schrijf een brief aan jezelf. Je krijgt hem op je volgende verjaardag terug.')); return K;
   }
   if (b.soort === 'lang') {
     await logLocal('people'); const p = peopleAll().find(x => x.id === b.wie); if (!p) return []; const v = voornaam(p.name), n = b.d ? tussenDagen(b.d, dayStr(today())) : 0, f = (p.own && p.own.foto) || (p.c && p.c.foto) || '';
@@ -6914,7 +6917,7 @@ async function postKaarten(b) {
   if (b.soort === 'toen') { const e = postOpDag(dayStr(today()).slice(5), b.y)[0]; return e ? [postPagina(b, e, b.y - +e.day.slice(0, 4))] : []; }
   const y = b.y, Y = String(y), inY = d => (d || '').startsWith(Y), st = await yearStats(y); await Promise.all(['reizen', 'recipes', 'knipsels'].map(n => logLocal(n))); const open = k => !mapDicht(k), veel = (n, a, c) => (n === 1 ? a : c);
   K.push({ soort: 'brief', kop: 'Jouw ' + y, kaft: 'p-jaar', kleur: '#2e3560', tekst: ['Dag Kwinten,', `${y} zit er${today().getFullYear() > y ? 'op' : ' bijna op'}. Ik hield een beetje bij wat je schreef, zag en meemaakte, en maakte er kaartjes van.`, 'Veel plezier ermee, en een heel mooi nieuw jaar.'] });
-  if (vorig) K.push(vorig);
+  K.push(...vorig);
   const dagen = [...new Set(textEntries().filter(e => inY(e.day) && !e.torn).map(e => e.day))], mnd = Array(12).fill(0); dagen.forEach(d => mnd[+d.slice(5, 7) - 1]++);
   if (dagen.length > 4) K.push({ titel: 'Opgeschreven', n: dagen.length, bij: 'dagen waarop je iets schreef', kaft: 'fieldnotes', kleur: '#e9d3ae', balken: mnd, voet: `Het meest in ${MAAND[mnd.indexOf(Math.max(...mnd))]}.` });
   const R = open('x-reis') ? reisLijst().filter(r => inY(r.start) && r.end <= dayStr(today())).sort((a, c) => (a.start < c.start ? -1 : 1)) : [], nacht = r => tussenDagen(r.start, r.end);
@@ -6931,8 +6934,53 @@ async function postKaarten(b) {
   if (open('x-rec')) { const L = logItems('recipes').map(r => ({ r, n: new Set(rcHits(r).map(e => e.day).filter(inY)).size })).filter(q => q.n).sort((a, c) => c.n - a.n), n = L.reduce((a, q) => a + q.n, 0); if (L.length > 1) K.push({ titel: 'In de keuken', n, bij: 'keer uit je kookboek', kaft: 'rec', kleur: '#f0b49b', rijen: L.slice(0, 4).map(q => [q.r.name, q.n + ' keer']) }); }
   if (open('x-kast')) { const F = st.objs.filter(o => o.img); if (F.length > 2) K.push({ titel: 'In het kabinet', n: st.objs.length, bij: 'dingen erbij', kaft: 'kast', kleur: '#8d4a63', inkt: '#fffaf0', fotos: F.slice(-3).map(o => ({ src: imgGet(o.img), t: kastTitel(o, '') })) }); }
   if (open('x-proj')) { const A = st.pjs.filter(q => inY(q.p.doneAt)); if (A.length) K.push({ titel: 'Afgewerkt', n: A.length, bij: veel(A.length, 'project klaar', 'projecten klaar'), kaft: 'proj', kleur: '#b5b8de', rijen: A.slice(0, 4).map(q => [q.p.name, MAAND[+q.p.doneAt.slice(5, 7) - 1]]) }); }
-  K.push({ soort: 'schrijf', kop: 'Tot in ' + (y + 1), kaft: 'p-jaar', kleur: '#2e3560', tekst: `Schrijf iets aan jezelf. Volgend oudejaar zit het in de envelop.`, plek: `Tegen eind ${y + 1}` });
+  K.push(schrijf('jaar', 'Tot in ' + (y + 1), 'Schrijf een brief aan jezelf. Volgend oudejaar zit hij in de envelop.'));
   return K;
+}
+/* ---------- Brieven naar de toekomst ----------
+   Een brief aan jezelf op een A4, in drie geplooid. Hij gaat dicht tot de dag die je koos en ligt dan in een envelop op De Gazet, tot je hem leest. Alles blijft in de brievenbus, na het laatste blad van de krant.
+   In logboek "post": { id, soort: 'brief', naar: 'jaar' | 'jarig' | 'dag' | 'bewaard', op: dag van aankomst, t, created, concept (nog niet afgegeven), af (dag van afgeven), open (dag van lezen), naam }. De brief van het kaartje op oudejaar heet 'aan-jaar-<jaar>'.
+   Een brief die onderweg is, tonen we nergens: enkel wanneer hij komt. Logboek "postklaar" = brieven die Claude klaarzette in Drive; Overnemen zet ze in "post". */
+const BRF = { d: null, v: null }, brfGast = () => window.GAST && !POST.proef;   // gedeeld toestel: geen brieven
+const brfDag = x => dayStr(new Date(x.created));
+const brfLijst = () => logItems('post').filter(x => x.t && (x.soort === 'brief' || String(x.id).startsWith('aan-'))).map(x => { const m = x.op ? null : /^aan-(jaar|jarig)-(\d+)$/.exec(x.id); return m ? { ...x, naar: m[1], op: m[2] + '-' + (m[1] === 'jaar' ? '12-31' : (S.data && S.data.jarig) || '12-31') } : x; });
+const brfKlaar = nu => brfLijst().filter(x => !x.concept && x.naar !== 'bewaard' && x.op <= nu && (!x.open || x.open === nu)).sort((a, b) => (a.op < b.op ? -1 : 1));
+const brfWacht = () => { const al = new Set(logOf('post').items.map(x => x.id)); return logItems('postklaar').filter(x => x.t && x.op && !al.has(x.id)); };
+const brfJaar = () => { const n = dayStr(today()), y = +n.slice(0, 4); return (n.slice(5) === '12-31' ? y + 1 : y) + '-12-31'; };
+const brfEnvelop = x => postEnvelop({ soort: x.naar || 'dag', naam: x.naar === 'bewaard' ? x.naam : '', em: x.naar === 'bewaard' ? 'bewaard' : x.op.slice(5) === '12-31' ? 'eind ' + x.op.slice(0, 4) : `${+x.op.slice(8)} ${MAAND[+x.op.slice(5, 7) - 1]} ${x.op.slice(0, 4)}` });
+const brfTel = () => { const nu = dayStr(today()), L = brfLijst(); return { onderweg: L.filter(x => !x.concept && x.naar !== 'bewaard' && x.op > nu).length, concept: L.filter(x => x.concept).length, thuis: L.filter(x => !x.concept && (x.naar === 'bewaard' || x.op <= nu)).length, klaar: brfWacht().length }; };
+const brfStand = () => { const t = brfTel(); return t.concept ? 'Je brief is nog niet afgegeven' : t.onderweg ? t.onderweg + (t.onderweg === 1 ? ' brief' : ' brieven') + ' onderweg' : t.thuis ? t.thuis + (t.thuis === 1 ? ' brief' : ' brieven') + ' bewaard' : 'Schrijf een brief aan jezelf, voor later'; };
+const brfMeld = () => { if (BRF.d) BRF.d.teken(); gzMeld(); homeKaart(); };
+// een blad openen: om te schrijven, of om te lezen als de brief aangekomen is
+async function brfOpen(o, van, na) {
+  if (BRF.v || brfGast()) return; const nu = dayStr(today()), it = logItems('post').find(x => x.id === o.id), lees = !!it && !it.concept && (o.naar === 'bewaard' || o.op <= nu);
+  BRF.v = {}; let V = null, weg = false; const x = { id: o.id, soort: 'brief', naar: o.naar, op: o.op, naam: o.naam || '', created: nowIso(), ...(it || {}) }, dicht = !!it && !it.concept;
+  pushLayer('brief', () => { weg = true; const af = () => { BRF.v = null; if (na) na(); brfMeld(); if (!POST.d) postTeken(); }; if (V) V.sluit(af); else af(); });
+  try {
+    await postLaad(); if (weg) return;
+    const zet = (t, w, meer) => { const oud = logItems('post').find(q => q.id === x.id); if (!t.trim()) { if (oud && oud.concept) logDel('post', x.id); return; } const n = { ...x, ...(oud || {}), t, naar: w.naar, op: w.naar === 'bewaard' ? '' : w.op, naam: w.naam || '', ...(meer || (dicht ? {} : { concept: true })) }; if (meer) delete n.concept; logPut('post', n); };
+    const wis = el('button', 'bv-weg', 'Weggooien'); wis.type = 'button'; wis.onclick = () => { closeLayer('brief'); brfWeg(o); };
+    V = BRF.v = window.briefVel({ lees, tekst: it ? it.t : '', datum: fmtDatumVol(brfDag(x)), vandaag: nu, van, plek: o.naar === 'jaar' ? `Dag Kwinten van ${o.op.slice(0, 4)},` : 'Dag Kwinten,', titel: o.naam || '', knop: lees ? wis : null, wanneer: { naar: o.naar, op: o.op, naam: o.naam || '' }, vast: !!o.vast || String(o.id).startsWith('aan-'), nieuwjaar: brfJaar(),
+      jarig: { get: () => (S.data.jarig && S.data.jarigY ? [S.data.jarigY, S.data.jarig] : null), zet: s => { S.data.jarig = s.slice(5); S.data.jarigY = +s.slice(0, 4); saveData(); } },
+      envKleur: w => POST_ENV[w.naar][0], envelop: w => brfEnvelop(w), bewaar: (t, w) => zet(t, w), af: (t, w) => { zet(t, w, { af: nu }); buzz(8); },
+      dicht: klaar => { closeLayer('brief'); if (klaar) toast(klaar); }, nest: aan => { if (aan === hasLayer('brief-in')) return; if (aan) { pushLayer('brief-in', () => V.paneel(false)); V.paneel(true); } else closeLayer('brief-in'); } });
+    if (lees && !it.open && o.naar !== 'bewaard') logPut('post', { ...it, open: nu });
+  } catch (e) { console.warn('post', e); toast('De brief openen lukt nu niet'); closeLayer('brief'); }
+}
+const fmtDatumVol = d => `${+d.slice(8)} ${MAAND[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+function brfWeg(o) { const it = logItems('post').find(x => x.id === o.id); if (!it) return; logDel('post', o.id); brfMeld(); undoBar('Brief weggegooid', () => { logPut('post', { ...it }); brfMeld(); }, (BRF.d && BRF.d.d) || (POST.d && POST.d.d)); }
+async function openBrieven() {
+  if (BRF.d || brfGast() || slotEerst('x-gazet', () => openBrieven())) return; BRF.d = { teken() {} }; let P = null, weg = false;
+  pushLayer('brieven', () => { weg = true; const af = () => { BRF.d = null; brfMeld(); if (!POST.d) postTeken(); }; if (P) P.sluit(af); else af(); });
+  try {
+    await Promise.all([postLaad(), logLocal('post'), logLocal('postklaar')]); if (weg) return;
+    P = BRF.d = window.brievenBus({ vandaag: dayStr(today()), klaar: brfWacht, dicht: () => closeLayer('brieven'), envelop: brfEnvelop, weg: brfWeg,
+      lijst: () => brfLijst().map(x => ({ ...x, verder: (x.af || brfDag(x)) === dayStr(today()), oud: x.naar === 'jarig' && S.data.jarigY ? +x.op.slice(0, 4) - S.data.jarigY : 0 })),
+      schrijf: van => brfOpen({ id: 'brf-' + Date.now().toString(36), naar: 'jaar', op: brfJaar() }, van), open: (x, van) => brfOpen(x, van),
+      over: x => { logPut('post', { id: x.id, soort: 'brief', naar: x.naar || 'dag', op: x.op, naam: '', titel: x.titel || '', t: x.t, created: x.created, af: String(x.created).slice(0, 10) }); brfMeld(); toast('Zit in je brievenbus'); },
+      nee: x => { logDel('postklaar', x.id); brfMeld(); undoBar('Niet overgenomen', () => { logPut('postklaar', x); brfMeld(); }, P.d); } });
+    if (notesUrl()) Promise.all(['post', 'postklaar'].map(n => logLoad(n).catch(() => {}))).then(() => { if (!weg) brfMeld(); });
+  } catch (e) { console.warn('post', e); toast('De brievenbus openen lukt nu niet'); closeLayer('brieven'); }
 }
 /* ---------- Twee tot vier boeken naast elkaar (pc en liggende tablet) ----------
    Frames met elk de hele app, en lijnen ertussen om te verslepen. In elk vak (in de code: helft) werkt "terug" zoals altijd: je komt op de plank en neemt een ander boek.
@@ -11968,9 +12016,9 @@ async function logStuur(n) {
    Botsing: hetzelfde blad of kaartje werd hier én elders aangepast sinds dit toestel het laatst in Drive keek. De nieuwste versie blijft staan,
    de andere gaat naar het logboek "botsingen" (dus ook te zien op je andere toestellen) tot je kiest.
    BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
-const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', reisklaar: 'Reisboek, klaargezet', knipsels: 'Knipsels', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
+const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', reisklaar: 'Reisboek, klaargezet', postklaar: 'Brieven, klaargezet', knipsels: 'Knipsels', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
 const logNaam = n => LOG_NAAM[n] || n;
-const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels', 'reisklaar']);   // daar mag de laatste gewoon winnen
+const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels', 'reisklaar', 'postklaar']);   // daar mag de laatste gewoon winnen
 const BASIS = {};
 const basisLees = n => BASIS[n] || (BASIS[n] = idb.get('kv', 'basis:' + n).catch(() => null).then(b => b || {}));
 // voor wat hier veranderde: welke versies kende dit toestel al? Meteen onthouden dat deze versie vertrekt

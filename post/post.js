@@ -1,20 +1,24 @@
 /* Briefjes bij de post. De journal roept postOpen(brief) op; alles wat hier staat is enkel het scherm.
-   brief: { kleur, inkt, zegel, van() = de envelop op de plank of null, kaarten: [...], kaft(naam) = adres van een tekening, bewaar(tekst), dicht() = laag sluiten }
-   kaart: { soort: 'brief', kop, kaft, kleur, inkt, tekst: [] } · { soort: 'citaat', kop, kaft, kleur, wanneer, tekst, knop, fn } · { soort: 'schrijf', kop, kaft, kleur, tekst, plek }
+   brief: { kleur, inkt, zegel, van() = de envelop op de plank of null, kaarten: [...], kaft(naam) = adres van een tekening, dicht() = laag sluiten }
+   kaart: { soort: 'brief', kop, kaft, kleur, inkt, tekst: [] } · { soort: 'citaat', kop, kaft, kleur, wanneer, tekst, knop, fn } · { soort: 'vouw' of 'schrijf', kop, kaft, kleur, tekst, open(element, opnieuw), stand(), klaar }
         · { titel, n, bij, kaft, kleur, inkt, rijen: [[tekst, rechts]], balken: [12], voet, gezichten: [{ t, r, foto, l, kleur }], fotos: [{ src, t }] }
    Geeft { sluit(klaar) } terug: de kaartjes gaan terug in de envelop en die vliegt naar de krant. */
+// de envelop in lagen: binnenkant, zak en klep; heel = dezelfde dichtgeplakt
+window.postDelen = kl => {
+  const svg = w => `<svg viewBox="0 0 150 99" aria-hidden="true">${w}</svg>`, ton = (p, m) => `color-mix(in srgb, ${kl} ${p}%, ${m || '#3a2410'})`;
+  const ZAK = `<path d="M0 3 L0 95 Q0 99 4 99 L146 99 Q150 99 150 95 L150 3 L79 57 Q75 60 71 57 Z" style="fill:${ton(93)}"/><path d="M1 98 L69 47 Q75 43 81 47 L149 98 Q148 99 146 99 L4 99 Q2 99 1 98 Z" style="fill:${kl};filter:drop-shadow(0 -1px 1.500px rgba(40,25,10,.35))"/>`;
+  const KLEP = `<path d="M2 0 L148 0 Q151 1 149 3 L80 59 Q75 63 70 59 L1 3 Q-1 1 2 0 Z" style="fill:${ton(97, '#fff')};filter:drop-shadow(0 1.500px 2px rgba(40,25,10,.4))"/>`, BIN = `<rect width="150" height="99" rx="4" style="fill:${ton(72)}"/>`;
+  const laag = (c, w) => { const e = document.createElement('div'); e.className = 'po-e ' + c; e.innerHTML = w; return e; }, klep = laag('po-klep', `<div>${svg(KLEP)}</div>`);
+  return { binnen: laag('po-binnen', svg(BIN)), zak: laag('po-zak', svg(ZAK)), klep, kf: klep.firstChild, heel: svg(BIN + ZAK + KLEP) };
+};
 window.postOpen = B => {
   const E = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const d = E('dialog', 'post'), waas = E('div', 'po-waas'), stapel = E('div', 'po-stapel'), stip = E('div', 'po-stip'), x = E('button', 'po-x'), kl = B.kleur, UIT = 'cubic-bezier(.2,.85,.25,1)';
   d.setAttribute('aria-label', B.naam); x.type = 'button'; x.setAttribute('aria-label', 'Sluiten');
   x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   // ---------- de envelop ----------
-  const svg = w => `<svg viewBox="0 0 150 99" aria-hidden="true">${w}</svg>`, ton = (p, m) => `color-mix(in srgb, ${kl} ${p}%, ${m || '#3a2410'})`;
-  const ZAK = `<path d="M0 3 L0 95 Q0 99 4 99 L146 99 Q150 99 150 95 L150 3 L79 57 Q75 60 71 57 Z" style="fill:${ton(93)}"/><path d="M1 98 L69 47 Q75 43 81 47 L149 98 Q148 99 146 99 L4 99 Q2 99 1 98 Z" style="fill:${kl};filter:drop-shadow(0 -1px 1.500px rgba(40,25,10,.35))"/>`;
-  const KLEP = `<path d="M2 0 L148 0 Q151 1 149 3 L80 59 Q75 63 70 59 L1 3 Q-1 1 2 0 Z" style="fill:${ton(97, '#fff')};filter:drop-shadow(0 1.500px 2px rgba(40,25,10,.4))"/>`, BIN = `<rect width="150" height="99" rx="4" style="fill:${ton(72)}"/>`;
-  const laag = (c, w) => { const e = E('div', 'po-e ' + c); e.innerHTML = w; return e; };
-  const binnen = laag('po-binnen', svg(BIN)), zak = laag('po-zak', svg(ZAK)), klep = laag('po-klep', `<div>${svg(KLEP)}</div>`), delen = [binnen, zak, klep], kf = klep.firstChild;
-  const vlucht = E('div', 'po-vlucht'), draai = E('div', 'po-draai'), voor = B.envelop(), dicht = E('div', 'po-dicht'); dicht.innerHTML = svg(BIN + ZAK + KLEP); draai.append(voor, dicht); vlucht.append(draai);
+  const { binnen, zak, klep, kf, heel } = window.postDelen(kl), delen = [binnen, zak, klep];
+  const vlucht = E('div', 'po-vlucht'), draai = E('div', 'po-draai'), voor = B.envelop(), dicht = E('div', 'po-dicht'); dicht.innerHTML = heel; draai.append(voor, dicht); vlucht.append(draai);
   // ---------- de kaartjes ----------
   const VEL = '<svg viewBox="0 0 100 52" preserveAspectRatio="none" aria-hidden="true"><path fill="#f6f1e7" d="M0 5 C14 1 24 6.500 40 4 S70 .8 100 5 V52 H0 Z"/></svg>';
   const kunst = (e, n) => { e.style.backgroundImage = `url(${B.kaft(n)})`; return e; };
@@ -29,10 +33,10 @@ window.postOpen = B => {
       for (const m of k.vrij) { const b = kn('', m.fn, 'po-pil dag'); b.append(E('b', null, m.t), E('span', null, m.u)); v.append(b); } if (k.vrij.length) w.append(E('small', null, 'Dan heb je nog niets gepland'), v);
       o.append(kn(k.vrij.length ? 'Ander moment' : 'Plan iets', k.ander, 'po-pil'), kn('Al gezien', b => { k.gezien(); b.textContent = 'Genoteerd'; b.disabled = true; setTimeout(B.dicht, 700); }, 'po-stil')); e.append(kop(k), w, o); return e;
     }
-    if (k.soort === 'schrijf') {
-      const t = E('div', 'brk-tek kort'), v = E('textarea'), b = E('button', 'po-knop', 'In de envelop'); t.append(E('p', null, k.tekst)); v.placeholder = k.plek; v.maxLength = 160; v.setAttribute('aria-label', k.kop); b.type = 'button'; b.disabled = true;
-      v.oninput = () => { b.disabled = !v.value.trim(); b.classList.remove('klaar'); b.textContent = 'In de envelop'; };
-      b.onclick = ev => { ev.stopPropagation(); B.bewaar(v.value.trim()); b.textContent = 'Zit in de envelop'; b.classList.add('klaar'); b.disabled = true; v.blur(); }; e.append(kop(k), t, v, b); return e;
+    if (k.soort === 'schrijf' || k.soort === 'vouw') {   // een geplooide brief: van jezelf om te lezen, of een leeg blad om te schrijven
+      const t = E('div', 'brk-tek kort'), v = E('div', 'brk-blad'), b = E('button', 'po-knop'), p = E('p'); v.append(E('i'), E('i')); b.type = 'button'; t.append(p);
+      const zet = () => { const st = k.stand ? k.stand() : 'lees'; p.textContent = st === 'dicht' ? k.klaar : k.tekst; b.textContent = { lees: 'Vouw open', nieuw: 'Schrijf je brief', concept: 'Schrijf verder', dicht: 'Nog iets toevoegen' }[st]; e.classList.toggle('klaar', st === 'dicht'); };
+      const open = ev => { ev.stopPropagation(); if (!e.inert) k.open(v, zet); }; b.onclick = open; v.onclick = open; zet(); e.append(kop(k), t, v, b); return e;
     }
     const n = E('div', 'brk-n'), nb = E('b', null, String(k.n)); n.append(nb, E('span', null, k.bij)); e._n = nb; e._tot = k.n;
     e.append(kunst(E('div', 'brk-kunst'), k.kaft), E('h3', null, k.titel), n);
@@ -53,20 +57,20 @@ window.postOpen = B => {
     if (e._bal) [...e._bal.querySelectorAll('i')].forEach((s, i) => s.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 420, delay: 120 + i * 30, easing: UIT, fill: 'backwards' }));
     if (e._n && e._tot > 4) { const t0 = performance.now(), f = t => { const q = Math.min(1, Math.max(0, (t - t0) / 700)); e._n.textContent = Math.round(e._tot * (1 - (1 - q) ** 3)); if (q < 1 && d.isConnected) requestAnimationFrame(f); }; e._n.textContent = 0; requestAnimationFrame(f); }
   };
-  const naar = i => { nu = Math.max(0, Math.min(K.length - 1, i)); toon(); };
+  const naar = i => { nu = Math.max(0, Math.min(K.length - 1, i)); toon(); K[nu].tabIndex = -1; K[nu].focus({ preventScroll: true }); };
   // ---------- vegen, tikken, toetsen ----------
   let g = null;
-  d.addEventListener('pointerdown', e => { if (!klaar || weg || e.target.closest('button, textarea')) return; if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') document.activeElement.blur(); g = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, op: document.elementsFromPoint(e.clientX, e.clientY).find(q => q.classList && q.classList.contains('brk')) }; });
+  d.addEventListener('pointerdown', e => { if (!klaar || weg || e.target.closest('button, .brk:not(.zij) .brk-blad')) return; g = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, op: document.elementsFromPoint(e.clientX, e.clientY).find(q => q.classList && q.classList.contains('brk')) }; });
   addEventListener('pointermove', beweeg); addEventListener('pointerup', los); addEventListener('pointercancel', los); addEventListener('resize', her);
   function beweeg(e) { if (!g) return; g.dx = e.clientX - g.x; if (Math.abs(g.dx) < 6 && !g.sleep) return; g.sleep = true; stapel.classList.add('sleept'); let q = g.dx / stap(); if ((nu === 0 && q > 0) || (nu === K.length - 1 && q < 0)) q *= .3; zet(q); }
   function los(e) {
     if (!g) return; const h = g; g = null; stapel.classList.remove('sleept');
     if (h.sleep) { const v = h.dx / Math.max(1, performance.now() - h.t); naar(nu + (Math.abs(h.dx) > stap() * .28 || Math.abs(v) > .45 ? (h.dx < 0 ? 1 : -1) : 0)); return; }
     if (e.type === 'pointercancel') return;
-    if (!h.op) { B.dicht(); return; } const i = K.indexOf(h.op); if (i !== nu) naar(i); else if (!K[nu].querySelector('textarea, button') && nu < K.length - 1) naar(nu + 1);
+    if (!h.op) { B.dicht(); return; } const i = K.indexOf(h.op); if (i !== nu) naar(i); else if (!K[nu].querySelector('button') && nu < K.length - 1) naar(nu + 1);
   }
   function her() { if (klaar) zet(); }
-  d.addEventListener('keydown', e => { e.stopPropagation(); if (e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); if (klaar) naar(nu + (e.key === 'ArrowRight' ? 1 : -1)); } });
+  d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); if (klaar) naar(nu + (e.key === 'ArrowRight' ? 1 : -1)); } });
   d.oncancel = e => { e.preventDefault(); B.dicht(); }; x.onclick = () => B.dicht();
   // ---------- openen en sluiten ----------
   const anim = (e, k, o) => e.animate(k, { fill: 'forwards', easing: UIT, ...o }).finished.catch(() => {});
