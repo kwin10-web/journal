@@ -1,4 +1,4 @@
-/* Mail: alles tussen Gmail (gmail.js) en het scherm (mail.js). Mails staan enkel in het geheugen, nooit op dit toestel. */
+/* Mail: alles tussen Gmail (gmail.js) en het scherm (mail.js). Op een vertrouwd toestel blijven je mails bewaard, zie hierBewaar in mail.js. */
 if (parent === window || !parent.journalApp || !parent.journalApp.mail) location.replace('../');   // deze map opent enkel vanuit de journal
 window.MailData = (() => {
   const J = parent.journalApp.mail;

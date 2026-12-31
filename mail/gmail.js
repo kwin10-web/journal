@@ -1,6 +1,6 @@
 /* Mail: praat rechtstreeks met Gmail en Drive, met de tijdelijke toegang die je bij het inloggen gaf.
    Draait in de journal zelf (niet in het webframe), zodat een mail ook nog vertrekt als je Mail net sluit.
-   token(nieuw) geeft de toegang; nieuw = de vorige werd geweigerd. Er wordt hier niets bewaard. */
+   token(nieuw) geeft de toegang; nieuw = de vorige werd geweigerd. Er wordt hier niets bewaard (dat doet mail.js, zie hierBewaar). */
 window.MailGmail = token => {
   const LABELS = { actie: 'actie', opv: 'opvolgen', lijst: 'leeslijst' }; // je eigen labels in Gmail
   const IMPORT_MAP = '_Import'; // de map in je Drive voor bestelbons en andere bijlagen

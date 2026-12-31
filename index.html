@@ -11,7 +11,7 @@
     4. app               alle logica (bladeren als een open boek: zie Book)
   Gegevens (index, instellingen per journal) staan in data/journal-data.json naast je journals,
   met dagelijkse reservekopieën in data/backups/. Formaat: data/FORMAAT.md.
-  Bibliotheek van cdn.jsdelivr.net: pdf.js (PDF lezen).
+  Bibliotheken staan in lib/: pdf.js (PDF lezen) en pdf-lib (PDF maken).
 -->
 <html lang="nl">
 <head>
@@ -4746,7 +4746,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.31-2';
+const APP_VERSION = '2026.12.31-3';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -4774,11 +4774,12 @@ async function vertrouw(aan) {
 // alles van je journals op dit toestel weg: eerst leegmaken (een open databank laat zich niet altijd meteen verwijderen)
 async function wisOpslag() {
   try { await Promise.race([meldUit(), new Promise(r => setTimeout(r, 4000))]); } catch {}   // dit toestel krijgt geen herinneringen meer
+  try { await (await navigator.serviceWorker.getRegistration()).periodicSync.unregister('vooraf'); } catch {}
   for (const s of ['kv', 'pages', 'pdfs']) await idb.clear(s);
   await new Promise(r => { const q = indexedDB.deleteDatabase('journal-app'); q.onsuccess = q.onerror = q.onblocked = r; });
   for (const k of await caches.keys()) await caches.delete(k);
 }
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+const PDFJS = new URL('lib/pdf-4.10.38', location.href.split(/[?#]/)[0]).href;
 const DATA_DIR = 'data';
 const DATA_FILE = 'journal-data.json';
 const BOOKMARK = 'bladwijzer';
@@ -5621,8 +5622,8 @@ function leesVers() {
 /* ================================================================ PDF & RENDERING */
 let pdfjsP = null;
 function pdfjs() {
-  if (!pdfjsP) pdfjsP = import(PDFJS + 'pdf.min.mjs').then(lib => {
-    lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+  if (!pdfjsP) pdfjsP = import(PDFJS + '.min.js').then(lib => {
+    lib.GlobalWorkerOptions.workerSrc = PDFJS + '.worker.min.js';
     return lib;
   });
   return pdfjsP;
@@ -6503,7 +6504,8 @@ function deelOpen(url, naam) {
 }
 /* ---------- Mail: je Gmail in de stijl van de app ----------
    Het scherm zelf staat in mail/ en draait in een webframe. mail/gmail.js praat rechtstreeks met Gmail en Drive.
-   Daarvoor log je in bij Google. Die toegang vervalt na een uur en staat enkel hier in het geheugen, net als je mails: nooit op dit toestel, nooit in Drive. */
+   Daarvoor log je in bij Google. Die toegang vervalt na een uur en staat enkel hier in het geheugen.
+   Je mails (inbox, Actie, Opvolgen, Leeslijst; zonder bijlagen) staan op een vertrouwd toestel in kv 'mail', zodat ze meteen en zonder internet te lezen zijn. Nooit in Drive. Uitloggen of afmelden wist ze. */
 const MAIL = { geheugen: {}, gmail: null, token: '', exp: 0, client: null, clientP: null, vraag: null, wacht: new Set(), dicht: null, nodig: null };
 const MAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/drive';   // drive: voor de map _Import
 const mailNieuw = () => ((MAIL.geheugen.st && MAIL.geheugen.st.m) || []).filter(m => m.nieuw);
@@ -6534,6 +6536,7 @@ function mailInlog() {
 async function mailToken(geweigerd) {
   if (geweigerd && geweigerd === MAIL.token) MAIL.token = '';
   if (mailGeldig()) return MAIL.token;
+  if (!navigator.onLine) throw new Error('geen internet');
   if (MAIL.vraag) return MAIL.vraag.p;
   if (navigator.userActivation?.isActive && MAIL.client) return mailInlog();
   if (!MAIL.nodig) throw Object.assign(new Error('je bent niet meer ingelogd bij Google'), { code: 'login' });
@@ -6585,8 +6588,12 @@ const mailApi = {
     const a = agDay(new Date(+d)), b = agAdd(a, 1); if (!AG.cals.length) await agLijst(); if (!agGedekt(a, b)) await agHaal(a, b);
     return agGroup(agUnie(a, b)).filter(x => x.start < b && x.end > a && !agIsReis(x)).map(x => [x.allDay ? 'dag' : agHM(x.start), x.title]);
   },
-  weg() {   // uitloggen: alles van Mail uit het geheugen
-    if (MAIL.wacht.size) return false; MAIL.token = ''; MAIL.exp = 0; try { localStorage.removeItem('journal-mail-wie'); } catch {} MAIL.gmail = MAIL.client = MAIL.clientP = null; for (const k in MAIL.geheugen) delete MAIL.geheugen[k]; return true; },
+  hier: {   // je mails op dit toestel
+    kan: !window.GAST, lees: () => idb.get('kv', 'mail').catch(() => null),
+    zet: o => (window.GAST || !ls.get('journal-mail-wie') ? null : idb.set('kv', 'mail', o)),
+  },
+  weg() {   // uitloggen: alles van Mail uit het geheugen en van dit toestel
+    if (MAIL.wacht.size) return false; idb.del('kv', 'mail'); MAIL.token = ''; MAIL.exp = 0; try { localStorage.removeItem('journal-mail-wie'); } catch {} MAIL.gmail = MAIL.client = MAIL.clientP = null; for (const k in MAIL.geheugen) delete MAIL.geheugen[k]; return true; },
   // eigen datums en bundels bij Opvolgen, in logboek "mail": m|gesprek = { d, b }, b|bundel = { d }. Enkel codes en datums, niets uit je mails
   // d: 'jjjj-mm-dd', '' = geen datum, leeg gelaten = de datum die in de mail staat
   volg: {
@@ -6624,7 +6631,7 @@ async function openMail() {
   contactsLoad().catch(() => {}); logLoad('people').catch(() => {});
   try {
     // als tekst ophalen en in het frame zetten: zo komt de service worker er niet tussen en werkt het ook in de eerste minuut na een update
-    const r = await fetch('mail/index.html'); if (!r.ok) throw new Error(r.status);
+    const r = await fetch('mail/index.html?v=' + APP_VERSION); if (!r.ok) throw new Error(r.status);
     const h = (await r.text()).replace('<head>', '<head><base href="mail/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); }; f.srcdoc = h;
   } catch { toast('Mail openen lukt nu niet'); closeLayer('mail'); }
@@ -6695,7 +6702,7 @@ async function openReis(id) {
   if (!rustig) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
   const ververs = () => { if (!weg) try { f.contentWindow.reisNieuw(); } catch {} };
   try {
-    const [r] = await Promise.all([fetch('reis/index.html'), logLocal('reizen'), logLocal('projects'), logLocal('dagfotos'), logLocal('reisklaar')]); if (!r.ok) throw new Error(r.status);
+    const [r] = await Promise.all([fetch('reis/index.html?v=' + APP_VERSION), logLocal('reizen'), logLocal('projects'), logLocal('dagfotos'), logLocal('reisklaar')]); if (!r.ok) throw new Error(r.status);
     const h = (await r.text()).replace('<head>', '<head><base href="reis/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]); Promise.all(['reizen', 'projects', 'dagfotos', 'reisklaar'].map(n => logLoad(n).catch(() => {}))).then(() => { if (JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]) !== voor) ververs(); }); }; f.srcdoc = h;
   } catch { toast('Reisboek openen lukt nu niet'); closeLayer('reis'); }
@@ -6710,11 +6717,18 @@ const gzDagen = () => { const d = today(), L = []; for (let i = 0; L.length < 4;
 const gzGoed = e => !!(e && e.stukken && Array.isArray(e.bladen) && e.bladen.length > 1 && e.bladen.length % 2 === 0 && e.bladen.every(b => Array.isArray(b) && Array.isArray(b[1]) && b[1].every(id => e.stukken[id] && Array.isArray(e.stukken[id].tekst))) && e.puzzels && e.bladen.every(b => !['woord', 'kruis', 'sudoku'].includes(b[2]) || e.puzzels[b[2]]));
 const gzVoor = () => { const e = GZ.nu; return e && e.stukken[e.bladen[0][1][0]]; };
 function gzKies() { const d = Object.keys(GZ.eds || {}).sort().pop(); const e = d ? { ...GZ.eds[d], dag: d } : null, anders = (e && e.dag) !== (GZ.nu && GZ.nu.dag); if (!GZ.f) GZ.nu = e; if (anders) { gzKaft(); homeExtrasLabels(); homeKaart(); } }
-async function gzLokaal() { if (!GZ.eds) { const [e, k] = await Promise.all(['gazet', 'gazet-kaft'].map(n => idb.get('kv', n).catch(() => null))); if (!GZ.eds) GZ.eds = e || {}; GZ.vp = GZ.vp || k; gzKies(); } }
+// wat sw.js ophaalde terwijl de app dicht was
+async function gzNieuw() {
+  const n = await idb.get('kv', 'gazet-nieuw').catch(() => null); if (!n) return;
+  if (gzGoed(n.ed) && !GZ.eds[n.dag]) { GZ.eds = Object.fromEntries(Object.entries({ ...GZ.eds, [n.dag]: n.ed }).sort().slice(-2)); await idb.set('kv', 'gazet', GZ.eds); }
+  await idb.del('kv', 'gazet-nieuw');
+}
+async function gzLokaal() { if (!GZ.eds) { const [e, k] = await Promise.all(['gazet', 'gazet-kaft'].map(n => idb.get('kv', n).catch(() => null))); if (!GZ.eds) GZ.eds = e || {}; GZ.vp = GZ.vp || k; await gzNieuw(); gzKies(); } }
 // de nieuwste editie ophalen: eerst die van vandaag, anders de vorige. Zolang ze er niet is, hoogstens om het kwartier vragen
 function gzHaal() {
   return GZ.bezig || (GZ.bezig = (async () => {
     await gzLokaal(); const url = notesUrl(); if (!url) return;
+    await gzNieuw(); gzKies();
     for (const dag of gzDagen()) {
       if (GZ.eds[dag]) break;
       if (Date.now() - (GZ.gevraagd.get(dag) || 0) < 9e5) continue;
@@ -6724,12 +6738,31 @@ function gzHaal() {
         if (it && gzGoed(it.ed)) { GZ.eds = Object.fromEntries(Object.entries({ ...GZ.eds, [dag]: it.ed }).sort().slice(-2)); await idb.set('kv', 'gazet', GZ.eds); gzKies(); break; }
       } catch { return; }   // geen internet: later opnieuw
     }
-    if (GZ.nu && ls.get('journal-gazet-klaar') !== APP_VERSION && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {   // het scherm zelf ook klaarleggen voor zonder internet
-      await Promise.all([...['index.html', 'knipsels.html'], ...['krant.css', 'beeld.js', 'stuk.js', 'puzzel.js', 'krant.js', 'knipsels.js', 'titel.woff2', 'lees.woff2', '../mail/stijl.css', '../mail/m.woff2'].map(f => f + (/woff/.test(f) ? '' : '?v=' + APP_VERSION))].map(f => fetch('gazet/' + f, { priority: 'low' }))).then(() => ls.set('journal-gazet-klaar', APP_VERSION), () => {});
-    }
   })().finally(() => { GZ.bezig = null; }));
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && GZ.eds) setTimeout(gzHaal, 1500); });
+/* ---------- Klaar voor zonder internet ----------
+   Na elke nieuwe versie één keer alle schermen op dit toestel leggen (sw.js bewaart ze), zodat ze ook zonder of met traag internet meteen openen.
+   En de browser vragen om de krant en je agenda ook op te halen terwijl de app dicht is (sw.js, "vooraf"); dat kan enkel in Chrome met de app op je beginscherm. */
+async function klaarLeggen() {
+  if (window.GAST || HELFT || !('serviceWorker' in navigator)) return;
+  const url = notesUrl();
+  try {
+    if (url) await idb.set('kv', 'vooraf', { url });
+    const reg = await navigator.serviceWorker.ready;
+    if (url && reg.periodicSync && (await navigator.permissions.query({ name: 'periodic-background-sync' })).state === 'granted') await reg.periodicSync.register('vooraf', { minInterval: 4 * 36e5 });
+  } catch {}
+  if (ls.get('journal-klaar') === APP_VERSION || !navigator.serviceWorker.controller || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
+  const haal = async f => { const r = await fetch(f, { priority: 'low' }); if (!r.ok) throw new Error(r.status); return r; }, v = '?v=' + APP_VERSION;
+  try {
+    for (const b of ['gazet/index.html', 'gazet/knipsels.html', 'mail/index.html', 'reis/index.html']) {
+      const h = await (await haal(b + v)).text(), map = b.split('/')[0];
+      await Promise.all([...h.matchAll(/(?:src|href)="([^"]+)\?v=0"/g)].map(m => haal(map + '/' + m[1] + v)));
+    }
+    await Promise.all([...['mail/gmail.js', 'post/post.css', 'post/post.js', 'post/brief.css', 'post/brief.js'].map(f => f + v), 'mail/m.woff2', 'gazet/titel.woff2', 'gazet/lees.woff2', PDFJS + '.min.js', PDFJS + '.worker.min.js'].map(haal));
+    ls.set('journal-klaar', APP_VERSION);
+  } catch {}   // geen of te traag internet: de volgende keer
+}
 // de krant ligt dubbelgeplooid op de plank, een kwartslag gedraaid: de kop van vandaag komt over de getekende voorpagina
 // de plank toont de echte voorpagina: gazet/ maakt ze één keer per editie in een onzichtbaar frame, daarna staat ze op dit toestel (kv 'gazet-kaft'). Tot dan zie je de getekende krant met de kop van vandaag
 function gzKaft() {
@@ -6752,7 +6785,7 @@ function gzMaakKaft() {
     if (GZ.f || GZ.mk || document.hidden || $('#view-home').hidden || !GZ.nu || (GZ.vp && GZ.vp.key === gzSleutel())) return;
     const f = GZ.mk = el('iframe'), weg = () => { clearTimeout(t); f.remove(); if (GZ.mk === f) GZ.mk = null; }, t = setTimeout(weg, 15000); GZ.mkWeg = weg;
     f.dataset.kaft = 1; f.inert = true; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;border:0;visibility:hidden;pointer-events:none;z-index:-1';
-    try { const r = await fetch('gazet/index.html'); if (!r.ok) throw new Error(r.status); f.srcdoc = (await r.text()).replace('<head>', '<head><base href="gazet/">').replace(/\?v=0/g, '?v=' + APP_VERSION); if (GZ.mk === f) document.body.append(f); } catch { weg(); }
+    try { const r = await fetch('gazet/index.html?v=' + APP_VERSION); if (!r.ok) throw new Error(r.status); f.srcdoc = (await r.text()).replace('<head>', '<head><base href="gazet/">').replace(/\?v=0/g, '?v=' + APP_VERSION); if (GZ.mk === f) document.body.append(f); } catch { weg(); }
   }), 2500);
 }
 async function gzKaftBinnen(o) {
@@ -6808,7 +6841,7 @@ async function gzOpen(blad, naam, id) {
   document.body.append(d); d.showModal();
   if (!rustig && !krant) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
   try {
-    const [r] = await Promise.all([fetch('gazet/' + blad), logLocal('knipsels')]); if (!r.ok) throw new Error(r.status);
+    const [r] = await Promise.all([fetch('gazet/' + blad + '?v=' + APP_VERSION), logLocal('knipsels')]); if (!r.ok) throw new Error(r.status);
     const h = (await r.text()).replace('<head>', '<head><base href="gazet/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { if (!krant) d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify(knAlle()); logLoad('knipsels').then(() => { if (!weg && JSON.stringify(knAlle()) !== voor) try { f.contentWindow.gazetNieuw(); } catch {} }).catch(() => {}); }; f.srcdoc = h;
   } catch { toast(naam + ' openen lukt nu niet'); closeLayer(laag); }
@@ -15514,7 +15547,7 @@ function homeExtrasLabels() {
 const kaftUrl = n => `kaft/${n === 'reis' ? 'reis3' : n}.webp`;   // een nieuwe tekening krijgt een nieuwe naam: sw.js bewaart kaften voorgoed
 function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
-  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); gzHaal().catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
+  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); gzHaal().catch(() => {}); setTimeout(klaarLeggen, 4000); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
   idb.del('kv', 'kast-cover');   // verkleinde foto's van de vorige cover opruimen
   fxBoek(track, 'x-kast', 'Rariteitenkabinet', homeSub.kast, '#8d4a63', '#fbf4e6', () => openKast());
@@ -17522,6 +17555,14 @@ async function agLoad(force, opCache) {
   if (AG.range && agKey(...AG.range) === key) AG.items = agGroup(agUnie(van, tot));
   agBuren();
 }
+// ophalen lukt niet: zeggen van wanneer is wat je ziet, één keer per keer dat je de agenda opent
+function agMis(e) {
+  const net = !navigator.onLine || /TypeError|TimeoutError/.test(e.name); if (!net) { toast('Agenda ophalen lukt niet: ' + e.message, 5000); return; }
+  const [van, tot] = agRange(), a = dayStr(van), b = dayStr(tot), t = Math.max(0, ...[...AG.mem].filter(([k]) => { const [v, z] = k.split('|'); return v <= a && z >= b; }).map(x => x[1].t));
+  if (!t) { toast('Geen internet: deze periode staat niet (volledig) op dit toestel', 5000); return; }
+  if (AG.ov && AG.ov._mis) return; if (AG.ov) AG.ov._mis = 1;
+  const d = new Date(t); toast('Geen internet: je agenda van ' + (dayStr(d) === dayStr(new Date()) ? agHM(d) : fmtDay(dayStr(d)) + ' ' + agHM(d)), 5000);
+}
 // de vorige en volgende stap alvast ophalen, zodat bladeren meteen toont wat er staat; en de weken rond vandaag
 function agBuren() {
   clearTimeout(agBuren.t);
@@ -17738,7 +17779,7 @@ async function openAgenda() {
     AG.draw = draw;
     const refresh = async force => {
       let sig = null;
-      try { await agLoad(force, () => { sig = JSON.stringify(AG.items.map(x => [x.key, +x.start, +x.end, x.title, x.type, x.af])); if (ov.isConnected) draw(); }); } catch (e) { if (sig == null && ov.isConnected) draw(); toast('Agenda ophalen lukt niet: ' + e.message, 5000); }
+      try { await agLoad(force, () => { sig = JSON.stringify(AG.items.map(x => [x.key, +x.start, +x.end, x.title, x.type, x.af])); if (ov.isConnected) draw(); }); } catch (e) { if (sig == null && ov.isConnected) draw(); agMis(e); }
       if (ov.isConnected && JSON.stringify(AG.items.map(x => [x.key, +x.start, +x.end, x.title, x.type, x.af])) !== sig) draw();
     };
     AG.refresh = refresh;
@@ -18761,7 +18802,9 @@ function agMemPatch() {
   const c = { t: Date.now(), events };
   AG.gen = (AG.gen || 0) + 1;   // wat nu nog onderweg is, is verouderd
   AG.mem.clear(); AG.mem.set(key, c); idb.set('kv', 'ag:' + key, c); naastMeld('agenda');
-  idb.keys('kv').then(ks => ks.forEach(k => { if (/^ag:\d{4}-/.test(k) && !AG.mem.has(k.slice(3))) idb.del('kv', k); }));
+  // het recentste stuk rond vandaag blijft op je toestel tot het nieuwe er is: anders is je agenda zonder internet bijna leeg na één wijziging
+  const [w0, w1] = [dayStr(new Date()), dayStr(agAdd(new Date(), 14))];
+  idb.keys('kv').then(ks => { const oud = ks.filter(k => /^ag:\d{4}-/.test(k) && !AG.mem.has(k.slice(3))), rond = oud.filter(k => { const [v, t] = k.slice(3).split('|'); return v <= w0 && t >= w1; }).sort().pop(); oud.forEach(k => { if (k !== rond) idb.del('kv', k); }); });
   agBuren();
 }
 // ---------- maand ----------
@@ -21457,7 +21500,7 @@ async function exportPages(pages, label, kind = 'pdf') {
   }
   progress.start('PDF maken…');
   try {
-    await loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js');
+    await loadScript('lib/pdf-lib-1.17.1.min.js');
     const { PDFDocument } = window.PDFLib;
     const out = await PDFDocument.create();
     out.setTitle(`${titleOf(j)} – ${label}`);

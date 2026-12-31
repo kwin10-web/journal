@@ -1,9 +1,20 @@
 // Journal webapp: opent meteen vanaf je toestel en werkt ook zonder internet.
 // De app zelf: eerst de bewaarde versie, op de achtergrond de nieuwste ophalen. Is die anders, dan krijgt de pagina een seintje.
-// De PDF-lezer (pdf.js van cdn.jsdelivr.net): één keer ophalen en bewaren, die verandert niet.
+// De schermen (mail/, gazet/, reis/, post/) hebben ?v=versie in hun adres: eens bewaard komen ze altijd van je toestel, zonder op het net te wachten. Dus: elke wijziging = APP_VERSION ophogen.
+// Kaften en lib/ (de PDF-lezer) veranderen nooit onder dezelfde naam. Letters, tekeningen en lijsten: van je toestel, op de achtergrond nakijken.
 const C = 'journal-app-1';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const c = await caches.open(C);
+  for (const r of await c.keys()) if (new URL(r.url).hostname === 'cdn.jsdelivr.net') await c.delete(r);   // de PDF-lezer staat nu in lib/
+  await self.clients.claim();
+})()));
+// bewaren, en de vorige versie van hetzelfde bestand opruimen
+async function leg(key, r) {
+  const c = await caches.open(C), pad = u => u.split('?')[0];
+  await c.put(key, r);
+  for (const k of await c.keys(key, { ignoreSearch: true })) if (k.url !== key && pad(k.url) === pad(key)) await c.delete(k);
+}
 
 async function ververs(key, oud, clientId) {
   const r = await fetch(key, { cache: 'no-cache' });   // onveranderd: de server antwoordt met bijna niets
@@ -36,27 +47,42 @@ self.addEventListener('fetch', e => {
       return;
     }
     if (u.searchParams.has('u')) return;   // controle op updates: altijd rechtstreeks
-    const key = u.origin + u.pathname;
-    if (/\/kaft\/[\w-]+\.webp$/.test(u.pathname)) {   // de kaften veranderen niet: eerst van je toestel, zodat de plank meteen klaar is
-      e.respondWith(caches.match(key).then(r => r || fetch(req).then(n => {
-        if (n.ok) { const c = n.clone(); caches.open(C).then(x => x.put(key, c)); }
-        return n;
-      })));
-      return;
-    }
-    e.respondWith(fetch(req).then(r => {
-      if (r.ok) { const c = r.clone(); caches.open(C).then(x => x.put(key, c)); }
-      return r;
-    }).catch(() => caches.match(key).then(r => r || Response.error())));
-    return;
-  }
-  if (u.hostname === 'cdn.jsdelivr.net') {
-    e.respondWith(caches.match(req).then(r => r || fetch(req).then(n => {
-      if (n.ok) { const c = n.clone(); caches.open(C).then(x => x.put(req, c)); }
-      return n;
-    })));
+    const v = u.searchParams.get('v'), key = u.origin + u.pathname + (v ? '?v=' + v : '');
+    const vast = v || /\/(kaft\/[\w-]+\.webp|lib\/[\w.-]+\.js)$/.test(u.pathname), traag = /\.(woff2|webp|png|svg|txt)$/.test(u.pathname);
+    e.respondWith((async () => {
+      const oud = vast || traag ? await caches.match(key) : null;
+      if (oud && vast) return oud;
+      const net = fetch(req).then(r => { if (r.status === 200) e.waitUntil(leg(key, r.clone()).catch(() => {})); return r; });
+      if (oud) { e.waitUntil(net.catch(() => {})); return oud; }
+      return net.catch(() => caches.match(key, { ignoreSearch: true }).then(r => r || Response.error()));   // zonder internet: desnoods de vorige versie
+    })());
   }
 });
+
+/* --- Vooraf binnenhalen terwijl de app dicht is (Chrome, app op je beginscherm): de krant van vandaag en je agenda.
+   De browser kiest zelf wanneer, hoogstens enkele keren per dag. Wat nodig is, zet de app klaar in kv 'vooraf' ({ url }). --- */
+const tw = n => String(n).padStart(2, '0'), dagStr = d => d.getFullYear() + '-' + tw(d.getMonth() + 1) + '-' + tw(d.getDate());
+self.addEventListener('periodicsync', e => { if (e.tag === 'vooraf') e.waitUntil(vooraf()); });
+async function vooraf() {
+  const c = await kv('readonly', s => s.get('vooraf')); if (!c || !c.url) return;
+  const vraag = q => fetch(c.url + (c.url.includes('?') ? '&' : '?') + q + '&t=' + Date.now(), { signal: AbortSignal.timeout(30000) }).then(r => r.json());
+  await Promise.allSettled([haalKrant(vraag), haalAgenda(vraag)]);
+}
+async function haalKrant(vraag) {
+  const nu = new Date(), dag = dagStr(nu); if (!nu.getDay()) return;   // op zondag komt er geen krant
+  const [eds, al] = await Promise.all(['gazet', 'gazet-nieuw'].map(k => kv('readonly', s => s.get(k)))); if ((eds && eds[dag]) || (al && al.dag === dag)) return;
+  const d = await vraag('log=gazet' + dag.replace(/\D/g, '').replace(/\d/g, x => 'abcdefghij'[x])), it = d && Array.isArray(d.items) && d.items.find(x => x.id === dag);
+  if (it && it.ed && await kv('readonly', s => s.get('vooraf'))) await kv('readwrite', s => s.put({ dag, ed: it.ed }, 'gazet-nieuw'));   // de app kijkt ze na (gzGoed)
+}
+async function haalAgenda(vraag) {
+  if ((await self.clients.matchAll({ type: 'window' })).length) return;   // staat de app open, dan houdt die de agenda zelf bij
+  const cals = ((await kv('readonly', s => s.get('ag:cals'))) || []).filter(c => !c.hidden).map(c => c.id).join(','); if (!cals) return;
+  // zelfde stuk als agVenster in index.html
+  const n = new Date(), dag = (d, k) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + k), een = new Date(n.getFullYear(), n.getMonth(), 1), ma = dag(een, -((een.getDay() + 6) % 7)), week = dag(n, -7);
+  const van = dagStr(ma < week ? ma : week), tot = dagStr(dag(n, 42)), t = Date.now(), d = await vraag(`agenda=events&van=${van}&tot=${tot}&cals=${encodeURIComponent(cals)}`);
+  if (!d || d.error || !Array.isArray(d.events) || (await self.clients.matchAll({ type: 'window' })).length || !await kv('readonly', s => s.get('vooraf'))) return;
+  await kv('readwrite', s => s.put({ t, events: d.events }, `ag:${van}|${tot}`));
+}
 
 /* --- Herinneringen: het Google-script stuurt op het juiste moment een leeg seintje; hier halen we de tekst op en tonen we de melding.
    Wat dit toestel ervoor nodig heeft (het adres van het script) staat in de opslag van de app: kv, sleutel "melding". --- */
@@ -69,7 +95,7 @@ const kv = (mode, fn) => new Promise((ja, nee) => {
 const meldVraag = (c, wat, body) => fetch(c.url + (c.url.includes('?') ? '&' : '?') + 'melding=' + wat + '&t=' + Date.now(), { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(20000) }).then(r => r.json());
 const toonMelding = (titel, o) => self.registration.showNotification(titel, { icon: 'app-192.png', badge: 'melding.png', lang: 'nl', ...o });
 let meldBeurt = Promise.resolve();   // twee seintjes kort na elkaar: om beurten, anders komt dezelfde melding twee keer
-self.addEventListener('push', e => { meldBeurt = meldBeurt.then(haalMeldingen, haalMeldingen); e.waitUntil(meldBeurt); });
+self.addEventListener('push', e => { meldBeurt = meldBeurt.then(haalMeldingen, haalMeldingen); e.waitUntil(meldBeurt.then(vooraf, vooraf).catch(() => {})); });
 async function haalMeldingen() {
   let c = null, n = 0;
   try {

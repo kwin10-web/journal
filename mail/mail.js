@@ -158,7 +158,7 @@
   const gmailUrl = h => 'https://mail.google.com/mail/' + (GEH.wie ? '?authuser=' + encodeURIComponent(GEH.wie) : 'u/0/') + h;
   const fout = e => {
     console.warn('mail', e);
-    meld(navigator.onLine ? 'Dat lukte niet: ' + (e.message || e) : 'Je bent offline');
+    meld(navigator.onLine ? 'Dat lukte niet: ' + (e.message || e) : 'Dat lukt niet zonder internet');
   };
   const LIJSTEN = ['in', 'rest', 'actie', 'opv', 'lijst'],
     norm = x => (x === 'rest' ? 'in' : x);
@@ -294,6 +294,7 @@
     zetN++;
     return (zetP = zetP
       .then(() => D.roep('zet', { items }))
+      .then(hierBewaar)
       .catch(e => {
         for (const [id, s] of oud) GEH.srv.set(id, s);
         fout(e);
@@ -310,6 +311,46 @@
         zetN--;
       }));
   }
+  /* je mails op dit toestel (enkel een vertrouwd toestel): ze staan er meteen, ook zonder internet. Zonder bijlagen, en reusachtige mails enkel met hun onderwerp */
+  let hierT = 0;
+  function hierNu() {
+    clearTimeout(hierT);
+    hierT = 0;
+    if (!GEH.klaar || !GEH.wie || !J.hier?.kan) return;
+    let plaats = 25e6;
+    const mails = LIJSTEN.flatMap(d => st[DOOS[d]].map(m => ({ id: m.id, map: d, nieuw: !!m.nieuw, ts: m.ts, msgs: m.msgs })))
+      .sort((a, b) => b.ts - a.ts)
+      .map(({ ts, ...t }) => ({
+        ...t,
+        msgs: t.msgs
+          .filter(b => !/^lokaal/.test(b.id))
+          .map(({ beeld, gewoon, mis, ...b }) => {
+            const n = (b.html || '').length + (b.oud || '').length;
+            if (mis || n > 5e5 || (plaats -= n) < 0) for (const k of ['v', 'html', 'oud', 'woorden', 'dag', 'rijk']) delete b[k];
+            return b;
+          }),
+      }))
+      .filter(t => t.msgs.length);
+    J.hier.zet({ t: GEH.oud || Date.now(), wie: GEH.wie, naam: GEH.naam, hand: GEH.hand, mails });
+  }
+  const hierBewaar = () => {
+    clearTimeout(hierT);
+    hierT = setTimeout(hierNu, 1500);
+  };
+  async function hierLees() {
+    if (GEH.klaar || !J.eerder() || !J.hier?.kan) return;
+    const c = await J.hier.lees();
+    if (!c || GEH.klaar || !Array.isArray(c.mails)) return;
+    Object.assign(GEH, { wie: c.wie, naam: c.naam, hand: c.hand, oud: c.t, klaar: true });
+    neem(c.mails);
+    mail();
+  }
+  // onder de titel: vandaag, of van wanneer de mails zijn zolang er niets nieuws binnen is
+  const standTekst = () => (GEH.oud ? 'van ' + wanneer(GEH.oud) + (navigator.onLine ? '' : ', offline') : dt(NU));
+  const standBij = () => {
+    const e = app.querySelector('.w2 .stand');
+    if (e) e.textContent = standTekst();
+  };
   const bezet = () => app.querySelector('.door,.sch,.lade,.paneel') || document.querySelector('.sleepk,.k-dek');
   // iets tekenen zodra er niets openstaat dat je zou storen
   const straks = f => (bezet() ? setTimeout(straks, 250, f) : f());
@@ -323,6 +364,7 @@
           r = await D.roep('start');
         if (w !== wijz || zetN || bezet()) {
           laatst = Date.now() - 80000;
+          if (!bezet()) zetP.then(() => setTimeout(laad, 300)); // je deed intussen iets: na het bewaren meteen opnieuw
           return;
         }
         Object.assign(GEH, { wie: r.wie, naam: r.naam, hand: D.veilig(r.hand) });
@@ -341,6 +383,8 @@
         const eerst = !GEH.klaar;
         GEH.klaar = true;
         laatst = Date.now();
+        GEH.oud = 0;
+        standBij();
         if (eerst || (st.open == null && st.q == null)) mail();
         else {
           lijst();
@@ -348,6 +392,7 @@
         }
         const M = ['in', 'actie', 'opv', 'lijst', 'rest'].flatMap(d => st[DOOS[d]]);
         for (let i = 0; i < M.length; i += 24) await haalTekst(M.slice(i, i + 24));
+        hierNu();
         straks(() => zij && groepen());
         volgP.then(opruimVoorstel).catch(() => {}); // mislukt het zoeken, dan komt het voorstel een volgende keer
         return true;
@@ -357,6 +402,10 @@
           if (e.code === 'api' || (e.code === 'login' && !GEH.klaar)) {
             koppel(e);
             if (e.code === 'login' && J.eerder()) fout(e);
+          } else if (e.code === 'login') {
+            // je mails staan er al, van de vorige keer: enkel vragen om in te loggen
+            gevraagd = false;
+            window.mailLogin();
           } else {
             if (!GEH.klaar) GEH.mis = e.message;
             fout(e);
@@ -517,7 +566,7 @@
       w.append(
         $('p', '', 'Mail mag dan een uur lang in je Gmail, en in Drive voor je map Import. Daarna vraagt Google het opnieuw.'),
         ga,
-        $('p', 'k-klein', 'De toegang en je mails blijven enkel in het geheugen zolang de app openstaat. Er wordt niets op dit toestel bewaard, behalve je adres.'),
+        $('p', 'k-klein', J.hier?.kan ? 'De toegang blijft enkel in het geheugen. Je mails blijven op dit toestel staan, zodat je ze ook zonder internet kan lezen. Log je uit, dan worden ze gewist.' : 'De toegang en je mails blijven enkel in het geheugen zolang de app openstaat.'),
       );
     meldH = $('div', 'meld');
     app.replaceChildren(kop, w, meldH);
@@ -526,9 +575,9 @@
   let gevraagd = false;
   window.mailLogin = () => {
     if (!GEH.klaar) return koppel();
-    if (gevraagd) return;
+    if (gevraagd || !navigator.onLine) return;
     gevraagd = true;
-    K.melding(meldH, 'Je inlog bij Google is verlopen', {
+    K.melding(meldH, GEH.oud ? 'Log in voor je nieuwe mails' : 'Je inlog bij Google is verlopen', {
       knop: 'Inloggen',
       ms: 0,
       actie: () => {
@@ -569,6 +618,7 @@
   window.mailSluit = () => {
     if (uit) return;
     zetNu();
+    if (hierT) hierNu();
     GEH.st = Object.fromEntries([...Object.values(DOOS), 'nw'].map(k => [k, st[k]]));
     try {
       GEH.st = parent.structuredClone(GEH.st);
@@ -608,7 +658,7 @@
     if (st.q == null) {
       const w2 = $('div', 'w2'),
         terug = p && st.open && (st.map === 'in' || GR.includes(st.map));
-      w2.append($('b', '', st.map === 'arch' && st.afz ? st.afz.n : MAPPEN[st.map]), $('span', 'k-klein', st.map === 'arch' && st.afz ? 'Archief' : dt(NU)));
+      w2.append($('b', '', st.map === 'arch' && st.afz ? st.afz.n : MAPPEN[st.map]), st.map === 'arch' && st.afz ? $('span', 'k-klein', 'Archief') : $('span', 'k-klein stand', standTekst()));
       h.append(
         terug ? knop('rond stil', 'terug', '', () => dichtM(), 'Mail sluiten') : knop('rond stil', 'menu', '', () => paneel(), 'Mappen en archief'),
         cijfer,
@@ -2506,6 +2556,10 @@
         meld('De mail laadt nog, probeer zo opnieuw');
         return;
       }
+      if (!navigator.onLine) {
+        meld('Geen internet: verstuur ze zodra je weer online bent');
+        return;
+      }
       const fo = foto(),
         oud = { ...k },
         opnieuw = () => {
@@ -3507,12 +3561,25 @@
       if (!bezet()) mail();
     }
     if (J.geldig()) gevraagd = false;
-    if (!parent.document.hidden && GEH.klaar && Date.now() - laatst > 100000 && !bezet()) J.geldig() ? laad() : window.mailLogin();
+    if (navigator.onLine && !parent.document.hidden && GEH.klaar && Date.now() - laatst > 100000 && !bezet()) J.geldig() ? laad() : window.mailLogin();
   };
   volgP = J.volg.laad();
   volgP.then(() => straks(() => GEH.klaar && st.q == null && lijst()));
-  if (J.geldig() || J.eerder()) laad();
+  if (J.geldig() || J.eerder())
+    hierLees()
+      .catch(e => console.warn('mail', e))
+      .then(() => (navigator.onLine || !GEH.klaar) && laad());
   else koppel();
+  const netAnders = () => {
+    standBij();
+    if (!navigator.onLine) return;
+    laatst = 0;
+    J.klaar()
+      .catch(() => {})
+      .then(kijk);
+  };
+  addEventListener('online', netAnders);
+  addEventListener('offline', netAnders);
   setInterval(kijk, 20000);
   parent.document.addEventListener('visibilitychange', kijk);
   addEventListener('pagehide', () => parent.document.removeEventListener('visibilitychange', kijk));
