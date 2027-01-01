@@ -99,16 +99,38 @@
     $$('[data-d]', e).forEach(b => { b.onclick = () => { v = klem(v + +b.dataset.d, -30, 50); $('output', e).textContent = gr(v); }; }); $('#gz').onclick = () => { ls.set('weer-gok', [...L.filter(g => !(g.k === mg.k && zelfdePlek(g))), { k: mg.k, lat: plek.lat, lon: plek.lon, jij: v, wij: Math.round(mg.hi) }]); gok(); };
   }
 
-  /* ---- de komende 24 uur: sleep over het landschap of de tijdlijn en de dag loopt voorbij ---- */
-  const STAP = 18e5, NS = 48;
+  /* ---- de komende 48 uur: draai aan het wiel of sleep over het landschap, en de dag loopt voorbij ---- */
+  const STAP = 18e5, NS = 96;
   function regenOp(t) { const r = W.regen && W.regen.filter(x => x.t >= t && x.t < t + 9e5 && ok(x.mm)); if (r && r.length) return { mm: r.reduce((s, x) => s + x.mm, 0) / r.length, kans: Math.max(...r.map(x => x.kans)) * 100 }; const u = W.uren.find(x => t >= x.t && t < x.t + U); return u || { mm: 0, kans: 0 }; }
   const uurOp = t => { const i = W.uren.findIndex(u => t < u.t + U); if (i < 0) return W.uren[W.uren.length - 1]; const a = W.uren[i], b = W.uren[i + 1] || a, f = klem((t - a.t) / U, 0, 1); return { ...a, temp: a.temp + (b.temp - a.temp) * f, voelt: ok(a.voelt) && ok(b.voelt) ? a.voelt + (b.voelt - a.voelt) * f : a.voelt }; };
   const t0 = () => Math.floor(nu() / STAP) * STAP;
-  function strook() {   // hoe hoger het streepje, hoe harder het regent
-    const n = R.dataset.theme === 'antraciet', b = t0(); let s = '', u = '';
-    for (let i = 0; i < NS; i++) { const t = b + i * STAP, r = regenOp(t), r2 = regenOp(t + 9e5), mm = (r.mm + r2.mm) / 2, h = mm >= .06 ? klem(5 + Math.sqrt(mm) * 13, 7, 34) : 0, x = (i + .5) / NS * 100;
-      s += h ? `<i style="left:${x}%;height:${h.toFixed(1)}px;background:${RADAR.kleur(Math.max(.4, mm), n)};opacity:${klem(.45 + Math.max(r.kans, r2.kans) / 160, .5, 1).toFixed(2)}"></i>` : `<i class="dr" style="left:${x}%"></i>`; const d = deel(t); if (d.m === 0 && d.u % 6 === 0 && i > 2 && i < NS - 1) u += `<span style="left:${x}%">${d.u}u</span>`; }
-    return `<div class="stm">${s}<b id="kies" style="left:${.5 / NS * 100}%"></b></div><div class="stu"><span style="left:0" class="eerst">nu</span>${u}</div>`;
+  /* het tijdwiel: een trommel die je van opzij ziet. Het merkje in het midden staat stil, de uren draaien eronder door en lopen uit.
+     Hoe hoger het streepje, hoe harder het regent. op(pos, gebruiker) = bij elke beweging */
+  function wiel(el, op) {
+    const c = $('canvas', el), x = c.getContext('2d'), n = R.dataset.theme === 'antraciet', cs = getComputedStyle(R), kl = k => cs.getPropertyValue(k).trim(), INK = kl('--ink'), MUT = kl('--mut'), ACC = kl('--accent-vlak'), HA = .062, b0 = t0();
+    const T = Array.from({ length: NS }, (_, i) => { const t = b0 + i * STAP, r = regenOp(t), q = regenOp(t + 9e5), mm = (r.mm + q.mm) / 2, d = deel(t); return { h: mm >= .06 ? klem(6 + Math.sqrt(mm) * 13, 8, 30) : 0, k: RADAR.kleur(Math.max(.4, mm), n), a: klem(.5 + Math.max(r.kans, q.kans) / 180, .5, 1), l: i === 0 ? 'nu' : i < 4 || d.m || d.u % 3 ? '' : d.u ? d.u + 'u' : WD[dow(d.k)], dag: !d.u }; });
+    let B = 0, H = 0, RA = 1, pos = 0, v = 0, raf = 0, doel = null, vorig = 0, laatst = 0, sleep = false;
+    const teken = () => {
+      if (!B) return; const d = Math.min(2, devicePixelRatio || 1); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, B, H); x.textAlign = 'center'; x.lineCap = 'round';
+      const max = 1.42, van = Math.ceil(pos - max / HA), tot = Math.floor(pos + max / HA);
+      for (let i = van; i <= tot; i++) { const h = (i - pos) * HA, cX = Math.cos(h), px = B / 2 + Math.sin(h) * RA, q = T[i]; x.globalAlpha = klem(cX * 1.25 - .15, 0, 1) * (q ? 1 : .35);
+        // de ribbels van de trommel, en daarop de regen
+        x.strokeStyle = MUT; x.lineWidth = Math.max(.6, 1.3 * cX); const ga = x.globalAlpha; x.globalAlpha = ga * .45; x.beginPath(); x.moveTo(px, H - 12); x.lineTo(px, H - 12 - (i % 2 ? 4 : 8)); x.stroke(); x.globalAlpha = ga;
+        if (q && q.h) { x.globalAlpha = ga * q.a; x.strokeStyle = q.k; x.lineWidth = Math.max(1, 5.5 * cX); x.beginPath(); x.moveTo(px, H - 14); x.lineTo(px, H - 11 - q.h); x.stroke(); x.globalAlpha = ga; }
+        if (q && q.l && cX > .3) { x.save(); x.translate(px, 21); x.scale(Math.max(.35, cX), 1); const mid = Math.abs(i - pos) < 1; x.font = `${mid || q.dag ? 600 : 500} 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`; x.fillStyle = mid || q.dag ? INK : MUT; x.fillText(q.l, 0, 0); x.restore(); } }
+      x.globalAlpha = 1; x.strokeStyle = ACC; x.lineWidth = 3; x.beginPath(); x.moveTo(B / 2, 30); x.lineTo(B / 2, H - 9); x.stroke();
+    };
+    const meld = () => { const i = Math.round(klem(pos, 0, NS - 1)); if (i !== vorig) { if (sleep && i % 2 === 0 && navigator.vibrate) try { navigator.vibrate(4); } catch {} vorig = i; } op(klem(pos, 0, NS - 1)); teken(); };
+    const stap = nu => { raf = 0; if (!el.isConnected) return; const dt = Math.min(.04, (nu - laatst) / 1000 || .016); laatst = nu;
+      if (doel != null) { const a = doel - pos; pos += a * Math.min(1, dt * 9); if (Math.abs(a) < .01) { pos = doel; doel = null; } }
+      else { pos += v * dt; v *= Math.exp(-dt * 2.6); if (pos < 0 || pos > NS - 1) { doel = klem(pos, 0, NS - 1); v = 0; } else if (Math.abs(v) < 2.2) { doel = Math.round(pos); v = 0; } }
+      meld(); if (doel != null || v) gaan(); };
+    const gaan = () => { if (!raf) { laatst = performance.now(); raf = requestAnimationFrame(stap); } };
+    const maat = () => { B = el.clientWidth; H = el.clientHeight; if (!B) return; const d = Math.min(2, devicePixelRatio || 1); c.width = B * d; c.height = H * d; RA = B / 2 / Math.sin(1.42); teken(); }, ro = new ResizeObserver(maat); ro.observe(el); maat();
+    const W1 = { get pos() { return pos; }, naar(p) { v = 0; doel = klem(p, 0, NS - 1); if (stilte()) { pos = doel; doel = null; meld(); } else gaan(); }, zet(p) { v = 0; doel = null; pos = p; meld(); },
+      // vastnemen: het wiel volgt je vinger een op een; loslaten geeft de vaart mee
+      pak(e) { v = 0; doel = null; sleep = true; let px = e.clientX, tt = e.timeStamp, s = 0; return { ga(q) { const dx = q.clientX - px, dt = Math.max(4, q.timeStamp - tt); px = q.clientX; tt = q.timeStamp; const dp = -dx / (RA * HA), buiten = pos + dp < 0 || pos + dp > NS - 1; pos += buiten ? dp * .25 : dp; s = s * .6 + dp / dt * 1000 * .4; meld(); }, los(q) { v = stilte() || q.timeStamp - tt > 70 ? 0 : klem(s, -90, 90); gaan(); setTimeout(() => { sleep = false; }, 1500); } }; } };
+    return W1;
   }
   function midden(t) {
     const live = !t, tt = t || nu(), u = uurOp(tt), te = live && W.station && ok(W.station.temp) && nu() - W.station.t < 45 * 6e4 ? W.station.temp : u.temp, h = hemelOp(tt), w = h.mm >= .1 && !['regen', 'stort', 'bui', 'mot', 'sneeuw', 'onweer'].includes(h.w) ? 'mot' : h.w;
@@ -162,7 +184,7 @@
     if (!W) { app.innerHTML = `<div class="onder">` + kop() + `<div class="leeg">${bezig ? '<p class="k-klein">Het weer wordt opgehaald</p>' : '<p>Het weer ophalen lukt nu niet.</p><button class="k-knop" id="nog">Opnieuw proberen</button>'}</div></div>`; knoppen(); return; }
     const DG = W.dagen.filter((d, i) => !i || d.vol).slice(0, 8), lo = Math.min(...DG.map(d => d.lo)), hi = Math.max(...DG.map(d => d.hi)), lw = letOp(), off = officieel()[0], wz = weetjes(), T = [rad && ['rad', 'Radar'], ['dgn', 'Dagen'], ['bui', 'Buiten']].filter(Boolean); if (!T.some(q => q[0] === tab)) tab = rad && W.uren.slice(0, 12).some(u => u.mm >= .1 && u.kans >= 40) ? 'rad' : 'dgn';
     app.innerHTML = `<section class="held" id="held"><canvas id="lucht" aria-hidden="true"></canvas>${kop()}<div class="mid" id="mid">${midden()}</div><h1 id="zin">${zin()}</h1></section>
-<div class="onder"><div class="strook" id="klok" tabindex="0" role="slider" aria-label="De komende 24 uur" aria-valuemin="0" aria-valuemax="${NS - 1}" aria-valuenow="0">${strook()}</div>
+<div class="onder"><div class="wielvak"><div class="wiel" id="klok" tabindex="0" role="slider" aria-label="De komende 48 uur" aria-valuemin="0" aria-valuemax="${NS - 1}" aria-valuenow="0"><canvas></canvas></div><button class="terug" id="terug" inert>Terug naar nu</button></div>
 ${off ? `<a class="let of n${off.niveau}" href="https://www.meteo.be/nl/weer/waarschuwingen" target="_blank" rel="noopener"><b>${esc(off.kop)}</b><span>${esc(off.sub)}</span></a>` : lw ? `<p class="let eigen">${lw}</p>` : ''}
 <button class="weetje" id="weetje" aria-label="Volgend weetje">${ic(wz[0].i)}<span aria-live="polite">${wz[0].t}</span></button>
 <div class="k-seg" id="tabs">${T.map(([k, n]) => `<button data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>
@@ -190,14 +212,17 @@ ${off ? `<a class="let of n${off.niveau}" href="https://www.meteo.be/nl/weer/waa
     $('#brk').onclick = e => vouw(e.currentTarget, e.currentTarget.nextElementSibling);
     $$('[data-dag]').forEach(b => { b.onclick = () => { const m = b.nextElementSibling, r = $('.rol', m); if (!r.firstChild) r.innerHTML = lijn(W.dagen.filter((d, i) => !i || d.vol)[+b.dataset.dag].uren); $$('[data-dag][aria-expanded=true]').forEach(q => { if (q !== b) vouw(q, q.nextElementSibling); }); vouw(b, m); }; });
     OS.segment($('#tabs'), () => { tab = $('#tabs [aria-pressed=true]').dataset.t; paneel(); });
-    // sleep over het landschap of de tijdlijn om vooruit te kijken; loslaten = terug naar nu. Een tik op de lucht geeft een windstoot
-    const k = $('#klok'), held = $('#held'); let st = 0, terug = 0; lucht = LUCHT.maak($('#lucht'), plek); lucht.zet(hemelOp(nu()));
-    const toon = i => { i = klem(Math.round(i), 0, NS - 1); clearTimeout(terug); if (i === st) return; st = i; const t = i ? t0() + i * STAP : 0; lucht.zet(hemelOp(t || nu())); $('#mid').innerHTML = midden(t); held.classList.toggle('straks', !!i); $('#kies').style.left = (i + .5) / NS * 100 + '%'; k.setAttribute('aria-valuenow', i); k.setAttribute('aria-valuetext', $('#mid').innerText.replace(/\n+/g, ', ')); }, los = () => { clearTimeout(terug); terug = setTimeout(() => toon(0), 2600); };
-    k.onpointerdown = e => { if (e.button) return; tour = 0; k.setPointerCapture(e.pointerId); const ga = q => { const b = k.getBoundingClientRect(); toon((q.clientX - b.left) / b.width * NS - .5); }; ga(e); k.onpointermove = ga; }; k.onpointerup = k.onpointercancel = () => { k.onpointermove = null; los(); };
-    held.onpointerdown = e => { if (e.button || e.target.closest('button')) return; tour = 0; const x0 = e.clientX, s0 = st; let ver = 0; held.onpointermove = q => { const dx = q.clientX - x0; if (!ver && Math.abs(dx) < 7) return; if (!ver) { ver = 1; held.setPointerCapture(e.pointerId); } toon(s0 + dx / Math.min(held.clientWidth, 620) * NS); }; held.onpointerup = held.onpointercancel = q => { held.onpointermove = held.onpointerup = held.onpointercancel = null; if (ver) los(); else if (q.type === 'pointerup') { lucht.blaas(); toon(0); } }; };
-    k.onkeydown = e => { tour = 0; const q = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (q) { e.preventDefault(); toon(st + q); } else if (e.key === 'Home' || (e.key === 'Escape' && st)) { e.stopPropagation(); e.preventDefault(); toon(0); } };
-    // de eerste keer op een dag loopt de dag een keer voorbij, tot je iets aanraakt
-    const vd = deel(nu()).k; if (!bezig && !stilte() && ls.get('weer-getoond', '') !== vd) { ls.set('weer-getoond', vd); const b = performance.now() + 900, stap = n => { if (!k.isConnected || weg || tour !== stap) return; const f = (n - b) / 5200; if (f >= 1) { tour = 0; toon(0); return; } if (f > 0) toon((1 - Math.cos(f * Math.PI)) / 2 * (NS - 1)); requestAnimationFrame(stap); }; tour = stap; requestAnimationFrame(stap); } else tour = 0;
+    // draai aan het wiel of sleep over het landschap; het blijft staan waar je het laat. Een tik op de lucht geeft een windstoot
+    const k = $('#klok'), held = $('#held'), tb = $('#terug'); let st = 0; lucht = LUCHT.maak($('#lucht'), plek); lucht.zet(hemelOp(nu()));
+    const w = wiel(k, p => { const i = Math.round(p), t = p > .5 ? t0() + p * STAP : 0; lucht.zet(hemelOp(t || nu())); if (i === st) return; st = i; $('#mid').innerHTML = midden(i ? t0() + i * STAP : 0); held.classList.toggle('straks', !!i); tb.classList.toggle('aan', !!i && !tour); tb.inert = !i; k.setAttribute('aria-valuenow', i); k.setAttribute('aria-valuetext', $('#mid').innerText.replace(/\n+/g, ', ')); });
+    const stop = () => { if (!tour) return; tour = 0; tb.classList.toggle('aan', !!st); };
+    tb.onclick = () => { stop(); w.naar(0); k.focus({ preventScroll: true }); };
+    const pak = (el, tik) => { el.onpointerdown = e => { if (e.button || e.target.closest('button')) return; stop(); const x0 = e.clientX; let h = el === k ? w.pak(e) : null; if (h) el.setPointerCapture(e.pointerId); let ver = 0; el.onpointermove = q => { if (!ver && Math.abs(q.clientX - x0) < 6) return; if (!ver) { ver = 1; if (!h) { h = w.pak(q); el.setPointerCapture(e.pointerId); } } h.ga(q); }; el.onpointerup = el.onpointercancel = q => { el.onpointermove = el.onpointerup = el.onpointercancel = null; if (ver) h.los(q); else if (q.type === 'pointerup') tik(q); else if (h) h.los(q); }; }; };
+    pak(k, q => { const b = k.getBoundingClientRect(), R2 = b.width / 2 / Math.sin(1.42); w.naar(Math.round(w.pos + Math.asin(klem((q.clientX - b.left - b.width / 2) / R2, -1, 1)) / .062)); }); pak(held, () => lucht.blaas());
+    k.addEventListener('wheel', e => { const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX; if (Math.abs(dx) < Math.abs(e.deltaY) && !e.shiftKey) return; e.preventDefault(); stop(); w.zet(klem(w.pos + dx / 14, 0, NS - 1)); clearTimeout(k.rust); k.rust = setTimeout(() => w.naar(Math.round(w.pos)), 160); }, { passive: false });
+    k.onkeydown = e => { const q = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 6, PageDown: -6 }[e.key]; if (q) { e.preventDefault(); stop(); w.naar(st + q); } else if (e.key === 'Home' || (e.key === 'Escape' && st)) { e.stopPropagation(); e.preventDefault(); stop(); w.naar(0); } };
+    // de eerste keer op een dag draait het wiel een etmaal vooruit en terug, tot je iets aanraakt
+    const vd = deel(nu()).k; if (!bezig && !stilte() && ls.get('weer-getoond', '') !== vd) { ls.set('weer-getoond', vd); const b = performance.now() + 900, stap = n => { if (!k.isConnected || weg || tour !== stap) return; const f = (n - b) / 5200; if (f >= 1) { w.naar(0); setTimeout(() => { if (tour === stap) tour = 0; }, 900); return; } if (f > 0) w.zet((1 - Math.cos(f * Math.PI)) / 2 * 48); requestAnimationFrame(stap); }; tour = stap; requestAnimationFrame(stap); } else tour = 0;
   }
 
   /* ---- een andere plek kiezen ---- */
