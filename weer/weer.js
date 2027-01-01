@@ -21,7 +21,7 @@
   const hm = t => { const d = deel(t); return d.u + 'u' + String(d.m).padStart(2, '0'); }, hu = t => deel(t).u + 'u', WD = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'], WDV = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'], MD = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'], dow = k => new Date(k + 'T12:00Z').getUTCDay();
   const dagNaam = (k, lang) => { const n = (Date.parse(k) - Date.parse(deel(nu()).k)) / 864e5; return n === 0 ? 'Vandaag' : n === 1 ? 'Morgen' : lang ? WDV[dow(k)] : `${WD[dow(k)]} ${+k.slice(8)} ${MD[+k.slice(5, 7) - 1]}`; };
   const wanneer = t => { const d = deel(t), n = (Date.parse(d.k) - Date.parse(deel(nu()).k)) / 864e5; return (n === 0 ? '' : n === 1 ? 'morgen ' : WDV[dow(d.k)] + ' ') + 'om ' + hm(t); };
-  let klokje = window.WEER_KLOK || null; const nu = () => klokje || Date.now();
+  let tab = ''; let klokje = window.WEER_KLOK || null; const nu = () => klokje || Date.now();
   const LS = () => (J ? parent : window).localStorage;   // via de journal: op een vreemd toestel bewaart die niets
   const ls = { get: (k, a) => { try { const v = LS().getItem(k); return v == null ? a : JSON.parse(v); } catch { return a; } }, set: (k, v) => { try { LS().setItem(k, JSON.stringify(v)); } catch {} } };
 
@@ -92,28 +92,27 @@
   function gok() {
     const e = $('#gok'); if (!e) return; const vd = deel(nu()).k, mg = W.dagen.find(d => d.k > vd); let L = ls.get('weer-gok', []), st = ls.get('weer-stand', { jij: 0, wij: 0 }), uitslag = '';
     L = L.filter(g => { if (g.k >= vd) return true; if (!zelfdePlek(g)) return (Date.parse(vd) - Date.parse(g.k)) / 864e5 < 2; if (g.echt == null) { const x = echtMax(g.k); if (x == null) return false; g.echt = x; const a = Math.abs(g.jij - x), b = Math.abs(g.wij - x); if (a < b) st.jij++; else if (b < a) st.wij++; } return (Date.parse(vd) - Date.parse(g.k)) / 864e5 < 2; }); ls.set('weer-gok', L); ls.set('weer-stand', st);
-    const af = L.find(g => g.echt != null && zelfdePlek(g)); if (af) { const a = Math.abs(af.jij - af.echt), b = Math.abs(af.wij - af.echt); uitslag = `<p>Gisteren werd het ${gr(af.echt)}. Jij gokte ${gr(af.jij)}, de app zei ${gr(af.wij)}: ${a < b ? '<b>jij wint</b>' : a > b ? 'de app wint' : 'gelijk'}. Stand: jij ${st.jij}, de app ${st.wij}.</p>`; }
+    const af = L.find(g => g.echt != null && zelfdePlek(g)); if (af) { const a = Math.abs(af.jij - af.echt), b = Math.abs(af.wij - af.echt); uitslag = `<p class="uit">Gisteren werd het ${gr(af.echt)}. Jij gokte ${gr(af.jij)}, de app zei ${gr(af.wij)}: ${a < b ? '<b>jij wint</b>' : a > b ? 'de app wint' : 'gelijk'}. Stand: jij ${st.jij}, de app ${st.wij}.</p>`; }
     if (!mg) { e.innerHTML = uitslag; return; } const nuG = L.find(g => g.k === mg.k && zelfdePlek(g));
     if (nuG) { e.innerHTML = `${uitslag}<p class="gk">Jouw gok voor morgen: <b>${gr(nuG.jij)}</b>. De app zegt ${gr(nuG.wij)}. Morgen wordt er gemeten, overmorgen zie je wie wint.</p>`; return; }
     let v = Math.round(uurOp(nu()).temp); e.innerHTML = `${uitslag}<div class="gk"><span id="gl">Hoe warm wordt het morgen?</span><div class="tel" role="group" aria-labelledby="gl"><button class="k-knop rond" data-d="-1" aria-label="Een graad minder">−</button><output>${gr(v)}</output><button class="k-knop rond" data-d="1" aria-label="Een graad meer">+</button></div><button class="k-knop" id="gz">Gok vastleggen</button></div>`;
     $$('[data-d]', e).forEach(b => { b.onclick = () => { v = klem(v + +b.dataset.d, -30, 50); $('output', e).textContent = gr(v); }; }); $('#gz').onclick = () => { ls.set('weer-gok', [...L.filter(g => !(g.k === mg.k && zelfdePlek(g))), { k: mg.k, lat: plek.lat, lon: plek.lon, jij: v, wij: Math.round(mg.hi) }]); gok(); };
   }
 
-  /* ---- de regenklok: twaalf uur vooruit op een wijzerplaat. Hoe langer het streepje, hoe harder het regent ---- */
-  const P = (a, r) => { const q = a * Math.PI / 180; return [(150 + Math.sin(q) * r).toFixed(1), (150 - Math.cos(q) * r).toFixed(1)]; }, hoek = t => { const d = deel(t); return ((d.u % 12) + d.m / 60) * 30; };
+  /* ---- de komende 24 uur: sleep over het landschap of de tijdlijn en de dag loopt voorbij ---- */
+  const STAP = 18e5, NS = 48;
   function regenOp(t) { const r = W.regen && W.regen.filter(x => x.t >= t && x.t < t + 9e5 && ok(x.mm)); if (r && r.length) return { mm: r.reduce((s, x) => s + x.mm, 0) / r.length, kans: Math.max(...r.map(x => x.kans)) * 100 }; const u = W.uren.find(x => t >= x.t && t < x.t + U); return u || { mm: 0, kans: 0 }; }
   const uurOp = t => { const i = W.uren.findIndex(u => t < u.t + U); if (i < 0) return W.uren[W.uren.length - 1]; const a = W.uren[i], b = W.uren[i + 1] || a, f = klem((t - a.t) / U, 0, 1); return { ...a, temp: a.temp + (b.temp - a.temp) * f, voelt: ok(a.voelt) && ok(b.voelt) ? a.voelt + (b.voelt - a.voelt) * f : a.voelt }; };
-  function klok() {
-    const t0 = Math.floor(nu() / 9e5) * 9e5, n = R.dataset.theme === 'antraciet'; let s = '';
-    for (let i = 0; i < 48; i++) { const t = t0 + i * 9e5, r = regenOp(t), a = hoek(t) + 3.75, h = r.mm >= .08 ? klem(5 + Math.sqrt(r.mm) * 9, 6, 27) : 0, uurt = deel(t).m === 0; const [x1, y1] = P(a, 137), [x2, y2] = P(a, 137 - h);
-      s += h ? `<path class="rg" style="stroke:${RADAR.kleur(Math.max(.4, r.mm), n)};opacity:${klem(.45 + r.kans / 160, .5, 1)}" d="M${x1} ${y1}L${x2} ${y2}"/>` : `<circle class="dr" cx="${P(a, 137)[0]}" cy="${P(a, 137)[1]}" r="1.300"/>`; }
-    for (let h = 0; h < 12; h += 3) { const [x, y] = P(h * 30, 98), t = [...Array(12)].map((_, i) => Math.ceil(t0 / U) * U + i * U).find(t => deel(t).u % 12 === h); s += `<text x="${x}" y="${+y + 4.5}">${t ? deel(t).u : ''}</text>`; }
-    const a = hoek(nu()), [x1, y1] = P(a, 146), [x2, y2] = P(a, 108);
-    return `<svg class="plaat" viewBox="0 0 300 300" aria-hidden="true">${s}<path class="wijs" d="M${x1} ${y1}L${x2} ${y2}"/><circle class="kies" r="0" cx="150" cy="150"/></svg>`;
+  const t0 = () => Math.floor(nu() / STAP) * STAP;
+  function strook() {   // hoe hoger het streepje, hoe harder het regent
+    const n = R.dataset.theme === 'antraciet', b = t0(); let s = '', u = '';
+    for (let i = 0; i < NS; i++) { const t = b + i * STAP, r = regenOp(t), r2 = regenOp(t + 9e5), mm = (r.mm + r2.mm) / 2, h = mm >= .06 ? klem(5 + Math.sqrt(mm) * 13, 7, 34) : 0, x = (i + .5) / NS * 100;
+      s += h ? `<i style="left:${x}%;height:${h.toFixed(1)}px;background:${RADAR.kleur(Math.max(.4, mm), n)};opacity:${klem(.45 + Math.max(r.kans, r2.kans) / 160, .5, 1).toFixed(2)}"></i>` : `<i class="dr" style="left:${x}%"></i>`; const d = deel(t); if (d.m === 0 && d.u % 6 === 0 && i > 2 && i < NS - 1) u += `<span style="left:${x}%">${d.u}u</span>`; }
+    return `<div class="stm">${s}<b id="kies" style="left:${.5 / NS * 100}%"></b></div><div class="stu"><span style="left:0" class="eerst">nu</span>${u}</div>`;
   }
   function midden(t) {
-    const live = !t, tt = t || nu(), u = uurOp(tt), te = live && W.station && ok(W.station.temp) && nu() - W.station.t < 45 * 6e4 ? W.station.temp : u.temp, r = regenOp(Math.floor(tt / 9e5) * 9e5), nat = r.mm >= .1, w = nat && !['regen', 'stort', 'bui', 'mot', 'sneeuw', 'onweer'].includes(u.w) ? 'mot' : !nat && live && ['regen', 'stort', 'mot'].includes(u.w) ? 'wolk' : u.w;
-    return `<span class="wk ${live ? '' : 'straks'}">${live ? 'nu' : hm(tt)}</span><span class="gr">${gr(te)}</span><span class="lu">${LUN[w]}</span><span class="k-klein">${nat ? mmT(r.mm).replace(' mm', ' mm/u') : ok(u.voelt) ? 'voelt als ' + gr(u.voelt) : ''}</span>`;
+    const live = !t, tt = t || nu(), u = uurOp(tt), te = live && W.station && ok(W.station.temp) && nu() - W.station.t < 45 * 6e4 ? W.station.temp : u.temp, h = hemelOp(tt), w = h.mm >= .1 && !['regen', 'stort', 'bui', 'mot', 'sneeuw', 'onweer'].includes(h.w) ? 'mot' : h.w;
+    return `<span class="wk">${live ? 'nu' : (deel(tt).k !== deel(nu()).k ? 'morgen ' : '') + hm(tt)}</span><span class="gr">${gr(te)}</span><span class="lu">${LUN[w]}${ok(u.voelt) && Math.abs(u.voelt - te) >= 2 ? `, voelt als ${gr(u.voelt)}` : ''}</span>`;
   }
 
   /* ---- grafiek van de komende 48 uur ---- */
@@ -124,7 +123,7 @@
     L.forEach((u, i) => { if (!u.dag && nacht == null) nacht = i; if ((u.dag || i === n - 1) && nacht != null) { s += `<rect class="na" x="${nacht * X}" y="0" width="${(i - nacht + (u.dag ? 0 : 1)) * X}" height="${H}"/>`; nacht = null; } });
     L.forEach((u, i) => { const d = deel(u.t); if (u.mm >= .05) { const h = klem(Math.sqrt(u.mm) * 19, 3, 46); s += `<rect x="${i * X + 6}" y="${H - 22 - h}" width="${X - 12}" height="${h}" rx="4" style="fill:${RADAR.kleur(Math.max(.4, u.mm), donker)};opacity:${klem(.4 + u.kans / 150, .45, 1)}"/>`; }
       if (d.u % 3 === 0) s += `<text x="${x(i)}" y="${H - 5}"${d.u === 0 ? ' class="dg"' : ''}>${d.u === 0 ? WD[dow(d.k)] : d.u + 'u'}</text><svg x="${x(i) - 10}" y="3" width="20" height="20" viewBox="0 0 24 24" class="ki">${IC[u.w]}</svg><text class="te" x="${x(i)}" y="${y(u.temp) - 9}">${gr(u.temp)}</text>`; });
-    return `<svg class="lijn" width="${b}" height="${H}" viewBox="0 0 ${b} ${H}" aria-hidden="true">${s}<path class="band" d="${band}"/><path class="tl" d="${glad(L.map((u, i) => [x(i), y(u.temp)]))}"/><circle class="nu" cx="${x(0) + klem((nu() - L[0].t) / U, 0, 1) * X}" cy="${y(uurOp(nu()).temp)}" r="5"/><path class="kl" d=""/></svg>`;
+    return `<svg class="lijn" width="${b}" height="${H}" viewBox="0 0 ${b} ${H}" aria-hidden="true">${s}<path class="band" d="${band}"/><path class="tl" d="${glad(L.map((u, i) => [x(i), y(u.temp)]))}"/>${nu() >= L[0].t && nu() < L[0].t + U ? `<circle class="nu" cx="${x(0) + klem((nu() - L[0].t) / U, 0, 1) * X}" cy="${y(uurOp(nu()).temp)}" r="5"/>` : ''}</svg>`;
   }
 
   /* ---- buiten: wanneer ga je best? ---- */
@@ -151,7 +150,7 @@
   }
   function dagRij(d, i, lo, hi) {
     const a = (d.lo - lo) / (hi - lo) * 100, b = (d.hi - lo) / (hi - lo) * 100, z = d.spreiding < 2 ? 'zeker' : d.spreiding < 4.5 ? 'redelijk zeker' : 'onzeker';
-    return `<div class="dag"><button aria-expanded="false" data-dag="${i}"><span class="dn">${dagNaam(d.k)}</span>${ic(d.w)}<span class="ka${d.kans >= 30 ? '' : ' laag'}">${d.kans >= 15 ? d.kans + '%' : ''}</span><span class="t1">${gr(d.lo)}</span><span class="bk"><i style="left:${a}%;right:${100 - b}%"></i></span><span class="t2">${gr(d.hi)}</span></button><div class="meer" inert><div><p>${LUN[d.w][0].toUpperCase() + LUN[d.w].slice(1)}. ${d.mm >= .3 ? `Ongeveer ${mmT(d.mm)}${d.mmHi - d.mmLo > 2 ? `, de modellen zeggen ${Math.round(d.mmLo)} tot ${Math.round(d.mmHi)}` : ''}. ` : 'Geen regen van betekenis. '}Wind tot ${bft(d.wind)} Bft, stoten tot ${Math.round(d.stoot)} km/u.</p><p class="k-klein">De temperatuur is ${z}: de modellen verschillen ${d.spreiding.toFixed(1).replace('.', ',')}°.</p></div></div></div>`;
+    return `<div class="dag"><button aria-expanded="false" data-dag="${i}"><span class="dn">${dagNaam(d.k)}</span>${ic(d.w)}<span class="ka${d.kans >= 30 ? '' : ' laag'}">${d.kans >= 15 ? d.kans + '%' : ''}</span><span class="t1">${gr(d.lo)}</span><span class="bk"><i style="left:${a}%;right:${100 - b}%"></i></span><span class="t2">${gr(d.hi)}</span></button><div class="meer" inert><div><div class="rol" tabindex="0" role="region" aria-label="Temperatuur en regen per uur"></div><p class="k-klein">${d.mm >= .3 ? `Ongeveer ${mmT(d.mm)} regen. ` : 'Geen regen van betekenis. '}Wind tot ${bft(d.wind)} Bft. De temperatuur is ${z}.</p></div></div></div>`;
   }
   function bronnen() {
     const i = D.T.findIndex(t => t > nu()), L = Object.keys(D.M).map(m => { const q = D.M[m], t = q.temp[i]; if (!ok(t)) return ''; let s = 0; for (let j = i; j < i + 24; j++) s += q.mm[j] || 0; const f = W.fout[m]; return `<tr><th scope="row">${BRON.MODEL[m].n}<small>${BRON.MODEL[m].s}</small></th><td>${gr(t)}</td><td>${mmT(s)}</td><td>${f != null ? f.toFixed(1).replace('.', ',') + '°' : '–'}</td></tr>`; }).join('');
@@ -160,43 +159,45 @@
   const kop = () => `<header><button class="k-knop" id="plek" aria-label="Plek kiezen" aria-haspopup="dialog">${ic('plek')}<span>${esc(plek.n || 'Hier')}</span></button><p class="k-klein" id="stand" role="status"></p>${J || window.WEER_DICHT ? `<button class="k-knop rond" id="dicht" aria-label="Weer sluiten">${ic('x')}</button>` : ''}</header>`;
   function bouw() {
     stopSpeel(); K && K.weg(); K = null; lucht && lucht.weg(); lucht = null; const rad = W && W.regen;
-    if (!W) { app.innerHTML = kop() + `<div class="leeg">${bezig ? '<p class="k-klein">Het weer wordt opgehaald</p>' : '<p>Het weer ophalen lukt nu niet.</p><button class="k-knop" id="nog">Opnieuw proberen</button>'}</div>`; knoppen(); return; }
-    const L = W.uren.slice(0, 48), lo = Math.min(...W.dagen.map(d => d.lo)), hi = Math.max(...W.dagen.map(d => d.hi)), lw = letOp(), off = officieel();
-    app.innerHTML = kop() + `<main><section class="nu"><div class="klok" id="klok" tabindex="0" role="slider" aria-label="De komende twaalf uur" aria-valuemin="0" aria-valuemax="47" aria-valuenow="0">${klok()}<canvas id="lucht" aria-hidden="true"></canvas><div class="mid" id="mid">${midden()}</div></div><h1 id="zin">${zin()}</h1>${off.map(w => `<a class="let of n${w.niveau}" href="https://www.meteo.be/nl/weer/waarschuwingen" target="_blank" rel="noopener"><b>${esc(w.kop)}</b><span>${esc(w.sub)}</span></a>`).join('')}${lw && !off.length ? `<p class="let">${lw}</p>` : ''}</section>
-<section class="vd"><h2>${WDV[dow(deel(nu()).k)][0].toUpperCase() + WDV[dow(deel(nu()).k)].slice(1)} ${+deel(nu()).k.slice(8)} ${MDV[+deel(nu()).k.slice(5, 7) - 1]}</h2><ul>${weetjes().map(w => `<li>${ic(w.i)}<span>${w.t}</span></li>`).join('')}</ul><div id="gok"></div></section>
-<section class="rad"${rad ? '' : ' hidden'}><div class="sk"><h2>Buienradar</h2><div class="k-seg" id="zoom"><button data-z="dicht" aria-pressed="true">Dichtbij</button><button data-z="land" aria-pressed="false">${RADAR.inBE(plek.lat, plek.lon) ? 'België' : 'Ruimer'}</button></div></div><div class="kaart" id="kaart" role="img" aria-label="Kaart met de buien"><canvas></canvas><span class="ktijd" id="ktijd"></span></div><div class="sp"><button class="k-knop rond" id="speel" aria-label="Afspelen">${ic('speel')}</button><div class="spoor"><input type="range" id="tijd" min="-60" max="120" step="5" value="0" aria-label="Tijd op de radar"></div></div><p class="k-klein" id="trek"></p></section>
-<section class="uur"><h2>Komende 48 uur</h2><div class="rol" tabindex="0" role="region" aria-label="Temperatuur en regen per uur">${lijn(L)}</div><p class="k-klein" id="uurt">Tik op een uur voor meer. De lichte band toont hoe ver de modellen uit elkaar liggen.</p></section>
-<section class="bui"><h2>Beste moment buiten</h2><div class="k-seg" id="sport">${Object.keys(SPORT).map(s => `<button data-s="${s}" aria-pressed="${s === sport}">${SPORT[s].n}</button>`).join('')}</div><div id="mom">${buiten()}</div></section>
-<section class="dgn"><h2>Komende dagen</h2>${W.dagen.filter((d, i) => !i || d.vol).slice(0, 10).map((d, i) => dagRij(d, i, lo, hi)).join('')}</section>
-<section class="ft"><h2>Nu</h2><dl>${feiten()}</dl></section>
-<section class="brn"><button class="uitk" id="brk" aria-expanded="false"><h2>Waar komt dit vandaan?</h2>${ic('open')}</button><div class="meer" inert><div>${bronnen()}</div></div></section></main>`;
-    knoppen(); stand(); gok();
-    if (rad) radar();
+    if (!W) { app.innerHTML = `<div class="onder">` + kop() + `<div class="leeg">${bezig ? '<p class="k-klein">Het weer wordt opgehaald</p>' : '<p>Het weer ophalen lukt nu niet.</p><button class="k-knop" id="nog">Opnieuw proberen</button>'}</div></div>`; knoppen(); return; }
+    const DG = W.dagen.filter((d, i) => !i || d.vol).slice(0, 8), lo = Math.min(...DG.map(d => d.lo)), hi = Math.max(...DG.map(d => d.hi)), lw = letOp(), off = officieel()[0], wz = weetjes(), T = [rad && ['rad', 'Radar'], ['dgn', 'Dagen'], ['bui', 'Buiten']].filter(Boolean); if (!T.some(q => q[0] === tab)) tab = rad && W.uren.slice(0, 12).some(u => u.mm >= .1 && u.kans >= 40) ? 'rad' : 'dgn';
+    app.innerHTML = `<section class="held" id="held"><canvas id="lucht" aria-hidden="true"></canvas>${kop()}<div class="mid" id="mid">${midden()}</div><h1 id="zin">${zin()}</h1></section>
+<div class="onder"><div class="strook" id="klok" tabindex="0" role="slider" aria-label="De komende 24 uur" aria-valuemin="0" aria-valuemax="${NS - 1}" aria-valuenow="0">${strook()}</div>
+${off ? `<a class="let of n${off.niveau}" href="https://www.meteo.be/nl/weer/waarschuwingen" target="_blank" rel="noopener"><b>${esc(off.kop)}</b><span>${esc(off.sub)}</span></a>` : lw ? `<p class="let eigen">${lw}</p>` : ''}
+<button class="weetje" id="weetje" aria-label="Volgend weetje">${ic(wz[0].i)}<span aria-live="polite">${wz[0].t}</span></button>
+<div class="k-seg" id="tabs">${T.map(([k, n]) => `<button data-t="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>
+<section class="rad" data-p="rad"><div class="kaart" id="kaart" role="img" aria-label="Kaart met de buien"><canvas></canvas><span class="ktijd" id="ktijd"></span><button class="k-knop" id="zoom" aria-pressed="false">${RADAR.inBE(plek.lat, plek.lon) ? 'Heel België' : 'Ruimer'}</button></div><div class="sp"><button class="k-knop rond" id="speel" aria-label="Afspelen">${ic('speel')}</button><div class="spoor"><input type="range" id="tijd" min="-60" max="120" step="5" value="0" aria-label="Tijd op de radar"></div></div></section>
+<section class="dgn" data-p="dgn">${DG.map((d, i) => dagRij(d, i, lo, hi)).join('')}<div id="gok"></div></section>
+<section class="bui" data-p="bui"><div class="k-seg klein" id="sport">${Object.keys(SPORT).map(s => `<button data-s="${s}" aria-pressed="${s === sport}">${SPORT[s].n}</button>`).join('')}</div><div id="mom">${buiten()}</div></section>
+<section class="brn"><button class="uitk" id="brk" aria-expanded="false"><span>Cijfers en bronnen</span>${ic('open')}</button><div class="meer" inert><div><dl>${feiten()}</dl>${bronnen()}</div></div></section></div>`;
+    let wi = 0; $('#weetje').onclick = e => { const w = wz[wi = (wi + 1) % wz.length], b = e.currentTarget; b.innerHTML = `${ic(w.i)}<span aria-live="polite">${w.t}</span>`; if (!stilte()) b.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); };
+    knoppen(); stand(); gok(); paneel();
   }
+  const stilte = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function paneel() { $$('[data-p]').forEach(p => { p.hidden = p.dataset.p !== tab; }); if (tab === 'rad') { if (!K) radar(); } else stopSpeel(); if (tab === 'bui' && !$('#sport').dataset.klaar) { $('#sport').dataset.klaar = 1; OS.segment($('#sport'), () => { sport = $('#sport [aria-pressed=true]').dataset.s; ls.set('weer-sport', sport); $('#mom').innerHTML = buiten(); }); } }
   const stand = () => { const e = $('#stand'); if (!e) return; const oud = W && nu() - D.op > 45 * 6e4; e.textContent = bezig && W ? 'bijwerken' : D && (oud || D.fouten.length) ? (oud ? 'van ' + hm(D.op) : D.fouten[0]) : ''; };
   function radar() {
     K = RADAR.kaart($('#kaart'), plek, plaatsen); const inp = $('#tijd'), t0 = Math.floor(nu() / 3e5) * 3e5, toon = v => (+v === 0 ? 'nu' : hm(t0 + v * 6e4));
     const s = kaartSl = OS.schuif(inp, { toon }), zet = () => { const v = +inp.value, t = t0 + v * 6e4; K.op(t); $('#ktijd').textContent = t > RADAR.beelden[RADAR.beelden.length - 1].t + 3e5 ? 'verwachting' : 'gemeten'; };
     inp.addEventListener('input', () => { stopSpeel(); zet(); }); zet();
-    OS.segment($('#zoom'), b => K.naar((b.dataset || b).z || $('#zoom [aria-pressed=true]').dataset.z));
+    $('#zoom').onclick = e => { const b = e.currentTarget, a = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', a); b.textContent = a ? 'Dichtbij' : RADAR.inBE(plek.lat, plek.lon) ? 'Heel België' : 'Ruimer'; K.naar(a ? 'land' : 'dicht'); };
     $('#speel').onclick = () => { if (speelt) { stopSpeel(); return; } $('#speel').innerHTML = ic('stop'); $('#speel').setAttribute('aria-label', 'Stoppen'); let v = +inp.value >= 120 ? -60 : +inp.value; speelt = setInterval(() => { if (document.hidden) return; v += 5; if (v > 120) { v = 0; s.zet(0); zet(); stopSpeel(); return; } s.zet(v); zet(); }, 190); };
-    const k = RADAR.kmu(), v = RADAR.van(); $('#trek').textContent = k > 4 ? `De buien komen uit het ${WRV[streek(v)]}, aan ongeveer ${Math.round(k / 5) * 5} km per uur.` : '';
   }
   function stopSpeel() { if (!speelt) return; clearInterval(speelt); speelt = 0; const b = $('#speel'); if (b) { b.innerHTML = ic('speel'); b.setAttribute('aria-label', 'Afspelen'); } }
   const vouw = (b, m) => { const a = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', a); m.classList.toggle('open', a); m.inert = !a; };
   function knoppen() {
     const d = $('#dicht'); if (d) d.onclick = () => (J ? J.dicht() : window.WEER_DICHT()); $('#plek').onclick = kiesPlek; const n = $('#nog'); if (n) n.onclick = () => laad(true); if (!W) return;
-    $('#brk').onclick = e => vouw(e.currentTarget, e.currentTarget.nextElementSibling); $$('[data-dag]').forEach(b => { b.onclick = () => vouw(b, b.nextElementSibling); });
-    OS.segment($('#sport'), () => { sport = $('#sport [aria-pressed=true]').dataset.s; ls.set('weer-sport', sport); $('#mom').innerHTML = buiten(); });
-    // de regenklok: sleep of tik rond de plaat om vooruit te kijken; loslaten = terug naar nu
-    const k = $('#klok'); let st = 0, terug = 0; const t0 = () => Math.floor(nu() / 9e5) * 9e5, toon = i => { st = i; clearTimeout(terug); lucht.zet(hemelOp(i ? t0() + i * 9e5 : nu())); $('#mid').innerHTML = midden(i ? t0() + i * 9e5 : 0); const c = $('.kies', k), [x, y] = P(hoek(t0() + i * 9e5) + 3.75, 146); c.setAttribute('r', i ? 6 : 0); c.setAttribute('cx', x); c.setAttribute('cy', y); k.setAttribute('aria-valuenow', i); k.setAttribute('aria-valuetext', $('#mid').innerText.replace(/\n+/g, ', ')); };
-    const bij = e => { const q = k.getBoundingClientRect(), x = e.clientX - q.left - q.width / 2, y = e.clientY - q.top - q.height / 2; if (Math.hypot(x, y) < q.width * .2) return; const a = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360; toon(Math.floor(((a - hoek(t0()) + 360) % 360) / 7.5) % 48); };
-    lucht = LUCHT.maak($('#lucht'), plek); lucht.zet(hemelOp(nu()));
-    // de eerste keer op een dag draait de klok zelf de komende twaalf uur af, tot je iets aanraakt
-    const vd = deel(nu()).k, stil = matchMedia('(prefers-reduced-motion: reduce)').matches; if (!bezig && !stil && ls.get('weer-getoond', '') !== vd) { ls.set('weer-getoond', vd); const b = performance.now() + 900, stap = n => { if (!k.isConnected || weg || tour !== stap) return; const f = (n - b) / 4200; if (f >= 1) { tour = 0; toon(0); return; } if (f > 0) { const i = Math.round(f * 47); if (i !== st) toon(i); } requestAnimationFrame(stap); }; tour = stap; requestAnimationFrame(stap); } else tour = 0;
-    k.onpointerdown = e => { if (e.button) return; if (tour) { tour = 0; toon(0); } const q = k.getBoundingClientRect(); if (Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2) < q.width * .28) { toon(0); lucht.blaas(); return; } k.setPointerCapture(e.pointerId); bij(e); k.onpointermove = bij; }; k.onpointerup = k.onpointercancel = () => { k.onpointermove = null; clearTimeout(terug); terug = setTimeout(() => toon(0), 3500); };
-    k.onkeydown = e => { tour = 0; const q = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (q) { e.preventDefault(); toon(klem(st + q, 0, 47)); } else if (e.key === 'Home' || (e.key === 'Escape' && st)) { e.stopPropagation(); toon(0); } };
-    const g = $('.lijn'); g.onclick = e => { const i = klem(Math.floor((e.clientX - g.getBoundingClientRect().left) / 30), 0, 47), u = W.uren[i]; if (!u) return; $('.kl', g).setAttribute('d', `M${i * 30 + 15} 28V172`); $('#uurt').textContent = `${dagNaam(deel(u.t).k)} ${hm(u.t)}: ${gr(u.temp)}, ${LUN[u.w]}, ${u.kans}% kans op regen${u.mm >= .05 ? ` (${mmT(u.mm)})` : ''}, ${WR[streek(u.ri)]} ${bft(u.wind)} Bft.`; };
+    $('#brk').onclick = e => vouw(e.currentTarget, e.currentTarget.nextElementSibling);
+    $$('[data-dag]').forEach(b => { b.onclick = () => { const m = b.nextElementSibling, r = $('.rol', m); if (!r.firstChild) r.innerHTML = lijn(W.dagen.filter((d, i) => !i || d.vol)[+b.dataset.dag].uren); $$('[data-dag][aria-expanded=true]').forEach(q => { if (q !== b) vouw(q, q.nextElementSibling); }); vouw(b, m); }; });
+    OS.segment($('#tabs'), () => { tab = $('#tabs [aria-pressed=true]').dataset.t; paneel(); });
+    // sleep over het landschap of de tijdlijn om vooruit te kijken; loslaten = terug naar nu. Een tik op de lucht geeft een windstoot
+    const k = $('#klok'), held = $('#held'); let st = 0, terug = 0; lucht = LUCHT.maak($('#lucht'), plek); lucht.zet(hemelOp(nu()));
+    const toon = i => { i = klem(Math.round(i), 0, NS - 1); clearTimeout(terug); if (i === st) return; st = i; const t = i ? t0() + i * STAP : 0; lucht.zet(hemelOp(t || nu())); $('#mid').innerHTML = midden(t); held.classList.toggle('straks', !!i); $('#kies').style.left = (i + .5) / NS * 100 + '%'; k.setAttribute('aria-valuenow', i); k.setAttribute('aria-valuetext', $('#mid').innerText.replace(/\n+/g, ', ')); }, los = () => { clearTimeout(terug); terug = setTimeout(() => toon(0), 2600); };
+    k.onpointerdown = e => { if (e.button) return; tour = 0; k.setPointerCapture(e.pointerId); const ga = q => { const b = k.getBoundingClientRect(); toon((q.clientX - b.left) / b.width * NS - .5); }; ga(e); k.onpointermove = ga; }; k.onpointerup = k.onpointercancel = () => { k.onpointermove = null; los(); };
+    held.onpointerdown = e => { if (e.button || e.target.closest('button')) return; tour = 0; const x0 = e.clientX, s0 = st; let ver = 0; held.onpointermove = q => { const dx = q.clientX - x0; if (!ver && Math.abs(dx) < 7) return; if (!ver) { ver = 1; held.setPointerCapture(e.pointerId); } toon(s0 + dx / Math.min(held.clientWidth, 620) * NS); }; held.onpointerup = held.onpointercancel = q => { held.onpointermove = held.onpointerup = held.onpointercancel = null; if (ver) los(); else if (q.type === 'pointerup') { lucht.blaas(); toon(0); } }; };
+    k.onkeydown = e => { tour = 0; const q = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (q) { e.preventDefault(); toon(st + q); } else if (e.key === 'Home' || (e.key === 'Escape' && st)) { e.stopPropagation(); e.preventDefault(); toon(0); } };
+    // de eerste keer op een dag loopt de dag een keer voorbij, tot je iets aanraakt
+    const vd = deel(nu()).k; if (!bezig && !stilte() && ls.get('weer-getoond', '') !== vd) { ls.set('weer-getoond', vd); const b = performance.now() + 900, stap = n => { if (!k.isConnected || weg || tour !== stap) return; const f = (n - b) / 5200; if (f >= 1) { tour = 0; toon(0); return; } if (f > 0) toon((1 - Math.cos(f * Math.PI)) / 2 * (NS - 1)); requestAnimationFrame(stap); }; tour = stap; requestAnimationFrame(stap); } else tour = 0;
   }
 
   /* ---- een andere plek kiezen ---- */
