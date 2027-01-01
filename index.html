@@ -3742,7 +3742,7 @@ body:has(> .ov.sk) .undo-bar { bottom: calc(126px + var(--safe-bot)); }   /* nie
 .gz-vp { position: absolute; inset: 0; overflow: hidden; } .gz-b .cover::after, .gz-b .cover::before { display: none; } .gz-b .cover { border-radius: 2px; }
 .gz-weg .c-book { visibility: hidden; }
 /* de rode brievenbus boven op de krant: tik = de brievenbus. Het raakvlak is ruimer dan wat je ziet */
-.gz-brv { position: absolute; right: 6%; top: -62px; width: 76px; height: 66px; cursor: pointer; transform: translateZ(3px); filter: drop-shadow(2px 3px 3px rgba(40,25,10,.35)); }
+.gz-brv { position: absolute; right: 6%; top: -62px; width: 76px; height: 66px; cursor: pointer; transform: translateZ(3px); }
 .rbus { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; transition: transform .28s cubic-bezier(.3,1.7,.5,1); } .rbus .vlag { transform: rotate(90deg); transform-origin: 87px 67px; transition: transform .45s cubic-bezier(.3,1.7,.5,1); } .rbus.op .vlag { transform: none; }
 .gz-brv:active .rbus { transform: scale(1.08, .88); } @media (hover: hover) { .gz-brv:hover .rbus { transform: rotate(-4deg) scale(1.05); } } @media (prefers-reduced-motion: reduce) { .rbus, .rbus .vlag { transition: none; } }
 .lijst .gz-brv { display: none; }
@@ -4749,7 +4749,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.01-4';
+const APP_VERSION = '2027.01.01-5';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -7025,11 +7025,14 @@ const brfTel = () => { const nu = dayStr(today()), L = brfLijst(); return { onde
 const brfStand = () => { const t = brfTel(); return t.concept ? 'Je brief is nog niet afgegeven' : t.onderweg ? t.onderweg + (t.onderweg === 1 ? ' brief' : ' brieven') + ' onderweg' : t.thuis ? t.thuis + (t.thuis === 1 ? ' brief' : ' brieven') + ' bewaard' : 'Schrijf een brief aan jezelf, voor later'; };
 // de rode brievenbus: paal = staat op een paal (in de krant), anders enkel de bak (op de plank). Het vlaggetje gaat op als er iets op je wacht
 const brfVlag = () => { const nu = dayStr(today()); return brfLijst().some(x => x.concept || (x.naar !== 'bewaard' && x.op <= nu && !x.open)); };
-const busSvg = paal => `<svg class="rbus${brfVlag() ? ' op' : ''}" viewBox="0 0 132 ${paal ? 168 : 112}" aria-hidden="true"><g stroke="#4a1712" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${paal ? '<path d="M58 104h18v60H58z" fill="#b98a55"/><path d="M62 108h5v52h-5z" fill="#d9ae78" stroke="none"/><path d="M44 164c6-9 14-8 18-3 5-7 15-7 18 0 6-4 12-2 14 3z" fill="#7fa35c"/>' : ''}
-<path d="M34 20H94a30 30 0 0 1 30 30V102H34z" fill="#c62f25"/><path d="M40 24H92a26 26 0 0 1 24 17C104 33 90 32 66 32H52z" fill="#ec5a48" stroke="none"/><path d="M68 92H122V100H68z" fill="#a3241c" stroke="none"/>
-<path d="M6 102V48a28 28 0 0 1 56 0v54z" fill="#e8412f"/><path d="M13 92V50a21 21 0 0 1 13-20" fill="none" stroke="#ff9a86" stroke-width="5"/>
-<path d="M17 62h34v10H17z" fill="#4a1712"/><path d="M12 46l36-9 6 21-4 9H19z" fill="#fffaf0"/><path d="M12 46l25 9 11-18" fill="none" stroke-width="3"/><path d="M17 69h34" stroke-width="5"/><circle cx="34" cy="86" r="4.500" fill="#f6c44f" stroke-width="3"/>
-<g class="vlag"><path d="M87 66V22" stroke-width="9"/><path d="M87 66V22" stroke="#f6c44f" stroke-width="3.500"/><path d="M87 18h25l-6 8 6 8H87z" fill="#f6c44f"/></g><circle cx="87" cy="67" r="5.500" fill="#f6c44f" stroke-width="3"/></g></svg>`;
+const busSvg = paal => {   // uitgesneden papier, zoals de kaften: lagen met een zachte schaduw, geen lijnen
+  const VORM = 'M12 101V50a27 27 0 0 1 27-27H91a28 28 0 0 1 28 28V101z', laag = (k, w) => `<path d="${VORM}" fill="${k}" stroke="${k}" stroke-width="${w}" stroke-linejoin="round" filter="url(#bs)"/>`;
+  return `<svg class="rbus${brfVlag() ? ' op' : ''}" viewBox="0 0 132 ${paal ? 172 : 112}" aria-hidden="true"><defs><filter id="bs" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="1.500" dy="2.200" stdDeviation="1.600" flood-color="#28140a" flood-opacity=".42"/></filter></defs>${paal ? '<path d="M57 100h18v64H57z" fill="#c9a06b" filter="url(#bs)"/><path d="M36 167c5-12 15-13 21-5 5-10 17-10 21 0 6-6 15-4 18 5z" fill="#4f7f68" filter="url(#bs)"/>' : ''}${laag('#6e1f19', 17)}${laag('#8f2b22', 9)}
+<path d="M39 23H91a28 28 0 0 1 28 28V101H39z" fill="#b5392c" filter="url(#bs)"/><path d="M39 23H91a28 28 0 0 1 24.500 14.500C100 33 84 35 66 35H55z" fill="#cb5140"/>
+<path d="M12 101V50a27 27 0 0 1 54 0v51z" fill="#d4553f" filter="url(#bs)"/><path d="M19 94V51a20 20 0 0 1 40 0V94z" fill="#8f2b22"/><path d="M19 94V58a20 20 0 0 1 40 0V94z" fill="#571812"/>
+<g filter="url(#bs)"><path d="M21 52l33-7 7 25-33 8z" fill="#f6ecd6"/></g><path d="M21 52l33-7-12 19z" fill="#fffaf0" filter="url(#bs)"/><path d="M19 71c13 4 27-3 40 0V94H19z" fill="#d4553f" filter="url(#bs)"/>
+<g class="vlag" filter="url(#bs)"><path d="M85 68V21a2.500 2.500 0 0 1 5 0V68z" fill="#e9b84f"/><path d="M88 19h25l-7 8.500 7 8.500H88z" fill="#f3c764"/></g><circle cx="87.500" cy="68" r="5.500" fill="#f6ecd6" filter="url(#bs)"/></svg>`;
+};
 const busTeken = () => { const e = $('.gz-brv .rbus'); if (e) e.classList.toggle('op', brfVlag()); };
 const brfMeld = () => { busTeken(); if (BRF.d) BRF.d.teken(); gzMeld(); homeKaart(); };
 // een blad openen: om te schrijven, of om te lezen als de brief aangekomen is
