@@ -289,31 +289,6 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .sr-bm { font-size: 12px; color: var(--t-b0362c); }
 .sr-txt { font-size: 13px; color: var(--t-5b544c); margin-top: 4px; line-height: 1.45; }
 .sr-txt mark { background: var(--b-f6dc8f); color: inherit; border-radius: 2px; }
-/* portefeuille met tickets (zoals Google Wallet) */
-#tickets.wallet { width: 100vw; height: 100dvh; border-radius: 0; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(34,32,30,.97); color: #fff; }
-#tickets.wallet[open] { display: flex; flex-direction: column; }
-#tickets.wallet::backdrop { background: transparent; }
-.w-head { display: flex; align-items: center; gap: 10px; padding: calc(10px + var(--safe-top)) 10px 6px 20px; }
-.w-head b { flex: 1; font: 600 20px var(--serif); }
-.w-head .icon { color: #fff; }
-.w-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px 0 calc(30px + var(--safe-bot)); }
-.w-stack { position: relative; width: min(560px, 92vw); margin: 0 auto; }
-.w-card {
-  position: absolute; left: 0; right: 0; aspect-ratio: 1.6; border-radius: 18px; overflow: hidden; cursor: pointer;
-  background: #e9e3d8 center / cover no-repeat; box-shadow: 0 -2px 10px rgba(0,0,0,.25), 0 10px 30px rgba(0,0,0,.35);
-  transition: top .35s cubic-bezier(.2,.8,.2,1), transform .5s cubic-bezier(.2,.8,.2,1), opacity .3s; touch-action: pan-y; user-select: none;
-}
-.w-card .w-top {
-  position: absolute; left: 0; right: 0; top: 0; padding: 14px 18px 26px; display: flex; align-items: baseline; gap: 10px;
-  background: linear-gradient(rgba(25,23,21,.82), rgba(25,23,21,.55) 70%, rgba(25,23,21,0));
-}
-.w-card .w-nm { flex: 1; min-width: 0; font: 600 16px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-card .w-dt { font-size: 13px; opacity: .8; }
-.w-card.in { transform: translateY(110vh); }
-.w-card.drag { transition: none; }
-.w-empty { text-align: center; color: rgba(255,255,255,.75); padding: 40px 20px; }
-.w-empty button { margin-top: 14px; }
-.w-hint { text-align: center; color: rgba(255,255,255,.5); font-size: 13px; margin: 16px 0 0; }
 #tview { width: 100vw; height: 100dvh; border-radius: 0; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--b-2c2a27); color: var(--d-fff); }
 #tview[open] { display: flex; flex-direction: column; }
 .tv-head { display: flex; align-items: center; gap: 10px; padding: calc(8px + var(--safe-top)) 10px 8px 16px; }
@@ -4321,14 +4296,6 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
   </form>
 </dialog>
 
-<dialog id="tickets" class="wallet">
-  <div class="w-head">
-    <b>Tickets &amp; reservaties</b>
-    <button type="button" class="icon" id="w-close" aria-label="Sluiten"><svg><use href="#i-close"/></svg></button>
-  </div>
-  <div id="tk-body" class="w-body"></div>
-</dialog>
-
 <dialog id="searchdlg" class="searchdlg">
   <div class="s-head">
     <svg><use href="#i-search"/></svg>
@@ -4766,7 +4733,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.01-8';
+const APP_VERSION = '2027.01.01-9';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6228,6 +6195,7 @@ function hkTaken(pg = vandaagPg()) {
 const hkFase = () => { const u = new Date().getHours(); return u >= 5 && u < 11 ? 'ochtend' : u < 18 ? 'dag' : 'avond'; };
 const hkDuur = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? m + ' min' : m < 120 && m % 60 ? `1u${String(m % 60).padStart(2, '0')}` : Math.round(m / 60) + ' uur'; };
 const HK_IC = {
+  ticket: '<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 8v1.500M14 11.300v1.500M14 14.600v1.500"/>',
   zon: '<circle cx="12" cy="12" r="4.200"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',
   maan: '<path d="M19 14.500A7.500 7.500 0 0 1 9.500 5 7.500 7.500 0 1 0 19 14.500z"/>',
   wolk: '<path d="M7.500 18.500a4 4 0 0 1-.3-8 5 5 0 0 1 9.600-1 4.500 4.500 0 0 1-.3 9z"/>',
@@ -6311,6 +6279,8 @@ function hkBleef(nu) {
 }
 // hoogstens één ding, en enkel als het telt: iemand jarig, een project dat bijna klaar moet zijn, of een mail die je vandaag wou opvolgen
 function hkLetOp() {
+  // een ticket voor vandaag gaat voor: dat heb je straks aan de deur nodig
+  const tk = !mapDicht('x-wallet') && walletStraks().find(x => x.d === dayStr(new Date())); if (tk) return { ic: 'ticket', t: tk.n, r: walletUur(tk.u), fn: () => openWallet(tk.id) };
   const jarig = (mapDicht('x-mens') ? [] : peopleAll()).map(p => ({ p, v: ppJarig(p) })).filter(x => x.v && x.v.over <= 1).sort((a, b) => a.v.over - b.v.over);
   if (jarig.length) {
     const { p, v } = jarig[0], n = jarig.filter(x => x.v.over === v.over).length - 1;
@@ -6365,6 +6335,7 @@ const HK_KAART = {
     const straks = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1)), voorbij = L.filter(r => r.end < nu).sort((a, b) => (a.start < b.start ? 1 : -1));
     return [straks.length ? 'Op reis' : 'Terugkijken', [...straks.map(r => rij(r, r.start <= nu ? `dag ${1 - tussenDagen(nu, r.start)} van ${tussenDagen(r.start, r.end) + 1}` : 'nog ' + dg(tussenDagen(nu, r.start)))), ...voorbij.map(r => rij(r, dg(tussenDagen(r.end, nu)) + ' geleden'))].slice(0, 7), 'Tik op het boek om een reis te maken'];
   },
+  'x-wallet': () => ['Je tickets', walletStraks().slice(0, 7).map(x => ({ l: x.d ? hkDag(new Date(x.d + 'T12:00:00')) : '', t: x.n, r: walletUur(x.u), nu: x.d === dayStr(new Date()), fn: () => openWallet(x.id) })), 'Geen tickets die eraan komen'],
   'x-gazet': () => ['In de krant', [...(POST.nu ? [{ t: 'Er ligt een brief voor je', r: 'Openen', let: 1, fn: () => openPost() }] : []), ...(GZ.nu ? [...new Set(GZ.nu.bladen.flatMap(b => b[1]))].slice(0, 7).map(id => ({ t: GZ.nu.stukken[id].kop, r: GZ.nu.stukken[id].rubriek || '', fn: () => openGazet(id) })) : []), ...(brfGast() ? [] : [{ t: 'Brievenbus', r: brfTel().onderweg ? brfTel().onderweg + ' onderweg' : '', fn: () => openBrieven() }])], 'Elke ochtend ligt hier een nieuwe krant'],
   'x-mail': () => ['Mail', mailNieuw().slice(0, 7).map(m => ({ t: m.n, r: m.s.slice(0, 40), nu: 1, fn: () => openMail() })), MAIL.geheugen.klaar ? 'Niets nieuws' : 'Tik op het boek om je mail te openen'],
   journal(j) {
@@ -6758,6 +6729,77 @@ async function openReis(id) {
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]); Promise.all(['reizen', 'projects', 'dagfotos', 'reisklaar'].map(n => logLoad(n).catch(() => {}))).then(() => { if (JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]) !== voor) ververs(); }); }; f.srcdoc = h;
   } catch { toast('Reisboek openen lukt nu niet'); closeLayer('reis'); }
 }
+/* ---------- Wallet: tickets, reizen en klantenkaarten met hun code ----------
+   Het scherm staat in wallet/ en draait in een frame, zoals Mail. Bewaard als logboek "wallet" (hoe een ticket eruitziet staat bovenaan wallet/wallet.js), beelden zoals overal.
+   Wat in je map "tickets & reservaties" op Drive ligt, komt er vanzelf bij. Lezen gebeurt op je toestel: er gaat niets naar een andere dienst. */
+const WALLET = { f: null, dicht: null, start: '' };
+const walletStraks = () => { const nu = dayStr(new Date()); return logItems('wallet').filter(x => x.s !== 'kaart' && !x.weg && (!x.d || x.d >= nu)).sort((a, b) => ((a.d || '9') + (a.u || '9') < (b.d || '9') + (b.u || '9') ? -1 : 1)); };
+const walletUur = u => (u ? u.replace(/^0/, '').replace(':', 'u') : '');
+const walletApi = {
+  lijst: () => logItems('wallet').map(kopie), bekend: () => logOf('wallet').items.map(x => x.id),   // bekend: ook wat je verwijderde, anders komt het uit je map terug
+  zet(x) { logPut('wallet', x); homeKaart(); homeExtrasLabels(); }, wis(id) { logDel('wallet', id); homeKaart(); homeExtrasLabels(); },
+  foto: id => imgGet(id), async bewaarFoto(d) { const id = 'w' + nUid(); await imgPut(id, d); return id; },
+  bestanden: async () => { const r = await ticketFiles(); return r && r.files; }, toon: f => viewTicket(f), archiveer: f => archiveTicket(f),
+  // de bladzijden van een pdf of foto: de tekst, een groot beeld om codes in te zoeken, en een kleiner om te bewaren
+  async blaadjes(f) {
+    const jpg = async c => { const s = Math.min(1, 1100 / c.width), k = document.createElement('canvas'); k.width = Math.round(c.width * s); k.height = Math.round(c.height * s); k.getContext('2d').drawImage(c, 0, 0, k.width, k.height); return canvasData(k, 0.82); };
+    const pixels = c => c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    if (!/\.pdf$/i.test(f.name || '') && f.type !== 'application/pdf') {
+      const bm = await smallBitmap(f, 2000), s = Math.min(1, 2000 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s);
+      const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height); bm.close && bm.close();
+      return [{ regels: [], data: pixels(c), jpg: await jpg(c) }];
+    }
+    const lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise, uit = [];
+    try {
+      for (let i = 1; i <= Math.min(doc.numPages, 10); i++) {
+        const pg = await doc.getPage(i), b = pg.getViewport({ scale: 1 }).width, teken = async w => { const vp = pg.getViewport({ scale: w / b }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise; return c; };
+        const c = await teken(1500), regels = []; let r = null;
+        for (const t of (await pg.getTextContent()).items) { if (!t.str) { if (t.hasEOL) r = null; continue; } const y = t.transform[5], g = Math.hypot(t.transform[2], t.transform[3]) || t.height || 0; if (r && Math.abs(r.y - y) < Math.max(2, g * .4)) { r.t += (t.transform[4] - r.x > g * .25 ? ' ' : '') + t.str; r.g = Math.max(r.g, g); } else regels.push(r = { t: t.str, g, y }); r.x = t.transform[4] + t.width; if (t.hasEOL) r = null; }
+        // vond hij geen code, dan nog eens scherper (enkel de eerste bladzijden, daar staat ze bijna altijd)
+        uit.push({ regels: regels.map(({ t, g }) => ({ t, g })), data: pixels(c), jpg: await jpg(c), scherper: i <= 2 ? async () => pixels(await teken(2400)) : null });
+      }
+    } catch (e) { doc.destroy(); throw e; }
+    uit.klaar = () => doc.destroy(); return uit;
+  },
+  // gedeeld vanuit een andere app: sw.js legt de bestanden even klaar
+  async gedeeld() {
+    const L = WALLET.files; WALLET.files = null; if (L) return L; if (!('caches' in window) || !WALLET.deel) return []; WALLET.deel = false; const c = await caches.open('wallet-deel'), uit = [];
+    for (const k of await c.keys()) { const r = await c.match(k), b = await r.blob(); uit.push(new File([b], decodeURIComponent(r.headers.get('x-naam') || 'ticket'), { type: r.headers.get('content-type') || b.type })); await c.delete(k); }
+    return uit;
+  },
+  neem(f) { WALLET.files = [f]; openWallet(); },   // een bijlage uit Mail
+  agenda(x) { closeLayer('wallet'); setTimeout(async () => { const s = new Date(x.d + 'T' + (x.u || '00:00')); AG.at = agDay(s); await openAgenda(); agEdit(null, s, !x.u, null, x.n, x.p); }, 260); },
+  thema() { const o = document.documentElement, c = getComputedStyle(o); return { nacht: o.hasAttribute('data-nacht'), v: { '--paper': c.getPropertyValue('--paper'), '--put': c.getPropertyValue('--put'), '--vb': c.getPropertyValue('--safe-top') || '0px', '--vo': c.getPropertyValue('--safe-bot') || '0px' } }; },
+  start() { const a = WALLET.start; WALLET.start = ''; return a; },
+  dicht: () => closeLayer('wallet'), nest() {}, naastKan: () => naastKan(), naast: id => openNaast({ key: 'x-wallet', wat: id || '' }),
+};
+async function openWallet(id, onClose) {
+  if (slotEerst('x-wallet', () => openWallet(id, onClose))) { if (onClose) onClose(); return; }
+  if (WALLET.dicht) { if (WALLET.deel || WALLET.files) walletApi.gedeeld().then(f => f.length && WALLET.f.contentWindow.walletNeem(f)).catch(() => {}); return; }
+  WALLET.start = id || '';
+  const d = el('dialog', 'deel'), f = WALLET.f = el('iframe'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, stil = false;
+  d.setAttribute('aria-label', 'Wallet'); f.title = 'Wallet'; f.allow = 'camera; screen-wake-lock'; d.append(f);
+  const ruim = () => {
+    if (weg) return; weg = true; WALLET.dicht = null; walletApi.nest = () => {};
+    try { f.contentWindow.walletSluit(); } catch {}
+    const af = () => { d.close(); d.remove(); WALLET.f = null; homeExtrasLabels(); homeKaart(); if (onClose) onClose(); };
+    if (rustig) af(); else d.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
+  };
+  WALLET.dicht = ruim; pushLayer('wallet', ruim);
+  // staat er een ticket of een venster open, dan sluit de terugknop eerst dat (zelfde manier als bij Mail)
+  walletApi.nest = aan => {
+    if (weg || aan === hasLayer('wallet-in')) return;
+    if (aan) pushLayer('wallet-in', () => { if (stil) stil = false; else if (!weg) try { f.contentWindow.walletTerug(); } catch {} setTimeout(() => { try { f.contentWindow.walletNest(); } catch {} }, 60); }); else { stil = true; closeLayer('wallet-in'); }
+  };
+  d.oncancel = e => { e.preventDefault(); try { closeLayer(hasLayer('wallet-in') ? 'wallet-in' : 'wallet'); } catch {} }; d.onkeydown = e => e.stopPropagation();
+  document.body.append(d); d.showModal();
+  if (!rustig) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  try {
+    const [r] = await Promise.all([fetch('wallet/index.html?v=' + APP_VERSION), logLocal('wallet')]); if (!r.ok) throw new Error(r.status);
+    const h = (await r.text()).replace('<head>', '<head><base href="wallet/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
+    if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify(walletApi.lijst()); logLoad('wallet').catch(() => {}).then(() => { if (!weg && JSON.stringify(walletApi.lijst()) !== voor) try { f.contentWindow.walletNieuw(); } catch {} }); }; f.srcdoc = h;
+  } catch { toast('Wallet openen lukt nu niet'); closeLayer('wallet'); }
+}
 /* ---------- De Gazet: een krant met het nieuws van de dag, en de map Knipsels ----------
    De schermen staan in gazet/ en draaien in een webframe zoals Mail. Claude schrijft elke ochtend (ma tot za) een editie en zet ze als eigen bestandje in Drive:
    data/log-gazet<datum in letters, 0 = a>.json, met één item { id: datum, updated, ed }. De app leest die enkel. Op dit toestel blijven de twee laatste staan (kv 'gazet'), dus de krant opent ook zonder internet.
@@ -6806,11 +6848,11 @@ async function klaarLeggen() {
   if (ls.get('journal-klaar') === APP_VERSION || !navigator.serviceWorker.controller || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
   const haal = async f => { const r = await fetch(f, { priority: 'low' }); if (!r.ok) throw new Error(r.status); return r; }, v = '?v=' + APP_VERSION;
   try {
-    for (const b of ['gazet/index.html', 'gazet/knipsels.html', 'mail/index.html', 'reis/index.html', 'weer/index.html']) {
+    for (const b of ['gazet/index.html', 'gazet/knipsels.html', 'mail/index.html', 'reis/index.html', 'weer/index.html', 'wallet/index.html']) {
       const h = await (await haal(b + v)).text(), map = b.split('/')[0];
       await Promise.all([...h.matchAll(/(?:src|href)="([^"]+)\?v=0"/g)].map(m => haal(map + '/' + m[1] + v)));
     }
-    await Promise.all([...['mail/gmail.js', 'post/post.css', 'post/post.js', 'post/brief.css', 'post/brief.js'].map(f => f + v), 'mail/m.woff2', 'gazet/titel.woff2', 'gazet/lees.woff2', PDFJS + '.min.js', PDFJS + '.worker.min.js'].map(haal));
+    await Promise.all([...['mail/gmail.js', 'post/post.css', 'post/post.js', 'post/brief.css', 'post/brief.js'].map(f => f + v), 'mail/m.woff2', 'gazet/titel.woff2', 'gazet/lees.woff2', PDFJS + '.min.js', PDFJS + '.worker.min.js', 'lib/zxing-3.1.9.js', 'lib/zxing-3.1.9.wasm'].map(haal));
     ls.set('journal-klaar', APP_VERSION);
   } catch {}   // geen of te traag internet: de volgende keer
 }
@@ -7089,7 +7131,7 @@ async function openBrieven() {
 const NAAST = { nu: null, frames: new Set(), foto: null, wacht: new Set(), t: 0 };
 const NAAST_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>';
 const NAAST_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets', dr: 'x-droom' };
-const NAAST_OPEN = { 'x-agenda': () => openAgenda(), 'x-media': () => openLogPagina(), 'x-proj': () => openProjects(), 'x-mens': () => openPeople(), 'x-rec': () => openRecipes(), 'x-kast': () => openKast(), 'x-schets': () => openSchetsen(), 'x-droom': () => openDromen(), 'x-reis': w => openReis(w), 'x-mail': () => openMail(), 'x-gazet': () => openGazet(), 'x-knip': () => openKnipsels() };
+const NAAST_OPEN = { 'x-agenda': () => openAgenda(), 'x-media': () => openLogPagina(), 'x-proj': () => openProjects(), 'x-mens': () => openPeople(), 'x-rec': () => openRecipes(), 'x-kast': () => openKast(), 'x-schets': () => openSchetsen(), 'x-droom': () => openDromen(), 'x-reis': w => openReis(w), 'x-wallet': w => openWallet(w), 'x-mail': () => openMail(), 'x-gazet': () => openGazet(), 'x-knip': () => openKnipsels() };
 const naastKan = () => !!HELFT || innerWidth >= 1000 && innerHeight >= 500;   // in een vak: er kan er een bij, tot vier
 if (HELFT) document.documentElement.classList.add('helft');
 function naastKnop(key) {
@@ -7100,6 +7142,7 @@ function naastKnop(key) {
 function naastNu() {
   if (REIS.dicht) { let wat = ''; try { wat = REIS.f.contentWindow.reisNu(); } catch {} return { key: 'x-reis', wat }; }
   if (MAIL.dicht) return { key: 'x-mail' };
+  if (WALLET.dicht) { let wat = ''; try { wat = WALLET.f.contentWindow.walletNu(); } catch {} return { key: 'x-wallet', wat }; }
   if (GZ.dicht) return { key: 'x-gazet' };
   if (KN.dicht) return { key: 'x-knip' };
   const o = $$('body > .ov').filter(x => !x._weg).map(x => NAAST_BOEK[x.className.split(' ')[1]]).filter(Boolean).pop(); if (o) return { key: o };
@@ -7153,6 +7196,7 @@ function naastTeken() {   // niet hertekenen terwijl je typt of een kaartje open
   const ov = ovTop(), a = document.activeElement;
   if (document.querySelector('body > .fc.big, dialog.fg') || (ov && a && ov.contains(a) && /INPUT|TEXTAREA/.test(a.tagName))) { naastKrijg.t = setTimeout(naastTeken, 1500); return; }
   if (REIS.dicht) try { REIS.f.contentWindow.reisNieuw(); } catch {}
+  if (WALLET.dicht) try { WALLET.f.contentWindow.walletNieuw(); } catch {}
   gzMeld();
   if (AG.ov && AG.ov.isConnected && AG.refresh) AG.refresh();
   if (ov && ov !== AG.ov && ov._redraw) ov._redraw();
@@ -9359,6 +9403,7 @@ function zoekOveral(q) {
   kijk('x-mens', 'Contacten', peopleAll().filter(p => !(p.own && p.own.hidden)), nm, x => openPeople(x.id));
   kijk('x-proj', 'Projecten', logItems('projects'), nm, x => openProjects(x.id));
   kijk('x-reis', 'Reisboek', reisLijst(), nm, x => openReis(x.id));
+  kijk('x-wallet', 'Wallet', logItems('wallet'), x => x.n, x => openWallet(x.id));
   kijk('x-gazet', 'Knipsels', knAlle(), x => x.kop, x => openKnipsels(x.id));
   kijk('x-rec', 'Recepten', logItems('recipes'), nm, x => openRecipes(x.id));
   kijk('x-media', 'Films', logItems('films'), nm, () => openLogPagina('films'));
@@ -9398,7 +9443,7 @@ function zoekToon(q, res, dicht) {
   if (alle.length > hits.length) res.append(el('p', 'muted small', 'Enkel de eerste 300 resultaten.'));
   return { rest, alle };
 }
-const zoekLaden = () => Promise.all(['people', 'projects', 'reizen', 'recipes', 'films', 'games', 'objects', 'knipsels'].map(n => logLocal(n)));
+const zoekLaden = () => Promise.all(['people', 'projects', 'reizen', 'recipes', 'films', 'games', 'objects', 'knipsels', 'wallet'].map(n => logLocal(n)));
 async function openSearch() {
   const d = $('#searchdlg'), inp = $('#q'), res = $('#s-res');
   const dicht = fn => { d.close(); fn(); };
@@ -12199,7 +12244,7 @@ async function logStuur(n) {
    Botsing: hetzelfde blad of kaartje werd hier én elders aangepast sinds dit toestel het laatst in Drive keek. De nieuwste versie blijft staan,
    de andere gaat naar het logboek "botsingen" (dus ook te zien op je andere toestellen) tot je kiest.
    BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
-const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', reisklaar: 'Reisboek, klaargezet', postklaar: 'Brieven, klaargezet', knipsels: 'Knipsels', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
+const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', wallet: 'Wallet', reisklaar: 'Reisboek, klaargezet', postklaar: 'Brieven, klaargezet', knipsels: 'Knipsels', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
 const logNaam = n => LOG_NAAM[n] || n;
 const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels', 'reisklaar', 'postklaar']);   // daar mag de laatste gewoon winnen
 const BASIS = {};
@@ -12246,8 +12291,8 @@ function meldBotsing(n, blijft, oud) {
 }
 const botsLijst = () => logOf('botsingen').items.filter(x => !x.del && x.oud);
 const botsDoel = b => (b.soort === 'fieldnotes' ? S.notes.pages : logOf(b.soort).items).find(x => x.id === b.doel);
-const BOTS_BOEK = { fieldnotes: 'fieldnotes', dreams: 'x-droom', films: 'x-media', series: 'x-media', games: 'x-media', books: 'x-media', watch: 'x-media', people: 'x-mens', objects: 'x-kast', recipes: 'x-rec', projects: 'x-proj', reizen: 'x-reis' };
-const botsTitel = b => { const m = BOTS_BOEK[b.soort]; if (m && mapDicht(m)) return m === NJ.key ? 'Fieldnotes' : HOME_EXTRA[m].title; const o = botsDoel(b) || b.oud; return b.soort === 'fieldnotes' ? 'Fieldnotes ' + (o.ti || fmtDay(pgIso(o))) : o.title || o.name || o.t || logNaam(b.soort); };
+const BOTS_BOEK = { fieldnotes: 'fieldnotes', dreams: 'x-droom', films: 'x-media', series: 'x-media', games: 'x-media', books: 'x-media', watch: 'x-media', people: 'x-mens', objects: 'x-kast', recipes: 'x-rec', projects: 'x-proj', reizen: 'x-reis', wallet: 'x-wallet' };
+const botsTitel = b => { const m = BOTS_BOEK[b.soort]; if (m && mapDicht(m)) return m === NJ.key ? 'Fieldnotes' : HOME_EXTRA[m].title; const o = botsDoel(b) || b.oud; return b.soort === 'fieldnotes' ? 'Fieldnotes ' + (o.ti || fmtDay(pgIso(o))) : o.title || o.name || o.n || o.t || logNaam(b.soort); };
 function botsKlaar(b, wat) {   // wat: 'zo' = laten staan, 'oud' = de andere versie, 'beide' = de ontbrekende regels erbij
   const nu = nowIso(), D = b.soort === 'fieldnotes' ? S.notes.pages : logOf(b.soort).items, i = D.findIndex(x => x.id === b.doel), cur = D[i];
   if (wat === 'beide' && cur) { const er = new Set(cur.lines.map(l => mdStrip(l.t).trim())); cur.lines = cur.lines.concat(kopie(b.oud.lines).filter(l => mdStrip(l.t).trim() && !er.has(mdStrip(l.t).trim()))); cur.updated = nu; }
@@ -15678,6 +15723,7 @@ const homeSub = {
   mail: () => { const n = mailNieuw().length; return !MAIL.geheugen.klaar ? 'je Gmail' : n ? `${n} nieuw` : 'niets nieuws'; },
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
   reis: () => { const nu = dayStr(new Date()), L = reisLijst(), e = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1))[0], n = e && tussenDagen(nu, e.start); return e ? (n > 0 ? `nog ${n} ${n === 1 ? 'dag' : 'dagen'}` : 'je bent op reis') : L.length ? `${L.length} ${L.length === 1 ? 'reis' : 'reizen'}` : 'je reizen'; },
+  wallet: () => { const e = walletStraks()[0], n = e && e.d ? tussenDagen(dayStr(new Date()), e.d) : -1; return n === 0 ? 'ticket voor vandaag' : n === 1 ? 'ticket voor morgen' : n > 1 ? `volgende over ${n} dagen` : 'tickets en kaarten'; },
   gazet: () => (POST.nu ? 'er ligt een brief voor je' : gzDag()),
   proj: () => { const n = pjItems().filter(p => !pjReis(p) && (p.status || 'lopend') === 'lopend').length; return n ? `${n} lopend` : 'notebook'; },
   media: () => { const f = logItems('films').length, g = logItems('games').length; return [f && `${f} film${f === 1 ? '' : 's'}`, g && `${g} game${g === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || 'films en games'; },
@@ -15704,6 +15750,7 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-schets', 'Schetsen', homeSub.schets, '#bcc08c', '#26221e', () => openSchetsen());   // alle pagina's met het onderwerp Schetsen, uit al je journals
   fxBoek(track, 'x-droom', 'Dreamjournal', homeSub.droom, '#2f3560', '#fbf4e6', () => openDromen());
   fxBoek(track, 'x-reis', 'Reisboek', homeSub.reis, '#3f8d8b', '#fbf4e6', () => openReis());
+  fxBoek(track, 'x-wallet', 'Wallet', homeSub.wallet, '#55704f', '#fbf4e6', () => openWallet());
   fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#b5b8dd', '#26221e', () => openProjects());
   const gz = fxBoek(track, 'x-gazet', 'De Gazet', homeSub.gazet, '#d5cbb4', '#26221e', () => openGazet());
   if (gz) {   // geen boek met een kaft maar een geplooide krant: ze draait en flapt zelf open
@@ -15711,7 +15758,7 @@ function homeExtras(track, books) {
     gz.onclick = async () => { const map = slotMap('x-gazet'); if (opSlot(map) && !await slotOpen(map)) return; scrollToBook('x-gazet', true); buzz(6); openGazet(); };
     if (!window.GAST) { const br = el('span', 'gz-brv'); br.title = 'Brievenbus'; br.innerHTML = busSvg(); logLocal('post').then(busTeken); br.onclick = e => { e.stopPropagation(); if (gz.classList.contains('center')) { buzz(6); openBrieven(); } else scrollToBook('x-gazet', true); }; $('.c-book', gz).append(br); }   // de rode brievenbus: rechtstreeks naar de brievenbus
   }
-  for (const n of ['films', 'games', 'objects', 'people', 'reizen']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
+  for (const n of ['films', 'games', 'objects', 'people', 'reizen', 'wallet']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);
   if (!logLoaded.knipsels) logLocal('knipsels').then(homeExtrasLabels);
   if (!GZ.eds) gzLokaal();
@@ -19370,10 +19417,10 @@ function agTijdblok(row, pg, l, sluit) {
   });
 }
 // ---------- een afspraak maken of aanpassen; de agenda's kies je als tags ----------
-function agEdit(it0, startAt, allDay, endAt, titel) {
+function agEdit(it0, startAt, allDay, endAt, titel, plaats) {
   const isNew = !it0;
   const pri = (AG.cals.find(c => c.primary) || AG.cals[0] || {}).id;
-  const it = it0 ? { ...it0, cals: it0.cals.slice(), ids: { ...it0.ids } } : { title: titel || '', start: startAt || new Date(), end: allDay ? (endAt || agAdd(agDay(startAt || new Date()), 1)) : (endAt || new Date(+(startAt || new Date()) + 36e5)), allDay: !!allDay, loc: '', desc: '', cals: pri ? [pri] : [], ids: {}, groep: '' };
+  const it = it0 ? { ...it0, cals: it0.cals.slice(), ids: { ...it0.ids } } : { title: titel || '', start: startAt || new Date(), end: allDay ? (endAt || agAdd(agDay(startAt || new Date()), 1)) : (endAt || new Date(+(startAt || new Date()) + 36e5)), allDay: !!allDay, loc: plaats || '', desc: '', cals: pri ? [pri] : [], ids: {}, groep: '' };
   if (AG.clip && startAt && isNew) { agPaste(startAt); return; }
   ovOpen('ag-ed zacht', isNew ? 'Nieuwe afspraak' : (it.title || 'Afspraak'), ov => {
     const save = el('button', 'ov-btn', 'Bewaren'); save.type = 'button';
@@ -24937,6 +24984,7 @@ async function start(src) {
     if (deel.some(Boolean)) { try { history.replaceState(history.state, '', location.pathname); } catch {} setTimeout(() => deelNaarNotes(...deel), 80); }
     if (q) { try { history.replaceState(history.state, '', location.pathname); } catch {}
       if (q === 'melding') setTimeout(() => meldOpen(sp.get('p'), sp.get('a')), 50);
+      else if (q === 'wallet') setTimeout(() => { WALLET.deel = sp.has('deel'); openWallet(); }, 50);
       else if (q === 'agenda') setTimeout(() => openAgenda(), 50);
       else if (q === 'projecten' || q === 'projects') setTimeout(() => openProjects(), 50);
       else if (q === 'vandaag') setTimeout(openVandaag, 50);
@@ -25386,7 +25434,7 @@ function bindUI() {
     for (const k of await idb.keys('pdfs')) if (String(k).startsWith('ticket:')) await idb.del('pdfs', k);
     for (const f of files) await idb.set('pdfs', 'ticket:' + f.name, f);
     updateTicketSettings();
-    if ($('#tickets').open) openTickets();
+    if (WALLET.f) try { WALLET.f.contentWindow.walletDrive(); } catch {}
   };
 
   $('#set-add-pdf').onclick = () => $('#file-input').click();
@@ -25533,90 +25581,8 @@ async function archiveTicket(f) {
   await idb.del('pdfs', 'ticket:' + f.name);   // gekozen bestanden (gsm): enkel hier verbergen
   return 'hidden';
 }
-// portefeuille: alle open tickets als kaarten op een stapel; tik = openen, opzij vegen = archiveren
-async function openTickets(onClose) {
-  const d = $('#tickets'), body = $('#tk-body');
-  body.innerHTML = '';
-  $('#w-close').onclick = () => d.close();
-  d.onclose = () => { if (onClose) onClose(); };
-  if (!d.open) d.showModal();
-  let res = null;
-  try { res = await ticketFiles(); } catch (e) { body.append(el('p', 'w-empty', e.message)); return; }
-  if (!res) {
-    const p = el('div', 'w-empty');
-    p.append(el('div', null, 'Nog geen tickets-map gekoppeld.'));
-    const b = el('button', 'btn', 'Tickets-map kiezen…');
-    b.type = 'button';
-    b.onclick = pickTickets;
-    p.append(b);
-    body.append(p);
-    return;
-  }
-  if (!res.files.length) { body.append(el('p', 'w-empty', 'Geen openstaande tickets. Alles zit in het archief.')); return; }
-  const stack = el('div', 'w-stack');
-  body.append(stack);
-  const files = res.files.slice();
-  const cardEls = [];
-  const layout = () => {
-    const w = stack.clientWidth, h = w / 1.6;
-    const step = Math.max(58, Math.min(84, h * 0.24));
-    cardEls.forEach((c, i) => { c.style.top = i * step + 'px'; c.style.zIndex = String(i + 1); });
-    stack.style.height = (cardEls.length ? (cardEls.length - 1) * step + h : 0) + 'px';
-  };
-  files.forEach((f, i) => {
-    const c = el('div', 'w-card in');
-    const top = el('div', 'w-top');
-    top.append(el('span', 'w-nm', f.name.replace(TICKET_RE, '')),
-      el('span', 'w-dt', new Date(f.lastModified).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' })));
-    c.append(top);
-    ticketThumb(f).then(u => { if (u) c.style.backgroundImage = `url("${u}")`; });
-    // vegen
-    let st = null;
-    c.addEventListener('pointerdown', e => { st = { x: e.clientX, y: e.clientY, on: false, id: e.pointerId }; });
-    c.addEventListener('pointermove', e => {
-      if (!st || e.pointerId !== st.id) return;
-      const dx = e.clientX - st.x, dy = e.clientY - st.y;
-      if (!st.on) {
-        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
-        st.on = true;
-        c.setPointerCapture(e.pointerId);
-        c.classList.add('drag');
-      }
-      c.style.transform = `translateX(${dx}px) rotate(${dx * 0.03}deg)`;
-      c.style.opacity = String(Math.max(0.35, 1 - Math.abs(dx) / (c.clientWidth * 1.2)));
-    });
-    const end = async e => {
-      if (!st || e.pointerId !== st.id) return;
-      const s0 = st;
-      st = null;
-      const dx = e.clientX - s0.x;
-      if (!s0.on) { if (e.type === 'pointerup' && Math.hypot(dx, e.clientY - s0.y) < 8) viewTicket(f); return; }
-      c.classList.remove('drag');
-      const back = () => { c.style.transform = ''; c.style.opacity = ''; };
-      if (Math.abs(dx) < c.clientWidth * 0.33) { back(); return; }
-      c.style.transform = `translateX(${Math.sign(dx) * c.clientWidth * 0.45}px) rotate(${Math.sign(dx) * 4}deg)`;
-      const ok = await confirmBox('Ticket archiveren?', `“${f.name.replace(TICKET_RE, '')}” gaat naar de map “archief”.`, 'Archiveren');
-      if (!ok) { back(); return; }
-      try {
-        const how = await archiveTicket(f);
-        c.style.transform = `translateX(${Math.sign(dx) * 120}vw)`;
-        c.style.opacity = '0';
-        setTimeout(() => { c.remove(); cardEls.splice(cardEls.indexOf(c), 1); layout(); if (!cardEls.length) body.append(el('p', 'w-empty', 'Geen openstaande tickets meer.')); }, 350);
-        toast(how === 'moved' ? 'Naar het archief verplaatst' : 'Verborgen op dit toestel');
-      } catch (err) { back(); toast('Archiveren mislukt: ' + err.message, 5000); }
-    };
-    c.addEventListener('pointerup', end);
-    c.addEventListener('pointercancel', end);
-    cardEls.push(c);
-    stack.append(c);
-  });
-  layout();
-  // kaarten schuiven één voor één omhoog
-  cardEls.forEach((c, i) => setTimeout(() => c.classList.remove('in'), 40 + i * 45));
-  if (ls.get('journal-hints') !== '0') body.append(el('p', 'w-hint', 'Tik een ticket om het te openen. Veeg opzij om het te archiveren.'));
-  new ResizeObserver(layout).observe(stack);
-}
-
+// alle tickets samen: het boek Wallet
+const openTickets = onClose => openWallet('', onClose);
 async function viewTicket(f) {
   const d = $('#tview'), body = $('#tv-body');
   $('#tv-title').textContent = f.name.replace(TICKET_RE, '');
@@ -25650,7 +25616,6 @@ async function pickTickets() {
       toast(`Tickets-map “${h.name}” gekoppeld`);
       if (S.flip) buildScrubber();
       updateTicketSettings();
-      if ($('#tickets').open) openTickets();
     } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
   } else $('#tickets-input').click();
 }
@@ -26107,7 +26072,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { weer: weerApi, openWeer, openNaast, mail: mailApi, muziek: muziekApi, reis: reisApi, gazet: gazetApi, knipsels: knipApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { weer: weerApi, openWeer, openNaast, wallet: walletApi, openWallet, mail: mailApi, muziek: muziekApi, reis: reisApi, gazet: gazetApi, knipsels: knipApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();

@@ -21,6 +21,7 @@
     menu: ['M4.500 7.500h15M4.500 12h15M4.500 16.500h15'],
     zoek: ['M10.500 4.500a6 6 0 1 0 0 12 6 6 0 0 0 0-12z', 'M15 15l4.500 4.500'],
     kruis: ['M6 6l12 12M18 6L6 18'],
+    ticket: ['M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z', 'M14 8v1.500M14 11.300v1.500M14 14.600v1.500'],
     import: ['M12 4v10', 'M8 10.500l4 4 4-4', 'M4 15.500V20h16v-4.500'],
     klok: ['M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z', 'M12 7.500V12l3 2'],
     boek: ['M12 6.500C10 5 7 4.500 4 5v13c3-.500 6 0 8 1.500', 'M12 6.500C14 5 17 4.500 20 5v13c-3-.500-6 0-8 1.500V6.500'],
@@ -1379,6 +1380,26 @@
     b.onclick = () => importeer(m, deel);
     return b;
   }
+  // een ticket uit een mail: de bijlage rechtstreeks in de Wallet
+  function walletKnop(x) {
+    const W = parent.journalApp?.wallet;
+    if (!W || !(/\.(pdf|pkpass|png|jpe?g|webp)$/i.test(x.n) || /pdf|pkpass/.test(x.type))) return [];
+    const b = $('button', 'drk');
+    b.append(ic('ticket'));
+    b.title = x.n + ' in je Wallet';
+    b.setAttribute('aria-label', b.title);
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const r = await D.roep('bijlage', { msg: x.msg, deel: x.deel });
+        W.neem(new File([D.b64(r.data)], x.n, { type: x.type }));
+      } catch (e) {
+        fout(e);
+      }
+      b.disabled = false;
+    };
+    return [b];
+  }
   async function importeer(m, deel) {
     m = zoekM(m.id);
     deel = deel || m.bij[0];
@@ -1952,7 +1973,7 @@
       a.append(ic('clip'), $('span', '', x.n), ic('uit'));
       a.setAttribute('aria-label', x.n + ' openen');
       a.onclick = () => openBij(x, a);
-      w.append(a, driveKnop(m, x.n + ' naar Import op Drive', x));
+      w.append(a, ...walletKnop(x), driveKnop(m, x.n + ' naar Import op Drive', x));
       t.append(w);
     }
     t.append(lichaam(m, h));

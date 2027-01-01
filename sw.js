@@ -1,6 +1,6 @@
 // Journal webapp: opent meteen vanaf je toestel en werkt ook zonder internet.
 // De app zelf: eerst de bewaarde versie, op de achtergrond de nieuwste ophalen. Is die anders, dan krijgt de pagina een seintje.
-// De schermen (mail/, gazet/, reis/, post/) hebben ?v=versie in hun adres: eens bewaard komen ze altijd van je toestel, zonder op het net te wachten. Dus: elke wijziging = APP_VERSION ophogen.
+// De schermen (mail/, gazet/, reis/, post/, wallet/) hebben ?v=versie in hun adres: eens bewaard komen ze altijd van je toestel, zonder op het net te wachten. Dus: elke wijziging = APP_VERSION ophogen.
 // Kaften en lib/ (de PDF-lezer) veranderen nooit onder dezelfde naam. Letters, tekeningen en lijsten: van je toestel, op de achtergrond nakijken.
 const C = 'journal-app-1';
 self.addEventListener('install', () => self.skipWaiting());
@@ -30,8 +30,24 @@ async function ververs(key, oud, clientId) {
   return r;
 }
 
+// Delen vanuit een andere app (manifest, share_target). Een pdf, foto of Wallet-bestand: even klaarleggen en de Wallet openen (walletApi.gedeeld haalt ze op en ruimt ze op).
+// Tekst of een link: zoals vroeger in het adres, dan gaat het naar je fieldnotes
+async function gedeeld(req) {
+  const thuis = new URL('./', self.registration.scope);
+  try {
+    const d = await req.formData(), F = d.getAll('bestand').filter(f => f && f.size);
+    if (F.length) {
+      await caches.delete('wallet-deel'); const c = await caches.open('wallet-deel');
+      for (const [i, f] of F.entries()) await c.put(new URL('wallet-deel/' + i, thuis).href, new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream', 'x-naam': encodeURIComponent(f.name || 'ticket') } }));
+      thuis.search = '?open=wallet&deel=1';
+    } else for (const k of ['title', 'text', 'url']) if (d.get(k)) thuis.searchParams.set(k, d.get(k));
+  } catch (x) { console.warn('delen', x); thuis.search = '?open=wallet'; }
+  return Response.redirect(thuis.href, 303);
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
+  if (req.method === 'POST' && req.mode === 'navigate' && new URL(req.url).searchParams.has('delen')) { e.respondWith(gedeeld(req)); return; }
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
@@ -48,7 +64,7 @@ self.addEventListener('fetch', e => {
     }
     if (u.searchParams.has('u')) return;   // controle op updates: altijd rechtstreeks
     const v = u.searchParams.get('v'), key = u.origin + u.pathname + (v ? '?v=' + v : '');
-    const vast = v || /\/(kaft\/[\w-]+\.webp|lib\/[\w.-]+\.js)$/.test(u.pathname), traag = /\.(woff2|webp|png|svg|txt)$/.test(u.pathname);
+    const vast = v || /\/(kaft\/[\w-]+\.webp|lib\/[\w.-]+\.(js|wasm))$/.test(u.pathname), traag = /\.(woff2|webp|png|svg|txt)$/.test(u.pathname);
     e.respondWith((async () => {
       const oud = vast || traag ? await caches.match(key) : null;
       if (oud && vast) return oud;
