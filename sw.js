@@ -36,6 +36,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin === location.origin) {
     if (req.mode === 'navigate') {
+      if (/\/reis\/mee\.html$/.test(u.pathname)) return;   // meekijken met een reis: een eigen pagina, buiten de app om
       if (/\/muziek\/$/.test(u.pathname)) return;   // Muziek is een eigen pagina in een frame: YouTube wil een echt adres zien
       const key = new URL('./', self.registration.scope).href;
       e.respondWith((async () => {
@@ -46,6 +47,7 @@ self.addEventListener('fetch', e => {
       })());
       return;
     }
+    if (/\/reis\/mee\.html$/.test(req.referrer.split(/[?#]/)[0])) return;   // ook de bestanden van die pagina: ze mogen de bewaarde schermen van de app niet verdringen
     if (u.searchParams.has('u')) return;   // controle op updates: altijd rechtstreeks
     const v = u.searchParams.get('v'), key = u.origin + u.pathname + (v ? '?v=' + v : '');
     const vast = v || /\/(kaft\/[\w-]+\.webp|lib\/[\w.-]+\.js)$/.test(u.pathname), traag = /\.(woff2|webp|png|svg|txt)$/.test(u.pathname);
