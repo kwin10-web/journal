@@ -111,7 +111,7 @@ window.brievenBus = B => {
   };
   const leg = () => {
     raf = 0; if (!R.length) return; const y = rol.scrollTop / stap, vlak0 = rustig(), best = Math.max(0, Math.min(R.length - 1, Math.round(y))), zicht = rol.clientHeight / stap / 1.480 + 1;
-    R.forEach(({ t, a }, i) => { const v = i - y, f = Math.min(1, Math.abs(v)), uit = Math.abs(v) > zicht; t.style.visibility = uit ? 'hidden' : ''; if (uit) return; t.style.zIndex = 100 - Math.round(Math.abs(v)); a.style.transform = `translateY(${(-Math.sign(v) * Math.max(0, Math.abs(v) - 1) * stap * .26).toFixed(1)}px) perspective(900px) rotateX(${vlak0 ? 0 : (-44 * Math.max(-1, Math.min(1, v))).toFixed(1)}deg) scale(${(1 - .1 * f).toFixed(3)})`; a.style.setProperty('--sch', (.16 * f).toFixed(3)); });
+    R.forEach(({ t, a }, i) => { const v = i - y, f = Math.min(1, Math.abs(v)), uit = Math.abs(v) > zicht; t.style.visibility = uit ? 'hidden' : ''; if (uit) return; t.style.zIndex = 100 - Math.round(Math.abs(v)); a.style.transform = `translateY(${(-Math.sign(v) * Math.max(0, Math.abs(v) - 1) * stap * .26).toFixed(1)}px) perspective(900px) rotateX(${vlak0 ? 0 : (-44 * Math.max(-1, Math.min(1, v))).toFixed(1)}deg) scale(${(1 - .1 * f - .07 * Math.min(4, Math.max(0, Math.abs(v) - 1))).toFixed(3)})`; a.style.setProperty('--sch', (.16 * f).toFixed(3)); });
     if (R[best].b.id !== id) { id = R[best].b.id; op = ''; bijschrift(); }
   };
   const meet = () => { const H = rol.clientHeight, W = rol.clientWidth; if (!H || !R.length) return; const i = nu(), hg = Math.round(Math.min(W * .8 * .66, H * .56, 290)); stap = Math.round(hg * .74); rol.style.setProperty('--h', hg + 'px'); rol.style.setProperty('--s', stap + 'px'); rol.style.setProperty('--p', (H - stap) / 2 + 'px'); naar(i, 1); leg(); };
