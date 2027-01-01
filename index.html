@@ -7058,7 +7058,7 @@ async function openBrieven() {
   pushLayer('brieven', () => { weg = true; const af = () => { BRF.d = null; brfMeld(); if (!POST.d) postTeken(); }; if (P) P.sluit(af); else af(); });
   try {
     await Promise.all([postLaad(), logLocal('post'), logLocal('postklaar')]); if (weg) return;
-    P = BRF.d = window.brievenBus({ vandaag: dayStr(today()), klaar: brfWacht, dicht: () => closeLayer('brieven'), envelop: brfEnvelop, bus: () => busSvg(1), weg: brfWeg,
+    P = BRF.d = window.brievenBus({ vandaag: dayStr(today()), klaar: brfWacht, dicht: () => closeLayer('brieven'), nest: aan => { if (aan === hasLayer('brieven-in')) return; if (aan) { buzz(5); pushLayer('brieven-in', () => P.stapel()); } else closeLayer('brieven-in'); }, envelop: brfEnvelop, bus: () => busSvg(1), weg: brfWeg,
       lijst: () => brfLijst().map(x => ({ ...x, verder: (x.af || brfDag(x)) === dayStr(today()), oud: x.naar === 'jarig' && S.data.jarigY ? +x.op.slice(0, 4) - S.data.jarigY : 0 })),
       schrijf: van => brfOpen({ id: 'brf-' + Date.now().toString(36), naar: 'jaar', op: brfJaar() }, van), open: (x, van) => brfOpen(x, van),
       over: x => { brfNeem(x); brfMeld(); toast('Zit in je brievenbus'); },

@@ -95,50 +95,94 @@ window.briefVel = B => {
 };
 /* ---- de brievenbus: B = { lijst(), klaar(), vandaag, envelop(x), schrijf(van), open(x, van), weg(x), over(x), nee(x), dicht() } ---- */
 window.brievenBus = B => {
-  const d = E('dialog', 'bb'), kop = E('header', 'bb-kop'), zk = E('div'), vlak = E('div', 'bb-vlak'), rol = E('div', 'bb-rol'), on = E('div', 'bb-on'), x = kn('bv-x', '', () => B.dicht(), 'Sluiten'), nw = kn('bb-nieuw', '', () => B.schrijf(nw)); x.innerHTML = KRUIS; nw.innerHTML = PEN; nw.append('Schrijf een brief'); d.setAttribute('aria-label', 'Brievenbus');
-  const h = E('h1', null, 'Brievenbus'); h.tabIndex = -1; kop.append(h, nw, x); on.setAttribute('aria-live', 'polite'); vlak.append(rol, on); d.append(kop, zk, vlak);
+  const d = E('dialog', 'bb'), kop = E('header', 'bb-kop'), zk = E('div'), vlak = E('div', 'bb-vlak'), rol = E('div', 'bb-rol'), laag = E('div', 'bb-laag'), plek = E('div', 'bb-plek'), on = E('div', 'bb-on'), x = kn('bv-x', '', () => B.dicht(), 'Sluiten'), te = kn('bv-x bb-te', '', () => B.nest(false), 'Terug op de stapel'), nw = kn('bb-nieuw', '', () => B.schrijf(nw)); x.innerHTML = KRUIS; te.innerHTML = ICO('M15 5l-7 7 7 7'); nw.innerHTML = PEN; nw.append('Schrijf een brief'); d.setAttribute('aria-label', 'Brievenbus');
+  const h = E('h1', null, 'Brievenbus'); h.tabIndex = -1; kop.append(te, h, nw, x); on.setAttribute('aria-live', 'polite'); rol.append(laag, plek); vlak.append(rol, on); d.append(kop, zk, vlak);
+  const klem = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const titel = b => b.naam || b.titel || { jaar: b.op.slice(5) === '12-31' ? 'Einde ' + b.op.slice(0, 4) : 'Nieuwjaar', jarig: b.oud ? `Als je ${b.oud} wordt` : 'Verjaardag' }[b.naar] || voluit(b.op);
-  const ligt = b => b.naar === 'bewaard' || b.op <= B.vandaag, staat = b => (b.concept ? 'concept' : ligt(b) ? 'aan' : 'dicht');
-  /* de brieven liggen onder elkaar zoals de boeken naast elkaar: één recht in het midden, de andere kantelen weg. Boven wat nog komt, onder wat al aangekomen is */
-  let R = [], id = '', op = '', stap = 1, raf = 0;
-  const nu = () => Math.max(0, R.findIndex(r => r.b.id === id));
-  const naar = (i, vlug) => { i = Math.max(0, Math.min(R.length - 1, i)); rol.scrollTo({ top: i * stap, behavior: vlug || rustig() ? 'instant' : 'smooth' }); };
+  const ligt = b => b.naar === 'bewaard' || b.op <= B.vandaag, staat = b => (b.concept ? 'concept' : ligt(b) ? 'aan' : 'dicht'), isNieuw = b => staat(b) === 'aan' && !b.open && b.naar !== 'bewaard';
+  /* eerst liggen de brieven op een stapel; een stapel gaat open tot een carrousel van boven naar onder, zoals de plank met de boeken.
+     q: 0 = stapel, 1 = carrousel, ertussen volgt alles je vingers. G: de stapels, met per stapel i = de brief die bovenop ligt */
+  let G = [], act = null, q = 0, op = '', stap = 1, raf = 0, anim0 = 0, M = null;
+  const nu = () => (act ? act.i : 0);
+  const naar = (i, vlug) => { if (act) rol.scrollTo({ top: klem(i, 0, act.r.length - 1) * stap, behavior: vlug || rustig() ? 'instant' : 'smooth' }); };
   const bijschrift = () => {
-    const r = R[nu()]; on.hidden = !r; if (!r) return; const { b, st, env } = r, nieuw = st === 'aan' && !b.open && b.naar !== 'bewaard', k = E('div', 'bb-k');
+    const r = act && act.r[act.i]; if (!r) return on.replaceChildren(); const { b, st, env } = r, k = E('div', 'bb-k');
     const s = st === 'concept' ? 'Tik om verder te schrijven' : st === 'dicht' ? (titel(b) === voluit(b.op) ? '' : dag(b.op) + ', ') + nog(B.vandaag, b.op) : b.naar === 'bewaard' ? 'Geschreven op ' + dag(b.created.slice(0, 10)) : b.open ? 'Aangekomen op ' + dag(b.op) : 'Nog niet gelezen';
     if (st === 'dicht' && op === b.id) { if (b.verder) k.append(kn('', 'Schrijf verder', () => B.open(b, env))); else k.append(E('p', null, 'Dichtgeplakt tot dan.')); k.append(kn('stil', 'Weggooien', () => B.weg(b))); }
-    on.replaceChildren(E('small', nieuw ? 'nieuw' : '', { concept: 'Nog niet afgegeven', dicht: 'Onderweg', aan: nieuw ? 'Nieuw' : 'Aangekomen' }[st]), E('b', null, titel(b)), E('span', null, s), k);
+    const klein = st === 'concept' ? 'Nog niet afgegeven' : isNieuw(b) ? 'Nieuw' : ''; on.replaceChildren(...(klein ? [E('small', klein === 'Nieuw' ? 'nieuw' : '', klein)] : []), E('b', null, titel(b)), E('span', null, s), k);
   };
+  /* alles op zijn plaats voor deze q */
   const leg = () => {
-    raf = 0; if (!R.length) return; const y = rol.scrollTop / stap, vlak0 = rustig(), best = Math.max(0, Math.min(R.length - 1, Math.round(y))), zicht = rol.clientHeight / stap / 1.480 + 1;
-    R.forEach(({ t, a }, i) => { const v = i - y, f = Math.min(1, Math.abs(v)), uit = Math.abs(v) > zicht; t.style.visibility = uit ? 'hidden' : ''; if (uit) return; t.style.zIndex = 100 - Math.round(Math.abs(v)); a.style.transform = `translateY(${(-Math.sign(v) * Math.max(0, Math.abs(v) - 1) * stap * .26).toFixed(1)}px) perspective(900px) rotateX(${vlak0 ? 0 : (-44 * Math.max(-1, Math.min(1, v))).toFixed(1)}deg) scale(${(1 - .1 * f - .07 * Math.min(4, Math.max(0, Math.abs(v) - 1))).toFixed(3)})`; a.style.setProperty('--sch', (.16 * f).toFixed(3)); });
-    if (R[best].b.id !== id) { id = R[best].b.id; op = ''; bijschrift(); }
+    raf = 0; if (!M) return; const { W, H, hg, br, cx, cy, ps, zicht } = M, vlak0 = rustig();
+    if (act && q > .5) { const n = klem(Math.round(rol.scrollTop / stap), 0, act.r.length - 1); if (n !== act.i) { act.i = n; op = ''; bijschrift(); tab(); } }
+    const o = klem(q, 0, 1); rol.style.setProperty('--ond', M.breed ? '0px' : Math.round(158 * o) + 'px'); on.style.opacity = klem(q * 2 - 1, 0, 1); on.style.visibility = q > .5 ? '' : 'hidden';
+    for (const g of G) {
+      const mijn = g === act, y = mijn && q > 0 ? rol.scrollTop / stap : g.i, weg = act && !mijn ? o : 0; g.knop.style.opacity = klem(1 - o * 2.500, 0, 1); g.knop.style.visibility = o > .4 ? 'hidden' : '';
+      g.r.forEach((r, i) => {
+        const v = i - y, n = Math.abs(v), f = Math.min(1, n), D = Math.min(3, n), e = mijn ? klem(q * (1 + .15 * D) - .15 * D, 0, 1.100) : 0, uit = weg > .9 || (weg > .08 && n > .5) || (e < .05 && n > 6.500) || (e >= 1 && n > zicht); r.t.style.visibility = uit ? 'hidden' : ''; if (uit) return;
+        r.t.style.zIndex = (mijn ? 200 : 100) - Math.round(n); r.t.style.opacity = weg ? 1 - weg : '';
+        const top = Math.min(1, n), sx = g.x + r.w1 * br * .07 * top, sy = g.y + r.w2 * hg * .08 * top - Math.min(6, n) * 2 + weg * Math.sign(g.y - cy || 1) * 40, kx = cx, ky = cy + (v - Math.sign(v) * Math.max(0, n - 1) * .26) * stap;
+        r.t.style.transform = `translate(${(mix(sx, kx, e) - br / 2).toFixed(1)}px, ${(mix(sy, ky, e) - hg / 2).toFixed(1)}px) perspective(900px) rotateX(${vlak0 ? 0 : (-44 * klem(v, -1, 1) * e).toFixed(1)}deg) rotate(${((r.w3 * 9 * top + g.sch) * (1 - e)).toFixed(2)}deg) scale(${mix(ps, 1 - .1 * f - .07 * klem(n - 1, 0, 4), e).toFixed(3)})`;
+        r.a.style.setProperty('--sch', (.16 * f * klem(e, 0, 1)).toFixed(3));
+      });
+    }
   };
-  const meet = () => { const H = rol.clientHeight, W = rol.clientWidth; if (!H || !R.length) return; const i = nu(), hg = Math.round(Math.min(W * .8 * .66, H * .56, 290)); stap = Math.round(hg * .74); rol.style.setProperty('--h', hg + 'px'); rol.style.setProperty('--s', stap + 'px'); rol.style.setProperty('--p', (H - stap) / 2 + 'px'); naar(i, 1); leg(); };
-  const tik = b => {
-    const i = R.findIndex(r => r.b.id === b.id), r = R[i]; if (!r) return; if (b.id !== id || Math.abs(rol.scrollTop / stap - i) > .5) return naar(i);
+  const vraag = () => { if (!raf) raf = requestAnimationFrame(leg); };
+  const meet = () => {
+    const H = rol.clientHeight, W = rol.clientWidth; if (!H || !G.length) { M = null; return; } const breed = W >= 760, h0 = breed ? H : H - 158, hg = Math.round(Math.min((breed ? W * .44 : W * .8) * .66, h0 * .56, 290)), br = hg * 150 / 99, n = G.length, naast = W > H * 1.050, cw = naast ? Math.min(W / n, 480) : W, ch = naast ? H : Math.min(H / n, 420);
+    const ps = Math.min(1, cw * .76 / br, (ch - 104) / hg * .92); stap = Math.round(hg * .74); M = { W, H, hg, br, breed, ps, cx: breed ? W / 2 - 170 : W / 2, cy: h0 / 2, zicht: h0 / stap / 1.480 + 1 };
+    G.forEach((g, i) => { const k = i - (n - 1) / 2; g.x = W / 2 + (naast ? k * cw : 0); g.y = H / 2 + (naast ? 0 : k * ch) - 34; g.knop.style.transform = `translate(${g.x}px, ${(g.y + hg * ps / 2 + 20).toFixed(1)}px) translateX(-50%)`; });
+    rol.style.setProperty('--h', hg + 'px'); rol.style.setProperty('--s', stap + 'px'); rol.style.setProperty('--p', (H - stap) / 2 + 'px'); rol.style.setProperty('--hh', H + 'px'); naar(nu(), 1); leg();
+  };
+  const tab = () => G.forEach(g => g.r.forEach((r, i) => { const kan = g === act && q > .5; r.a.tabIndex = kan && i === g.i ? 0 : -1; r.t.setAttribute('aria-hidden', String(!kan)); }));
+  const stand = () => { const o = !!act && q > .5; d.classList.toggle('open', o); h.textContent = o ? act.n : 'Brievenbus'; rol.classList.toggle('stapel', !o); tab(); };
+  const kies = g => { if (act === g) return; act = g; plek.replaceChildren(...(g ? g.r.map(() => E('i')) : [])); if (g) naar(g.i, 1); bijschrift(); };
+  const naarQ = (doel, na) => {
+    cancelAnimationFrame(anim0); rol.classList.add('zoom'); const van = q, t0 = performance.now(), ms = rustig() ? 1 : 240 + 300 * Math.abs(doel - van), veer = doel ? 1.300 : 0;
+    const f = t => { const u = klem((t - t0) / ms, 0, 1); q = u === 1 ? doel : mix(van, doel, 1 + (veer + 1) * (u - 1) ** 3 + veer * (u - 1) ** 2); leg(); if (u < 1) anim0 = requestAnimationFrame(f); else { rol.classList.remove('zoom'); stand(); if (!doel) kies(null); if (na) na(); leg(); } }; anim0 = requestAnimationFrame(f);
+  };
+  const open = g => { kies(g); const toets = document.activeElement === g.knop; B.nest(true); naarQ(1, () => { if (toets && act) act.r[act.i].a.focus({ preventScroll: true }); }); };
+  const stapel = () => { if (!act) return; const g = act; naarQ(0, () => { if (rol.contains(document.activeElement) || document.activeElement === te || document.activeElement === document.body) g.knop.focus({ preventScroll: true }); }); };
+  const tik = r => {
+    if (q < .5) return open(r.g); if (r.g !== act) return; const i = act.r.indexOf(r), b = r.b; if (i !== act.i || Math.abs(rol.scrollTop / stap - i) > .5) return naar(i);
     if (r.st !== 'dicht') return B.open(b, r.env); op = op === b.id ? '' : b.id; bijschrift(); if (!rustig()) r.env.animate([{ rotate: '0deg' }, { rotate: '1.500deg' }, { rotate: '-1.500deg' }, { rotate: '0deg' }], 260);
   };
   const teken = () => {
-    const L = B.lijst(), K = B.klaar(), t = b => b.op || b.created, af = (a, b) => (t(a) < t(b) ? 1 : -1), vorig = nu(), was = R.some(r => r.b.id === id), met = R.length && rol.contains(document.activeElement);
-    const rij = [...L.filter(b => staat(b) === 'dicht').sort(af), ...L.filter(b => b.concept), ...L.filter(b => staat(b) === 'aan').sort(af)];
-    R = rij.map(b => { const st = staat(b), t = E('article', 'bb-t ' + st), env = B.envelop(b), a = kn('bb-e', '', () => tik(b), titel(b)); t.dataset.id = b.id; a.append(env); t.append(a); return { b, st, t, a, env }; });
-    if (!rij.some(b => b.id === id)) { const r = was ? R[Math.min(vorig, R.length - 1)] : R.find(r => r.st === 'aan' && !r.b.open && r.b.naar !== 'bewaard') || R.find(r => r.st === 'concept') || R.find(r => r.st === 'aan') || R[R.length - 1]; id = r ? r.b.id : ''; op = ''; }
+    const L = B.lijst(), K = B.klaar(), t = b => b.op || b.created, oud = Object.fromEntries(G.map(g => [g.k, { i: g.i, id: (g.r[g.i] || { b: {} }).b.id }])), was = act && act.k, met = rol.contains(document.activeElement);
+    const los = (id, n) => { let v = 7 * n; for (const c of id) v = (v * 31 + c.charCodeAt(0)) % 9973; return v / 9973 * 2 - 1; };
+    const maak = (k, n, rij) => {
+      if (!rij.length) return null; const g = { k, n, i: 0, sch: k === 'aan' ? -3 : 2.500 }; g.r = rij.map(b => { const st = staat(b), t = E('article', 'bb-t ' + st), env = B.envelop(b), r = { g, b, st, t, env, w1: los(b.id, 1), w2: los(b.id, 2), w3: los(b.id, 3) }; r.a = kn('bb-e', '', () => tik(r), titel(b)); t.dataset.id = b.id; r.a.append(env); t.append(r.a); return r; });
+      const o = oud[k], j = o ? g.r.findIndex(r => r.b.id === o.id) : g.r.findIndex(r => isNieuw(r.b)); g.i = j >= 0 ? j : o ? Math.min(o.i, rij.length - 1) : 0;
+      const nieuw = rij.filter(isNieuw).length, con = rij.filter(b => b.concept).length, m = E('small', nieuw ? 'nieuw' : '', `${rij.length} brie${rij.length === 1 ? 'f' : 'ven'}${nieuw ? `, ${nieuw} nieuw` : con ? `, ${con} nog niet afgegeven` : ''}`); g.knop = kn('bb-naam ' + k, '', () => open(g)); g.knop.append(E('b', null, n), m); return g;
+    };
+    G = [maak('aan', 'Aangekomen', L.filter(b => staat(b) === 'aan').sort((a, b) => (t(a) < t(b) ? 1 : -1))), maak('dicht', 'Onderweg', [...L.filter(b => b.concept), ...L.filter(b => staat(b) === 'dicht').sort((a, b) => (t(a) < t(b) ? -1 : 1))])].filter(Boolean);
     zk.replaceChildren(); if (K.length) { const s = E('section', 'bb-zk'); s.append(E('h2', null, 'Uit je Zettelkasten')); for (const b of K) { const r = E('div', 'bb-r'), m = E('span'); m.append(E('b', null, b.titel), E('small', null, 'Komt aan op ' + dag(b.op))); r.append(m, kn('', 'Overnemen', () => B.over(b)), kn('stil', 'Niet nodig', () => B.nee(b))); s.append(r); } zk.append(s); }
-    rol.classList.toggle('leeg', !R.length); if (R.length) rol.replaceChildren(...R.map(r => r.t)); else if (K.length) rol.replaceChildren(); else { const v = E('div', 'bb-leeg'); v.innerHTML = B.bus(); v.append(E('p', null, 'Nog geen brieven. Schrijf er een aan jezelf en kies wanneer hij aankomt.')); rol.replaceChildren(v); }
-    bijschrift(); meet(); if (met && R.length) R[nu()].a.focus({ preventScroll: true });
+    laag.replaceChildren(...G.flatMap(g => [g.knop, ...g.r.map(r => r.t)])); rol.classList.toggle('leeg', !G.length); if (!G.length && !K.length) { const v = E('div', 'bb-leeg'); v.innerHTML = B.bus(); v.append(E('p', null, 'Nog geen brieven. Schrijf er een aan jezelf en kies wanneer hij aankomt.')); laag.append(v); }
+    const g = was && G.find(g => g.k === was); act = null; if (g) kies(g); else if (was) { cancelAnimationFrame(anim0); q = 0; kies(null); setTimeout(() => { if (!act) B.nest(false); }, 300); }   // de laatste brief van deze stapel is weg
+    stand(); meet(); if (met && act && q > .5) act.r[act.i].a.focus({ preventScroll: true });
   };
-  rol.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(leg); }, { passive: true }); new ResizeObserver(meet).observe(rol);
-  rol.addEventListener('focusin', e => { const i = R.findIndex(r => r.a === e.target); if (i >= 0 && e.target.matches(':focus-visible') && R[i].b.id !== id) naar(i); });
-  d.addEventListener('keydown', e => { const n = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!n || !R.length) return; e.preventDefault(); const i = Math.max(0, Math.min(R.length - 1, nu() + n)); naar(i); if (rol.contains(document.activeElement)) R[i].a.focus({ preventScroll: true }); });
+  rol.addEventListener('scroll', vraag, { passive: true }); new ResizeObserver(meet).observe(rol);
+  d.addEventListener('keydown', e => { const n = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!n || !act || q < .5) return; e.preventDefault(); const i = klem(act.i + n, 0, act.r.length - 1), met = rol.contains(document.activeElement); naar(i); if (met) { act.r[i].a.tabIndex = 0; act.r[i].a.focus({ preventScroll: true }); } });
+  /* knijpen, of ctrl + scrollen: de stapel volgt je vingers, zoals de plank */
+  const dichtst = (px, py) => { const v = rol.getBoundingClientRect(); return G.reduce((b, g) => (Math.hypot(g.x - px + v.left, g.y - py + v.top) < Math.hypot(b.x - px + v.left, b.y - py + v.top) ? g : b)); };
+  const pak = (px, py) => { cancelAnimationFrame(anim0); rol.classList.add('zoom'); if (!act) kies(dichtst(px, py)); return q > .5 ? 1 : 0; }, laat = van => { const doel = Math.abs(q - van) < .1 ? van : 1 - van; if (doel === van) return naarQ(van); if (doel) { B.nest(true); naarQ(1); } else B.nest(false); };
+  let kn2 = null; const afst = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+  rol.addEventListener('touchstart', e => { if (e.touches.length !== 2 || !G.length) return; if (e.cancelable) e.preventDefault(); kn2 = { d: afst(e), van: pak((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2) }; }, { passive: false });
+  rol.addEventListener('touchmove', e => { if (!kn2 || e.touches.length < 2) return; if (e.cancelable) e.preventDefault(); q = klem(kn2.van + Math.log2(afst(e) / kn2.d) * .9, 0, 1); vraag(); }, { passive: false });
+  const kl = e => { if (!kn2 || e.touches.length > 1) return; const v = kn2.van; kn2 = null; laat(v); }; rol.addEventListener('touchend', kl); rol.addEventListener('touchcancel', kl);
+  let wk = null, wt = 0, stil = 0;
   /* muis: één tik van het wiel is één brief, en slepen kan ook */
-  let wiel = 0, doel = 0; rol.addEventListener('wheel', e => { if (e.ctrlKey || !R.length || Math.abs(e.deltaY) < 50) return; e.preventDefault(); const t = performance.now(); if (t - wiel < 110) return; doel = Math.max(0, Math.min(R.length - 1, (t - wiel < 500 ? doel : nu()) + Math.sign(e.deltaY))); wiel = t; naar(doel); }, { passive: false });
-  let sl = null, sleepte = false; rol.addEventListener('pointerdown', e => { sleepte = false; if (e.pointerType === 'mouse' && !e.button && R.length) sl = { y: e.clientY, s: rol.scrollTop, i: nu() }; });
+  let wiel = 0, doel = 0; rol.addEventListener('wheel', e => {
+    if (!G.length) return; const t = performance.now();
+    if (e.ctrlKey) { e.preventDefault(); if (t < stil) { stil = Math.max(stil, t + 120); return; } if (wk == null) wk = pak(e.clientX, e.clientY); q = klem(q - e.deltaY * .006, 0, 1); vraag(); clearTimeout(wt); const af = () => { const v = wk; wk = null; laat(v); }; if (Math.abs(q - wk) > .45) { stil = t + 400; af(); } else wt = setTimeout(af, 160); return; }
+    if (!act || q < 1 || Math.abs(e.deltaY) < 50) return; e.preventDefault(); if (t - wiel < 110) return; doel = klem((t - wiel < 500 ? doel : nu()) + Math.sign(e.deltaY), 0, act.r.length - 1); wiel = t; naar(doel);
+  }, { passive: false });
+  let sl = null, sleepte = false; rol.addEventListener('pointerdown', e => { sleepte = false; if (e.pointerType === 'mouse' && !e.button && act && q === 1) sl = { y: e.clientY, s: rol.scrollTop, i: nu() }; });
   const los = e => { if (!sl) return; const w = sl, v = w.y - e.clientY; sl = null; if (!sleepte) return; const i = Math.round(rol.scrollTop / stap); naar(i === w.i && Math.abs(v) > 30 ? i + Math.sign(v) : i); setTimeout(() => rol.classList.remove('sleep'), 420); };
   d.addEventListener('pointermove', e => { if (!sl) return; if (!e.buttons) return los(e); const v = sl.y - e.clientY; if (!sleepte && Math.abs(v) < 6) return; sleepte = true; rol.classList.add('sleep'); rol.scrollTop = sl.s + v; }); d.addEventListener('pointerup', los);
   rol.addEventListener('click', e => { if (sleepte) { e.stopPropagation(); e.preventDefault(); sleepte = false; } }, true); rol.addEventListener('dragstart', e => e.preventDefault());
-  teken(); d.oncancel = e => { e.preventDefault(); B.dicht(); }; d.addEventListener('keydown', e => e.stopPropagation()); document.body.append(d); d.showModal(); meet(); h.focus({ preventScroll: true });
+  teken(); d.oncancel = e => { e.preventDefault(); if (act) B.nest(false); else B.dicht(); }; d.addEventListener('keydown', e => e.stopPropagation()); document.body.append(d); d.showModal(); meet(); h.focus({ preventScroll: true });
   if (!rustig()) d.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: UIT });
-  return { d, teken, sluit: na => { const ruim = () => { d.close(); d.remove(); if (na) na(); }; if (rustig()) return ruim(); d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(ruim, ruim); } };
+  return { d, teken, stapel, sluit: na => { const ruim = () => { d.close(); d.remove(); if (na) na(); }; if (rustig()) return ruim(); d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(ruim, ruim); } };
 };
 })();
