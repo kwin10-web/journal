@@ -3595,7 +3595,8 @@ button.pk-sub { margin-top: 22px; } button.pk-sub:not(:disabled) { cursor: point
 .h-enkel { display: flex; align-items: center; gap: 6px; width: auto; margin: 0; padding: 0 16px 0 18px; }
 .h-enkel svg { width: 15px; height: 15px; color: var(--stil); }
 #view-home :is(button, input):focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-#view-home .carousel { flex: none; margin-top: auto; padding: 26px 0 32px; }
+#view-home .carousel { flex: none; margin-top: auto; padding: 72px 0 32px; }
+#view-home .home-top { margin-bottom: -46px; position: relative; z-index: 2; pointer-events: none; } #view-home .home-top > * { pointer-events: auto; }   /* de plank loopt achter de knoppen door, zodat de brievenbus op de krant niet afgesneden wordt */
 #view-home .c-track { flex: none; }
 #view-home .c-item { gap: 0; }
 #view-home .c-item:focus-visible { outline: none; }
@@ -3740,9 +3741,11 @@ body:has(> .ov.sk) .undo-bar { bottom: calc(126px + var(--safe-bot)); }   /* nie
 .gz-v i { width: 92cqh; font-size: 2.300cqh; line-height: 1; transform: translate(72.600cqw, 4cqh) rotate(90deg); }
 .gz-vp { position: absolute; inset: 0; overflow: hidden; } .gz-b .cover::after, .gz-b .cover::before { display: none; } .gz-b .cover { border-radius: 2px; }
 .gz-weg .c-book { visibility: hidden; }
-/* een brief die uit de krant steekt: tik = de brievenbus. Het raakvlak is ruimer dan wat je ziet */
-.gz-brv { position: absolute; right: 7%; top: -34px; width: 40%; height: 46px; cursor: pointer; transform: translateZ(-3px); } .gz-brv::before { content: ''; position: absolute; left: 8px; right: 4px; top: 8px; height: 90px; border-radius: 3px 3px 0 0; background: #46528a; rotate: 4deg; box-shadow: 1px 2px 5px rgba(40,25,10,.4), inset 1px 1px 0 rgba(255,255,255,.22); clip-path: inset(-8px -8px 54px -8px); transition: translate .25s cubic-bezier(.2,.85,.25,1); }
-.gz-brv i { position: absolute; right: 14px; top: 14px; width: 16px; height: 19px; background: #e9b84f; border: 2px solid #fbf4e6; box-sizing: border-box; rotate: 4deg; transition: translate .25s cubic-bezier(.2,.85,.25,1); } @media (hover: hover) { .gz-brv:hover::before, .gz-brv:hover i { translate: 0 -5px; } } .lijst .gz-brv, .c-item:not(.center) .gz-brv i { display: none; }
+/* de rode brievenbus boven op de krant: tik = de brievenbus. Het raakvlak is ruimer dan wat je ziet */
+.gz-brv { position: absolute; right: 6%; top: -62px; width: 76px; height: 66px; cursor: pointer; transform: translateZ(3px); filter: drop-shadow(2px 3px 3px rgba(40,25,10,.35)); }
+.rbus { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; transition: transform .28s cubic-bezier(.3,1.7,.5,1); } .rbus .vlag { transform: rotate(90deg); transform-origin: 87px 67px; transition: transform .45s cubic-bezier(.3,1.7,.5,1); } .rbus.op .vlag { transform: none; }
+.gz-brv:active .rbus { transform: scale(1.08, .88); } @media (hover: hover) { .gz-brv:hover .rbus { transform: rotate(-4deg) scale(1.05); } } @media (prefers-reduced-motion: reduce) { .rbus, .rbus .vlag { transition: none; } }
+.lijst .gz-brv { display: none; }
 /* een briefje bij de post: de envelop ligt schuin op de krant (POST) */
 .brf { position: absolute; left: 14%; bottom: 7%; width: 96%; aspect-ratio: 150 / 99; box-sizing: border-box; container-type: size; border-radius: 3px; background: var(--ek); color: var(--ei); box-shadow: 3px 5px 10px -2px rgba(40,25,10,.5), 1px 1px 2px rgba(40,25,10,.3), inset 1px 1px 0 rgba(255,255,255,.4); transform: translateZ(8px) rotate(-7deg); cursor: pointer; font: 500 9cqw/1.2 var(--titel); text-align: left; }
 .brf b { position: absolute; left: 9cqw; bottom: 13cqh; font: 500 9.500cqw/1.25 Newsreader, Georgia, serif; } .brf em { display: block; font: 400 6.200cqw/1.3 Newsreader, Georgia, serif; }
@@ -3875,7 +3878,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
   .h-onder { display: none; }
   .c-head { position: absolute; top: calc(10px + var(--safe-top)); left: 80px; right: 80px; min-height: 0; }
   #view-home .home-top { padding-top: calc(6px + var(--safe-top)); }
-  #view-home .carousel { margin: auto 0; padding: 14px 0 22px; }
+  #view-home .carousel { margin: auto 0; padding: 14px 0 22px; } #view-home .home-top { margin-bottom: 0; } .gz-brv { top: -6px; width: 62px; height: 53px; transform: translateZ(9px); }
 }
 @media (prefers-reduced-motion: reduce) { .h-knop, .h-typ .h-knop, .h-t > span { transition: none; } }
 
@@ -4746,7 +4749,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.01-3';
+const APP_VERSION = '2027.01.01-4';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6841,7 +6844,7 @@ const gazetApi = {
   },
   knipsels: knAlle, geknipt: id => logItems('knipsels').some(x => x.id === id), knip(x) { logPut('knipsels', x); homeKaart(); }, nest() {},
   plak(id, terug) { const o = logItems('knipsels').find(x => x.id === id); logDel('knipsels', id); homeKaart(); if (terug && o) undoBar('Knipsel weggehaald', () => { logPut('knipsels', o); homeKaart(); gzMeld(); }, KN.d || GZ.d); },
-  map: () => openKnipsels(), post: () => openBrieven(), brieven: () => (brfGast() ? '' : brfStand()), kaft: o => gzKaftBinnen(o),
+  map: () => openKnipsels(), post: () => openBrieven(), busSvg: paal => busSvg(paal), brieven: () => (brfGast() ? '' : brfStand()), kaft: o => gzKaftBinnen(o),
   dicht: () => closeLayer('gazet'),
 };
 const knipApi = { ...gazetApi, start() { const a = KN.start; KN.start = ''; return a; }, dicht: () => closeLayer('knip'), naast: () => openNaast({ key: 'x-knip' }) };
@@ -7020,7 +7023,15 @@ const brfJaar = () => { const n = dayStr(today()), y = +n.slice(0, 4); return (n
 const brfEnvelop = x => postEnvelop({ soort: x.naar || 'dag', naam: x.naar === 'bewaard' ? x.naam : '', em: x.naar === 'bewaard' ? fmtDatumVol(brfDag(x)) : x.op.slice(5) === '12-31' ? 'eind ' + x.op.slice(0, 4) : `${+x.op.slice(8)} ${MAAND[+x.op.slice(5, 7) - 1]} ${x.op.slice(0, 4)}` });
 const brfTel = () => { const nu = dayStr(today()), L = brfLijst(); return { onderweg: L.filter(x => !x.concept && x.naar !== 'bewaard' && x.op > nu).length, concept: L.filter(x => x.concept).length, thuis: L.filter(x => !x.concept && (x.naar === 'bewaard' || x.op <= nu)).length, klaar: brfWacht().length }; };
 const brfStand = () => { const t = brfTel(); return t.concept ? 'Je brief is nog niet afgegeven' : t.onderweg ? t.onderweg + (t.onderweg === 1 ? ' brief' : ' brieven') + ' onderweg' : t.thuis ? t.thuis + (t.thuis === 1 ? ' brief' : ' brieven') + ' bewaard' : 'Schrijf een brief aan jezelf, voor later'; };
-const brfMeld = () => { if (BRF.d) BRF.d.teken(); gzMeld(); homeKaart(); };
+// de rode brievenbus: paal = staat op een paal (in de krant), anders enkel de bak (op de plank). Het vlaggetje gaat op als er iets op je wacht
+const brfVlag = () => { const nu = dayStr(today()); return brfLijst().some(x => x.concept || (x.naar !== 'bewaard' && x.op <= nu && !x.open)); };
+const busSvg = paal => `<svg class="rbus${brfVlag() ? ' op' : ''}" viewBox="0 0 132 ${paal ? 168 : 112}" aria-hidden="true"><g stroke="#4a1712" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${paal ? '<path d="M58 104h18v60H58z" fill="#b98a55"/><path d="M62 108h5v52h-5z" fill="#d9ae78" stroke="none"/><path d="M44 164c6-9 14-8 18-3 5-7 15-7 18 0 6-4 12-2 14 3z" fill="#7fa35c"/>' : ''}
+<path d="M34 20H94a30 30 0 0 1 30 30V102H34z" fill="#c62f25"/><path d="M40 24H92a26 26 0 0 1 24 17C104 33 90 32 66 32H52z" fill="#ec5a48" stroke="none"/><path d="M68 92H122V100H68z" fill="#a3241c" stroke="none"/>
+<path d="M6 102V48a28 28 0 0 1 56 0v54z" fill="#e8412f"/><path d="M13 92V50a21 21 0 0 1 13-20" fill="none" stroke="#ff9a86" stroke-width="5"/>
+<path d="M17 62h34v10H17z" fill="#4a1712"/><path d="M12 46l36-9 6 21-4 9H19z" fill="#fffaf0"/><path d="M12 46l25 9 11-18" fill="none" stroke-width="3"/><path d="M17 69h34" stroke-width="5"/><circle cx="34" cy="86" r="4.500" fill="#f6c44f" stroke-width="3"/>
+<g class="vlag"><path d="M87 66V22" stroke-width="9"/><path d="M87 66V22" stroke="#f6c44f" stroke-width="3.500"/><path d="M87 18h25l-6 8 6 8H87z" fill="#f6c44f"/></g><circle cx="87" cy="67" r="5.500" fill="#f6c44f" stroke-width="3"/></g></svg>`;
+const busTeken = () => { const e = $('.gz-brv .rbus'); if (e) e.classList.toggle('op', brfVlag()); };
+const brfMeld = () => { busTeken(); if (BRF.d) BRF.d.teken(); gzMeld(); homeKaart(); };
 // een blad openen: om te schrijven, of om te lezen als de brief aangekomen is
 async function brfOpen(o, van, na) {
   if (BRF.v || brfGast()) return; const nu = dayStr(today()), it = logItems('post').find(x => x.id === o.id), lees = !!it && !it.concept && (o.naar === 'bewaard' || o.op <= nu);
@@ -7044,7 +7055,7 @@ async function openBrieven() {
   pushLayer('brieven', () => { weg = true; const af = () => { BRF.d = null; brfMeld(); if (!POST.d) postTeken(); }; if (P) P.sluit(af); else af(); });
   try {
     await Promise.all([postLaad(), logLocal('post'), logLocal('postklaar')]); if (weg) return;
-    P = BRF.d = window.brievenBus({ vandaag: dayStr(today()), klaar: brfWacht, dicht: () => closeLayer('brieven'), envelop: brfEnvelop, weg: brfWeg,
+    P = BRF.d = window.brievenBus({ vandaag: dayStr(today()), klaar: brfWacht, dicht: () => closeLayer('brieven'), envelop: brfEnvelop, bus: () => busSvg(1), weg: brfWeg,
       lijst: () => brfLijst().map(x => ({ ...x, verder: (x.af || brfDag(x)) === dayStr(today()), oud: x.naar === 'jarig' && S.data.jarigY ? +x.op.slice(0, 4) - S.data.jarigY : 0 })),
       schrijf: van => brfOpen({ id: 'brf-' + Date.now().toString(36), naar: 'jaar', op: brfJaar() }, van), open: (x, van) => brfOpen(x, van),
       over: x => { brfNeem(x); brfMeld(); toast('Zit in je brievenbus'); },
@@ -15665,7 +15676,7 @@ function homeExtras(track, books) {
   if (gz) {   // geen boek met een kaft maar een geplooide krant: ze draait en flapt zelf open
     gz.classList.add('gz-b'); const v = el('span', 'gz-v'); v.append(el('i'), el('strong')); $('.cover', gz).append(v); gzKaft();
     gz.onclick = async () => { const map = slotMap('x-gazet'); if (opSlot(map) && !await slotOpen(map)) return; scrollToBook('x-gazet', true); buzz(6); openGazet(); };
-    if (!window.GAST) { const br = el('span', 'gz-brv'); br.title = 'Brievenbus'; br.append(el('i')); br.onclick = e => { e.stopPropagation(); if (gz.classList.contains('center')) { buzz(6); openBrieven(); } else scrollToBook('x-gazet', true); }; $('.c-book', gz).append(br); }   // een brief steekt uit de krant: rechtstreeks naar de brievenbus
+    if (!window.GAST) { const br = el('span', 'gz-brv'); br.title = 'Brievenbus'; br.innerHTML = busSvg(); logLocal('post').then(busTeken); br.onclick = e => { e.stopPropagation(); if (gz.classList.contains('center')) { buzz(6); openBrieven(); } else scrollToBook('x-gazet', true); }; $('.c-book', gz).append(br); }   // de rode brievenbus: rechtstreeks naar de brievenbus
   }
   for (const n of ['films', 'games', 'objects', 'people', 'reizen']) if (!logLoaded[n]) logLocal(n).then(homeExtrasLabels);
   if (!logLoaded.recipes) logLocal('recipes').then(homeExtrasLabels);

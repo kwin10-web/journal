@@ -110,7 +110,7 @@ window.brievenBus = B => {
     vak('Nog niet afgegeven', L.filter(b => b.concept), 'concept'); vak('Onderweg', L.filter(b => !b.concept && !ligt(b)).sort((a, b) => (a.op < b.op ? -1 : 1)), 'dicht');
     if (K.length) { const s = E('section', 'bb-zk'); s.append(E('h2', null, 'Uit je Zettelkasten')); for (const b of K) { const r = E('div', 'bb-r'), m = E('span'); m.append(E('b', null, b.titel), E('small', null, 'Komt aan op ' + dag(b.op))); r.append(m, kn('', 'Overnemen', () => B.over(b)), kn('stil', 'Niet nodig', () => B.nee(b))); s.append(r); } uit.push(s); }
     vak('Aangekomen', L.filter(b => !b.concept && ligt(b)).sort((a, b) => ((a.op || a.created) < (b.op || b.created) ? 1 : -1)), 'aan');
-    if (!uit.length) uit.push(E('p', 'bb-leeg', 'Nog geen brieven. Schrijf er een aan jezelf en kies wanneer hij aankomt.')); const s = rol.scrollTop; rol.replaceChildren(...uit); rol.scrollTop = s;
+    if (!uit.length) { const v = E('div', 'bb-leeg'); v.innerHTML = B.bus(); v.append(E('p', null, 'Nog geen brieven. Schrijf er een aan jezelf en kies wanneer hij aankomt.')); uit.push(v); } const s = rol.scrollTop; rol.replaceChildren(...uit); rol.scrollTop = s;
   };
   teken(); d.oncancel = e => { e.preventDefault(); B.dicht(); }; d.addEventListener('keydown', e => e.stopPropagation()); document.body.append(d); d.showModal(); h.focus({ preventScroll: true });
   if (!rustig()) d.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: UIT });
