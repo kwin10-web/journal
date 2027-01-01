@@ -2599,6 +2599,7 @@ body.ag-dragging, body.ag-dragging * { cursor: grabbing !important; user-select:
 .jr-m i.v1 { background: color-mix(in srgb, var(--acc-vlak) 38%, var(--put)); } .jr-m i.v2 { background: color-mix(in srgb, var(--acc-vlak) 68%, var(--put)); } .jr-m i.v3 { background: var(--acc-vlak); } .jr-m i.v4 { background: color-mix(in srgb, var(--acc-vlak) 55%, var(--ink)); }
 .jr-m i.uit { opacity: .22; }
 .jr-lijst { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jr-lijst .jr-ook { margin-top: 18px; } .jr-lijst .jr-ook:first-child { margin-top: 0; }
 .jr-lijst h3 { margin: 0 0 6px; font: 600 18px var(--serif); }
 .jr-leeg { margin: 8px 0; color: var(--muted); }
 .jr-t { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 10px 6px 6px; border: 0; border-radius: 14px; background: none; font: 500 14.5px var(--sans); color: var(--ink); text-align: left; cursor: pointer; }
@@ -9871,13 +9872,14 @@ function mediaDagen(k) {
     if (k === 'films') filmDates(it).forEach(d => uit.push({ it, d, n: 1, min: it.min || 0 }));
     else if (k === 'games') gameDays(it).forEach(d => uit.push({ it, d, n: 1, min: 0 }));
     else if (k === 'series') (it.views || []).forEach(v => uit.push({ it, d: v.d, n: 1, min: it.epMin || 0 }));
+    else if (k === 'books' && bkKlaar(it)) { if (it.pages) uit.push({ it, d: it.baseDate, n: +it.pages, min: 0 }); }
     else { let op = it.base || 0; (it.views || []).forEach(v => { if (v.n > op) uit.push({ it, d: v.d, n: v.n - op, min: 0 }); op = v.n; }); }
   }
   return uit.filter(x => x.d);
 }
 // een jaar als kalender: een rij per maand, een vakje per dag, donkerder = meer
 function renderJaar(k, vak, tel) {
-  const alles = mediaDagen(k), nu = dayStr(new Date()), jaren = alles.map(x => +x.d.slice(0, 4)).concat(+nu.slice(0, 4));
+  const alles = mediaDagen(k), nu = dayStr(new Date()), jaren = alles.map(x => +x.d.slice(0, 4)).concat(+nu.slice(0, 4), k === 'books' ? logItems(k).filter(x => bkKlaar(x) && x.baseDate).map(x => +x.baseDate.slice(0, 4)) : []);
   const y0 = Math.min(...jaren), y1 = Math.max(...jaren), y = MD.y = clampN(MD.y || +nu.slice(0, 4), y0, y1);
   const inJ = alles.filter(x => x.d.startsWith(y + '-')), sel = MD.m ? inJ.filter(x => x.d.slice(5, 7) === MD.m) : inJ;
   if (MD.t && !sel.some(x => x.it.id === MD.t)) MD.t = '';
@@ -9937,6 +9939,16 @@ function renderJaar(k, vak, tel) {
     b.append(th, mid, el('em', null, film ? (rt != null ? '★ ' + rt.toFixed(1) : '') : `${o.n} ${k === 'series' ? 'afl.' : k === 'books' ? 'p.' : o.n === 1 ? 'dag' : 'dagen'}`));
     b.onclick = () => ga({ t: MD.t === o.it.id ? '' : o.it.id });
     lijst.append(b);
+  }
+  if (k === 'books' && !MD.m) {   // gelezen, maar zonder dag of zonder aantal pagina's: die kunnen niet in de kalender
+    const ook = logItems('books').filter(x => bkKlaar(x) && (!x.baseDate || (!x.pages && x.baseDate.startsWith(y + '-'))));
+    if (ook.length) lijst.append(el('h3', 'jr-ook', rij.length ? 'Ook gelezen' : 'Gelezen'));
+    for (const it of ook) {
+      const b = el('button', 'jr-t'), th = el('i'), mid = el('span', null, it.title || 'Zonder titel'); b.type = 'button'; b.title = 'Open het kaartje';
+      if (it.cover) imgGet(it.cover).then(src => { if (src) th.style.backgroundImage = `url(${src})`; }); else if (it.coverUrl) th.style.backgroundImage = `url("${it.coverUrl.replace(/"/g, '')}")`; else th.style.background = filmPh(it).style.background;
+      mid.append(el('small', null, it.baseDate ? fmtDMY(it.baseDate) : 'Tik om een datum te kiezen')); b.append(th, mid); b.onclick = () => bookCard(it, b); lijst.append(b);
+    }
+    if (ook.length) lijst.querySelector('.jr-leeg')?.remove();
   }
   vak.append(kal, lijst);
 }
@@ -15648,7 +15660,7 @@ async function yearStats(y) {
   const fTop = films.filter(f => filmRating(f) != null).sort((a, b) => filmRating(b) - filmRating(a))[0] || null;
   const fMon = Array(12).fill(0); films.forEach(f => filmDates(f).filter(inY).forEach(d => fMon[+d.slice(5, 7) - 1]++));
   const ser = logItems('series').map(s => ({ s, n: (s.views || []).filter(v => inY(v.d)).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
-  const books = logItems('books').map(b => { const v = (b.views || []).filter(x => inY(x.d)); const before = (b.views || []).filter(x => x.d < Y).pop(); const n = v.length ? v[v.length - 1].n - (before ? before.n : b.base && (b.baseDate || '') < Y ? b.base : 0) : 0; return { b, n, done: b.done && inY(b.doneAt || (v[v.length - 1] || {}).d) }; }).filter(x => x.n > 0 || x.done);
+  const books = logItems('books').map(b => { const v = (b.views || []).filter(x => inY(x.d)); const before = (b.views || []).filter(x => x.d < Y).pop(); const n = v.length ? v[v.length - 1].n - (before ? before.n : b.base && (b.baseDate || '') < Y ? b.base : 0) : bkKlaar(b) && inY(b.baseDate || '') ? +b.pages || 0 : 0; return { b, n, done: (bkKlaar(b) && inY(b.baseDate || '')) || b.done && inY(b.doneAt || (v[v.length - 1] || {}).d) }; }).filter(x => x.n > 0 || x.done);
   const games = logItems('games').map(g => ({ g, n: (g.days || []).filter(inY).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
   // plaatsen: uit je herkende @-namen; nieuw = dit jaar voor het eerst
   const pl = new Map(), first = typeof firstVisits === 'function' ? firstVisits() : new Map();
@@ -20803,7 +20815,8 @@ function phAdd(j, p) {
 
 /* --- boeken: vierde tab bij media. Voortgang in pagina's, dezelfde grafiek als series --- */
 const BOOK_CRIT = [['verhaal', 'Verhaal'], ['stijl', 'Schrijfstijl'], ['pers2', 'Personages'], ['pers', 'Persoonlijk']];
-const bk = it => ({ ...it, seasons: it.pages ? [+it.pages] : [] });   // een boek = één 'seizoen' met zoveel pagina's
+const bk = it => ({ ...it, seasons: it.pages ? [+it.pages] : it.uit ? [1] : [] });   // een boek = één 'seizoen' met zoveel pagina's; uit = gelezen, aantal pagina's niet gekend
+const bkKlaar = it => !(it.views || []).length && (!!it.uit || (+it.pages > 0 && (it.base || 0) >= +it.pages));   // als gelezen toegevoegd, zonder leesdagen: baseDate is dan de dag waarop het uit was, of leeg
 function critRating(it, crit) {
   const v = crit.map(([k]) => (it.scores || {})[k] || 0).filter(x => x > 0);
   return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 2 * 10) / 10 : null;
@@ -20815,7 +20828,7 @@ function bookFront(it, face) {
   const ph = face.querySelector('.fc-ph'); if (ph) ph.classList.add('book');
   const b = bk(it), n = serPos(b), r = bookRating(it), m = el('div', 'fc-meta');
   const pct = it.pages ? Math.round(serPct(b, n)) + '%' : '';
-  m.append(el('span', null, n ? `p. ${n}${pct ? ' · ' + pct : ''}` : 'nieuw'), r != null ? el('span', 'rate', `★ ${r.toFixed(1)}`) : el('span'));
+  m.append(el('span', null, it.uit && !it.pages ? '' : n ? `p. ${n}${pct ? ' · ' + pct : ''}` : 'nieuw'), r != null ? el('span', 'rate', `★ ${r.toFixed(1)}`) : el('span'));
   face.append(m);
   const st = serStatus(b);
   if (st === 'klaar') face.append(el('span', 'fc-st klaar', '✓ gelezen'));
@@ -20838,11 +20851,12 @@ function renderBooks(v) {
   v.count.textContent = `${list.length} ${list.length === 1 ? 'boek' : 'boeken'}`;
   grid.replaceChildren();
   const year = +(FL.year || new Date().getFullYear());
-  const yl = live.filter(it => (it.views || []).some(x => x.d.startsWith(year + '')));
+  const yl = live.filter(it => (it.views || []).some(x => x.d.startsWith(year + '')) || (bkKlaar(it) && (it.baseDate || '').startsWith(year + '')));
   if (!logHost && yl.length) {
     // gelezen pagina's dit jaar: per boek het verschil tussen de stand eind vorig jaar en de laatste stand dit jaar
     let pages = 0, done = 0;
     for (const it of yl) {
+      if (bkKlaar(it)) { pages += +it.pages || 0; done++; continue; }
       const vs = it.views || [], before = vs.filter(x => x.d < year + '-01-01').pop(), inY = vs.filter(x => x.d.startsWith(year + '')).pop();
       pages += Math.max(0, (inY ? inY.n : 0) - (before ? before.n : (it.baseDate || '') < year + '-01-01' ? it.base || 0 : it.base || 0));
       if (it.pages && inY && inY.n >= it.pages) done++;
@@ -20893,6 +20907,7 @@ function bookCard(it, fromEl) {
   const z = zoekRij('boek', ti, x => { if (x.cover) cov.set(x.cover); if (x.author) draft.author = x.author; if (x.genre) draft.genre = x.genre; if (x.pages) { draft.pages = x.pages; pgs.value = x.pages; } showInfo(); refresh(); });
   const at = el('input', 'fb-num'); at.type = 'number'; at.min = '0'; at.dataset.naam = 'Je zit op pagina';
   const upd = el('button', 'fb-plus', 'Bijwerken'), undo = el('button', 'fb-min', '↶'), fin = el('button', 'fb-done', 'Uitgelezen');
+  const uitD = el('input'), uitRij = el('div', 'fb-pos'); uitD.type = 'date'; uitD.value = draft.baseDate || ''; uitRij.append(el('span', 'fb-lbl', 'Uitgelezen op'), zDatum(uitD));
   upd.type = undo.type = fin.type = 'button'; undo.title = 'Laatste stand weghalen';
   const stat = el('div', 'fb-stat'), chartBox = el('div', 'fb-chart');
   const setPos = n => {   // stand vandaag; nieuw boek zonder geschiedenis = je vertrekpunt
@@ -20906,9 +20921,11 @@ function bookCard(it, fromEl) {
   };
   function refresh() {
     draft.pages = +pgs.value || 0;
+    if (draft.uit && draft.pages) { draft.base = draft.pages; delete draft.uit; }
+    uitRij.hidden = !bkKlaar(draft);
     const b = bk(draft), n = serPos(b), st = serStatus(b);
-    at.value = n || '';
-    stat.replaceChildren(el('b', null, n ? `pagina ${n}` : 'Nog niet begonnen'), el('span', null, draft.pages ? ` · ${Math.round(serPct(b, n))}% van ${draft.pages}` : ''),
+    at.value = draft.uit ? '' : n || '';
+    stat.replaceChildren(el('b', null, draft.uit ? 'Gelezen' : n ? `pagina ${n}` : 'Nog niet begonnen'), el('span', null, draft.pages ? ` · ${Math.round(serPct(b, n))}% van ${draft.pages}` : ''),
       st === 'pauze' ? el('em', null, ` · ⏸ ${daysAgo(serLastDay(b))} dagen niet gelezen`) : st === 'klaar' ? el('em', null, ' · ✓ uitgelezen') : '');
     chartBox.replaceChildren(serOwnChart(b, false));
     undo.disabled = !draft.views.length;
@@ -20941,7 +20958,7 @@ function bookCard(it, fromEl) {
   if (!isNew) { const del = el('button', 'del', 'Verwijderen'); del.type = 'button'; del.onclick = () => { if (del.dataset.sure) finish('del'); else { del.dataset.sure = 1; del.textContent = 'Zeker?'; } }; act.append(del); }
   act.append(cancel, save);
   back.classList.add('ser-back');
-  back.append(z.row, z.res, info, cov.row, ...(draft.gb ? [gbLink(draft)] : []), prow, arow, brow, stat, chartBox, el('span', 'fb-lbl', 'Beoordeling (op 5)'), crit, tot, act);
+  back.append(z.row, z.res, info, cov.row, ...(draft.gb ? [gbLink(draft)] : []), prow, arow, brow, uitRij, stat, chartBox, el('span', 'fb-lbl', 'Beoordeling (op 5)'), crit, tot, act);
   document.body.append(scrim, big);
   fromEl.style.visibility = 'hidden';
   const from = `translate(${r0.left - r1.left}px, ${r0.top - r1.top}px) scale(${r0.width / W}, ${r0.height / H})`;
@@ -20959,6 +20976,7 @@ function bookCard(it, fromEl) {
     const L = logOf('books');
     if (how === 'save') {
       draft.title = ti.value.trim(); draft.pages = +pgs.value || 0;
+      if (bkKlaar(draft)) draft.baseDate = uitD.value;
       if (!draft.title && isNew) how = 'cancel';
       else { draft.updated = nowIso(); L.items = L.items.filter(x => x.id !== draft.id).concat(draft); logSave('books'); bookFront(draft, front); front.style.border = front.style.boxShadow = front.style.background = ''; }
     }
@@ -21073,8 +21091,8 @@ function gbDeel() {
       const s = serStatus(bk(b)), nu = serPos(bk(b)), n = b.pages ? Math.min(g.pag, b.pages - 1) : g.pag;
       if (s !== 'klaar' && g.stand === 'klaar' && b.pages) D.verder.push({ g, b, n: b.pages, t: 'uitgelezen' });
       else if (s !== 'klaar' && g.stand !== 'klaar' && n > nu) D.verder.push({ g, b, n, t: nu ? `p.\u00a0${nu}\u00a0→\u00a0p.\u00a0${n}` : `op p. ${n}` });
-      else D.gekend.push({ g });
-    } else if (w) { if (g.stand === 'lees') D.gekend.push({ g }); else D.verder.push({ g, w, t: g.stand === 'klaar' ? 'gelezen' : 'begonnen' }); }
+      else D.gekend.push({ g, t: s === 'klaar' ? 'gelezen' : s === 'nieuw' ? '' : 'bezig' });
+    } else if (w) { if (g.stand === 'lees') D.gekend.push({ g, t: 'te lezen' }); else D.verder.push({ g, w, t: g.stand === 'klaar' ? 'gelezen' : 'begonnen' }); }
     else (wis.has(g.id) ? D.weg : D.nieuw).push({ g });
   }
   return D;
@@ -21089,20 +21107,22 @@ function gbNieuwBoek(g, stand, basis) {
   const nu = nowIso(), vandaag = dayStr(new Date());
   const x = { ...basis, id: 'b-gb-' + g.id, gb: g.id, title: g.title, pages: g.pages || (basis && basis.pages) || 0, base: 0, baseDate: g.dag || (stand === 'klaar' ? '' : vandaag), views: [], scores: {}, created: nu, updated: nu };
   if (g.eigen) x.gbe = 1; if (g.author) x.author = g.author; if (g.genre) x.genre = g.genre; if (g.cover && !x.cover && !x.coverUrl) x.coverUrl = g.cover;
-  if (stand === 'klaar') x.base = x.pages;   // al gelezen: geen leesdagen verzinnen in je jaaroverzicht
+  if (stand === 'klaar') { x.base = x.pages || 1; if (!x.pages) x.uit = 1; }   // al gelezen: geen leesdagen verzinnen; de datum kan je op het kaartje kiezen
   else x.base = Math.max(1, x.pages ? Math.min(g.pag, x.pages - 1) : g.pag);
   return x;
 }
-async function gbNeem() {
+async function gbNeem(een) {   // een: enkel dit boek, meteen bij het kiezen op de cover
+  while (een && GB.bezig) await new Promise(r => setTimeout(r, 80));   // vorige keuze eerst afwerken
   if (GB.bezig) return;
   const D = gbDeel(), doe = [];
+  if (een) { for (const s of ['nieuw', 'weg', 'verder']) D[s] = D[s].filter(x => x.g.id === een); }
   for (const s of ['nieuw', 'weg']) for (const { g } of D[s]) { const k = gbKeus(g, s); if (!(s === 'weg' && k === 'niet')) doe.push({ g, k }); }
   const ver = D.verder.filter(v => gbKeus(v.g, 'verder') === 'ja');
   GB.bezig = true; gbTeken();
   const vul = [...doe.filter(x => x.k !== 'niet').map(x => x.g), ...ver.filter(v => v.w).map(v => v.g)].filter(g => !g.pages);
   for (let i = 0; i < vul.length; i += 6) await Promise.all(vul.slice(i, i + 6).map(gbVul));
-  const nu = nowIso(), vandaag = dayStr(new Date()), nb = [], nw = [], zonder = []; let er = 0;
-  const boek = (g, k, basis) => { const x = gbNieuwBoek(g, k, basis); if (k === 'klaar' && !x.pages) zonder.push(x.title); nb.push(x); };
+  const nu = nowIso(), vandaag = dayStr(new Date()), nb = [], nw = []; let er = 0;
+  const boek = (g, k, basis) => nb.push(gbNieuwBoek(g, k, basis));
   for (const { g, k } of doe) {
     if (k === 'niet') { nb.push({ id: 'b-gb-' + g.id, gb: g.id, del: true, updated: nu }); continue; }
     er++;
@@ -21118,9 +21138,11 @@ async function gbNeem() {
     x.views = vs.filter(y => y.d !== d || y.n < v.n).concat({ d, n: v.n }); x.gb = v.g.id; x.updated = nu; nb.push(x);
   }
   for (const [n, l] of [['books', nb], ['watch', nw]]) if (l.length) { const ids = new Set(l.map(x => x.id)), L = logOf(n); L.items = L.items.filter(x => !ids.has(x.id)).concat(l); logSave(n); }
-  GB.keus.clear(); GB.bezig = false; gbTeken(); homeKaart(); buzz(12);
+  if (een) GB.keus.delete(een); else GB.keus.clear();
+  GB.bezig = false; gbTeken(); homeKaart(); buzz(12);
+  if (een && doe.length) { const { g, k } = doe[0]; toast(k === 'niet' ? `“${g.title}” blijft weg` : `“${g.title}” staat bij ${{ lees: 'Te lezen', bezig: 'Boeken', klaar: 'Gelezen' }[k]}`); return; }
   const wat = [er && `${er} ${er === 1 ? 'boek' : 'boeken'} toegevoegd`, ver.length && `${ver.length} bijgewerkt`].filter(Boolean).join(', ') || 'Bewaard';
-  toast(wat + (zonder.length ? `. Vul bij ${zonder.length === 1 ? '“' + zonder[0] + '”' : zonder.length + ' boeken'} nog het aantal pagina's in, dan staat het bij gelezen.` : ''), zonder.length ? 8000 : 2600);
+  toast(wat);
 }
 // lezen doe je bij Google: je eigen boeken in Play Books (op je gsm opent de app), de andere op hun pagina bij Google Books
 function gbLink(x) {
@@ -21149,7 +21171,7 @@ function gbTegel(g, i, soort, sub, om) {
     const Z = zPop(c, l, 'z-kies gb-pop');
     for (const [k, t] of op) {
       const nu = gbKeus(g, soort) === k, b = el('button', nu ? 'on' : '', t); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(nu));
-      b.onclick = () => { Z.dicht(); GB.keus.set(g.id, k); buzz(5); zet(); om(); }; l.append(b);
+      b.onclick = () => { Z.dicht(); GB.keus.set(g.id, k); buzz(5); zet(); om(); if (soort !== 'verder' || k === 'ja') gbNeem(g.id); }; l.append(b);
     }
     const o = gbLink({ gb: g.id, gbe: g.eigen }); o.onclick = () => setTimeout(Z.dicht, 50); l.append(o); Z.plaats(); l.querySelector('.on')?.focus({ preventScroll: true });
   };
@@ -21175,9 +21197,9 @@ function renderGoogle(vak, tel) {
     vak.append(knop(GB.fout ? 'Vernieuwen' : 'Inloggen bij Google', gbHaal, 'vol')); return;
   }
   const D = gbDeel(), n = GB.lijst.length; tel(n, n === 1 ? 'boek bij Google' : 'boeken bij Google', D.nieuw.length ? D.nieuw.length + ' nieuw' : 'alles is bij');
-  const neem = knop('', gbNeem, 'vol'), telKnop = () => {
+  const neem = knop('', () => gbNeem(), 'vol'), telKnop = () => {
     const a = D.nieuw.filter(x => gbKeus(x.g, 'nieuw') !== 'niet').length + D.weg.filter(x => gbKeus(x.g, 'weg') !== 'niet').length, v = D.verder.filter(x => gbKeus(x.g, 'verder') === 'ja').length;
-    neem.textContent = GB.bezig ? 'Even geduld…' : [a && `${a} toevoegen`, v && `${v} bijwerken`].filter(Boolean).join(', ') || 'Bewaren';
+    neem.textContent = GB.bezig ? 'Even geduld…' : [a && (a > 1 ? `Alle ${a} toevoegen` : '1 toevoegen'), v && `${v} bijwerken`].filter(Boolean).join(', ') || 'Bewaren';
     neem.disabled = GB.bezig || !(a || v || D.nieuw.length); neem.hidden = !(a || v || D.nieuw.length);
   };
   const raster = l => { const r = el('div', 'fl-grid'); r.append(...l); vak.append(r); };
@@ -21192,7 +21214,7 @@ function renderGoogle(vak, tel) {
   if (rest) {
     const b = knop(GB.weg ? 'Verberg de andere' : `Toon de andere ${rest}`, () => { GB.weg = !GB.weg; mediaTeken(); }, 'stil'); b.setAttribute('aria-expanded', String(GB.weg)); vak.append(b);
     if (GB.weg) {
-      if (D.gekend.length) { kop('Al in Media'); raster(D.gekend.map(({ g }, i) => gbTegel(g, i, 'gekend'))); }
+      if (D.gekend.length) { kop('Al in Media'); raster(D.gekend.map(({ g, t }, i) => gbTegel(g, i, 'gekend', t))); }
       if (D.weg.length) { kop('Niet in Media'); raster(D.weg.map(({ g }, i) => gbTegel(g, i, 'weg', '', telKnop))); }
     }
   }
