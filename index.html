@@ -3606,6 +3606,9 @@ button.pk-sub { margin-top: 22px; } button.pk-sub:not(:disabled) { cursor: point
 #view-home .home-top { flex: none; gap: 12px; min-height: 44px; padding: calc(12px + var(--safe-top)) 16px 0; }
 .h-knop { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); font: 600 14px var(--sans); cursor: pointer; transition: transform .16s cubic-bezier(.3,1.35,.5,1), box-shadow .16s; }
 .h-knop[hidden] { display: none; }
+.h-drop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .18s; background: color-mix(in srgb, var(--paper) 72%, transparent); } .h-drop.aan { opacity: 1; }
+.h-drop > div { display: grid; justify-items: center; gap: 14px; padding: 44px 64px; border-radius: 34px; background: var(--put); box-shadow: var(--in); color: var(--ink); font: 600 17px var(--sans); transform: scale(.94); transition: transform .25s cubic-bezier(.3,1.35,.5,1); } .h-drop.aan > div { transform: none; }
+.h-drop svg { width: 38px; height: 38px; fill: none; stroke: var(--acc); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .h-knop svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .h-knop.op, .h-enkel { background: var(--paper); box-shadow: var(--op); }
 .h-knop:active { transform: scale(.94); box-shadow: var(--in); }
@@ -4766,7 +4769,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.01-8';
+const APP_VERSION = '2027.01.01-9';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6437,6 +6440,7 @@ async function homeAgendaKlaar() {
 const HP_DELEN = [
   ['', 'Journal', '<path d="M7 4h10a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16"/>'],
   ['weer', 'Weer', HK_IC.zon],
+  ['import', 'Import', '<path d="M12 4v10M8 10.500l4 4 4-4M4 15v4h16v-4"/>'],
   ['/uitgaven/', 'Uitgaven', '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M15.500 13.500h1"/>'],
   ['/', 'Portfolio', '<path d="M4 5h16v14H4zM4 15l5-4 4 3 3-2 4 3M15.500 9h.01"/>'],
   ['/klok/', 'Klok', '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>'],
@@ -6455,7 +6459,7 @@ function homeMenu() {
   const lijst = el('nav'); lijst.setAttribute('aria-label', 'Delen van kwintendiddens.be');
   for (const [url, naam, p] of HP_DELEN) {
     const a = el(url ? 'a' : 'button', url ? null : 'hier'); a.innerHTML = icoon(p); a.append(el('span', null, naam));
-    if (url === 'weer') { const b = el('button'); b.type = 'button'; b.innerHTML = icoon(p); b.append(el('span', null, naam)); b.onclick = () => { dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : openWeer()); na(); }; lijst.append(b); continue; }
+    if (url === 'weer' || url === 'import') { const b = el('button'); b.type = 'button'; b.innerHTML = icoon(p); b.append(el('span', null, naam)); b.onclick = () => { dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : url === 'weer' ? openWeer() : openImport()); na(); }; lijst.append(b); continue; }
     if (url) { a.href = url; a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : deelOpen(url, naam)); na(); }; } else { a.type = 'button'; a.setAttribute('aria-current', 'page'); a.onclick = dicht; }
     lijst.append(a);
   }
@@ -6792,6 +6796,41 @@ function gzHaal() {
   })().finally(() => { GZ.bezig = null; }));
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && GZ.eds) setTimeout(gzHaal, 1500); });
+/* ---------- Import: een bestand op het homescreen laten vallen ----------
+   Het komt in de map _Import op je Drive en krijgt later een plek. Het scherm en het opladen zitten in import/import.js, dat pas geladen wordt als het nodig is. */
+let importP = null;
+const importKlaar = () => importP || (importP = (async () => {
+  const c = el('link'); c.rel = 'stylesheet'; c.href = 'import/import.css?v=' + APP_VERSION; const p = new Promise((ja, nee) => { c.onload = ja; c.onerror = () => nee(new Error('css')); }); document.head.append(c);
+  await Promise.all([p, loadScript('import/import.js?v=' + APP_VERSION)]);
+  return window.ImportMaak({ notesUrl, ls, homeKaart, idb, toast, ovOpen, el, dayStr, hkKort, undoBar, buzz });
+})().catch(e => { importP = null; throw e; }));
+const openImport = () => importKlaar().then(i => i.open(), () => toast('Import openen lukt nu niet'));
+const importNeem = files => importKlaar().then(i => i.neem(files)).catch(() => toast('Het bestand is niet bewaard. Probeer het opnieuw', 5000));
+// wachtte er nog iets van de vorige keer, dan gaat het nu verder
+const importVerder = async () => { if ((await idb.keys('kv')).some(k => String(k).startsWith('imp:'))) (await importKlaar()).stuur(); };
+{
+  let vak = null, t = 0;
+  const isBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  // enkel op het homescreen zelf, of in Import; een ander open scherm regelt zijn eigen slepen
+  const hier = () => { if (!S.source || document.querySelector('dialog[open]')) return false; const o = ovTop(); return o ? o.classList.contains('imp') : !$('#view-home').hidden; };
+  const stop = () => { clearTimeout(t); if (vak) { const v = vak; vak = null; v.classList.remove('aan'); setTimeout(() => v.remove(), 200); } };
+  window.addEventListener('dragover', e => {
+    if (e.defaultPrevented || !isBestand(e)) return;
+    e.preventDefault();   // ook elders: anders opent de browser het bestand in de plaats van de app
+    if (!hier()) { e.dataTransfer.dropEffect = 'none'; stop(); return; }
+    e.dataTransfer.dropEffect = 'copy';
+    if (!vak) { vak = el('div', 'h-drop'); vak.innerHTML = '<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.500l4 4 4-4M4 15v4h16v-4"/></svg><b>Laat los voor Import</b></div>'; document.body.append(vak); vak.offsetWidth; vak.classList.add('aan'); importKlaar().catch(() => {}); }
+    clearTimeout(t); t = setTimeout(stop, 400);   // dragover blijft komen zolang je sleept
+  });
+  window.addEventListener('drop', e => {
+    stop(); if (e.defaultPrevented || !isBestand(e)) return;
+    e.preventDefault(); if (!hier()) return;
+    const mappen = [...e.dataTransfer.items].filter(i => { const x = i.webkitGetAsEntry && i.webkitGetAsEntry(); return x && x.isDirectory; }).map(i => i.getAsFile() && i.getAsFile().name);
+    const L = [...e.dataTransfer.files].filter(f => !mappen.includes(f.name));
+    if (mappen.length) toast('Een hele map gaat niet. Sleep de bestanden zelf', 4000);
+    if (L.length) importNeem(L);
+  });
+}
 /* ---------- Klaar voor zonder internet ----------
    Na elke nieuwe versie één keer alle schermen op dit toestel leggen (sw.js bewaart ze), zodat ze ook zonder of met traag internet meteen openen.
    En de browser vragen om de krant en je agenda ook op te halen terwijl de app dicht is (sw.js, "vooraf"); dat kan enkel in Chrome met de app op je beginscherm. */
@@ -6810,7 +6849,7 @@ async function klaarLeggen() {
       const h = await (await haal(b + v)).text(), map = b.split('/')[0];
       await Promise.all([...h.matchAll(/(?:src|href)="([^"]+)\?v=0"/g)].map(m => haal(map + '/' + m[1] + v)));
     }
-    await Promise.all([...['mail/gmail.js', 'post/post.css', 'post/post.js', 'post/brief.css', 'post/brief.js'].map(f => f + v), 'mail/m.woff2', 'gazet/titel.woff2', 'gazet/lees.woff2', PDFJS + '.min.js', PDFJS + '.worker.min.js'].map(haal));
+    await Promise.all([...['mail/gmail.js', 'post/post.css', 'post/post.js', 'post/brief.css', 'post/brief.js', 'import/import.js', 'import/import.css'].map(f => f + v), 'mail/m.woff2', 'gazet/titel.woff2', 'gazet/lees.woff2', PDFJS + '.min.js', PDFJS + '.worker.min.js'].map(haal));
     ls.set('journal-klaar', APP_VERSION);
   } catch {}   // geen of te traag internet: de volgende keer
 }
@@ -8811,8 +8850,99 @@ function bron(wat, p, body) {
     if (!langWerk(function () { reservekopie(true); })) throw new Error('het script is nog bezig, probeer het over enkele minuten opnieuw');
     return kopieStand();
   }
+  if (/^in(lijst|begin|stuk|duimen|naam|zet|weg|terug|map)$/.test(wat)) return importeer(wat, body || {});
   if (wat === 'terugzetten') return terugzetten(String((body && body.naam) || ''));
   return { error: 'onbekend' };
+}
+
+/* --- Import: bestanden die je op het homescreen laat vallen komen in _Import (in Mijn Drive) en krijgen later een plek.
+   Hernoemen, verplaatsen en weggooien kan enkel met wat in _Import staat; terugzetten enkel met wat de app daar zelf weghaalde. --- */
+var IMPORT_NAAM = '_Import';
+function drv(methode, pad, body) {
+  var o = { method: methode, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+  if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files' + pad, o);
+  if (r.getResponseCode() >= 300) throw new Error('Drive ' + r.getResponseCode());
+  return JSON.parse(r.getContentText() || '{}');
+}
+function drvLijst(q, velden) {
+  var uit = [], t = '';
+  do {
+    var d = drv('get', '?pageSize=200&orderBy=' + encodeURIComponent('createdTime desc') + '&q=' + encodeURIComponent(q) + '&fields=' + encodeURIComponent('nextPageToken,files(' + velden + ')') + (t ? '&pageToken=' + encodeURIComponent(t) : ''));
+    uit = uit.concat(d.files || []); t = d.nextPageToken;
+  } while (t && uit.length < 1000);
+  return uit;
+}
+function importMap() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('IMPORT_MAP');
+  if (id) { try { var m = drv('get', '/' + id + '?fields=id,trashed'); if (!m.trashed) return id; } catch (x) {} }
+  var f = drvLijst("name='" + IMPORT_NAAM + "' and mimeType='application/vnd.google-apps.folder' and 'root' in parents and trashed=false", 'id')[0];
+  f = f || drv('post', '?fields=id', { name: IMPORT_NAAM, mimeType: 'application/vnd.google-apps.folder', parents: ['root'] });
+  props.setProperty('IMPORT_MAP', f.id);
+  return f.id;
+}
+function importVorm(f) { return { id: f.id, naam: f.name, grootte: +f.size || 0, mime: f.mimeType, t: f.createdTime, duim: !!f.hasThumbnail, app: !!(f.appProperties && f.appProperties.import) }; }
+function importId(x) { if (!/^[\w-]{10,80}$/.test(String(x))) throw new Error('id'); return String(x); }
+function importeer(wat, b) {
+  var MAPSOORT = "mimeType='application/vnd.google-apps.folder'", VELDEN = 'id,name,size,mimeType,createdTime,hasThumbnail,appProperties';
+  if (wat === 'inbegin') {   // Drive geeft een adres terug waar het bestand in stukken naartoe mag
+    var g = +b.grootte; if (!(g > 0 && g <= 300e6)) return { error: 'grootte' };
+    var mime = /^[\w.+-]+\/[\w.+-]+$/.test(b.mime || '') ? b.mime : 'application/octet-stream';
+    var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=' + VELDEN, {
+      method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(g) },
+      payload: JSON.stringify({ name: String(b.naam || 'bestand').slice(0, 250), mimeType: mime, parents: [importMap()], appProperties: { import: '1' } }) });
+    var h = r.getHeaders(), u = h.Location || h.location;
+    if (r.getResponseCode() >= 300 || !u) return { error: 'inbegin', fout: 'Drive ' + r.getResponseCode() };
+    return { url: u };
+  }
+  if (wat === 'instuk') {   // zonder b64: enkel vragen tot waar het geraakt is
+    if (!/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(b.url || '')) return { error: 'url' };
+    var by = b.b64 ? Utilities.base64Decode(b.b64) : null, van = +b.van || 0, tot = +b.totaal;
+    var o = { method: 'put', muteHttpExceptions: true, followRedirects: false, headers: { 'Content-Range': by ? 'bytes ' + van + '-' + (van + by.length - 1) + '/' + tot : 'bytes */' + tot } };
+    if (by) { o.payload = by; o.contentType = 'application/octet-stream'; }
+    var a = UrlFetchApp.fetch(b.url, o), c = a.getResponseCode();
+    if (c === 200 || c === 201) return { klaar: importVorm(JSON.parse(a.getContentText())) };
+    if (c !== 308) return { error: 'instuk', fout: 'Drive ' + c };
+    var ah = a.getHeaders(), m = String(ah.Range || ah.range || '').match(/-(\d+)$/);
+    return { verder: m ? +m[1] + 1 : 0 };
+  }
+  if (wat === 'inlijst') {   // wat er ligt, en de plekken: refmat, en de mappen naast je tickets
+    var bron = (drv('get', '/' + TICKETS_MAP + '?fields=parents').parents || [])[0];
+    var vorm = function (f) { return { id: f.id, naam: f.name, gedeeld: !!f.shared }; };
+    var plek = drvLijst(MAPSOORT + " and name='refmat' and 'me' in owners and trashed=false", 'id,name,shared').slice(0, 1).concat(
+      bron ? drvLijst(MAPSOORT + " and '" + bron + "' in parents and trashed=false", 'id,name,shared').sort(function (x, y) { return x.id === TICKETS_MAP ? -1 : y.id === TICKETS_MAP ? 1 : x.name.replace(/^[^A-Za-z]+/, '').localeCompare(y.name.replace(/^[^A-Za-z]+/, '')); }) : []);
+    return { files: drvLijst("'" + importMap() + "' in parents and trashed=false and not " + MAPSOORT, VELDEN).map(importVorm), mappen: plek.map(vorm) };
+  }
+  if (wat === 'inmap') {
+    var q = String(b.q || '').slice(0, 60).replace(/\\/g, '').replace(/'/g, "\\'"), namen = {};
+    var L = drvLijst(MAPSOORT + " and name contains '" + q + "' and 'me' in owners and trashed=false", 'id,name,shared,parents').slice(0, 15);
+    return { mappen: L.map(function (f) { var p = (f.parents || [])[0]; if (p && !(p in namen)) { try { namen[p] = drv('get', '/' + p + '?fields=name').name; } catch (x) { namen[p] = ''; } } return { id: f.id, naam: f.name, ouder: namen[p] || '', gedeeld: !!f.shared }; }) };
+  }
+  var map = importMap(), ids = (b.ids || [b.id]).slice(0, 200).map(importId);
+  var wie = ids.map(function (id) { return drv('get', '/' + id + '?fields=id,parents,trashed,appProperties,thumbnailLink'); });
+  if (wat !== 'interug' && wie.some(function (f) { return (f.parents || []).indexOf(map) < 0; })) return { error: 'buiten', fout: 'dit bestand staat niet meer in Import' };
+  if (wat === 'induimen') {
+    var D = wie.filter(function (f) { return f.thumbnailLink; }), uit = {};
+    UrlFetchApp.fetchAll(D.map(function (f) { return { url: f.thumbnailLink.replace(/=s\d+$/, '=s160'), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }; })).forEach(function (x, i) {
+      var t = String(x.getHeaders()['Content-Type'] || 'image/jpeg');
+      if (x.getResponseCode() < 300 && /^image\//.test(t)) uit[D[i].id] = 'data:' + t + ';base64,' + Utilities.base64Encode(x.getContent());
+    });
+    return { duimen: uit };
+  }
+  if (wat === 'innaam') { var nm = String(b.naam || '').trim().slice(0, 250); if (!nm) return { error: 'naam' }; drv('patch', '/' + ids[0], { name: nm }); return { ok: true }; }
+  if (wat === 'inzet') {
+    var d = drv('get', '/' + importId(b.doel) + '?fields=id,mimeType,trashed'); if (d.trashed || d.mimeType !== 'application/vnd.google-apps.folder') return { error: 'doel', fout: 'die map bestaat niet meer' };
+    wie.forEach(function (f) { drv('patch', '/' + f.id + '?addParents=' + d.id + '&removeParents=' + map, { appProperties: { importweg: '1' } }); });
+    return { ok: true };
+  }
+  if (wat === 'inweg') { wie.forEach(function (f) { drv('patch', '/' + f.id, { trashed: true, appProperties: { importweg: '1' } }); }); return { ok: true }; }
+  if (wie.some(function (f) { return !(f.appProperties && f.appProperties.importweg); })) return { error: 'buiten' };   // interug
+  wie.forEach(function (f) {
+    var p = (f.parents || []).filter(function (x) { return x !== map; }).join(',');
+    drv('patch', '/' + f.id + (p ? '?addParents=' + map + '&removeParents=' + p : ''), { trashed: false, appProperties: { importweg: null } });
+  });
+  return { ok: true };
 }
 
 /* --- Reservekopie: elke week een kopie van je gegevens in een aparte map in je Drive, naast journal.app (niet erin).
@@ -12294,6 +12424,7 @@ function hkMeldingen() {
   const m = misgelopen(), b = botsLijst();
   return [
     m.length && { t: 'Nog niet in Drive: ' + m.join(', '), r: 'Opnieuw', let: 1, fn: () => { if (!navigator.onLine) { toast('Geen internet. Het gaat vanzelf zodra je weer online bent.', 4000); return; } toast('Opnieuw proberen…'); stuurNu(); } },
+    +ls.get('journal-import-n') > 0 && { t: +ls.get('journal-import-n') === 1 ? '1 bestand in Import' : ls.get('journal-import-n') + ' bestanden in Import', r: 'Plek geven', let: 1, fn: () => openImport() },
     b.length && { t: 'Twee versies: ' + botsTitel(b[0]) + (b.length > 1 ? ` en nog ${b.length - 1}` : ''), r: 'Kiezen', let: 1, fn: openBotsing },
   ].filter(Boolean);
 }
@@ -12301,6 +12432,7 @@ function hkMeldingen() {
 async function allesInDrive() {
   const url = notesUrl();
   if (!url || !navigator.onLine) return false;
+  if ((await idb.keys('kv')).some(k => String(k).startsWith('imp:'))) return false;   // bestanden voor Import die nog niet opgeladen zijn
   const vraag = async (n, body) => {
     const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'log=' + n + '&t=' + Date.now(), body ? { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(30000) } : { signal: AbortSignal.timeout(30000) });
     const d = await r.json();
@@ -15692,7 +15824,7 @@ function homeExtrasLabels() {
 const kaftUrl = n => `kaft/${n === 'reis' ? 'reis3' : n}.webp`;   // een nieuwe tekening krijgt een nieuwe naam: sw.js bewaart kaften voorgoed
 function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
-  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); gzHaal().catch(() => {}); setTimeout(klaarLeggen, 4000); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
+  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); gzHaal().catch(() => {}); setTimeout(klaarLeggen, 4000); importVerder().catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
   idb.del('kv', 'kast-cover');   // verkleinde foto's van de vorige cover opruimen
   fxBoek(track, 'x-kast', 'Rariteitenkabinet', homeSub.kast, '#8d4a63', '#fbf4e6', () => openKast());
