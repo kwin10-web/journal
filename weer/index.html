@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="creme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<!-- enkel eigen bestanden; gegevens komen van het KMI (langs je eigen Google-script, want een website mag daar niet rechtstreeks lezen), van Open-Meteo (reserve: MET Norway) en de radar van RainViewer. Naar hen gaat enkel een plek, afgerond op ongeveer een kilometer -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://api.met.no https://api.rainviewer.com https://tilecache.rainviewer.com; img-src 'self' data: blob:; form-action 'none'">
+<title>Weer</title>
+<link rel="stylesheet" href="../mail/stijl.css?v=0"><link rel="stylesheet" href="weer.css?v=0">
+</head>
+<body>
+<div id="app" class="k" aria-busy="true"></div>
+<script src="../mail/stijl.js?v=0"></script>
+<script src="kaart.js?v=0"></script>
+<script src="radar.js?v=0"></script>
+<script src="lucht.js?v=0"></script>
+<script src="bron.js?v=0"></script>
+<script src="weer.js?v=0"></script>
+</body>
+</html>

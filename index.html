@@ -3855,7 +3855,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 :root.muz-groot body .toast { bottom: auto !important; top: calc(16px + var(--safe-top, 0px)); }
 /* de kop en de meetlat van de kaart Vandaag */
 .h-kop h2 { flex: none; }
-.h-weer { display: flex; align-items: center; gap: 5px; white-space: nowrap; font: 400 13px/1.4 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; }
+.h-weer { border: 0; background: none; padding: 12px 8px; margin: -12px -8px; cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; font: 400 13px/1.4 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; }
 .h-voor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .h-ic { display: inline-flex; flex: none; } .h-ic svg { width: 19px; height: 19px; } .h-ic svg, .h-lat .i { fill: none; stroke: currentColor; stroke-width: 1.700; stroke-linecap: round; stroke-linejoin: round; }
 .h-lat { display: block; width: calc(100% - 24px); height: 46px; margin: 6px 12px 0; padding: 0; border: 0; background: none; color: var(--ink); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: pointer; text-align: left; -webkit-mask: linear-gradient(90deg, transparent, #000 28px calc(100% - 28px), transparent); mask: linear-gradient(90deg, transparent, #000 28px calc(100% - 28px), transparent); }
@@ -4746,7 +4746,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2026.12.31-3';
+const APP_VERSION = '2027.01.01-1';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6252,7 +6252,7 @@ function hkWeer(morgen) {
     n = ['onweer', 'sneeuw', 'regen'].find(k => tel[k] >= 2) || Object.keys(tel).sort((a, b) => tel[b] - tel[a])[0];
     const a = Math.min(...U.map(w => w[0])), b = Math.max(...U.map(w => w[0])); t = a === b ? a + '°' : `${a} tot ${b}°`;
   } else { if (!nu) return null; n = nu[1]; t = nu[0] + '°'; }
-  const w = el('span', 'h-weer'); w.append(hkIcoon(n), el('span', 'h-voor', HK_LUCHT[n] + ', '), t); return w;
+  const w = el('button', 'h-weer'); w.type = 'button'; w.title = 'Het weer openen'; w.append(hkIcoon(n), el('span', 'h-voor', HK_LUCHT[n] + ', '), t); w.onclick = () => openWeer(); return w;
 }
 // de meetlat: een streepje per kwartier, je afspraken als balkjes, het weer waar het verandert, en nu in het oranje
 function hkLat() {
@@ -6416,6 +6416,7 @@ async function homeAgendaKlaar() {
 // het zijpaneel achter de drie streepjes: de andere delen van kwintendiddens.be, en de instellingen
 const HP_DELEN = [
   ['', 'Journal', '<path d="M7 4h10a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16"/>'],
+  ['weer', 'Weer', HK_IC.zon],
   ['/uitgaven/', 'Uitgaven', '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M15.500 13.500h1"/>'],
   ['/', 'Portfolio', '<path d="M4 5h16v14H4zM4 15l5-4 4 3 3-2 4 3M15.500 9h.01"/>'],
   ['/klok/', 'Klok', '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>'],
@@ -6434,6 +6435,7 @@ function homeMenu() {
   const lijst = el('nav'); lijst.setAttribute('aria-label', 'Delen van kwintendiddens.be');
   for (const [url, naam, p] of HP_DELEN) {
     const a = el(url ? 'a' : 'button', url ? null : 'hier'); a.innerHTML = icoon(p); a.append(el('span', null, naam));
+    if (url === 'weer') { const b = el('button'); b.type = 'button'; b.innerHTML = icoon(p); b.append(el('span', null, naam)); b.onclick = () => { dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : openWeer()); na(); }; lijst.append(b); continue; }
     if (url) { a.href = url; a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : deelOpen(url, naam)); na(); }; } else { a.type = 'button'; a.setAttribute('aria-current', 'page'); a.onclick = dicht; }
     lijst.append(a);
   }
@@ -6636,6 +6638,35 @@ async function openMail() {
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); }; f.srcdoc = h;
   } catch { toast('Mail openen lukt nu niet'); closeLayer('mail'); }
 }
+/* ---------- Weer: het scherm staat in weer/ en draait in een frame, zoals Mail. Bronnen: KMI en Open-Meteo (zie weer/bron.js); enkel de plek van Zon of een gekozen plaats gaat mee, afgerond ---------- */
+const WEERAPP = { dicht: null };
+const weerApi = { dicht: () => closeLayer('weer'), nest() {}, lees: k => idb.get('kv', k).catch(() => null), zet: (k, v) => idb.set('kv', k, v).catch(() => {}), hier: () => Zon.zoek(),
+  // het KMI laat websites niet rechtstreeks lezen; het Google-script haalt het op. Het oude script kent "weer" niet en geeft dan iets anders terug
+  async kmi(wat, p) { const u = notesUrl(); if (!u) return null; const r = await fetch(u + (u.includes('?') ? '&' : '?') + `weer=${wat}&lat=${p.lat.toFixed(2)}&lon=${p.lon.toFixed(2)}`, { signal: AbortSignal.timeout(30000) }), d = await r.json(); if (!d || d.error || !(wat in { nu: 1, model: 1 }) || !(d.station || d.model || d.waarschuwingen)) throw new Error('KMI'); return d; } };
+async function openWeer() {
+  if (WEERAPP.dicht) return;
+  const d = el('dialog', 'deel'), f = el('iframe'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, stil = false;
+  d.setAttribute('aria-label', 'Weer'); f.title = 'Weer'; d.append(f);
+  const ruim = () => {
+    if (weg) return; weg = true; WEERAPP.dicht = null; weerApi.nest = () => {};
+    try { f.contentWindow.weerSluit(); } catch {}
+    const af = () => { d.close(); d.remove(); };
+    if (rustig) af(); else d.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
+  };
+  WEERAPP.dicht = ruim; pushLayer('weer', ruim);
+  weerApi.nest = aan => {   // staat "Plek kiezen" open, dan sluit de terugknop eerst dat
+    if (weg || aan === hasLayer('weer-in')) return;
+    if (aan) pushLayer('weer-in', () => { if (stil) stil = false; else if (!weg) try { f.contentWindow.weerTerug(); } catch {} }); else { stil = true; closeLayer('weer-in'); }
+  };
+  d.oncancel = e => { e.preventDefault(); closeLayer(hasLayer('weer-in') ? 'weer-in' : 'weer'); }; d.onkeydown = e => e.stopPropagation();
+  document.body.append(d); d.showModal();
+  if (!rustig) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  try {
+    const r = await fetch('weer/index.html?v=' + APP_VERSION); if (!r.ok) throw new Error(r.status);
+    const h = (await r.text()).replace('<head>', '<head><base href="weer/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
+    if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); }; f.srcdoc = h;
+  } catch { toast('Het weer openen lukt nu niet'); closeLayer('weer'); }
+}
 /* ---------- Reisboek: je reizen op een wereldbol, vooraf om te plannen en achteraf om terug te kijken ----------
    Het scherm staat in reis/ en draait in een frame, zoals Mail. Bewaard als logboek "reizen" (hoe een reis eruitziet staat bovenaan reis/reis.js), foto's zoals overal.
    Een reis kan uit Projecten komen: het project blijft bestaan met zijn taken en notities, maar staat niet meer in de lijst van Projecten (p.reis = de reis). */
@@ -6755,7 +6786,7 @@ async function klaarLeggen() {
   if (ls.get('journal-klaar') === APP_VERSION || !navigator.serviceWorker.controller || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
   const haal = async f => { const r = await fetch(f, { priority: 'low' }); if (!r.ok) throw new Error(r.status); return r; }, v = '?v=' + APP_VERSION;
   try {
-    for (const b of ['gazet/index.html', 'gazet/knipsels.html', 'mail/index.html', 'reis/index.html']) {
+    for (const b of ['gazet/index.html', 'gazet/knipsels.html', 'mail/index.html', 'reis/index.html', 'weer/index.html']) {
       const h = await (await haal(b + v)).text(), map = b.split('/')[0];
       await Promise.all([...h.matchAll(/(?:src|href)="([^"]+)\?v=0"/g)].map(m => haal(map + '/' + m[1] + v)));
     }
@@ -8107,6 +8138,7 @@ function notities(e, body) {
   if (e.parameter.contact) { try { return out(contactSave((body && body.contact) || {})); } catch (x) { return out({ error: 'contact', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.agenda) return out(agendaApp(e.parameter.agenda, e.parameter, body || {}));
   if (e.parameter.bron) { try { return out(bron(e.parameter.bron, e.parameter, body || {})); } catch (x) { return out({ error: 'bron-fout', fout: String(x.message || x).slice(0, 200) }); } }
+  if (e.parameter.weer) { try { return out(weer(e.parameter.weer, e.parameter)); } catch (x) { return out({ error: 'weer-fout', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.fin) { try { return out(fin(e.parameter.fin, e.parameter, body || {})); } catch (x) { return out({ error: 'fin-fout', fout: String(x.message || x).slice(0, 200) }); } }
   return out(body && body.pages ? metSlot(() => fieldnotes(body)) : fieldnotes(null));
 }
@@ -9148,6 +9180,75 @@ function cvBewaar(cv) {
   var b = cvBestand();
   if (b.f) b.f.setContent(s); else b.map.createFile('cv.json', s, 'application/json');
   return { ok: true };
+}
+
+/* ---- Weer: metingen, weermodel en waarschuwingen van het KMI (opendata.meteo.be, CC BY 4.0).
+   Het KMI laat een website niet rechtstreeks lezen, daarom loopt het langs hier. Er gaat enkel een plek naar hen, afgerond op een kilometer. ---- */
+var KMI = 'https://opendata.meteo.be/service/';
+var KMI_STATION = { 6414: 'Beitem', 6418: 'Zeebrugge', 6438: 'Stabroek', 6447: 'Ukkel', 6439: 'Sint-Katelijne-Waver', 6434: 'Melle', 6459: 'Ernage', 6464: 'Retie', 6477: 'Diepenbeek', 10101002: 'De Haan', 6455: 'Dourbes', 6472: 'Humain', 6494: 'Mont Rigi', 6484: 'Buzenol' };
+function weer(wat, p) {
+  var lat = Math.round(+p.lat * 100) / 100, lon = Math.round(+p.lon * 100) / 100;
+  if (!isFinite(lat) || !isFinite(lon) || p.lat === '' || p.lon === '') return { error: 'plek' };
+  if (wat === 'nu') return { station: weerProef(function () { return kmiStation(lat, lon); }), waarschuwingen: weerProef(kmiWaarschuwingen) };
+  if (wat === 'model') return { model: lat < 47.6 || lat > 53.4 || lon < 0.1 || lon > 9 ? null : weerProef(function () { return kmiModel(lat, lon); }) };
+  return { error: 'weer' };
+}
+function weerProef(f) { try { return f(); } catch (x) { return { fout: String(x.message || x).slice(0, 150) }; } }
+function weerGeheugen(key, sec, maak) {
+  var c = CacheService.getScriptCache(), b = c.get(key); if (b) return JSON.parse(b);
+  var d = maak(), s = JSON.stringify(d); if (d && s.length < 95000) c.put(key, s, sec); return d;
+}
+function kmiJson(u) { var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw new Error('KMI ' + r.getResponseCode()); return JSON.parse(r.getContentText()); }
+function kmiUur(t) { return new Date(t).toISOString().slice(0, 19) + 'Z'; }
+function kmiMeting(filter, velden) { return kmiJson(KMI + 'ows?service=WFS&version=2.0.0&request=GetFeature&typenames=aws:aws_10min&outputFormat=application/json&propertyName=' + velden + '&CQL_FILTER=' + encodeURIComponent(filter)).features; }
+function kmiStation(lat, lon) {
+  var alle = weerGeheugen('kmi-nu', 240, function () {
+    return kmiMeting("timestamp >= '" + kmiUur(Date.now() - 50 * 6e4) + "'", 'code,timestamp,temp_dry_shelter_avg,wind_speed_10m,wind_gusts_speed,wind_direction,humidity_rel_shelter_avg,precip_quantity,the_geom').map(function (f) {
+      var q = f.properties; return [q.code, Date.parse(q.timestamp), q.temp_dry_shelter_avg, q.wind_speed_10m, q.wind_gusts_speed, q.wind_direction, q.humidity_rel_shelter_avg, q.precip_quantity, f.geometry.coordinates[0], f.geometry.coordinates[1]]; });
+  });
+  var best = null, kms = function (q) { return Math.sqrt(Math.pow((q[9] - lat) * 111.2, 2) + Math.pow((q[8] - lon) * 111.2 * Math.cos(lat * Math.PI / 180), 2)); };
+  alle.forEach(function (q) { if (q[2] == null) return; var k = kms(q); if (k < 60 && (!best || k < best.km - 0.01 || (Math.abs(k - best.km) <= 0.01 && q[1] > best.q[1]))) best = { km: k, q: q }; });
+  if (!best) return null; var q = best.q, uur = function (x) { return x == null ? null : Math.round(x * 36) / 10; };
+  // de voorbije 25 uur, op het uur: daarmee kijkt de app welk weermodel het best zat
+  var reeks = weerGeheugen('kmi-reeks-' + q[0] + '-' + Math.floor(Date.now() / 36e5), 3600, function () {
+    return kmiMeting('code = ' + q[0] + " AND timestamp >= '" + kmiUur(Date.now() - 25 * 36e5) + "'", 'code,timestamp,temp_dry_shelter_avg').filter(function (f) { return f.properties.temp_dry_shelter_avg != null && /:00:00/.test(f.properties.timestamp); }).map(function (f) { return [Date.parse(f.properties.timestamp), Math.round(f.properties.temp_dry_shelter_avg * 10) / 10]; }).sort(function (a, b) { return a[0] - b[0]; });
+  });
+  return { naam: KMI_STATION[q[0]] || 'station ' + q[0], km: Math.round(best.km * 10) / 10, t: q[1], temp: Math.round(q[2] * 10) / 10, wind: uur(q[3]), stoot: uur(q[4]), ri: q[5], vocht: q[6], mm: q[7], reeks: reeks };
+}
+// het model van het KMI (ALARO): per uur één vraag met alle lagen. Elke zes uur komt er een nieuwe berekening
+function kmiModel(lat, lon) {
+  return weerGeheugen('kmi-alaro-' + lat + '-' + lon + '-' + Math.floor(Date.now() / 36e5), 3600, function () {
+    var L = ['2_m_temperature', 'Total_precipitation', 'Inst_flx_Tot_Cld_cover', '10_m_u__wind_component', '10_m_v__wind_component', '2m_Relative_humidity', 'SBL_Zonal_gust', 'SBL_Meridian_gust', 'Large_scale_snow', 'Mean_sea_level_pressure'], t0 = Math.floor(Date.now() / 36e5) * 36e5 - 36e5, T = [], U = [];
+    for (var i = 0; i <= 50; i++) { T.push(t0 + i * 36e5); U.push({ muteHttpExceptions: true, url: KMI + 'alaro/wms?service=WMS&version=1.3.0&request=GetFeatureInfo&layers=' + L.join() + '&query_layers=' + L.join() + '&styles=' + Array(L.length).join(',') + '&crs=CRS:84&bbox=' + [lon - 0.01, lat - 0.01, lon + 0.01, lat + 0.01].map(function (x) { return x.toFixed(3); }).join() + '&width=3&height=3&i=1&j=1&info_format=application/json&feature_count=20&time=' + kmiUur(T[i]) }); }
+    var R = []; for (var a = 0; a < U.length; a += 10) R = R.concat(UrlFetchApp.fetchAll(U.slice(a, a + 10)));
+    var V = R.map(function (r) { try { var f = JSON.parse(r.getContentText()).features; if (f.length !== L.length) return null; return f.map(function (x) { var q = x.properties; return q[Object.keys(q)[0]]; }); } catch (x) { return null; } });
+    var o = { t: T, temp: [], voelt: [], vocht: [], mm: [], sneeuw: [], wolk: [], wind: [], stoot: [], ri: [], druk: [] }, r1 = function (x) { return Math.round(x * 10) / 10; }, n = 0;
+    V.forEach(function (v, i) {
+      if (!v) { Object.keys(o).forEach(function (k) { if (k !== 't') o[k].push(null); }); return; }
+      n++; var w = V[i - 1], c = v[0] - 273.15, ws = Math.sqrt(v[3] * v[3] + v[4] * v[4]), e = v[5] / 100 * 6.105 * Math.exp(17.27 * c / (237.7 + c));
+      o.temp.push(r1(c)); o.voelt.push(r1(c + 0.33 * e - 0.7 * ws - 4)); o.vocht.push(Math.round(v[5])); o.wolk.push(Math.round(v[2] * 100)); o.wind.push(r1(ws * 3.6)); o.stoot.push(r1(Math.sqrt(v[6] * v[6] + v[7] * v[7]) * 3.6)); o.ri.push(Math.round((Math.atan2(-v[3], -v[4]) * 180 / Math.PI + 360) % 360)); o.druk.push(r1(v[9] / 100));
+      // neerslag loopt op sinds het begin van de berekening, in meter: het verschil met het uur ervoor is wat er dat uur valt
+      o.mm.push(w ? Math.max(0, Math.round((v[1] - w[1]) * 1e5) / 100) : null); o.sneeuw.push(w ? Math.max(0, Math.round((v[8] - w[8]) * 1e5) / 100) : null);
+    });
+    if (n < 12) throw new Error('KMI-model onvolledig (' + n + ')'); return o;
+  });
+}
+// officiële waarschuwingen (CAP). Een bestand met -delete trekt een eerdere in
+function kmiWaarschuwingen() {
+  return weerGeheugen('kmi-waarschuwing', 900, function () {
+    var map = 'https://opendata.meteo.be/ftp/warnings/', h = UrlFetchApp.fetch(map).getContentText(), van = kmiUur(Date.now() - 72 * 36e5).replace(/\D/g, ''), N = [], re = /href="([^"]+\.BE\.(\d{14})\.\d+(-delete)?\.xml)"/g, m;
+    while ((m = re.exec(h))) if (m[2] >= van) N.push([m[1], !!m[3]]);
+    var haal = function (L) { var uit = []; for (var a = 0; a < L.length; a += 15) uit = uit.concat(UrlFetchApp.fetchAll(L.slice(a, a + 15).map(function (x) { return { url: map + x[0], muteHttpExceptions: true }; })).map(function (r) { return r.getResponseCode() === 200 ? r.getContentText('UTF-8') : ''; })); return uit; };
+    var een = function (s, k) { var q = s.match(new RegExp('<' + k + '>([\\s\\S]*?)</' + k + '>')); return q ? q[1].trim() : ''; }, nu = Date.now();
+    var W = haal(N.filter(function (x) { return !x[1]; }).slice(-60)).map(function (x) {
+      var i = (x.match(/<info>[\s\S]*?<\/info>/g) || []).filter(function (q) { return een(q, 'language') === 'nl-BE'; })[0]; if (!i) return null;
+      var n = (i.match(/awareness_level<\/valueName>\s*<value>(\d)/) || [])[1], s = (i.match(/awareness_type<\/valueName>\s*<value>(\d+)/) || [])[1], e = Date.parse(een(i, 'expires'));
+      return +n >= 2 && e > nu ? { id: een(x, 'identifier'), niveau: +n, soort: +s, wat: een(i, 'event'), tekst: een(i, 'description'), van: Date.parse(een(i, 'onset')), tot: e, gebied: (i.match(/<areaDesc>([^<]*)/g) || []).map(function (a) { return a.slice(10); }), code: (i.match(/<geocode>[\s\S]*?<value>([^<]*)/g) || []).map(function (a) { return a.replace(/[\s\S]*<value>/, ''); }) } : null;
+    }).filter(Boolean);
+    if (!W.length) return [];
+    var weg = haal(N.filter(function (x) { return x[1]; }).slice(-90)).map(function (x) { return een(x, 'references'); }).join(' ');
+    return W.filter(function (w) { return weg.indexOf(w.id + ',') < 0; });
+  });
 }
 
 // één keer uitvoeren in de editor: Google vraagt dan toestemming om je mails te lezen (voor ✉ mails bij je afspraken)
@@ -25725,7 +25826,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { openNaast, mail: mailApi, muziek: muziekApi, reis: reisApi, gazet: gazetApi, knipsels: knipApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { weer: weerApi, openWeer, openNaast, mail: mailApi, muziek: muziekApi, reis: reisApi, gazet: gazetApi, knipsels: knipApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();
