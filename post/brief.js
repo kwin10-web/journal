@@ -100,12 +100,12 @@ window.brievenBus = B => {
   const klem = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const titel = b => b.naam || b.titel || { jaar: b.op.slice(5) === '12-31' ? 'Einde ' + b.op.slice(0, 4) : 'Nieuwjaar', jarig: b.oud ? `Als je ${b.oud} wordt` : 'Verjaardag' }[b.naar] || voluit(b.op);
   const ligt = b => b.naar === 'bewaard' || b.op <= B.vandaag, staat = b => (b.concept ? 'concept' : ligt(b) ? 'aan' : 'dicht'), isNieuw = b => staat(b) === 'aan' && !b.open && b.naar !== 'bewaard';
-  /* eerst liggen de brieven op een stapel; een stapel gaat open tot een carrousel van boven naar onder, zoals de plank met de boeken.
-     q: 0 = stapel, 1 = carrousel, ertussen volgt alles je vingers. G: de stapels, met per stapel i = de brief die bovenop ligt */
-  let G = [], act = null, q = 0, op = '', stap = 1, raf = 0, anim0 = 0, M = null, kast = B.vorm === 'kast';
+  /* eerst liggen de brieven op een stapel; een stapel gaat open tot een lade van een archiefkast, met dezelfde zoom als de plank met de boeken.
+     q: 0 = stapel, 1 = lade, ertussen volgt alles je vingers. G: de stapels, met per stapel i = de brief die bovenop ligt */
+  let G = [], act = null, q = 0, op = '', stap = 1, raf = 0, anim0 = 0, M = null;
   const nu = () => (act ? act.i : 0);
   /* in de lade liggen de volgende brieven naar achteren, dus naar boven: daar loopt het scrollen omgekeerd */
-  const om = i => (kast && act ? act.r.length - 1 - i : i), waar = () => om(rol.scrollTop / stap), richt = n => (kast ? -n : n);
+  const om = i => (act ? act.r.length - 1 - i : i), waar = () => om(rol.scrollTop / stap), richt = n => -n;
   const naar = (i, vlug) => { if (act) rol.scrollTo({ top: om(klem(i, 0, act.r.length - 1)) * stap, behavior: vlug || rustig() ? 'instant' : 'smooth' }); };
   const bijschrift = () => {
     const r = act && act.r[act.i]; if (!r) return on.replaceChildren(); const { b, st, env } = r, k = E('div', 'bb-k');
@@ -115,25 +115,25 @@ window.brievenBus = B => {
   };
   /* alles op zijn plaats voor deze q */
   const leg = () => {
-    raf = 0; if (!M) return; const { hg, br, cx, cy, ps, ks, zicht } = M, vlak0 = rustig();
+    raf = 0; if (!M) return; const { hg, br, cx, cy, ps, ks } = M, vlak0 = rustig();
     if (act && q > .5) { const n = klem(Math.round(waar()), 0, act.r.length - 1); if (n !== act.i) { act.i = n; op = ''; bijschrift(); tab(); } }
     const o = klem(q, 0, 1); rol.style.setProperty('--ond', M.breed ? '0px' : Math.round(158 * o) + 'px'); on.style.opacity = klem(q * 2 - 1, 0, 1); on.style.visibility = q > .5 ? '' : 'hidden';
-    lade.forEach((l, i) => { l.style.visibility = kast && o > .02 ? 'visible' : 'hidden'; l.style.opacity = klem(o * 2 - .6, 0, 1); l.style.transform = `translate(${(cx - br * ks * .56).toFixed(1)}px, ${(M.ky + hg * ks * (i ? .42 : -.34) + (1 - o) * 70).toFixed(1)}px)`; });
+    lade.forEach((l, i) => { l.style.visibility = o > .02 ? 'visible' : 'hidden'; l.style.opacity = klem(o * 2 - .6, 0, 1); l.style.transform = `translate(${(cx - br * ks * .56).toFixed(1)}px, ${(M.ky + hg * ks * (i ? .42 : -.34) + (1 - o) * 70).toFixed(1)}px)`; });
     for (const g of G) {
       const mijn = g === act, y = mijn && q > 0 ? waar() : g.i, weg = act && !mijn ? o : 0; g.knop.style.opacity = klem(1 - o * 2.500, 0, 1); g.knop.style.visibility = o > .4 ? 'hidden' : '';
       g.r.forEach((r, i) => {
-        const v = i - y, n = Math.abs(v), f = Math.min(1, n), D = Math.min(3, n), e = mijn ? klem(q * (1 + .15 * D) - .15 * D, 0, 1.100) : 0, uit = weg > .9 || (weg > .08 && n > .5) || (e < .05 && n > 6.500) || (e >= 1 && (kast ? v <= -1 || v > 6.500 : n > zicht)); r.t.style.visibility = uit ? 'hidden' : ''; if (uit) return;
-        const val = kast && mijn && v < 0 ? Math.min(1, -v) : 0, ver = (1 - .84 ** Math.max(0, v)) / .16; r.t.style.zIndex = val && q > .98 ? 300 : (mijn ? 200 : 100) - Math.round(n); r.t.style.opacity = weg ? 1 - weg : val ? (1 - klem(val * 6 - 5, 0, 1) * klem(e * 2 - .5, 0, 1)).toFixed(3) : kast && mijn && v > 5.500 ? (1 - klem(v - 5.500, 0, 1) * klem(e, 0, 1)).toFixed(3) : '';
-        const top = Math.min(1, n), sx = g.x + r.w1 * br * .07 * top, sy = g.y + r.w2 * hg * .08 * top - Math.min(6, n) * 2 + weg * Math.sign(g.y - cy || 1) * 40, kx = cx, ky = kast ? M.ky + (val * .6 - ver * .2) * hg * ks : cy + (v - Math.sign(v) * Math.max(0, n - 1) * .26) * stap, kh = kast ? (val ? -72 * val : 0) : -44 * klem(v, -1, 1), kg = kast ? ks * (1 - .035 * ver) : 1 - .1 * f - .07 * klem(n - 1, 0, 4);
-        r.t.style.transform = `translate(${(mix(sx, kx, e) - br / 2).toFixed(1)}px, ${(mix(sy, ky, e) - hg / 2).toFixed(1)}px) perspective(900px) rotateX(${vlak0 ? 0 : (kh * e).toFixed(1)}deg) rotate(${((r.w3 * 9 * top + g.sch) * (1 - e)).toFixed(2)}deg) scale(${mix(ps, kg, e).toFixed(3)})`; r.tab.style.opacity = kast && mijn ? klem(e * 2 - .8, 0, 1) : 0;
-        r.a.style.setProperty('--sch', ((kast ? .05 * Math.min(4, Math.max(0, v)) : .16 * f) * klem(e, 0, 1)).toFixed(3));
+        const v = i - y, n = Math.abs(v), D = Math.min(3, n), e = mijn ? klem(q * (1 + .15 * D) - .15 * D, 0, 1.100) : 0, uit = weg > .9 || (weg > .08 && n > .5) || (e < .05 && n > 6.500) || (e >= 1 && (v <= -1 || v > 6.500)); r.t.style.visibility = uit ? 'hidden' : ''; if (uit) return;
+        const val = mijn && v < 0 ? Math.min(1, -v) : 0, ver = (1 - .84 ** Math.max(0, v)) / .16; r.t.style.zIndex = val && q > .98 ? 300 : (mijn ? 200 : 100) - Math.round(n); r.t.style.opacity = weg ? 1 - weg : val ? (1 - klem(val * 6 - 5, 0, 1) * klem(e * 2 - .5, 0, 1)).toFixed(3) : mijn && v > 5.500 ? (1 - klem(v - 5.500, 0, 1) * klem(e, 0, 1)).toFixed(3) : '';
+        const top = Math.min(1, n), sx = g.x + r.w1 * br * .07 * top, sy = g.y + r.w2 * hg * .08 * top - Math.min(6, n) * 2 + weg * Math.sign(g.y - cy || 1) * 40, kx = cx, ky = M.ky + (val * .6 - ver * .2) * hg * ks, kh = val ? -72 * val : 0, kg = ks * (1 - .035 * ver);
+        r.t.style.transform = `translate(${(mix(sx, kx, e) - br / 2).toFixed(1)}px, ${(mix(sy, ky, e) - hg / 2).toFixed(1)}px) perspective(900px) rotateX(${vlak0 ? 0 : (kh * e).toFixed(1)}deg) rotate(${((r.w3 * 9 * top + g.sch) * (1 - e)).toFixed(2)}deg) scale(${mix(ps, kg, e).toFixed(3)})`; r.tab.style.opacity = mijn ? klem(e * 2 - .8, 0, 1) : 0;
+        r.a.style.setProperty('--sch', (.05 * Math.min(4, Math.max(0, v)) * klem(e, 0, 1)).toFixed(3));
       });
     }
   };
   const vraag = () => { if (!raf) raf = requestAnimationFrame(leg); };
   const meet = () => {
     const H = rol.clientHeight, W = rol.clientWidth; if (!H || !G.length) { M = null; return; } const breed = W >= 760, h0 = breed ? H : H - 158, hg = Math.round(Math.min((breed ? W * .44 : W * .8) * .66, h0 * .56, 290)), br = hg * 150 / 99, n = G.length, naast = W > H * 1.050, cw = naast ? Math.min(W / n, 480) : W, ch = naast ? H : Math.min(H / n, 420);
-    const ps = Math.min(1, cw * .76 / br, (ch - 104) / hg * .92); stap = Math.round(hg * (kast ? .5 : .74)); const ks = Math.min(1, h0 / hg / 2.350); M = { ks, ky: h0 / 2 + hg * ks * .2, W, H, hg, br, breed, ps, cx: breed ? W / 2 - 170 : W / 2, cy: h0 / 2, zicht: h0 / stap / 1.480 + 1 };
+    const ps = Math.min(1, cw * .76 / br, (ch - 104) / hg * .92); stap = Math.round(hg * .5); const ks = Math.min(1, h0 / hg / 2.350); M = { ks, ky: h0 / 2 + hg * ks * .2, W, H, hg, br, breed, ps, cx: breed ? W / 2 - 170 : W / 2, cy: h0 / 2 };
     G.forEach((g, i) => { const k = i - (n - 1) / 2; g.x = W / 2 + (naast ? k * cw : 0); g.y = H / 2 + (naast ? 0 : k * ch) - 34; g.knop.style.transform = `translate(${g.x}px, ${(g.y + hg * ps / 2 + 20).toFixed(1)}px) translateX(-50%)`; });
     rol.style.setProperty('--h', hg + 'px'); rol.style.setProperty('--lw', br * ks * 1.120 + 'px'); rol.style.setProperty('--lh', hg * ks * .36 + 'px'); rol.style.setProperty('--s', stap + 'px'); rol.style.setProperty('--p', (H - stap) / 2 + 'px'); rol.style.setProperty('--hh', H + 'px'); naar(nu(), 1); leg();
   };
@@ -185,9 +185,6 @@ window.brievenBus = B => {
   const los = e => { if (!sl) return; const w = sl, v = w.y - e.clientY; sl = null; if (!sleepte) return; const i = Math.round(waar()); naar(i === w.i && Math.abs(v) > 30 ? i + richt(Math.sign(v)) : i); setTimeout(() => rol.classList.remove('sleep'), 420); };
   d.addEventListener('pointermove', e => { if (!sl) return; if (!e.buttons) return los(e); const v = sl.y - e.clientY; if (!sleepte && Math.abs(v) < 6) return; sleepte = true; rol.classList.add('sleep'); rol.scrollTop = sl.s + v; }); d.addEventListener('pointerup', los);
   rol.addEventListener('click', e => { if (sleepte) { e.stopPropagation(); e.preventDefault(); sleepte = false; } }, true); rol.addEventListener('dragstart', e => e.preventDefault());
-  if (B.keuze) {   // enkel in de testversie: twee vormen vergelijken
-    const k = E('div', 'bb-keuze'); [['rol', 'Carrousel'], ['kast', 'Archieflade']].forEach(([w, n]) => { const b = kn(kast === (w === 'kast') ? 'aan' : '', n, () => { if (kast === (w === 'kast')) return; const i = nu(); kast = w === 'kast'; B.keuze(w); for (const c of k.children) c.classList.toggle('aan', c === b); if (act) act.i = i; const had = q; q = act ? .3 : 0; meet(); if (act && had > .5) naarQ(1); }); k.append(b); }); kop.after(k);
-  }
   teken(); d.oncancel = e => { e.preventDefault(); if (act) B.nest(false); else B.dicht(); }; d.addEventListener('keydown', e => e.stopPropagation()); document.body.append(d); d.showModal(); meet(); h.focus({ preventScroll: true });
   if (!rustig()) d.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: UIT });
   return { d, teken, stapel, sluit: na => { const ruim = () => { d.close(); d.remove(); if (na) na(); }; if (rustig()) return ruim(); d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(ruim, ruim); } };
