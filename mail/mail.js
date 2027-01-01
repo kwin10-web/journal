@@ -1384,7 +1384,7 @@
   function walletKnop(x) {
     const W = parent.journalApp?.wallet;
     if (!W || !(/\.(pdf|pkpass|png|jpe?g|webp)$/i.test(x.n) || /pdf|pkpass/.test(x.type))) return [];
-    const b = $('button', 'drk');
+    const b = $('button', 'drk naarw');
     b.append(ic('ticket'));
     b.title = x.n + ' in je Wallet';
     b.setAttribute('aria-label', b.title);
