@@ -4766,7 +4766,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.01-8';
+const APP_VERSION = '2027.01.01-9';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6703,6 +6703,19 @@ const reisApi = {
   // met de datum van het klaarzetten: is de reis op een ander toestel al overgenomen en aangepast, dan wint die
   klaarNeem(r) { const L = logOf('reizen'); if (L.items.some(x => x.id === r.id)) return; L.items = L.items.concat(r); logSave('reizen'); homeKaart(); homeExtrasLabels(); },
   klaarNee(r, terug) { if (terug) logPut('reisklaar', r); else logDel('reisklaar', r.id); },
+  // delen: wie mag meekijken staat in hetzelfde logboek (mens: 1, zonder datums), met een eigen sleutel. De link bevat nooit je eigen scriptsleutel (k)
+  mensen: () => logItems('reizen').filter(x => x.mens === 1 && x.k).sort((a, b) => a.name.localeCompare(b.name)).map(kopie),
+  zetMens(m) { logPut('reizen', m); }, wisMens(id) { logDel('reizen', id); },
+  contacten: () => (mapDicht('x-mens') ? [] : peopleAll().map(x => x.name).filter(Boolean)),
+  meeLink(k) { const m = notesUrl().match(/\/macros\/s\/([\w-]{20,120})\/exec/); return m ? new URL('reis/mee.html', location.href.split(/[?#]/)[0]).href + '#' + m[1] + '.' + k : ''; },
+  kanDelen: () => !!navigator.share && matchMedia('(pointer: coarse)').matches,
+  async stuurLink(u) {
+    if (this.kanDelen()) try { await navigator.share({ title: 'Reisboek van Kwinten', url: u }); return 'gestuurd'; } catch (e) { if (e.name === 'AbortError') return 'gestopt'; }
+    for (const w of [REIS.f && REIS.f.contentWindow, window]) try { await w.navigator.clipboard.writeText(u); return 'kopie'; } catch {}
+    return '';
+  },
+  // kent het Google-script "gast" al? Een oud script antwoordt "sleutel"
+  async deelKlaar() { const u = notesUrl().split('?')[0]; if (!u) return false; try { const d = await (await fetch(u + '?gast=proef&t=' + Date.now(), { signal: AbortSignal.timeout(20000) })).json(); return d.error === 'gast'; } catch { return null; } },
   start() { const a = REIS.start; REIS.start = ''; return a; },
   foto: id => (/^https:/.test(id) ? Promise.resolve(id) : imgGet(id)),
   // een foto van een link: liefst een eigen kopie. Laat de site dat niet toe, dan tonen we de foto van de link zelf
@@ -6753,7 +6766,7 @@ async function openReis(id) {
   if (!rustig) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
   const ververs = () => { if (!weg) try { f.contentWindow.reisNieuw(); } catch {} };
   try {
-    const [r] = await Promise.all([fetch('reis/index.html?v=' + APP_VERSION), logLocal('reizen'), logLocal('projects'), logLocal('dagfotos'), logLocal('reisklaar')]); if (!r.ok) throw new Error(r.status);
+    const [r] = await Promise.all([fetch('reis/index.html?v=' + APP_VERSION), logLocal('reizen'), logLocal('projects'), logLocal('dagfotos'), logLocal('reisklaar'), logLocal('people'), contactsLoad(false, true)]); if (!r.ok) throw new Error(r.status);
     const h = (await r.text()).replace('<head>', '<head><base href="reis/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]); Promise.all(['reizen', 'projects', 'dagfotos', 'reisklaar'].map(n => logLoad(n).catch(() => {}))).then(() => { if (JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]) !== voor) ververs(); }); }; f.srcdoc = h;
   } catch { toast('Reisboek openen lukt nu niet'); closeLayer('reis'); }
@@ -8155,6 +8168,7 @@ function doPost(e) { return notities(e, JSON.parse((e.postData && e.postData.con
 function notities(e, body) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   if (e && e.parameter && e.parameter.cv === 'lees') return out(cvLees());   // je publieke cv: zonder sleutel
+  if (e && e.parameter && e.parameter.gast) { try { return out(reisGast(e.parameter.gast, e.parameter.foto)); } catch (x) { return out({ error: 'gast-fout' }); } }   // meekijken met een reis: eigen sleutel per persoon, enkel lezen
   const k = PropertiesService.getScriptProperties().getProperty('NOTES_KEY');
   if (!k || !e || !e.parameter || e.parameter.k !== k) return out({ error: 'sleutel' });
   if (e.parameter.cv === 'bewaar') { try { return out(cvBewaar(body && body.cv)); } catch (x) { return out({ error: 'cv', fout: String(x.message || x).slice(0, 200) }); } }
@@ -8172,6 +8186,20 @@ function notities(e, body) {
   if (e.parameter.weer) { try { return out(weer(e.parameter.weer, e.parameter)); } catch (x) { return out({ error: 'weer-fout', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.fin) { try { return out(fin(e.parameter.fin, e.parameter, body || {})); } catch (x) { return out({ error: 'fin-fout', fout: String(x.message || x).slice(0, 200) }); } }
   return out(body && body.pages ? metSlot(() => fieldnotes(body)) : fieldnotes(null));
+}
+// iemand kijkt mee met je reizen. De sleutel hoort bij één persoon in data/log-reizen.json en geeft enkel de reizen die je met die persoon deelt.
+// Enkel de velden hieronder gaan mee: geen paklijst, taken, project, agenda of andere mensen, en verhalen enkel als je dat aanzette
+function reisGast(sleutel, foto) {
+  if (!/^[a-f0-9]{32}$/.test(sleutel)) return { error: 'gast' };
+  const it = journalMap().getFoldersByName('data').next().getFilesByName('log-reizen.json');
+  const items = it.hasNext() ? JSON.parse(it.next().getBlob().getDataAsString() || '{}').items || [] : [];
+  const g = items.filter(x => x && !x.del && x.mens === 1 && x.k === sleutel)[0];
+  if (!g) return { error: 'gast' };
+  const neem = (o, velden) => { const q = {}; velden.forEach(v => { if (o[v] !== undefined) q[v] = o[v]; }); return q; };
+  const reizen = items.filter(r => r && !r.del && r.start && r.end && (r.deel || []).indexOf(g.id) >= 0).map(r => Object.assign(neem(r, ['id', 'name', 'start', 'end', 'met', 'lijn', 'cover']), {
+    pl: (r.pl || []).map(p => neem(p, ['id', 'n', 'xy', 'd', 'a', 'u', 'img', 'v', 'ok', 's', 't', 'nn', 'tu', 'vv', 'vt', 'ta', 'td', 'vn'].concat(r.deelTx ? ['tx'] : []))) }));
+  if (foto) return reizen.some(r => r.cover === foto || r.pl.some(p => (p.img || []).indexOf(foto) >= 0)) ? afbeelding(foto, null) : { error: 'gast' };
+  return { mens: g.name, reizen: reizen };
 }
 // lezen, samenvoegen en bewaren in één beweging: twee toestellen tegelijk wachten op elkaar, anders wist de ene wat de andere net schreef
 function metSlot(fn) {
