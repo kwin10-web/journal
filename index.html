@@ -413,6 +413,10 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .orddlg .or .tt b { font-weight: 700; }
 .orddlg .or .tt span { color: var(--t-9a9087); }
 .orddlg .or .gr { flex: none; width: 58px; height: 48px; margin: -6px -8px -6px 0; display: grid; place-items: center; touch-action: none; cursor: grab; color: var(--t-9a9087); font-size: 20px; }
+.orddlg .or .dg { flex: none; color: var(--t-9a9087); font-size: 13px; }
+.orddlg .z-seg { display: flex; flex: none; margin: 4px 18px 12px; height: 44px; padding: 3px; box-sizing: border-box; border-radius: 22px; background: var(--put); box-shadow: var(--in); }
+.orddlg .z-seg button { flex: 1; border: 0; border-radius: 19px; background: none; color: var(--muted); font: 600 14px var(--sans); cursor: pointer; }
+.orddlg .z-seg button.on { background: var(--paper); color: var(--ink); box-shadow: 2px 2px 6px var(--schaduw), -1px -1px 4px var(--licht); }
 .orddlg .or.sleept { position: relative; z-index: 2; box-shadow: 0 8px 22px var(--s-rgba_0_0_0_18); border-radius: 10px; }
 .endpaper.nidx h4 .nidx-ord { position: relative; }
 .endpaper.nidx h4 .nidx-ord::after { content: ''; position: absolute; inset: -16px -14px; }   /* ook op een klein boekje te raken */
@@ -4749,7 +4753,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.01-5';
+const APP_VERSION = '2027.01.01-6';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -11697,7 +11701,7 @@ function notesIndexEl() {
   return box;
 }
 function fillNotesIndex(box) {
-  const h = el('h4', null, 'Index'), sb = el('button', 'nidx-ord', '⇅ schikken'); sb.dataset.nord = '1'; sb.title = 'Volgorde van je pagina\'s aanpassen';
+  const h = el('h4', null, 'Index'), sb = el('button', 'nidx-ord', '⇅ volgorde'); sb.dataset.nord = '1'; sb.title = 'Volgorde van je pagina\'s aanpassen';
   box.replaceChildren(h);
   if (notesLive().length > 1) h.append(sb);
   const live = notesLive();
@@ -11722,17 +11726,23 @@ function fillNotesIndex(box) {
 function openNoteOrder() {
   let d = $('#orddlg');
   if (!d) { d = el('dialog', 'orddlg'); d.id = 'orddlg'; document.body.append(d); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
-  const lijst = notesLive();
+  const lijst = notesEigen(), eigen0 = opEigen(); let eigen = eigen0;
   const head = el('div', 'oh'), klaar = el('button', 'primary', 'Klaar'); klaar.type = 'button';
   head.append(el('h3', null, 'Volgorde'), klaar);
-  const ol = el('div', 'ol');
+  const ol = el('div', 'ol'), uitleg = el('p', 'muted small'), seg = el('div', 'z-seg');
+  seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Volgorde van je pagina\'s');
+  const kies = () => { [...seg.children].forEach((b, i) => { const on = !!i === eigen; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); mvKnop(seg, 'ord'); };
+  ['Op datum', 'Zelf schikken'].forEach((t, i) => { const b = el('button', null, t); b.type = 'button'; b._kies = b.onclick = () => { if (!!i === eigen) return; eigen = !!i; buzz(5); kies(); teken(); ol.scrollTop = 0; }; seg.append(b); });
+  delete MV.knop.ord; mvSleep(seg, 'ord');
   const teken = () => {
-    ol.replaceChildren(...lijst.map((pg, i) => {
+    uitleg.textContent = eigen ? 'Sleep aan ≡ om je pagina\'s te schikken. Nieuwe datumpagina\'s komen na de vorige dag.' : 'Van oud naar nieuw. Een pagina met een titel staat bij de dag waarop je ze begon.';
+    ol.replaceChildren(...(eigen ? lijst : opDatum(lijst)).map((pg, i) => {
       const r = el('div', 'or'), tt = el('div', 'tt'), gr = el('span', 'gr', '≡');
       const first = (pg.lines.find(l => l.t && !l.ev) || pg.lines.find(l => l.t) || { t: '' }).t;
       tt.append(el('b', null, pg.ti || fmtDay(pgIso(pg))), el('span', null, first ? ' · ' + mdStrip(first) : ''));
-      r.append(el('span', 'nr', String(i + 1)), tt, gr);
-      gr.onpointerdown = e => sleepRij(e, r, i);
+      r.append(el('span', 'nr', String(i + 1)), tt);
+      if (eigen) { r.append(gr); gr.onpointerdown = e => sleepRij(e, r, i); }
+      else if (pg.ti && !isDateTitle(pg.ti) && !isTodo(pg)) r.append(el('span', 'dg', fmtDay(pageDay(pg) + 'T12:00:00')));
       return r;
     }));
   };
@@ -11767,15 +11777,19 @@ function openNoteOrder() {
   let veranderd = false;
   klaar.onclick = () => d.close();
   d.onclose = () => {
-    if (!veranderd) return;
-    ordZet(lijst); NL.sig = null; saveNotes();
-    if (isNotes(S.current)) rebuildNotes(lijst[0] ? lijst[0].n : 1);
-    toast('Volgorde bewaard');
+    if (!veranderd && eigen === eigen0) return;
+    if (veranderd) { ordZet(lijst); saveNotes(); }
+    if (eigen !== eigen0) { if (eigen) S.data.fnEigen = 1; else delete S.data.fnEigen; saveData(); }
+    NL.sig = null; NL_FAST = null;
+    const eerst = notesLive()[0];
+    if (isNotes(S.current)) rebuildNotes(eerst ? eerst.n : 1);
+    if (AG.fnRedraw) AG.fnRedraw();
+    toast(eigen ? 'Volgorde bewaard' : 'Je fieldnotes staan op datum');
   };
   teken();
-  d.replaceChildren(head, el('p', 'muted small', 'Sleep aan ≡ om je pagina\'s te schikken. Nieuwe datumpagina\'s komen na de vorige dag.'), ol);
-  d.querySelector('p').style.margin = '0 18px 6px';
-  d.showModal();
+  d.replaceChildren(head, seg, uitleg, ol);
+  uitleg.style.margin = '0 18px 6px';
+  d.showModal(); kies();
 }
 function endpaperEl() {
   const j = S.current;
@@ -22032,14 +22046,26 @@ const notesLive = () => {
   const ps = S.notes.pages;
   if (NL_FAST && NL_FAST.ps === ps && NL_FAST.len === ps.length) return NL_FAST.list.slice();
   const keep = list => { NL_FAST = { ps, len: ps.length, list }; queueMicrotask(() => { NL_FAST = null; }); return list.slice(); };
-  let sig = ps.length + '';
+  const eigen = opEigen();
+  let sig = ps.length + (eigen ? 'e' : 'd');
   for (const p of ps) sig += '|' + p.n + (p.torn ? 't' : '') + (p.pin || '') + '~' + (p.ord ?? '') + '~' + (p.ti || '') + '~' + (p.day || '') + (p.created || '');
   if (sig === NL.sig && NL.ps.every((p, i) => p === ps[i])) return keep(NL.list);   // ook dezelfde objecten: na het samenvoegen met Drive is een aangepaste pagina een nieuw object
-  if (ps.some(p => p.ord == null)) ordMigreer(ps);
-  const list = ps.filter(p => !p.torn).sort((a, b) => a.ord - b.ord || a.n - b.n);
+  const list = eigen ? notesEigen() : opDatum(notesEigen());
   NL = { sig, list, ps: ps.slice() };
   return keep(list);
 };
+// standaard op datum, van oud naar nieuw (je TODO-pagina heeft geen dag en blijft vooraan); in de index kies je "Zelf schikken" (S.data.fnEigen, op al je toestellen).
+// Je eigen volgorde (ord) blijft altijd bewaard, ook terwijl ze op datum staan.
+const opEigen = () => !!(S.data && S.data.fnEigen);
+function notesEigen() {
+  const ps = S.notes.pages;
+  if (ps.some(p => p.ord == null)) ordMigreer(ps);
+  return ps.filter(p => !p.torn).sort((a, b) => a.ord - b.ord || a.n - b.n);
+}
+function opDatum(list) {
+  const d = new Map(list.map(p => [p, isTodo(p) ? '' : pageDay(p)]));
+  return list.slice().sort((a, b) => (d.get(a) < d.get(b) ? -1 : d.get(a) > d.get(b) ? 1 : 0) || a.ord - b.ord || a.n - b.n);
+}
 const notePage = n => S.notes.pages.find(p => p.n === n && !p.torn) || null;
 // de oude volgorde (vooraan, losse notities, datumpagina's) één keer omzetten naar een eigen volgorde die je in de index schikt
 function oudeVolgorde(ps) {
@@ -22057,7 +22083,7 @@ function ordMigreer(ps) {
 }
 // een nieuwe pagina: een datumpagina komt na de vorige dag, een pagina met een eigen titel achteraan
 function ordNieuw(pg) {
-  const live = notesLive().filter(p => p !== pg);
+  const live = notesEigen().filter(p => p !== pg);
   if (!live.length) return 1000;
   let na = null;
   if (noteDayPg(pg)) { const d = pageDay(pg); live.filter(p => noteDayPg(p) && pageDay(p) <= d).forEach(p => { if (!na || pageDay(p) >= pageDay(na)) na = p; }); }
@@ -23263,6 +23289,10 @@ function pageDay0(pg) {
   if (m) {
     let y = m[3] ? +m[3] : base.getFullYear();
     if (y < 100) y += 2000;
+    if (!m[3]) {   // zonder jaar: de dichtste keer bij de dag waarop je ze begon ("za.02.01" op 31 december = volgend jaar)
+      const af = j => Math.abs(new Date(j, +m[2] - 1, +m[1]) - base);
+      if (af(y + 1) < af(y)) y++; else if (af(y - 1) < af(y)) y--;
+    }
     return dayStr(new Date(y, +m[2] - 1, +m[1]));
   }
   if (pg && pg.day) return pg.day;
