@@ -1814,6 +1814,7 @@ dialog.fg::backdrop { background: none; }
 .fg-x { right: 14px; top: calc(14px + env(safe-area-inset-top)); }
 .fg-v, .fg-n { top: calc(50% - 22px); }
 .fg-v { left: 14px; } .fg-n { right: 14px; }
+.fg-pen { right: 70px; top: calc(14px + env(safe-area-inset-top)); } .fg-drive { right: 126px; top: calc(14px + env(safe-area-inset-top)); } .fg.in .fg-tel { opacity: 0; }
 .fg-tel { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); text-align: center; color: rgba(255,255,255,.8); font: 13px var(--sans); pointer-events: none; }
 @media (pointer: coarse) { .fg-v, .fg-n { display: none !important; } }
 .kast-note { flex: none; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--b-fffdf9); padding: 10px 12px; resize: vertical; }
@@ -3582,6 +3583,9 @@ button.pk-sub { margin-top: 22px; } button.pk-sub:not(:disabled) { cursor: point
 #view-home .home-top { flex: none; gap: 12px; min-height: 44px; padding: calc(12px + var(--safe-top)) 16px 0; }
 .h-knop { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); font: 600 14px var(--sans); cursor: pointer; transition: transform .16s cubic-bezier(.3,1.35,.5,1), box-shadow .16s; }
 .h-knop[hidden] { display: none; }
+.h-drop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .18s; background: color-mix(in srgb, var(--paper) 72%, transparent); } .h-drop.aan { opacity: 1; }
+.h-drop > div { display: grid; justify-items: center; gap: 14px; padding: 44px 64px; border-radius: 34px; background: var(--put); box-shadow: var(--in); color: var(--ink); font: 600 17px var(--sans); transform: scale(.94); transition: transform .25s cubic-bezier(.3,1.35,.5,1); } .h-drop.aan > div { transform: none; }
+.h-drop svg { width: 38px; height: 38px; fill: none; stroke: var(--acc); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .h-knop svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .h-knop.op, .h-enkel { background: var(--paper); box-shadow: var(--op); }
 .h-knop:active { transform: scale(.94); box-shadow: var(--in); }
@@ -3692,6 +3696,28 @@ button.pk-sub { margin-top: 22px; } button.pk-sub:not(:disabled) { cursor: point
 .ov { --wie: #9c4f12; --waar: #2f6690; --wat: #4c7435; } :root[data-nacht] .ov, .ov.dr-wk { --wie: #f0b27c; --waar: #94c3ea; --wat: #a9d394; }
 .dr-kopie .dr-wie { color: var(--wie); } .dr-kopie .dr-waar { color: var(--waar); } .dr-kopie .dr-wat { color: var(--wat); }
 .dr-wk .dr-verf { flex: 1; min-height: 160px; display: flex; } .dr-wk .dr-verf > textarea { width: 100%; box-sizing: border-box; color: transparent; scrollbar-width: none; } .dr-wk .dr-kopie { font: 20px/1.6 var(--sans); color: #d9c79c; }
+/* Referenties: de map refmat uit Drive als een muur van beelden */
+.ref-ond { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 8px; flex: none; } .ref-ond::-webkit-scrollbar { display: none; } .ref-ond.open { flex-wrap: wrap; } .ref-ond .ov-chip { flex: none; }
+.ov.ref .ref-ond .ov-chip, .ref-chips .ov-chip { min-height: 44px; padding: 0 16px; border-radius: 22px; font: 500 15px var(--sans); }
+.ov.ref .ref-ond .ov-chip.ref-nw { color: var(--acc); font-weight: 600; } .ov.zacht .ov-chip.ref-meer { box-shadow: none; }
+.ref-groep { display: flex; flex-direction: column; gap: 8px; } .ref-groep > small { font: 400 13px/18px var(--sans); color: var(--muted); } .ref-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.ref-muur { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-auto-rows: 2px; grid-auto-flow: dense; column-gap: 10px; }
+.ref-t { position: relative; display: block; margin: 0 0 10px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--put); cursor: pointer; transition: transform .16s cubic-bezier(.3,1.35,.5,1); }
+.ref-t:active { transform: scale(.97); } .ref-t:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.ref-t img { display: block; width: 100%; height: 100%; object-fit: cover; } .ref-t.bezig img { opacity: .45; }
+.ref-t > em { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; font: 500 13px/1.3 var(--sans); color: var(--muted); overflow-wrap: anywhere; text-align: center; }
+.ref-t > span { position: absolute; left: 7px; top: 7px; padding: 4px 10px; border-radius: 12px; background: var(--paper); color: var(--acc); font: 600 12px/16px var(--sans); box-shadow: 1px 2px 5px rgba(40,28,14,.3); } .ref-t > span.soort { left: auto; right: 7px; top: auto; bottom: 7px; color: var(--ink); font-weight: 500; }
+.raster-m .ref-t > span.soort { display: none; } .raster-m.ref-muur { column-gap: 6px; } .raster-m .ref-t { border-radius: 9px; margin-bottom: 6px; }
+.ov.ref.sleept::after { content: 'Laat los om toe te voegen'; position: absolute; inset: 10px; z-index: 5; display: grid; place-items: center; border: 2px dashed var(--acc-vlak); border-radius: 24px; background: color-mix(in srgb, var(--paper) 86%, transparent); color: var(--ink); font: 600 20px var(--titel); pointer-events: none; }
+.ref-vorm { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 1100px; margin: 0 auto; box-sizing: border-box; } .ref-vak { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.ref-beeld { padding: 0; border: 0; background: none; cursor: zoom-in; display: grid; place-items: center; } .ref-beeld img { display: block; max-width: 100%; max-height: 34dvh; border-radius: 18px; box-shadow: 3px 4px 14px var(--schaduw); }
+.ov.ref-ed .pj-q { width: 100%; box-sizing: border-box; font: 400 16px var(--sans); color: var(--ink); }
+.ref-naam { margin: 0; font: 500 14px/20px var(--sans); color: var(--ink); overflow-wrap: anywhere; } .ref-naam small { display: block; font: 400 13px/18px var(--sans); color: var(--muted); }
+.ref-knoppen { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; } .ref-knoppen button, .ref-knoppen a { min-height: 44px; padding: 0; border: 0; background: none; font: 500 15px/44px var(--sans); color: var(--muted); cursor: pointer; text-decoration: none; }
+.ref-knoppen .hoofd { padding: 0 26px; border-radius: 22px; background: var(--ink); color: var(--paper); font-weight: 600; } .ref-knoppen .hoofd:disabled { opacity: .4; cursor: default; } .ref-knoppen .wis { margin-left: auto; color: var(--red, #b3392b); }
+@media (min-width: 900px) { .ref-vorm { flex-direction: row; gap: 36px; align-items: flex-start; } .ref-beeld { flex: 1 1 55%; } .ref-beeld img { max-height: 74dvh; } .ref-vak { flex: 1 1 45%; } }
+@media (min-width: 900px) { .ov.ref .ov-body, .ov.ref-ed .ov-body { padding-left: max(28px, calc(50vw - 760px)); padding-right: max(28px, calc(50vw - 760px)); } .ov.ref .ov-body > .pj-q { max-width: 620px; width: 100%; box-sizing: border-box; } }
+@media (pointer: fine) { .ref-ond { flex-wrap: wrap; } }
 /* Schetsen: een notebook met de schetsen uit al je journals */
 .ov.sk { background: var(--tafel-licht); color: var(--op-tafel); } .ov.sk .ov-top { background: none; border: 0; }
 .ov.sk .ov-body { position: relative; display: block; padding: 0; overflow: hidden; }
@@ -4721,7 +4747,8 @@ window.JOURNAL_CONFIG = {
   // Optioneel: ID van die map (staat in de link van de map).
   // Een map-ID blijft hetzelfde als je de map verplaatst.
   driveFolderId: "1j8DSavKvkQZXY91uG4zjBnkafslusHW7",
-  ticketsFolderId: "1abwkTDla92rBQ8yhsjWya9U6l8p8qz3j"
+  ticketsFolderId: "1abwkTDla92rBQ8yhsjWya9U6l8p8qz3j",
+  refmatFolderId: "1OXmvIfPoT1fCnIX2637fH_ZgoVnuLhoG"
 };
 
 </script>
@@ -4734,7 +4761,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.01-10';
+const APP_VERSION = '2027.01.01-12';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -5068,6 +5095,7 @@ class FileSource {
   persist() { return { kind: 'file' }; }
 }
 
+const REF_VELDEN = 'id,name,size,mimeType,createdTime,imageMediaMetadata(width,height,rotation),videoMediaMetadata(width,height,durationMillis)';
 /* --- 3. Google Drive (met eigen OAuth-client-ID, zie LEESMIJ) --- */
 class DriveSource {
   constructor() { this.kind = 'drive'; this.token = null; this.exp = 0; this.folderId = null; this.dataFileId = null; this.dataFolderId = null; }
@@ -5274,6 +5302,24 @@ class DriveSource {
       body: JSON.stringify({ name: 'archief', mimeType: 'application/vnd.google-apps.folder', parents: [id] }) })).json()).id;
     await this.api(`drive/v3/files/${t.id}?addParents=${aid}&removeParents=${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   }
+  // referentiebeelden: de map refmat (CFG.refmatFolderId). Zelfde vorm als wat het script teruggeeft
+  refKort(f) { const b = f.imageMediaMetadata || f.videoMediaMetadata || {}, om = (b.rotation || 0) % 2; return { id: f.id, n: f.name, m: f.mimeType, s: +f.size || 0, c: f.createdTime, w: (om ? b.height : b.width) || 0, h: (om ? b.width : b.height) || 0, d: Math.round((b.durationMillis || 0) / 1000) }; }
+  async refLijst() { return (await this.list(`'${CFG.refmatFolderId}' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'`, `files(${REF_VELDEN})`)).map(this.refKort); }
+  async refDuimen(ids, w) {
+    const uit = {};
+    await Promise.all(ids.map(async id => { try {
+      const { thumbnailLink: l } = await (await this.api(`drive/v3/files/${id}?fields=thumbnailLink`)).json(), r = l && await fetch(l.replace(/=s\d+$/, '=s' + w), { headers: { Authorization: 'Bearer ' + this.token } });
+      if (r && r.ok) uit[id] = await r.blob(); } catch {} }));
+    return uit;
+  }
+  async refBij({ naam, blob, url }) {
+    if (url) { const r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); blob = await r.blob(); if (!r.ok || !/^image\//.test(blob.type)) throw new Error('ref-url'); }
+    const f = new FormData(); f.append('m', new Blob([JSON.stringify({ name: naam, parents: [CFG.refmatFolderId] })], { type: 'application/json' })); f.append('f', blob);
+    return this.refKort(await (await this.api('upload/drive/v3/files?uploadType=multipart&fields=' + encodeURIComponent(REF_VELDEN), { method: 'POST', body: f })).json());
+  }
+  refPas(id, o) { return this.api('drive/v3/files/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }); }
+  refNaam(id, naam) { return this.refPas(id, { name: naam }); }
+  refWeg(id, terug) { return this.refPas(id, { trashed: !terug }); }
   persist() { return { kind: 'drive' }; }
 }
 
@@ -5366,6 +5412,14 @@ class ScriptDrive extends DriveSource {
   async ticketList() { const d = await this.call({ bron: 'tickets' }); return Array.isArray(d.files) ? d.files : null; }
   async ticketBlob(t) { const d = await this.call({ bron: 'bestand', id: t.id }); return b64Blob(d.b64, d.mime || t.mime); }
   async ticketArchive(t) { await this.call({ bron: 'archiveer', id: t.id }); }
+  async refLijst() { const d = await this.call({ bron: 'reflijst' }); return d.refs; }
+  async refDuimen(ids, w) { const d = await this.call({ bron: 'refduimen', ids: ids.join(','), w }); return Object.fromEntries(Object.entries(d.duimen || {}).map(([id, x]) => [id, b64Blob(x.b64, x.mime)])); }
+  async refBij({ naam, blob, url }) {
+    const b64 = url ? '' : await new Promise((ja, nee) => { const r = new FileReader(); r.onload = () => ja(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => nee(r.error); r.readAsDataURL(blob); });
+    return (await this.call({ bron: 'refbij' }, url ? { naam, url } : { naam, mime: blob.type, b64 })).ref;
+  }
+  refNaam(id, naam) { return this.call({ bron: 'refnaam' }, { id, naam }); }
+  refWeg(id, terug) { return this.call({ bron: 'refweg' }, { id, terug: !!terug }); }
   persist() { return { kind: 'drive', via: 'script' }; }
 }
 
@@ -6329,6 +6383,10 @@ const HK_KAART = {
   'x-droom': () => [opSlot(drSlot()) ? 'Op slot' : 'Dreamjournal', [{ t: 'Droom opschrijven', nu: 1, fn: () => openDrWakker() }], ''],   // nooit iets uit je dromen tonen; opschrijven mag ook als het op slot is
   'x-schets'() { const L = skLijst(); return ['Uit je journals', L.flatMap((x, i) => (i && L[i - 1].j === x.j ? [] : [{ t: skWaar(x.j), r: String(L.filter(y => y.j === x.j).length), fn: () => openSchetsen(i) }])), 'Nog geen schetsen']; },
   'x-kast': () => ['Laatst gekregen', logItems('objects').filter(o => !kastAan(o)).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 7).map(o => ({ l: hkKort(o.date || ''), t: kastTitel(o, 'Zonder naam'), fn: () => openKast() })), 'Nog niets in het kabinet'],
+  'x-ref'() {
+    const L = REF.L || [], nw = L.filter(refNieuw); if (nw.length) return ['Nog een naam geven', nw.slice(0, 7).map(f => ({ t: f.n, r: 'Nieuw', nu: 1, fn: () => openRef({ noem: f.id }) })), ''];
+    return ['Onderwerpen', refTel(L).slice(0, 7).map(([w, n]) => ({ t: refMooi(w), r: String(n), fn: () => openRef({ wat: w }) })), 'Tik op het boek voor je referentiebeelden'];
+  },
   // enkel wat al in het geheugen zit: je mails staan nooit op dit toestel
   'x-muziek': () => ['Muziek', [MUZ.nu ? { l: MUZ.nu.loopt ? 'nu' : 'pauze', t: MUZ.nu.t, r: MUZ.nu.a, nu: MUZ.nu.loopt, fn: () => openMuziek() } : ls.get('journal-muziek-verder') && { t: 'Verder waar je was', fn: () => openMuziek() }], 'Tik op het boek voor je afspeellijsten'],
   'x-reis'() {
@@ -6409,6 +6467,7 @@ async function homeAgendaKlaar() {
 const HP_DELEN = [
   ['', 'Journal', '<path d="M7 4h10a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16"/>'],
   ['weer', 'Weer', HK_IC.zon],
+  ['import', 'Import', '<path d="M12 4v10M8 10.500l4 4 4-4M4 15v4h16v-4"/>'],
   ['/uitgaven/', 'Uitgaven', '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M15.500 13.500h1"/>'],
   ['/', 'Portfolio', '<path d="M4 5h16v14H4zM4 15l5-4 4 3 3-2 4 3M15.500 9h.01"/>'],
   ['/klok/', 'Klok', '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>'],
@@ -6427,7 +6486,7 @@ function homeMenu() {
   const lijst = el('nav'); lijst.setAttribute('aria-label', 'Delen van kwintendiddens.be');
   for (const [url, naam, p] of HP_DELEN) {
     const a = el(url ? 'a' : 'button', url ? null : 'hier'); a.innerHTML = icoon(p); a.append(el('span', null, naam));
-    if (url === 'weer') { const b = el('button'); b.type = 'button'; b.innerHTML = icoon(p); b.append(el('span', null, naam)); b.onclick = () => { dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : openWeer()); na(); }; lijst.append(b); continue; }
+    if (url === 'weer' || url === 'import') { const b = el('button'); b.type = 'button'; b.innerHTML = icoon(p); b.append(el('span', null, naam)); b.onclick = () => { dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : url === 'weer' ? openWeer() : openImport()); na(); }; lijst.append(b); continue; }
     if (url) { a.href = url; a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : deelOpen(url, naam)); na(); }; } else { a.type = 'button'; a.setAttribute('aria-current', 'page'); a.onclick = dicht; }
     lijst.append(a);
   }
@@ -6675,6 +6734,19 @@ const reisApi = {
   // met de datum van het klaarzetten: is de reis op een ander toestel al overgenomen en aangepast, dan wint die
   klaarNeem(r) { const L = logOf('reizen'); if (L.items.some(x => x.id === r.id)) return; L.items = L.items.concat(r); logSave('reizen'); homeKaart(); homeExtrasLabels(); },
   klaarNee(r, terug) { if (terug) logPut('reisklaar', r); else logDel('reisklaar', r.id); },
+  // delen: wie mag meekijken staat in hetzelfde logboek (mens: 1, zonder datums), met een eigen sleutel. De link bevat nooit je eigen scriptsleutel (k)
+  mensen: () => logItems('reizen').filter(x => x.mens === 1 && x.k).sort((a, b) => a.name.localeCompare(b.name)).map(kopie),
+  zetMens(m) { logPut('reizen', m); }, wisMens(id) { logDel('reizen', id); },
+  contacten: () => (mapDicht('x-mens') ? [] : peopleAll().map(x => x.name).filter(Boolean)),
+  meeLink(k) { const m = notesUrl().match(/\/macros\/s\/([\w-]{20,120})\/exec/); return m ? new URL('reis/mee.html', location.href.split(/[?#]/)[0]).href + '#' + m[1] + '.' + k : ''; },
+  kanDelen: () => !!navigator.share && matchMedia('(pointer: coarse)').matches,
+  async stuurLink(u) {
+    if (this.kanDelen()) try { await navigator.share({ title: 'Reisboek van Kwinten', url: u }); return 'gestuurd'; } catch (e) { if (e.name === 'AbortError') return 'gestopt'; }
+    for (const w of [REIS.f && REIS.f.contentWindow, window]) try { await w.navigator.clipboard.writeText(u); return 'kopie'; } catch {}
+    return '';
+  },
+  // kent het Google-script "gast" al? Een oud script antwoordt "sleutel"
+  async deelKlaar() { const u = notesUrl().split('?')[0]; if (!u) return false; try { const d = await (await fetch(u + '?gast=proef&t=' + Date.now(), { signal: AbortSignal.timeout(20000) })).json(); return d.error === 'gast'; } catch { return null; } },
   start() { const a = REIS.start; REIS.start = ''; return a; },
   foto: id => (/^https:/.test(id) ? Promise.resolve(id) : imgGet(id)),
   // een foto van een link: liefst een eigen kopie. Laat de site dat niet toe, dan tonen we de foto van de link zelf
@@ -6725,7 +6797,7 @@ async function openReis(id) {
   if (!rustig) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
   const ververs = () => { if (!weg) try { f.contentWindow.reisNieuw(); } catch {} };
   try {
-    const [r] = await Promise.all([fetch('reis/index.html?v=' + APP_VERSION), logLocal('reizen'), logLocal('projects'), logLocal('dagfotos'), logLocal('reisklaar')]); if (!r.ok) throw new Error(r.status);
+    const [r] = await Promise.all([fetch('reis/index.html?v=' + APP_VERSION), logLocal('reizen'), logLocal('projects'), logLocal('dagfotos'), logLocal('reisklaar'), logLocal('people'), contactsLoad(false, true)]); if (!r.ok) throw new Error(r.status);
     const h = (await r.text()).replace('<head>', '<head><base href="reis/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]); Promise.all(['reizen', 'projects', 'dagfotos', 'reisklaar'].map(n => logLoad(n).catch(() => {}))).then(() => { if (JSON.stringify([reisLijst(), reisApi.projecten(), reisApi.klaar()]) !== voor) ververs(); }); }; f.srcdoc = h;
   } catch { toast('Reisboek openen lukt nu niet'); closeLayer('reis'); }
@@ -6835,6 +6907,41 @@ function gzHaal() {
   })().finally(() => { GZ.bezig = null; }));
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && GZ.eds) setTimeout(gzHaal, 1500); });
+/* ---------- Import: een bestand op het homescreen laten vallen ----------
+   Het komt in de map _Import op je Drive en krijgt later een plek. Het scherm en het opladen zitten in import/import.js, dat pas geladen wordt als het nodig is. */
+let importP = null;
+const importKlaar = () => importP || (importP = (async () => {
+  const c = el('link'); c.rel = 'stylesheet'; c.href = 'import/import.css?v=' + APP_VERSION; const p = new Promise((ja, nee) => { c.onload = ja; c.onerror = () => nee(new Error('css')); }); document.head.append(c);
+  await Promise.all([p, loadScript('import/import.js?v=' + APP_VERSION)]);
+  return window.ImportMaak({ notesUrl, ls, homeKaart, idb, toast, ovOpen, el, dayStr, hkKort, undoBar, buzz });
+})().catch(e => { importP = null; throw e; }));
+const openImport = () => importKlaar().then(i => i.open(), () => toast('Import openen lukt nu niet'));
+const importNeem = files => importKlaar().then(i => i.neem(files)).catch(() => toast('Het bestand is niet bewaard. Probeer het opnieuw', 5000));
+// wachtte er nog iets van de vorige keer, dan gaat het nu verder
+const importVerder = async () => { if ((await idb.keys('kv')).some(k => String(k).startsWith('imp:'))) (await importKlaar()).stuur(); };
+{
+  let vak = null, t = 0;
+  const isBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  // enkel op het homescreen zelf, of in Import; een ander open scherm regelt zijn eigen slepen
+  const hier = () => { if (!S.source || document.querySelector('dialog[open]')) return false; const o = ovTop(); return o ? o.classList.contains('imp') : !$('#view-home').hidden; };
+  const stop = () => { clearTimeout(t); if (vak) { const v = vak; vak = null; v.classList.remove('aan'); setTimeout(() => v.remove(), 200); } };
+  window.addEventListener('dragover', e => {
+    if (e.defaultPrevented || !isBestand(e)) return;
+    e.preventDefault();   // ook elders: anders opent de browser het bestand in de plaats van de app
+    if (!hier()) { e.dataTransfer.dropEffect = 'none'; stop(); return; }
+    e.dataTransfer.dropEffect = 'copy';
+    if (!vak) { vak = el('div', 'h-drop'); vak.innerHTML = '<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.500l4 4 4-4M4 15v4h16v-4"/></svg><b>Laat los voor Import</b></div>'; document.body.append(vak); vak.offsetWidth; vak.classList.add('aan'); importKlaar().catch(() => {}); }
+    clearTimeout(t); t = setTimeout(stop, 400);   // dragover blijft komen zolang je sleept
+  });
+  window.addEventListener('drop', e => {
+    stop(); if (e.defaultPrevented || !isBestand(e)) return;
+    e.preventDefault(); if (!hier()) return;
+    const mappen = [...e.dataTransfer.items].filter(i => { const x = i.webkitGetAsEntry && i.webkitGetAsEntry(); return x && x.isDirectory; }).map(i => i.getAsFile() && i.getAsFile().name);
+    const L = [...e.dataTransfer.files].filter(f => !mappen.includes(f.name));
+    if (mappen.length) toast('Een hele map gaat niet. Sleep de bestanden zelf', 4000);
+    if (L.length) importNeem(L);
+  });
+}
 /* ---------- Klaar voor zonder internet ----------
    Na elke nieuwe versie één keer alle schermen op dit toestel leggen (sw.js bewaart ze), zodat ze ook zonder of met traag internet meteen openen.
    En de browser vragen om de krant en je agenda ook op te halen terwijl de app dicht is (sw.js, "vooraf"); dat kan enkel in Chrome met de app op je beginscherm. */
@@ -6853,7 +6960,7 @@ async function klaarLeggen() {
       const h = await (await haal(b + v)).text(), map = b.split('/')[0];
       await Promise.all([...h.matchAll(/(?:src|href)="([^"]+)\?v=0"/g)].map(m => haal(map + '/' + m[1] + v)));
     }
-    await Promise.all([...['mail/gmail.js', 'post/post.css', 'post/post.js', 'post/brief.css', 'post/brief.js'].map(f => f + v), 'mail/m.woff2', 'gazet/titel.woff2', 'gazet/lees.woff2', PDFJS + '.min.js', PDFJS + '.worker.min.js', 'lib/zxing-3.1.9.js', 'lib/zxing-3.1.9.wasm'].map(haal));
+    await Promise.all([...['mail/gmail.js', 'post/post.css', 'post/post.js', 'post/brief.css', 'post/brief.js', 'import/import.js', 'import/import.css'].map(f => f + v), 'mail/m.woff2', 'gazet/titel.woff2', 'gazet/lees.woff2', PDFJS + '.min.js', PDFJS + '.worker.min.js', 'lib/zxing-3.1.9.js', 'lib/zxing-3.1.9.wasm'].map(haal));
     ls.set('journal-klaar', APP_VERSION);
   } catch {}   // geen of te traag internet: de volgende keer
 }
@@ -7131,8 +7238,8 @@ async function openBrieven() {
    Wat in de ene helft verandert, gaat meteen naar de andere en naar de app eromheen (naastMeld, journalBuur): zo schrijft geen van de drie iets ouds over iets nieuws. */
 const NAAST = { nu: null, frames: new Set(), foto: null, wacht: new Set(), t: 0 };
 const NAAST_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>';
-const NAAST_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets', dr: 'x-droom' };
-const NAAST_OPEN = { 'x-agenda': () => openAgenda(), 'x-media': () => openLogPagina(), 'x-proj': () => openProjects(), 'x-mens': () => openPeople(), 'x-rec': () => openRecipes(), 'x-kast': () => openKast(), 'x-schets': () => openSchetsen(), 'x-droom': () => openDromen(), 'x-reis': w => openReis(w), 'x-wallet': w => openWallet(w), 'x-mail': () => openMail(), 'x-gazet': () => openGazet(), 'x-knip': () => openKnipsels() };
+const NAAST_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets', dr: 'x-droom', ref: 'x-ref' };
+const NAAST_OPEN = { 'x-agenda': () => openAgenda(), 'x-media': () => openLogPagina(), 'x-proj': () => openProjects(), 'x-mens': () => openPeople(), 'x-rec': () => openRecipes(), 'x-kast': () => openKast(), 'x-schets': () => openSchetsen(), 'x-droom': () => openDromen(), 'x-reis': w => openReis(w), 'x-wallet': w => openWallet(w), 'x-mail': () => openMail(), 'x-gazet': () => openGazet(), 'x-knip': () => openKnipsels(), 'x-ref': () => openRef() };
 const naastKan = () => !!HELFT || innerWidth >= 1000 && innerHeight >= 500;   // in een vak: er kan er een bij, tot vier
 if (HELFT) document.documentElement.classList.add('helft');
 function naastKnop(key) {
@@ -7169,7 +7276,7 @@ function naastStuur() {
   clearTimeout(NAAST.t); const A = naastAnderen();
   for (const wat of NAAST.wacht) {
     const van = NAAST.foto; if (wat === 'data') NAAST.foto = kopie(S.data);
-    const o = wat === 'data' ? [van, S.data] : wat === 'notes' ? S.notes : wat === 'agenda' ? [...AG.mem] : logOf(wat.slice(4)), t = JSON.stringify(o);
+    const o = wat === 'data' ? [van, S.data] : wat === 'notes' ? S.notes : wat === 'agenda' ? [...AG.mem] : wat === 'ref' ? REF.L : logOf(wat.slice(4)), t = JSON.stringify(o);
     for (const b of A) try { b.krijg(wat, t); } catch {}
   }
   NAAST.wacht.clear();
@@ -7187,6 +7294,8 @@ async function naastKrijg(wat, t) {
     naastBasis('fieldnotes', o.pages); S.notes = mergeNotes(S.notes, o); KNOWN_PLACES = null; NL_FAST = null; notesChanged();
   } else if (wat === 'agenda') {
     AG.gen = (AG.gen || 0) + 1; AG.mem.clear(); for (const [k, c] of o) AG.mem.set(k, c);
+  } else if (wat === 'ref') {
+    REF.L = o; REF.gen++;
   } else {
     const n = wat.slice(4), voor = JSON.stringify(logOf(n)); naastBasis(n, o.items); logAbsorb(n, o);
     if (JSON.stringify(logOf(n)) === voor) return;   // niets nieuws
@@ -8200,6 +8309,7 @@ function doPost(e) { return notities(e, JSON.parse((e.postData && e.postData.con
 function notities(e, body) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   if (e && e.parameter && e.parameter.cv === 'lees') return out(cvLees());   // je publieke cv: zonder sleutel
+  if (e && e.parameter && e.parameter.gast) { try { return out(reisGast(e.parameter.gast, e.parameter.foto)); } catch (x) { return out({ error: 'gast-fout' }); } }   // meekijken met een reis: eigen sleutel per persoon, enkel lezen
   const k = PropertiesService.getScriptProperties().getProperty('NOTES_KEY');
   if (!k || !e || !e.parameter || e.parameter.k !== k) return out({ error: 'sleutel' });
   if (e.parameter.cv === 'bewaar') { try { return out(cvBewaar(body && body.cv)); } catch (x) { return out({ error: 'cv', fout: String(x.message || x).slice(0, 200) }); } }
@@ -8217,6 +8327,20 @@ function notities(e, body) {
   if (e.parameter.weer) { try { return out(weer(e.parameter.weer, e.parameter)); } catch (x) { return out({ error: 'weer-fout', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.fin) { try { return out(fin(e.parameter.fin, e.parameter, body || {})); } catch (x) { return out({ error: 'fin-fout', fout: String(x.message || x).slice(0, 200) }); } }
   return out(body && body.pages ? metSlot(() => fieldnotes(body)) : fieldnotes(null));
+}
+// iemand kijkt mee met je reizen. De sleutel hoort bij één persoon in data/log-reizen.json en geeft enkel de reizen die je met die persoon deelt.
+// Enkel de velden hieronder gaan mee: geen paklijst, taken, project, agenda of andere mensen, en verhalen enkel als je dat aanzette
+function reisGast(sleutel, foto) {
+  if (!/^[a-f0-9]{32}$/.test(sleutel)) return { error: 'gast' };
+  const it = journalMap().getFoldersByName('data').next().getFilesByName('log-reizen.json');
+  const items = it.hasNext() ? JSON.parse(it.next().getBlob().getDataAsString() || '{}').items || [] : [];
+  const g = items.filter(x => x && !x.del && x.mens === 1 && x.k === sleutel)[0];
+  if (!g) return { error: 'gast' };
+  const neem = (o, velden) => { const q = {}; velden.forEach(v => { if (o[v] !== undefined) q[v] = o[v]; }); return q; };
+  const reizen = items.filter(r => r && !r.del && r.start && r.end && (r.deel || []).indexOf(g.id) >= 0).map(r => Object.assign(neem(r, ['id', 'name', 'start', 'end', 'met', 'lijn', 'cover']), {
+    pl: (r.pl || []).map(p => neem(p, ['id', 'n', 'xy', 'd', 'a', 'u', 'img', 'v', 'ok', 's', 't', 'nn', 'tu', 'vv', 'vt', 'ta', 'td', 'vn'].concat(r.deelTx ? ['tx'] : []))) }));
+  if (foto) return reizen.some(r => r.cover === foto || r.pl.some(p => (p.img || []).indexOf(foto) >= 0)) ? afbeelding(foto, null) : { error: 'gast' };
+  return { mens: g.name, reizen: reizen };
 }
 // lezen, samenvoegen en bewaren in één beweging: twee toestellen tegelijk wachten op elkaar, anders wist de ene wat de andere net schreef
 function metSlot(fn) {
@@ -8768,11 +8892,12 @@ function verwerkNu() {
 }
 
 /* --- Bron voor de webapp zonder Google-aanmelding: een toestel met je scriptlink (met de sleutel) is vertrouwd.
-   Enkel bestanden in je journal.app-map en in je tickets-map zijn bereikbaar. --- */
+   Enkel bestanden in je journal.app-map, je tickets-map en je refmat-map zijn bereikbaar. --- */
 var TICKETS_MAP = '1abwkTDla92rBQ8yhsjWya9U6l8p8qz3j';   // 🎫 tickets & reservaties
+var REFMAT_MAP = '1OXmvIfPoT1fCnIX2637fH_ZgoVnuLhoG';   // 📷 images/refmat: je referentiebeelden
 var OVERSLAAN = ['app', 'data', 'dev', 'node_modules', 'remarkable-import', 'verwijderd'];
 function binnenToegelaten(f) {
-  var ok = [journalMap().getId(), TICKETS_MAP], rij = [f], n = 0;
+  var ok = [journalMap().getId(), TICKETS_MAP, REFMAT_MAP], rij = [f], n = 0;
   while (rij.length && n < 60) {
     var x = rij.shift(); n++;
     var ps = x.getParents();
@@ -8780,7 +8905,61 @@ function binnenToegelaten(f) {
   }
   return false;
 }
+// je referentiebeelden: lijst, miniaturen, opladen, hernoemen en naar de prullenbak. Enkel wat rechtstreeks in de map refmat staat
+function refmat(wat, p, body) {
+  var api = 'https://www.googleapis.com/drive/v3/files', H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+  var velden = 'id,name,size,mimeType,createdTime,parents,trashed,imageMediaMetadata(width,height,rotation),videoMediaMetadata(width,height,durationMillis)';
+  var kort = function (f) {
+    var b = f.imageMediaMetadata || f.videoMediaMetadata || {}, om = (b.rotation || 0) % 2;
+    return { id: f.id, n: f.name, m: f.mimeType, s: +f.size || 0, c: f.createdTime, w: (om ? b.height : b.width) || 0, h: (om ? b.width : b.height) || 0, d: Math.round((b.durationMillis || 0) / 1000) };
+  };
+  var een = function (id, prul) {
+    var f = JSON.parse(UrlFetchApp.fetch(api + '/' + encodeURIComponent(id) + '?fields=' + velden, { headers: H, muteHttpExceptions: true }).getContentText() || '{}');
+    return f.id && (f.parents || []).indexOf(REFMAT_MAP) >= 0 && (prul || !f.trashed) ? f : null;
+  };
+  if (wat === 'reflijst') {
+    var uit = [], tok = '';
+    do {
+      var r = UrlFetchApp.fetch(api + '?pageSize=1000&q=' + encodeURIComponent("'" + REFMAT_MAP + "' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'") + '&fields=' + encodeURIComponent('nextPageToken,files(' + velden + ')') + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { headers: H, muteHttpExceptions: true });
+      if (r.getResponseCode() >= 300) return { error: 'ref', fout: 'Drive ' + r.getResponseCode() };
+      var d = JSON.parse(r.getContentText()); uit = uit.concat((d.files || []).map(kort)); tok = d.nextPageToken || '';
+    } while (tok);
+    return { refs: uit };
+  }
+  if (wat === 'refduimen') {   // tot 20 miniaturen in één keer
+    var ids = String(p.ids || '').split(',').filter(function (x) { return /^[\w-]{10,}$/.test(x); }).slice(0, 20), w = Math.min(1600, +p.w || 480), duim = {};
+    if (!ids.length) return { duimen: duim };
+    var wie = UrlFetchApp.fetchAll(ids.map(function (id) { return { url: api + '/' + id + '?fields=id,parents,trashed,thumbnailLink', headers: H, muteHttpExceptions: true }; }))
+      .map(function (x) { return x.getResponseCode() < 300 ? JSON.parse(x.getContentText()) : {}; })
+      .filter(function (f) { return f.thumbnailLink && !f.trashed && (f.parents || []).indexOf(REFMAT_MAP) >= 0; });
+    if (wie.length) UrlFetchApp.fetchAll(wie.map(function (f) { return { url: f.thumbnailLink.replace(/=s\d+$/, '=s' + w), headers: H, muteHttpExceptions: true }; }))
+      .forEach(function (x, i) { if (x.getResponseCode() < 300) duim[wie[i].id] = { b64: Utilities.base64Encode(x.getContent()), mime: x.getHeaders()['Content-Type'] || 'image/jpeg' }; });
+    return { duimen: duim };
+  }
+  if (wat === 'refbij') {   // een bestand van je toestel, of een beeld op een webpagina
+    var blob, naam = String(body.naam || '');
+    if (body.url) {
+      if (!/^https?:\/\//i.test(body.url)) return { error: 'ref-url' };
+      var g = UrlFetchApp.fetch(body.url, { muteHttpExceptions: true });
+      blob = g.getBlob();
+      if (g.getResponseCode() >= 300 || !/^image\//.test(blob.getContentType() || '')) return { error: 'ref-url' };
+    } else blob = Utilities.newBlob(Utilities.base64Decode(body.b64 || ''), body.mime || 'application/octet-stream');
+    if (!/^(image|video)\/|^application\/pdf$/.test(blob.getContentType() || '')) return { error: 'ref-soort' };
+    blob.setName(naam.replace(/[\/\\\x00-\x1f]/g, ' ').trim().slice(0, 180) || 'beeld');
+    return { ref: kort(een(DriveApp.getFolderById(REFMAT_MAP).createFile(blob).getId())) };
+  }
+  var f = een(String((body && body.id) || ''), wat === 'refweg');
+  if (!f) return { error: 'buiten' };
+  if (wat === 'refnaam') {
+    var nw = String(body.naam || '').replace(/[\/\\\x00-\x1f]/g, '').trim();
+    if (!nw || nw.length > 200) return { error: 'ref-naam' };
+    DriveApp.getFileById(f.id).setName(nw); return { ok: true };
+  }
+  if (wat === 'refweg') { DriveApp.getFileById(f.id).setTrashed(!body.terug); return { ok: true }; }   // prullenbak: 30 dagen terug te halen
+  return { error: 'onbekend' };
+}
 function bron(wat, p, body) {
+  if (wat.indexOf('ref') === 0) return refmat(wat, p, body);
   if (wat === 'lijst') {   // alle journal-PDF's (zoals de app ze in Drive zoekt)
     var out = [];
     var loop = function (map, diepte) {
@@ -8856,8 +9035,99 @@ function bron(wat, p, body) {
     if (!langWerk(function () { reservekopie(true); })) throw new Error('het script is nog bezig, probeer het over enkele minuten opnieuw');
     return kopieStand();
   }
+  if (/^in(lijst|begin|stuk|duimen|naam|zet|weg|terug|map)$/.test(wat)) return importeer(wat, body || {});
   if (wat === 'terugzetten') return terugzetten(String((body && body.naam) || ''));
   return { error: 'onbekend' };
+}
+
+/* --- Import: bestanden die je op het homescreen laat vallen komen in _Import (in Mijn Drive) en krijgen later een plek.
+   Hernoemen, verplaatsen en weggooien kan enkel met wat in _Import staat; terugzetten enkel met wat de app daar zelf weghaalde. --- */
+var IMPORT_NAAM = '_Import';
+function drv(methode, pad, body) {
+  var o = { method: methode, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+  if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files' + pad, o);
+  if (r.getResponseCode() >= 300) throw new Error('Drive ' + r.getResponseCode());
+  return JSON.parse(r.getContentText() || '{}');
+}
+function drvLijst(q, velden) {
+  var uit = [], t = '';
+  do {
+    var d = drv('get', '?pageSize=200&orderBy=' + encodeURIComponent('createdTime desc') + '&q=' + encodeURIComponent(q) + '&fields=' + encodeURIComponent('nextPageToken,files(' + velden + ')') + (t ? '&pageToken=' + encodeURIComponent(t) : ''));
+    uit = uit.concat(d.files || []); t = d.nextPageToken;
+  } while (t && uit.length < 1000);
+  return uit;
+}
+function importMap() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('IMPORT_MAP');
+  if (id) { try { var m = drv('get', '/' + id + '?fields=id,trashed'); if (!m.trashed) return id; } catch (x) {} }
+  var f = drvLijst("name='" + IMPORT_NAAM + "' and mimeType='application/vnd.google-apps.folder' and 'root' in parents and trashed=false", 'id')[0];
+  f = f || drv('post', '?fields=id', { name: IMPORT_NAAM, mimeType: 'application/vnd.google-apps.folder', parents: ['root'] });
+  props.setProperty('IMPORT_MAP', f.id);
+  return f.id;
+}
+function importVorm(f) { return { id: f.id, naam: f.name, grootte: +f.size || 0, mime: f.mimeType, t: f.createdTime, duim: !!f.hasThumbnail, app: !!(f.appProperties && f.appProperties.import) }; }
+function importId(x) { if (!/^[\w-]{10,80}$/.test(String(x))) throw new Error('id'); return String(x); }
+function importeer(wat, b) {
+  var MAPSOORT = "mimeType='application/vnd.google-apps.folder'", VELDEN = 'id,name,size,mimeType,createdTime,hasThumbnail,appProperties';
+  if (wat === 'inbegin') {   // Drive geeft een adres terug waar het bestand in stukken naartoe mag
+    var g = +b.grootte; if (!(g > 0 && g <= 300e6)) return { error: 'grootte' };
+    var mime = /^[\w.+-]+\/[\w.+-]+$/.test(b.mime || '') ? b.mime : 'application/octet-stream';
+    var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=' + VELDEN, {
+      method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(g) },
+      payload: JSON.stringify({ name: String(b.naam || 'bestand').slice(0, 250), mimeType: mime, parents: [importMap()], appProperties: { import: '1' } }) });
+    var h = r.getHeaders(), u = h.Location || h.location;
+    if (r.getResponseCode() >= 300 || !u) return { error: 'inbegin', fout: 'Drive ' + r.getResponseCode() };
+    return { url: u };
+  }
+  if (wat === 'instuk') {   // zonder b64: enkel vragen tot waar het geraakt is
+    if (!/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(b.url || '')) return { error: 'url' };
+    var by = b.b64 ? Utilities.base64Decode(b.b64) : null, van = +b.van || 0, tot = +b.totaal;
+    var o = { method: 'put', muteHttpExceptions: true, followRedirects: false, headers: { 'Content-Range': by ? 'bytes ' + van + '-' + (van + by.length - 1) + '/' + tot : 'bytes */' + tot } };
+    if (by) { o.payload = by; o.contentType = 'application/octet-stream'; }
+    var a = UrlFetchApp.fetch(b.url, o), c = a.getResponseCode();
+    if (c === 200 || c === 201) return { klaar: importVorm(JSON.parse(a.getContentText())) };
+    if (c !== 308) return { error: 'instuk', fout: 'Drive ' + c };
+    var ah = a.getHeaders(), m = String(ah.Range || ah.range || '').match(/-(\d+)$/);
+    return { verder: m ? +m[1] + 1 : 0 };
+  }
+  if (wat === 'inlijst') {   // wat er ligt, en de plekken: refmat, en de mappen naast je tickets
+    var bron = (drv('get', '/' + TICKETS_MAP + '?fields=parents').parents || [])[0];
+    var vorm = function (f) { return { id: f.id, naam: f.name, gedeeld: !!f.shared }; };
+    var plek = drvLijst(MAPSOORT + " and name='refmat' and 'me' in owners and trashed=false", 'id,name,shared').slice(0, 1).concat(
+      bron ? drvLijst(MAPSOORT + " and '" + bron + "' in parents and trashed=false", 'id,name,shared').sort(function (x, y) { return x.id === TICKETS_MAP ? -1 : y.id === TICKETS_MAP ? 1 : x.name.replace(/^[^A-Za-z]+/, '').localeCompare(y.name.replace(/^[^A-Za-z]+/, '')); }) : []);
+    return { files: drvLijst("'" + importMap() + "' in parents and trashed=false and not " + MAPSOORT, VELDEN).map(importVorm), mappen: plek.map(vorm) };
+  }
+  if (wat === 'inmap') {
+    var q = String(b.q || '').slice(0, 60).replace(/\\/g, '').replace(/'/g, "\\'"), namen = {};
+    var L = drvLijst(MAPSOORT + " and name contains '" + q + "' and 'me' in owners and trashed=false", 'id,name,shared,parents').slice(0, 15);
+    return { mappen: L.map(function (f) { var p = (f.parents || [])[0]; if (p && !(p in namen)) { try { namen[p] = drv('get', '/' + p + '?fields=name').name; } catch (x) { namen[p] = ''; } } return { id: f.id, naam: f.name, ouder: namen[p] || '', gedeeld: !!f.shared }; }) };
+  }
+  var map = importMap(), ids = (b.ids || [b.id]).slice(0, 200).map(importId);
+  var wie = ids.map(function (id) { return drv('get', '/' + id + '?fields=id,parents,trashed,appProperties,thumbnailLink'); });
+  if (wat !== 'interug' && wie.some(function (f) { return (f.parents || []).indexOf(map) < 0; })) return { error: 'buiten', fout: 'dit bestand staat niet meer in Import' };
+  if (wat === 'induimen') {
+    var D = wie.filter(function (f) { return f.thumbnailLink; }), uit = {};
+    UrlFetchApp.fetchAll(D.map(function (f) { return { url: f.thumbnailLink.replace(/=s\d+$/, '=s160'), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }; })).forEach(function (x, i) {
+      var t = String(x.getHeaders()['Content-Type'] || 'image/jpeg');
+      if (x.getResponseCode() < 300 && /^image\//.test(t)) uit[D[i].id] = 'data:' + t + ';base64,' + Utilities.base64Encode(x.getContent());
+    });
+    return { duimen: uit };
+  }
+  if (wat === 'innaam') { var nm = String(b.naam || '').trim().slice(0, 250); if (!nm) return { error: 'naam' }; drv('patch', '/' + ids[0], { name: nm }); return { ok: true }; }
+  if (wat === 'inzet') {
+    var d = drv('get', '/' + importId(b.doel) + '?fields=id,mimeType,trashed'); if (d.trashed || d.mimeType !== 'application/vnd.google-apps.folder') return { error: 'doel', fout: 'die map bestaat niet meer' };
+    wie.forEach(function (f) { drv('patch', '/' + f.id + '?addParents=' + d.id + '&removeParents=' + map, { appProperties: { importweg: '1' } }); });
+    return { ok: true };
+  }
+  if (wat === 'inweg') { wie.forEach(function (f) { drv('patch', '/' + f.id, { trashed: true, appProperties: { importweg: '1' } }); }); return { ok: true }; }
+  if (wie.some(function (f) { return !(f.appProperties && f.appProperties.importweg); })) return { error: 'buiten' };   // interug
+  wie.forEach(function (f) {
+    var p = (f.parents || []).filter(function (x) { return x !== map; }).join(',');
+    drv('patch', '/' + f.id + (p ? '?addParents=' + map + '&removeParents=' + p : ''), { trashed: false, appProperties: { importweg: null } });
+  });
+  return { ok: true };
 }
 
 /* --- Reservekopie: elke week een kopie van je gegevens in een aparte map in je Drive, naast journal.app (niet erin).
@@ -9410,6 +9680,7 @@ function zoekOveral(q) {
   kijk('x-media', 'Films', logItems('films'), nm, () => openLogPagina('films'));
   kijk('x-media', 'Games', logItems('games'), nm, () => openLogPagina('games'));
   kijk('x-kast', 'Rariteitenkabinet', logItems('objects'), o => kastTitel(o), () => openKast());
+  kijk('x-ref', 'Referenties', refTel(REF.L || []), ([w, n]) => `${refMooi(w)} (${n})`, ([w]) => openRef({ wat: w }));
   return uit;
 }
 // al je collections, meest gebruikt eerst
@@ -12351,6 +12622,7 @@ function hkMeldingen() {
   const m = misgelopen(), b = botsLijst();
   return [
     m.length && { t: 'Nog niet in Drive: ' + m.join(', '), r: 'Opnieuw', let: 1, fn: () => { if (!navigator.onLine) { toast('Geen internet. Het gaat vanzelf zodra je weer online bent.', 4000); return; } toast('Opnieuw proberen…'); stuurNu(); } },
+    +ls.get('journal-import-n') > 0 && { t: +ls.get('journal-import-n') === 1 ? '1 bestand in Import' : ls.get('journal-import-n') + ' bestanden in Import', r: 'Plek geven', let: 1, fn: () => openImport() },
     b.length && { t: 'Twee versies: ' + botsTitel(b[0]) + (b.length > 1 ? ` en nog ${b.length - 1}` : ''), r: 'Kiezen', let: 1, fn: openBotsing },
   ].filter(Boolean);
 }
@@ -12358,6 +12630,7 @@ function hkMeldingen() {
 async function allesInDrive() {
   const url = notesUrl();
   if (!url || !navigator.onLine) return false;
+  if ((await idb.keys('kv')).some(k => String(k).startsWith('imp:'))) return false;   // bestanden voor Import die nog niet opgeladen zijn
   const vraag = async (n, body) => {
     const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'log=' + n + '&t=' + Date.now(), body ? { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(30000) } : { signal: AbortSignal.timeout(30000) });
     const d = await r.json();
@@ -13065,7 +13338,7 @@ function mvLand(pane) {
 }
 // terug naar het beginscherm: het scherm wordt weer een blad papier, krimpt in zijn boekje op de plank en de kaft klapt dicht.
 // Enkel transform en opacity, zodat het ook op de gsm vlot loopt; tikken kan intussen al.
-const OV_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets', dr: 'x-droom' };
+const OV_BOEK = { ag: 'x-agenda', 'log-ov': 'x-media', pj: 'x-proj', ppl: 'x-mens', rc: 'x-rec', 'kast-ov': 'x-kast', sk: 'x-schets', dr: 'x-droom', ref: 'x-ref' };
 function ovNaarBoek(ov, key) {
   if (!key || ovStil() || $('#view-home').hidden || document.querySelector('dialog[open]') || $$('body > .ov').some(o => o !== ov && !o._weg)) return false;
   const b = $(`.c-item[data-key="${CSS.escape(key)}"]`), blad = b && b.querySelector('.c-blad'), cv = b && b.querySelector('.cover');
@@ -13116,7 +13389,7 @@ function ovOpen(cls, title, build, opt) {
     ov.animate(nu ? [{ opacity: 1, transform: nu }, { opacity: 0, transform: nu + ' scale(.85)' }] : [{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px)' }], { duration: 180, fill: 'forwards' }).finished.then(() => ov.remove());
   });
   ovBalk(ov, head);
-  if (!/^(ag|log-ov|sk)\b|^(rc|ppl|kast-ov) /.test(cls)) ovKnijp(ov);   // agenda: knijpen zoomt op de uren; media, recepten, contacten en kabinet: de grootte van de kaartjes
+  if (!/^(ag|log-ov|sk)\b|^(rc|ppl|kast-ov|ref) /.test(cls)) ovKnijp(ov);   // agenda: knijpen zoomt op de uren; media, recepten, contacten en kabinet: de grootte van de kaartjes
   ov.close = () => closeLayer(name);
   back.onclick = () => ov.close();
   ov.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('.fc.big')) { e.preventDefault(); if (!(ov._esc && ov._esc())) ov.close(); } e.stopPropagation(); });
@@ -15399,14 +15672,16 @@ function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
 }
 /* een foto op volledig scherm. Knijpen of scrollen zoomt, slepen schuift, dubbeltik zoomt in en uit.
    Niet ingezoomd: opzij vegen = volgende foto, naar beneden vegen = sluiten.
+   q.haal(id) = de foto, als ze niet uit imgGet komt; q.scherp(id) = daarna een scherpere versie; q.tekst(id) = onderschrift; q.knoppen = [{ c, naam, d, fn(id, sluit) }]
    q: ids, i (welke foto), src (al geladen), van() = waar ze uit groeit, touches = een knijpbeweging die al bezig is, na(i) bij het sluiten */
 function fotoGroot(q) {
   if (hasLayer('foto')) return;
-  const { ids, van } = q, dl = el('dialog', 'fg'), bg = el('div', 'fg-bg'), im = el('img', 'fg-im'), tel = el('div', 'fg-tel');
+  const { ids, van } = q, haal = q.haal || imgGet, dl = el('dialog', 'fg'), bg = el('div', 'fg-bg'), im = el('img', 'fg-im'), tel = el('div', 'fg-tel');
   dl.tabIndex = -1; dl.setAttribute('aria-label', 'Foto op volledig scherm'); im.alt = ''; im.draggable = false;
   const knop = (c, naam, d, fn) => { const b = el('button', c); b.type = 'button'; b.setAttribute('aria-label', naam); b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; b.onclick = fn; return b; };
   const vor = knop('fg-v', 'Vorige foto', 'M15 5l-7 7 7 7', () => wissel(-1)), vol = knop('fg-n', 'Volgende foto', 'M9 5l7 7-7 7', () => wissel(1)), x = knop('fg-x', 'Sluiten', 'M6 6l12 12M18 6L6 18', () => sluit());
-  dl.append(bg, im, vor, vol, tel, x); document.body.append(dl);
+  const extra = (q.knoppen || []).map(k => knop(k.c, k.naam, k.d, () => k.fn(ids[i], sluit)));
+  dl.append(bg, im, vor, vol, tel, ...extra, x); document.body.append(dl);
   let i = q.i || 0, W = innerWidth, H = innerHeight, F = { w: 1, h: 1 }, p = { z: 1, x: 0, y: 0 }, max = 4, dicht = false, weg = false, bezig = 0, dim = 1;
   // p: zoom, en hoeveel het midden van de foto naast het midden van het scherm ligt
   const css = p => `translate(${(W / 2 + p.x - F.w * p.z / 2).toFixed(2)}px,${(H / 2 + p.y - F.h * p.z / 2).toFixed(2)}px) scale(${p.z.toFixed(4)})`;
@@ -15422,17 +15697,18 @@ function fotoGroot(q) {
   };
   const binnen = n => { const z = clampN(n.z, 1, max), mx = Math.max(0, (F.w * z - W) / 2), my = Math.max(0, (F.h * z - H) / 2); return { z, x: clampN(n.x, -mx, mx), y: clampN(n.y, -my, my) }; };
   const rond = (z, cx, cy, o = p) => { const k = z / o.z; return { z, x: cx - W / 2 - (cx - W / 2 - o.x) * k, y: cy - H / 2 - (cy - H / 2 - o.y) * k }; };   // zoomen rond een punt
-  const teken = () => { vor.hidden = vol.hidden = ids.length < 2; tel.textContent = ids.length > 1 ? `${i + 1} van ${ids.length}` : ''; };
+  const teken = () => { vor.hidden = vol.hidden = ids.length < 2; tel.textContent = [q.tekst && q.tekst(ids[i]), ids.length > 1 && `${i + 1} van ${ids.length}`].filter(Boolean).join(' · '); };
+  const scherp = async () => { if (!q.scherp) return; const k = i, src = await q.scherp(ids[k]).catch(() => null), t = new Image(); if (!src) return; t.src = src; try { await t.decode(); } catch { return; } if (dicht || i !== k) return; im.src = src; max = Math.max(4, 2 * im.naturalWidth / F.w); };
   const laad = async src => { im.src = src; try { await im.decode(); } catch {} };
-  const uit = () => { const e = van && van(), r = e && e.getBoundingClientRect(); return r && r.width > 4 && r.bottom > 0 && r.top < H ? { z: Math.max(r.width / F.w, r.height / F.h), x: r.left + r.width / 2 - W / 2, y: r.top + r.height / 2 - H / 2 } : null; };
+  const uit = () => { const e = van && van(ids[i]), r = e && e.getBoundingClientRect(); return r && r.width > 4 && r.bottom > 0 && r.top < H ? { z: Math.max(r.width / F.w, r.height / F.h), x: r.left + r.width / 2 - W / 2, y: r.top + r.height / 2 - H / 2 } : null; };
   const wissel = async d => {
     if (dicht || bezig || ids.length < 2) return;
     bezig = 1; const n = (i + d + ids.length) % ids.length;
-    const [src] = await Promise.all([imgGet(ids[n]), zet({ z: 1, x: -d * (W / 2 + F.w / 2 + 20), y: 0 }, 180)]);
+    const [src] = await Promise.all([haal(ids[n]), zet({ z: 1, x: -d * (W / 2 + F.w / 2 + 20), y: 0 }, 180)]);
     if (dicht) return;
     if (!src) { toast('Deze foto kon niet geladen worden.', 3000); await zet({ z: 1, x: 0, y: 0 }, 180); bezig = 0; return; }
     await laad(src); if (dicht) return;
-    i = n; maat(); teken(); zet({ z: 1, x: d * (W / 2 + F.w / 2 + 20), y: 0 }); await zet({ z: 1, x: 0, y: 0 }, 220); bezig = 0;
+    i = n; maat(); teken(); zet({ z: 1, x: d * (W / 2 + F.w / 2 + 20), y: 0 }); await zet({ z: 1, x: 0, y: 0 }, 220); bezig = 0; scherp();
   };
   const sluit = () => { if (!dicht && !weg) { weg = true; closeLayer('foto'); } };
   // ---- vingers en muis ----
@@ -15493,8 +15769,8 @@ function fotoGroot(q) {
   window.addEventListener('resize', () => { maat(); zet(binnen(p)); }, { signal: stop.signal });
   pushLayer('foto', () => {
     dicht = true; stop.abort(); g = null; dl.style.pointerEvents = 'none';
-    const r = i === (q.i || 0) ? uit() : null;   // dezelfde foto: krimpt terug naar haar plaats
-    [vor, vol, x, tel].forEach(b => { b.style.display = 'none'; });
+    const r = q.haal || i === (q.i || 0) ? uit() : null;   // dezelfde foto: krimpt terug naar haar plaats
+    [vor, vol, x, tel, ...extra].forEach(b => { b.style.display = 'none'; });
     licht(0, 220);
     const klaar = () => { dl.close(); dl.remove(); if (q.na) q.na(i); };
     if (ovStil()) return klaar();
@@ -15510,6 +15786,7 @@ function fotoGroot(q) {
     bezig = 0; if (dicht) return;
     maat(); zet(uit() || { z: .9, x: 0, y: 0 });
     if (g) { g = { tegel: p.z }; grijp(q.touches); } else zet({ z: 1, x: 0, y: 0 }, 260);
+    scherp();
   });
 }
 function kastEdit(o0, who, after, tegel, aan0) {
@@ -15734,6 +16011,7 @@ const homeSub = {
   muziek: () => (MUZ.nu ? (MUZ.nu.loopt ? 'speelt nu' : 'op pauze') : 'je YouTube Music'),
   mail: () => { const n = mailNieuw().length; return !MAIL.geheugen.klaar ? 'je Gmail' : n ? `${n} nieuw` : 'niets nieuws'; },
   kast: () => { const n = logItems('objects').length; return n ? `${n} ding${n === 1 ? '' : 'en'}` : 'leeg'; },
+  ref: () => { const L = REF.L || [], n = L.filter(refNieuw).length; return n ? `${n} nieuw` : L.length ? `${L.length} beelden` : 'je beelden'; },
   reis: () => { const nu = dayStr(new Date()), L = reisLijst(), e = L.filter(r => r.end >= nu).sort((a, b) => (a.start < b.start ? -1 : 1))[0], n = e && tussenDagen(nu, e.start); return e ? (n > 0 ? `nog ${n} ${n === 1 ? 'dag' : 'dagen'}` : 'je bent op reis') : L.length ? `${L.length} ${L.length === 1 ? 'reis' : 'reizen'}` : 'je reizen'; },
   wallet: () => { const e = walletStraks()[0], n = e && e.d ? tussenDagen(dayStr(new Date()), e.d) : -1; return n === 0 ? 'ticket voor vandaag' : n === 1 ? 'ticket voor morgen' : n > 1 ? `volgende over ${n} dagen` : 'tickets en kaarten'; },
   gazet: () => (POST.nu ? 'er ligt een brief voor je' : gzDag()),
@@ -15750,7 +16028,7 @@ function homeExtrasLabels() {
 const kaftUrl = n => `kaft/${n === 'reis' ? 'reis3' : n}.webp`;   // een nieuwe tekening krijgt een nieuwe naam: sw.js bewaart kaften voorgoed
 function homeExtras(track, books) {
   // contacten en logboeken al stil ophalen terwijl je op de boekenplank staat, zodat Mensen en de kast klaar zijn
-  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); gzHaal().catch(() => {}); setTimeout(klaarLeggen, 4000); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
+  if (!homeExtras.warm) { homeExtras.warm = 1; const go = () => { contactsLoad().catch(() => {}); logLoad('people').catch(() => {}); gzHaal().catch(() => {}); setTimeout(klaarLeggen, 4000); importVerder().catch(() => {}); };   // namen voor je fieldnotes; films, games, recepten en de kast pas als je ze opent
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 3000); }
   idb.del('kv', 'kast-cover');   // verkleinde foto's van de vorige cover opruimen
   fxBoek(track, 'x-kast', 'Rariteitenkabinet', homeSub.kast, '#8d4a63', '#fbf4e6', () => openKast());
@@ -15764,6 +16042,8 @@ function homeExtras(track, books) {
   fxBoek(track, 'x-reis', 'Reisboek', homeSub.reis, '#3f8d8b', '#fbf4e6', () => openReis());
   fxBoek(track, 'x-wallet', 'Wallet', homeSub.wallet, '#55704f', '#fbf4e6', () => openWallet());
   fxBoek(track, 'x-proj', 'Projecten', homeSub.proj, '#b5b8dd', '#26221e', () => openProjects());
+  fxBoek(track, 'x-ref', 'Referenties', homeSub.ref, '#cfc4b8', '#26221e', () => openRef());   // de map refmat in Drive
+  if (!REF.L) refLokaal().then(homeExtrasLabels);
   const gz = fxBoek(track, 'x-gazet', 'De Gazet', homeSub.gazet, '#d5cbb4', '#26221e', () => openGazet());
   if (gz) {   // geen boek met een kaft maar een geplooide krant: ze draait en flapt zelf open
     gz.classList.add('gz-b'); const v = el('span', 'gz-v'); v.append(el('i'), el('strong')); $('.cover', gz).append(v); gzKaft();
@@ -16094,6 +16374,239 @@ async function openDrWakker() {
     k.onclick = () => ov.close();
     ov._onClose = () => { bewaar(); if (o.tx) { toast('Droom bewaard'); if (DR.af) DR.af(o.id); } };
     const verf = drVerf(x, o); ov._body.append(verf.vak, el('p', null, 'Losse woorden zijn genoeg. Typ / voor iemand, een plek of iets wat je deed.'), k); drSlash(x, o, verf.zet); setTimeout(() => x.focus(), 60);
+  });
+}
+// ---------- Referenties: de map refmat in je Drive, om in te bladeren, te zoeken en beelden in te slepen ----------
+// Alles staat in de bestandsnaam: EXT_cabin_VIZ_260301A_bos,water.jpg = waar _ onderwerp _ soort _ datum+letter _ extra.
+// Nieuw = de naam volgt dat patroon nog niet. Er wordt dus niets apart bijgehouden: ook wat je rechtstreeks in Drive zet, is hier nieuw tot het een naam krijgt.
+const REF = { L: null, gen: 0, t: 0, haal: null, fout: '', op: [], duim: new Map(), groot: new Map(), rij: [], bezig: 0, vorig: null, teken: null };
+const REF_WAAR = { INT: 'Interieur', EXT: 'Exterieur', OBJ: 'Object', VEH: 'Voertuig', GRA: 'Grafisch', ARC: 'Architectuur' };
+const REF_SOORT = { VIZ: 'Render', IMG: 'Foto', SKT: 'Schets', CAD: 'Plan', ART: 'Kunst', TEX: 'Textuur', MOV: 'Video' };
+// de onderwerpen staan in het Engels in je bestanden; zoeken mag ook in het Nederlands
+const REF_NL = { livingroom: 'woonkamer living', kitchen: 'keuken', bedroom: 'slaapkamer', bathroom: 'badkamer', 'home-office': 'bureau thuiskantoor', office: 'kantoor bureau', warehouse: 'loods magazijn', apartment: 'appartement', cabin: 'hut chalet', castle: 'kasteel', ship: 'schip boot', stone: 'steen', street: 'straat', urban: 'stad', flowers: 'bloemen', skyscraper: 'wolkenkrabber toren', 'high-rise': 'hoogbouw toren', floorplan: 'plattegrond grondplan', pavilion: 'paviljoen', terrace: 'terras', marble: 'marmer', car: 'auto', engine: 'motor', reception: 'receptie onthaal', horeca: 'cafe bar', typography: 'letters typografie' };
+const REF_RE = /^([A-Z]{3})_([^_]+)_([A-Z]{3})_(\d{6})([A-Z]{1,2})(?:_(.+))?\.(\w+)$/;
+const refLees = n => { const m = REF_RE.exec(n); return m && { waar: m[1], wat: m[2], soort: m[3], dag: m[4], letter: m[5], extra: m[6] || '', ext: m[7] }; };
+const refNieuw = f => !refLees(f.n);
+const refMooi = w => { const t = w.replace(/-/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+const refTel = (L, k = 'wat') => { const N = new Map(); L.forEach(f => { const o = refLees(f.n); if (o) N.set(o[k], (N.get(o[k]) || 0) + 1); }); return [...N].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); };
+const refIsBeeld = f => /^image\//.test(f.m), refDrive = f => `https://drive.google.com/file/d/${f.id}/view`;
+const refBron = () => (S.source && S.source.refLijst && (S.source.via || CFG.refmatFolderId) ? S.source : null);
+const refOnder = f => { const o = refLees(f.n); return o ? [refMooi(o.wat), REF_WAAR[o.waar] || o.waar, REF_SOORT[o.soort] || o.soort, ...o.extra.split(',').filter(Boolean)].join(', ') : f.n; };
+const refHooi = f => { const o = refLees(f.n); return normS(o ? [f.n, o.wat.replace(/-/g, ' '), REF_NL[o.wat], REF_WAAR[o.waar], REF_SOORT[o.soort], o.extra].join(' ') : f.n + ' nieuw'); };
+async function refLokaal() { if (!REF.L) { const l = await idb.get('kv', 'ref-lijst').catch(() => null); if (!REF.L) REF.L = l || []; } return REF.L; }
+function refBewaar() { REF.gen++; idb.set('kv', 'ref-lijst', REF.L); naastMeld('ref'); if (REF.teken) REF.teken(); homeExtrasLabels(); homeKaart(); }
+// de lijst uit Drive. Veranderde er intussen hier iets (een naam, een nieuw beeld), dan telt dat antwoord niet en vragen we ze opnieuw
+function refHaal(nu) {
+  if (REF.haal) return REF.haal; if (!nu && Date.now() - REF.t < 60000) return Promise.resolve();
+  const b = refBron(); if (!b) return Promise.resolve();
+  return (REF.haal = (async () => {
+    try {
+      let g, l; do { g = REF.gen; l = await b.refLijst(); } while (g !== REF.gen);
+      if (!Array.isArray(l)) throw new Error('onbekend');
+      REF.L = l; REF.t = Date.now(); REF.fout = ''; idb.set('kv', 'ref-lijst', l); homeExtrasLabels(); homeKaart();
+      if (!REF.schoon) { REF.schoon = 1; const er = new Set(l.map(f => 'ref:' + f.id)); idb.keys('kv').then(K => K.forEach(k => { if (String(k).startsWith('ref:') && !er.has(k)) idb.del('kv', k); })).catch(() => {}); }   // miniaturen van wat weg is
+    } catch (e) { REF.fout = /onbekend/.test(e.message) ? 'Je Google-script kent deze map nog niet. Het moet eerst bijgewerkt worden.' : REF.L && REF.L.length ? '' : 'Je map kon niet geladen worden. Kijk je internet na en probeer opnieuw.'; }
+    finally { REF.haal = null; if (REF.teken) REF.teken(); }
+  })());
+}
+// miniaturen: uit het geheugen, van dit toestel, of per 16 uit Drive
+async function refDuim(id) {
+  if (REF.duim.has(id)) return REF.duim.get(id);
+  const b = await idb.get('kv', 'ref:' + id).catch(() => null);
+  if (!REF.duim.has(id) && b) REF.duim.set(id, URL.createObjectURL(b));
+  if (REF.duim.has(id)) return REF.duim.get(id);
+  return new Promise(ja => { REF.rij.push({ id, ja }); clearTimeout(REF.rt); REF.rt = setTimeout(refPomp, 40); });
+}
+function refPomp() {
+  const b = refBron(); if (!b) { REF.rij.splice(0).forEach(x => x.ja(null)); return; }
+  while (REF.rij.length && REF.bezig < 3) {
+    const deel = REF.rij.splice(0, 16); REF.bezig++;
+    b.refDuimen([...new Set(deel.map(x => x.id))], 480).catch(() => ({})).then(uit => {
+      for (const { id, ja } of deel) { const d = uit[id]; if (d && !REF.duim.has(id)) { REF.duim.set(id, URL.createObjectURL(d)); idb.set('kv', 'ref:' + id, d); } ja(REF.duim.get(id) || null); }
+      REF.bezig--; refPomp();
+    });
+  }
+}
+async function refGroot(id) {
+  if (!REF.groot.has(id)) {
+    const b = refBron(), d = b && (await b.refDuimen([id], 1600))[id]; if (!d) return null;
+    REF.groot.set(id, URL.createObjectURL(d));
+    if (REF.groot.size > 24) { const [k, u] = REF.groot.entries().next().value; REF.groot.delete(k); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+  }
+  return REF.groot.get(id);
+}
+function refToon(f, L, van, na) {   // groot bekijken, met bladeren door wat je nu ziet
+  if (!refIsBeeld(f)) { window.open(refDrive(f), '_blank', 'noopener'); return; }   // video en pdf: de speler van Drive zelf
+  const B = L.filter(x => refIsBeeld(x) && !x.op), vind = id => REF.L.find(x => x.id === id); let noem = null;
+  refDuim(f.id).then(src => { if (!src) { toast('Dit beeld kon niet geladen worden'); return; } fotoGroot({
+    ids: B.map(x => x.id), i: B.indexOf(f), src, van, haal: refDuim, scherp: refGroot, tekst: id => { const x = vind(id); return x ? refOnder(x) : ''; }, na: () => { if (noem) refNoem(noem, na); },
+    knoppen: [{ c: 'fg-pen', naam: 'Naam aanpassen', d: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', fn: (id, sluit) => { noem = id; sluit(); } }, { c: 'fg-drive', naam: 'Openen in Drive', d: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5', fn: id => window.open(refDrive({ id }), '_blank', 'noopener') }] }); });
+}
+// ---- toevoegen: bestanden van je toestel, of het adres van een beeld op een webpagina ----
+const REF_MAX = 35e6;   // meer kan het script niet in één keer aannemen
+const refMag = f => isFoto(f) || /^video\//.test(f.type) || f.type === 'application/pdf';
+function refBij(bronnen) {
+  if (!refBron()) { toast('Geen verbinding met je Drive'); return; }
+  let groot = 0, fout = 0;
+  for (const b of bronnen) {
+    if (typeof b !== 'string' && !refMag(b)) { fout++; continue; } if (b.size > REF_MAX) { groot++; continue; }
+    const nu = new Date(), web = typeof b === 'string'; let n = web ? '' : b.name || '';
+    if (web) try { n = decodeURIComponent(new URL(b).pathname.split('/').pop()); } catch {}
+    if (!n || /^image\.png$/i.test(n)) n = `Geplakt ${dayStr(nu)} ${String(nu.getHours()).padStart(2, '0')}u${String(nu.getMinutes()).padStart(2, '0')}.${web ? 'jpg' : 'png'}`;
+    const x = { id: 'op' + nUid(), n, m: web ? 'image/jpeg' : b.type || 'image/jpeg', c: nowIso(), w: 0, h: 0, op: true, b }; REF.op.unshift(x);
+    if (!web && isFoto(b)) refKlein(b).then(k => { x.klein = k.blob; x.w = k.w; x.h = k.h; REF.duim.set(x.id, URL.createObjectURL(k.blob)); if (REF.teken) REF.teken(); }).catch(() => {});
+  }
+  if (groot || fout) toast(groot ? 'Te groot om hier op te laden (meer dan 35 MB). Zet het rechtstreeks in de map refmat in Drive, dan verschijnt het hier ook.' : 'Enkel beelden, video en pdf kunnen hierin', 5000);
+  if (REF.teken) REF.teken(); refLaad();
+}
+async function refKlein(b) {
+  const bm = await smallBitmap(b, 480), s = Math.min(1, 480 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height); bm.close && bm.close();
+  return { blob: await new Promise(r => c.toBlob(r, 'image/jpeg', .84)), w: c.width, h: c.height };
+}
+function refLaad() {   // twee tegelijk
+  const b = refBron(); if (!b) return;
+  while (REF.op.filter(x => x.loopt).length < 2) {
+    const x = [...REF.op].reverse().find(y => !y.loopt && !y.fout); if (!x) return;
+    x.loopt = true;
+    b.refBij(typeof x.b === 'string' ? { naam: x.n, url: x.b } : { naam: x.n, blob: x.b }).then(f => {
+      REF.op = REF.op.filter(y => y !== x); if (!f.w) { f.w = x.w; f.h = x.h; }
+      if (x.klein) { REF.duim.set(f.id, REF.duim.get(x.id)); idb.set('kv', 'ref:' + f.id, x.klein); }   // Drive maakt zijn miniatuur pas later
+      REF.L = [f, ...(REF.L || []).filter(y => y.id !== f.id)]; refBewaar();
+    }, e => {
+      x.loopt = false; x.fout = true; if (REF.teken) REF.teken();
+      toast(/ref-url/.test(e.message) ? 'Die website geeft het beeld niet door. Bewaar het eerst en sleep dan het bestand.' : `${x.n} kon niet opgeladen worden. Tik op het beeld om opnieuw te proberen.`, 5000);
+      if (/ref-url/.test(e.message)) { REF.op = REF.op.filter(y => y !== x); if (REF.teken) REF.teken(); }
+    }).finally(refLaad);
+  }
+}
+window.addEventListener('beforeunload', e => { if (REF.op.some(x => !x.fout)) e.preventDefault(); });   // er wordt nog iets opgeladen
+// ---- een naam geven: kiezen in plaats van typen, de naam zelf wordt vanzelf gemaakt ----
+const refSchoon = (t, komma) => t.trim().replace(/[\\/:*?"<>|_\x00-\x1f]/g, ' ').split(komma ? ',' : '\n').map(x => x.trim().replace(/\s+/g, '-')).filter(Boolean).join(',');
+function refLetter(voor, id) {   // de volgende vrije letter: A tot Z, dan AA, AB…
+  let n = 0; for (const f of REF.L) { const o = f.id !== id && refLees(f.n); if (o && `${o.waar}_${o.wat}_${o.soort}_${o.dag}` === voor) n = Math.max(n, [...o.letter].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0)); }
+  return n < 26 ? String.fromCharCode(65 + n) : String.fromCharCode(64 + Math.floor(n / 26)) + String.fromCharCode(65 + n % 26);
+}
+function refGok(f) {   // een eerste voorstel uit de naam van het bestand, en anders wat je net koos
+  const t = ' ' + normS(f.n).replace(/[^a-z0-9]+/g, ' ') + ' ', W = refTel(REF.L).map(x => x[0]), v = REF.vorig || {};
+  const wat = W.find(w => [w.replace(/-/g, ' '), ...(REF_NL[w] || '').split(' ').filter(Boolean)].some(x => t.includes(' ' + normS(x) + ' '))) || v.wat || '';
+  const d = new Date(), m = f.m || '';
+  return { waar: refBest(wat, 'waar') || v.waar || '', wat, soort: /^video/.test(m) ? 'MOV' : v.soort && v.soort !== 'MOV' ? v.soort : 'VIZ', extra: '', dag: dayStr(d).replace(/-/g, '').slice(2), letter: '' };
+}
+const refBest = (wat, k) => (wat && (refTel(REF.L.filter(f => (refLees(f.n) || {}).wat === wat), k)[0] || [])[0]) || '';
+function refNoem(id, na) {
+  const f0 = REF.L.find(x => x.id === id); if (!f0) return;
+  let f = f0, o, eigen = false;
+  ovOpen('ref-ed zacht', '', ov => {
+    const body = ov._body, rest = () => REF.L.filter(x => refNieuw(x) && !ov._over.has(x.id) && x !== f); ov._over = new Set();
+    ov._onClose = () => { if (na) na(); };
+    const volgende = () => { const n = rest()[0]; if (!n) { ov.close(); return; } f = n; teken(); body.scrollTop = 0; };
+    const teken = () => {
+      const was = refLees(f.n), ext = (/\.(\w+)$/.exec(f.n) || [, (f.m || '').split('/')[1] || 'jpg'])[1].toLowerCase(), g = f; eigen = false;
+      o = was ? { ...was } : refGok(f); ov._h.textContent = was ? 'Naam aanpassen' : 'Naam geven';
+      const naam = () => { const wat = refSchoon(o.wat).toLowerCase(); if (!o.waar || !wat || !o.soort) return ''; const voor = `${o.waar}_${wat}_${o.soort}_${o.dag}`, zelfde = was && voor === `${was.waar}_${was.wat}_${was.soort}_${was.dag}`, ex = refSchoon(o.extra, true); return `${voor}${zelfde ? was.letter : refLetter(voor, f.id)}${ex ? '_' + ex : ''}.${ext}`; };
+      const vorm = el('div', 'ref-vorm'), beeld = el('button', 'ref-beeld'), vak = el('div', 'ref-vak'), im = el('img'); beeld.type = 'button'; beeld.setAttribute('aria-label', 'Groot bekijken'); im.alt = ''; beeld.append(im);
+      refDuim(f.id).then(u => { if (u && f === g && !im.src) im.src = u; }); if (refIsBeeld(f)) refGroot(f.id).then(u => { if (u && f === g) im.src = u; }).catch(() => {});
+      im.onerror = () => { beeld.hidden = true; }; beeld.onclick = () => refToon(g, [g], () => im);
+      const groep = (t, K, k) => { const d = el('div', 'ref-groep'), c = el('div', 'ref-chips'); d.append(el('small', null, t), c); d._zet = () => c.replaceChildren(...K.map(([w, n]) => { const b = chip(n, o[k] === w); b.setAttribute('aria-pressed', String(o[k] === w)); b.onclick = () => { o[k] = w; if (k === 'waar') eigen = true; buzz(5); zet(); }; return b; })); return d; };
+      const codes = (M, k) => [...Object.entries(M), ...refTel(REF.L, k).filter(([c]) => !M[c]).map(([c]) => [c, c])];
+      const waar = groep('Waar', codes(REF_WAAR, 'waar'), 'waar'), soort = groep('Soort', codes(REF_SOORT, 'soort'), 'soort');
+      const wat = el('div', 'ref-groep'), wi = inp('pj-q', 'Bijvoorbeeld kitchen', refLees(f.n) ? o.wat.replace(/-/g, ' ') : o.wat.replace(/-/g, ' ')), wc = el('div', 'ref-chips'); wi.setAttribute('aria-label', 'Onderwerp'); wat.append(el('small', null, 'Onderwerp'), wi, wc);
+      const kies = w => { o.wat = w; if (!eigen && !was) o.waar = refBest(refSchoon(w).toLowerCase(), 'waar') || o.waar; zet(); };
+      wi.oninput = () => kies(wi.value);
+      const ex = el('div', 'ref-groep'), xi = inp('pj-q', 'Bijvoorbeeld terras, water', o.extra.replace(/,/g, ', ')); xi.setAttribute('aria-label', 'Extra woorden'); ex.append(el('small', null, 'Extra, mag leeg blijven'), xi); xi.oninput = () => { o.extra = xi.value; zet(); };
+      const nm = el('p', 'ref-naam'), kn = el('div', 'ref-knoppen'), ok = el('button', 'hoofd', 'Bewaren'); ok.type = 'button'; kn.append(ok);
+      const zet = () => {
+        waar._zet(); soort._zet(); const nu = refSchoon(o.wat).toLowerCase(), q = normS(nu);
+        wc.replaceChildren(...refTel(REF.L).filter(([w]) => !q || w === nu || normS(w + ' ' + (REF_NL[w] || '')).includes(q)).sort((a, b) => (b[0] === nu) - (a[0] === nu)).slice(0, 8).map(([w]) => { const b = chip(refMooi(w), w === nu); b.onclick = () => { wi.value = w.replace(/-/g, ' '); buzz(5); kies(w); }; return b; }));
+        const n = naam(); ok.disabled = !n; nm.replaceChildren(n || 'Kies waar en welk onderwerp', el('small', null, was ? 'Nu: ' + f.n : 'Was: ' + f.n));
+      };
+      ok.onclick = () => {
+        const n = naam(); if (!n) return; const oud = f.n, x = f; REF.vorig = { waar: o.waar, wat: refSchoon(o.wat).toLowerCase(), soort: o.soort };
+        if (n !== oud) { x.n = n; refBewaar(); refZend(x, n, oud); }
+        buzz(8); if (was) ov.close(); else volgende();
+      };
+      if (!was) {
+        if (rest().length) { const b = el('button', null, `Overslaan, nog ${rest().length}`); b.type = 'button'; b.onclick = () => { ov._over.add(f.id); volgende(); }; kn.append(b); }
+        const w = el('button', 'wis', 'Verwijderen'); w.type = 'button'; kn.append(w);
+        w.onclick = () => { const x = f; REF.L = REF.L.filter(y => y.id !== x.id); refBewaar(); const weg = refBron() ? refBron().refWeg(x.id) : Promise.reject();
+          const terug = () => { if (!REF.L.some(y => y.id === x.id)) REF.L = [x, ...REF.L]; refBewaar(); };
+          weg.catch(() => { terug(); toast('Verwijderen lukte niet'); }); undoBar('Naar de prullenbak van Drive', () => { terug(); weg.then(() => refBron().refWeg(x.id, true)).catch(() => toast('Terughalen lukte niet. Het staat nog in de prullenbak van Drive.', 5000)); }); volgende(); };
+      }
+      vak.append(wat, waar, soort, ex, nm, kn); vorm.append(beeld, vak); body.replaceChildren(vorm); zet();
+    };
+    teken();
+  });
+}
+async function refZend(x, n, oud) {   // de naam in Drive zetten; lukt dat niet, dan staat de oude er terug
+  try { await refBron().refNaam(x.id, n); }
+  catch { const y = REF.L.find(z => z.id === x.id); if (y && y.n === n) { y.n = oud; refBewaar(); } toast('De naam kon niet bewaard worden in Drive', 4000); }
+}
+// ---- het scherm ----
+const refKolommen = b => (b < 560 ? 2 : b < 900 ? 4 : b < 1400 ? 5 : 6);
+async function openRef(q = {}) {
+  if (slotEerst('x-ref', () => openRef(q))) return;
+  await refLokaal();
+  let zoek = '', wat = q.wat || '', waar = '', soort = '', nieuw = false, open = false, alle = false, eerst = true, cols = 2, L = []; const tegels = new Map(); delete MV.tel.ref;
+  ovOpen('ref zacht', 'Referenties', ov => {
+    const body = ov._body, add = el('button', 'ov-btn', '+ Beeld'), file = el('input'); add.type = 'button'; file.type = 'file'; file.multiple = true; file.accept = 'image/*,video/*,application/pdf'; file.hidden = true;
+    add.onclick = () => { file.value = ''; file.click(); }; file.onchange = () => refBij([...file.files]); ov._act.append(add); ov.append(file);
+    const kop = el('div', 'z-kop'), tel = el('div', 'z-tel'), flt = el('div', 'z-flt'), fi = zFilter(() => open, () => { open = !open; mvKlap(flt, open); }); flt.hidden = true;
+    const zi = inp('pj-q', 'Zoek een ruimte, gebouw of sfeer'); zi.type = 'search'; zi.setAttribute('aria-label', 'Zoeken'); zi.oninput = () => { zoek = zi.value; draw(); };
+    const ond = el('div', 'ref-ond'), muur = el('div', 'ref-muur');
+    const zoom = rasterZoom(ov, { naam: 'ref', grid: () => muur, tegel: '.ref-t', basis: () => refKolommen(muur.clientWidth || innerWidth), min: 1, breed: 70, zet: n => { cols = n; maat(); } });
+    kop.append(tel, zoom.knoppen, fi); body.append(kop, zi, flt, ond, muur);
+    const zien = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; zien.unobserve(e.target); const t = e.target, id = t.dataset.rid; refDuim(id).then(u => { if (u) beeld(t, u); else t._f.op || (t._kaal = true); }); }), { root: body, rootMargin: '500px 0px' });
+    const beeld = (t, u) => { if (t.querySelector('img')) return; const im = el('img'); im.alt = ''; im.draggable = false; im.onload = () => { const a = im.naturalHeight / im.naturalWidth; if (Math.abs(a / verh(t._f) - 1) > .03) { t._f.w = im.naturalWidth; t._f.h = im.naturalHeight; spant(t); } }; im.src = u; t.querySelector('em')?.remove(); t.prepend(im); };
+    const verh = f => clampN(f.w && f.h ? f.h / f.w : f.m === 'application/pdf' ? 1.414 : .66, .3, 2.4);
+    let kb = 0, gat = 10;
+    const spant = t => { const h = Math.round(kb * verh(t._f)); t.style.height = h + 'px'; t.style.gridRow = 'span ' + Math.max(1, Math.round((h + gat) / 2)); };
+    const maat = () => { const w = muur.clientWidth; if (!w) return; muur.style.setProperty('--cols', cols); gat = muur.classList.contains('raster-m') ? 6 : 10; kb = (w - (cols - 1) * gat) / cols; for (const t of muur.children) if (t._f) spant(t); };
+    const maak = f => {
+      const t = el('button', 'ref-t'); t.type = 'button'; t.dataset.rid = f.id; t._f = f; t.append(el('em', null, ''));
+      t.onclick = () => { const f = t._f; if (f.op) { if (f.fout) { f.fout = false; draw(); refLaad(); } else toast('Dit beeld wordt nog opgeladen'); } else if (refNieuw(f)) refNoem(f.id, () => draw()); else refToon(f, L, id => { const e = tegels.get(id || f.id); return e && e.isConnected ? e : null; }, () => draw()); };
+      return t;
+    };
+    const groepen = [['Waar', 'waar', REF_WAAR, () => waar, v => { waar = v; }], ['Soort', 'soort', REF_SOORT, () => soort, v => { soort = v; }]];
+    const draw = () => {
+      const A = [...REF.op, ...(REF.L || [])], nw = A.filter(refNieuw).length, oud = mvPlek(muur, '.ref-t'); if (!nw) nieuw = false;
+      flt.replaceChildren(...groepen.map(([t, k, M, nu, zet]) => { const d = el('div', 'ref-groep'), c = el('div', 'ref-chips'); d.append(el('small', null, t), c); for (const [w, n] of refTel(REF.L || [], k)) { const b = chip(`${M[w] || w} · ${n}`, nu() === w); b.setAttribute('aria-pressed', String(nu() === w)); b.onclick = () => { zet(nu() === w ? '' : w); buzz(5); draw(); }; c.append(b); } return d; }));
+      fi.classList.toggle('iets', !!(waar || soort));
+      const basis = (REF.L || []).filter(f => { const o = refLees(f.n); return o && (!waar || o.waar === waar) && (!soort || o.soort === soort); }), W = refTel(basis); if (wat && !W.some(x => x[0] === wat)) W.unshift([wat, 0]);
+      const toon = alle ? W : [...W.slice(0, 10), ...W.slice(10).filter(x => x[0] === wat)], sl = ond.scrollLeft;
+      ond.replaceChildren(); ond.classList.toggle('open', alle);
+      if (nw) { const b = chip(`Nieuw · ${nw}`, nieuw, 'ref-nw'); b.setAttribute('aria-pressed', String(nieuw)); b.onclick = () => { nieuw = !nieuw; wat = ''; buzz(5); draw(); }; ond.append(b); }
+      for (const [w, n] of toon) { const b = chip(`${refMooi(w)} · ${n}`, wat === w); b.setAttribute('aria-pressed', String(wat === w)); b.onclick = () => { wat = wat === w ? '' : w; nieuw = false; buzz(5); draw(); }; ond.append(b); }
+      if (W.length > 10) { const b = chip(alle ? 'Minder' : `Nog ${W.length - toon.length}`, false, 'ref-meer'); b.onclick = () => { alle = !alle; draw(); }; ond.append(b); }
+      ond.scrollLeft = sl;
+      const T = normS(zoek).split(/\s+/).filter(Boolean);
+      L = A.filter(f => { const o = refLees(f.n); return (!nieuw || !o) && (!wat || (o && o.wat === wat)) && (!waar || (o && o.waar === waar)) && (!soort || (o && o.soort === soort)) && (!T.length || (h => T.every(t => h.includes(t)))(refHooi(f))); })
+        .map(f => ({ f, o: refLees(f.n) })).sort((a, b) => !!a.o - !!b.o || (a.o ? (a.o.dag !== b.o.dag ? (a.o.dag < b.o.dag ? 1 : -1) : a.o.wat !== b.o.wat ? (a.o.wat < b.o.wat ? -1 : 1) : a.o.letter.length - b.o.letter.length || (a.o.letter < b.o.letter ? -1 : 1)) : !!b.f.op - !!a.f.op || (a.f.c < b.f.c ? 1 : -1))).map(x => x.f);
+      const gt = el('b'), ts = el('span', null, L.length === 1 ? 'beeld' : 'beelden'); mvTel(gt, L.length, 'ref'); ts.append(el('small', null, T.length || wat || waar || soort || nieuw ? `van ${A.length}` : 'in je map refmat')); tel.replaceChildren(gt, ts);
+      const K = L.map(f => {
+        let t = tegels.get(f.id); if (!t) { t = maak(f); tegels.set(f.id, t); } t._f = f;
+        const o = refLees(f.n), u = f.op && REF.duim.get(f.id); if (u) beeld(t, u); t.classList.toggle('bezig', !!f.op); t.title = refOnder(f); t.setAttribute('aria-label', (o ? '' : 'Nieuw: ') + refOnder(f));
+        t.querySelectorAll(':scope > span').forEach(x => x.remove());
+        if (!o) t.append(el('span', null, f.fout ? 'Opnieuw' : f.op ? 'Opladen…' : 'Nieuw'));
+        const s = /^video/.test(f.m) ? (f.d ? `${Math.floor(f.d / 60)}:${String(f.d % 60).padStart(2, '0')}` : 'Video') : f.m === 'application/pdf' ? 'Pdf' : ''; if (s) t.append(el('span', 'soort', s));
+        const em = t.querySelector('em'); if (em) em.textContent = t._kaal ? refOnder(f) : '';
+        return t;
+      });
+      if (!K.length) { const p = el('p', 'empty', REF.fout || (!REF.L.length && !REF.t ? (refBron() ? 'Je beelden worden opgehaald…' : 'Geen verbinding met je Drive.') : A.length ? 'Niets gevonden.' : 'Nog leeg. Sleep er beelden in, of tik op + Beeld.')); p.style.cssText = 'grid-column:1/-1;grid-row:span 40'; K.push(p); }
+      muur.replaceChildren(...K); cols = zoom.kol(); maat();
+      K.forEach(t => { if (t._f && !t._f.op && !t.querySelector('img')) zien.observe(t); });
+      mvSchuif(muur, '.ref-t', oud, eerst); eerst = false;
+    };
+    ov._redraw = REF.teken = () => { if (ov.isConnected && !ov._weg) draw(); };
+    draw(); zoom.pas(); refHaal();
+    const ro = new ResizeObserver(() => { const n = zoom.kol(); cols = n; maat(); }); ro.observe(muur);
+    // slepen (pc) en plakken: bestanden, of een beeld rechtstreeks uit een webpagina
+    let st = 0; const stop = () => { clearTimeout(st); ov.classList.remove('sleept'); };
+    ov.addEventListener('dragover', e => { if (![...e.dataTransfer.types].some(x => x === 'Files' || x === 'text/uri-list')) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; ov.classList.add('sleept'); clearTimeout(st); st = setTimeout(stop, 400); });
+    ov.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); stop(); const F = [...e.dataTransfer.files], u = F.length ? null : ppFotoUit(e.dataTransfer); if (F.length) refBij(F); else if (u && /^https?:/.test(u)) refBij([u]); else if (u) fetch(u).then(r => r.blob()).then(b => refBij([b])); else toast('Daar zit geen beeld in'); });
+    const plak = e => { if (!ov.isConnected || ov._weg) return; if (ovTop() !== ov) return; const F = [...((e.clipboardData || {}).files || [])]; if (F.length) { e.preventDefault(); refBij(F); } }; document.addEventListener('paste', plak);
+    ov._onClose = () => { ro.disconnect(); zien.disconnect(); document.removeEventListener('paste', plak); if (ov._redraw === REF.teken) REF.teken = null; homeExtrasLabels(); };
+    if (q.noem) setTimeout(() => { if (ovTop() === ov) refNoem(q.noem, () => draw()); }, 260);
   });
 }
 // ---------- Schetsen: alle pagina's met het onderwerp Schetsen, uit al je journals, in één notebook ----------

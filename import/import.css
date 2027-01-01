@@ -1,0 +1,25 @@
+/* Import (import.js): links de bestanden, rechts (op de gsm onderaan) de plekken */
+.ov.imp .ov-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 28px; padding: 18px max(24px, calc(50vw - 560px)) 24px; overflow: hidden; }
+.imp-lijst { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; margin: -8px; padding: 8px; }
+.imp-r { flex: none; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 10px 16px 10px 10px; border: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--op); color: var(--ink); text-align: left; cursor: pointer; }
+.imp-r[aria-pressed=true] { background: var(--put); box-shadow: var(--in); } .imp-r[aria-pressed=true] b { color: var(--acc); }
+.imp-r.op { cursor: default; background: none; box-shadow: var(--in); }
+.imp-d { flex: none; width: 52px; height: 52px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: var(--put); color: var(--muted); }
+.imp-d img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.imp :is(.imp-d, .z-knop) svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.imp .z-knop { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--op); color: var(--ink); cursor: pointer; }
+.imp-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.imp-t b { font: 600 15px/1.3 var(--sans); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.imp-t small { font: 400 13px var(--sans); color: var(--muted); }
+.imp-balk { height: 6px; border-radius: 3px; margin-top: 4px; box-shadow: var(--in); overflow: hidden; } .imp-balk i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--acc-vlak); transition: width .3s; }
+.imp-leeg { margin: 20px 4px; font: 400 15px/1.5 var(--sans); color: var(--muted); } .imp-lijst .ov-btn { align-self: flex-start; }
+.imp-plek { align-self: start; max-height: 100%; display: flex; flex-direction: column; gap: 16px; padding: 18px; border-radius: 26px; background: var(--put); box-shadow: var(--in); min-height: 0; }
+.imp-kop { display: flex; align-items: center; gap: 10px; min-height: 44px; } .imp-kop b { flex: 1; min-width: 0; font: 600 15px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-vak { display: flex; flex-wrap: wrap; gap: 10px; overflow-y: auto; margin: -8px; padding: 8px; transition: opacity .2s; } .imp-plek.uit .imp-vak { opacity: .5; }
+.imp-m { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--op1); color: var(--ink); font: 500 15px var(--sans); cursor: pointer; }
+.imp-m small { margin-left: 7px; font: 400 12px var(--sans); color: var(--muted); } .imp-m:active, .imp-m.drop { box-shadow: var(--in); color: var(--acc); }
+.imp .imp-zoek { flex: none; width: 100%; box-sizing: border-box; height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--in); outline: none; font: 400 16px var(--sans); color: var(--ink); } .imp-zoek:focus-visible { box-shadow: var(--in), 0 0 0 2px var(--acc); }
+@media (max-width: 760px) {
+  .ov.imp .ov-body { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px calc(14px + var(--safe-bot)); }
+  .imp-lijst { flex: 1; } .imp-plek { flex: none; align-self: stretch; max-height: 46%; gap: 12px; padding: 14px; } .imp-plek.uit { display: none; }
+}
