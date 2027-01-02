@@ -7718,8 +7718,8 @@ function scrollToBook(key, smooth) {
    Als grid of als lijst. Typen filtert de boeken en zet eronder waar het gevonden is. */
 const ALLES = { open: false, na: null, naar: 1, stil: 0, spat: 0, raf: 0 };
 const allesVorm = () => (ls.get('journal-alles') === 'lijst' ? 'lijst' : 'grid');
-function allesBoeken() {   // eerst de mappen en je fieldnotes zoals op de plank, dan je journals
-  return mapVolgorde().map(key => (key === NJ.key ? { key, j: NJ, naam: 'Fieldnotes' } : { key, naam: HOME_EXTRA[key].title })).concat(homeBooks().map(j => ({ key: j.key, j, naam: titleOf(j) })));
+function allesBoeken() {   // eerst de mappen in de omgekeerde volgorde van de plank (fieldnotes voorop, kabinet achteraan), dan je journals
+  return plankNaarAlles(mapVolgorde()).map(key => (key === NJ.key ? { key, j: NJ, naam: 'Fieldnotes' } : { key, naam: HOME_EXTRA[key].title })).concat(homeBooks().map(j => ({ key: j.key, j, naam: titleOf(j) })));
 }
 function allesSub(x) {
   if (!x.j || isNotes(x.j)) return mapDicht(x.key) ? 'op slot' : x.j ? notesCount() : HOME_EXTRA[x.key].sub();
@@ -7792,7 +7792,7 @@ function allesFilter() {
   ha.classList.toggle('zoekt', !!q); ha.scrollTop = 0;
 }
 /* ---------- je mappen schikken: ingedrukt houden (gsm) of slepen (muis) in het overzicht, of Shift + pijltjes ----------
-   De mappen en je fieldnotes; de journals blijven op datum. De volgorde staat in S.data.plank en geldt ook op de plank. */
+   De mappen en je fieldnotes; de journals blijven op datum. De volgorde staat in S.data.plank en geldt ook op de plank (daar andersom, zie plankNaarAlles). */
 const SCHIK = { b: null, stop: null, stil: 0, std: [] };   // std: de gewone volgorde
 function mapVolgorde() {
   const eigen = S.data && Array.isArray(S.data.plank) ? S.data.plank.filter(k => SCHIK.std.includes(k)) : [];
@@ -7800,6 +7800,10 @@ function mapVolgorde() {
   SCHIK.std.forEach((k, i) => { if (!eigen.includes(k)) eigen.splice(i ? eigen.indexOf(SCHIK.std[i - 1]) + 1 : 0, 0, k); });   // een nieuwe map komt achter haar gewone buur
   return eigen;
 }
+// De plank loopt naar je journals toe, het overzicht begint ermee: dus andersom. Staan fieldnotes en agenda samen vooraan, dan wisselen die twee,
+// zodat je fieldnotes eerst komen terwijl de agenda op de plank naast je journal blijft. Heen en terug geeft altijd dezelfde volgorde.
+const wisselVoorste = l => { if (l.length > 1 && [NJ.key, 'x-agenda'].every(k => k === l[0] || k === l[1])) l.unshift(l.splice(1, 1)[0]); return l; };
+const plankNaarAlles = l => wisselVoorste(l.slice().reverse()), allesNaarPlank = l => wisselVoorste(l.slice()).reverse();
 const schikBoeken = () => $$('#h-alles .ha-boek.schik');
 function schikUitleg(zoekt) {
   const p = $('#h-alles .ha-schik'), eigen = !!(S.data && Array.isArray(S.data.plank) && S.data.plank.length);
@@ -7812,7 +7816,7 @@ function schikZet(b, i) {   // b op plaats i tussen de mappen, de rest schuift o
   allesSchuif(() => { if (rest[i]) vak.insertBefore(b, rest[i]); else rest[rest.length - 1].after(b); });
 }
 function schikBewaar() {
-  const nu = schikBoeken().map(b => b.dataset.key);
+  const nu = allesNaarPlank(schikBoeken().map(b => b.dataset.key));
   if (nu.join('\n') === SCHIK.std.join('\n')) delete S.data.plank; else S.data.plank = nu;
   saveData(); schikPlank(); updateCarousel(); schikUitleg(false);
 }
@@ -7823,7 +7827,7 @@ function schikPlank() {   // de mappen op de plank in dezelfde volgorde, voor de
 function schikStandaard() {
   delete S.data.plank;
   const vak = $('#h-alles .ha-boeken'), bs = schikBoeken();
-  allesSchuif(() => { const na = $('.ha-tussen', vak); for (const k of SCHIK.std) vak.insertBefore(bs.find(b => b.dataset.key === k), na); });
+  allesSchuif(() => { const na = $('.ha-tussen', vak); for (const k of plankNaarAlles(SCHIK.std)) vak.insertBefore(bs.find(b => b.dataset.key === k), na); });
   schikBewaar();
 }
 function schikStart(e, b) {
