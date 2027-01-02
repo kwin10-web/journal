@@ -1,6 +1,6 @@
 // Journal webapp: opent meteen vanaf je toestel en werkt ook zonder internet.
 // De app zelf: eerst de bewaarde versie, op de achtergrond de nieuwste ophalen. Is die anders, dan krijgt de pagina een seintje.
-// De schermen (mail/, gazet/, reis/, post/, wallet/) hebben ?v=versie in hun adres: eens bewaard komen ze altijd van je toestel, zonder op het net te wachten. Dus: elke wijziging = APP_VERSION ophogen.
+// De schermen (mail/, gazet/, reis/, post/, wallet/, kunst/) hebben ?v=versie in hun adres: eens bewaard komen ze altijd van je toestel, zonder op het net te wachten. Dus: elke wijziging = APP_VERSION ophogen.
 // Kaften en lib/ (de PDF-lezer) veranderen nooit onder dezelfde naam. Letters, tekeningen en lijsten: van je toestel, op de achtergrond nakijken.
 const C = 'journal-app-1';
 self.addEventListener('install', () => self.skipWaiting());

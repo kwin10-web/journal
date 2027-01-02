@@ -4813,7 +4813,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.02-3';
+const APP_VERSION = '2027.01.02-4';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6519,6 +6519,7 @@ async function homeAgendaKlaar() {
 const HP_DELEN = [
   ['', 'Journal', '<path d="M7 4h10a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16"/>'],
   ['weer', 'Weer', HK_IC.zon],
+  ['kunst', 'Kunst', '<path d="M4 5h16v14H4zM8 9h8v6H8z"/>'],
   ['import', 'Import', '<path d="M12 4v10M8 10.500l4 4 4-4M4 15v4h16v-4"/>'],
   ['/uitgaven/', 'Uitgaven', '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M15.500 13.500h1"/>'],
   ['/', 'Portfolio', '<path d="M4 5h16v14H4zM4 15l5-4 4 3 3-2 4 3M15.500 9h.01"/>'],
@@ -6538,7 +6539,7 @@ function homeMenu() {
   const lijst = el('nav'); lijst.setAttribute('aria-label', 'Delen van kwintendiddens.be');
   for (const [url, naam, p] of HP_DELEN) {
     const a = el(url ? 'a' : 'button', url ? null : 'hier'); a.innerHTML = icoon(p); a.append(el('span', null, naam));
-    if (url === 'weer' || url === 'import') { const b = el('button'); b.type = 'button'; b.innerHTML = icoon(p); b.append(el('span', null, naam)); b.onclick = () => { dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : url === 'weer' ? openWeer() : openImport()); na(); }; lijst.append(b); continue; }
+    if (url === 'weer' || url === 'kunst' || url === 'import') { const b = el('button'); b.type = 'button'; b.innerHTML = icoon(p); b.append(el('span', null, naam)); b.onclick = () => { dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : url === 'weer' ? openWeer() : url === 'kunst' ? openKunst() : openImport()); na(); }; lijst.append(b); continue; }
     if (url) { a.href = url; a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); dicht(); const na = () => (hasLayer('paneel') ? setTimeout(na, 30) : deelOpen(url, naam)); na(); }; } else { a.type = 'button'; a.setAttribute('aria-current', 'page'); a.onclick = dicht; }
     lijst.append(a);
   }
@@ -6769,6 +6770,39 @@ async function openWeer() {
     const h = (await r.text()).replace('<head>', '<head><base href="weer/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
     if (weg) return; f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); }; f.srcdoc = h;
   } catch { toast('Het weer openen lukt nu niet'); closeLayer('weer'); }
+}
+/* ---------- Kunst: elke dag één werk met een kort verhaal. Het scherm en de werken staan in kunst/ en draaien in een frame, zoals het weer. Wat je bewaart is het logboek "kunst" ---------- */
+const KUNST = { dicht: null };
+const kunstApi = { dicht: () => closeLayer('kunst'), nest() {},
+  lijst: () => logItems('kunst').sort((a, b) => (a.op < b.op ? 1 : -1)).map(x => x.w),   // laatst bewaarde eerst
+  zet(w, aan) { const id = 'w' + w.id; if (aan) logPut('kunst', { id, w: w.id, name: w.t, op: nowIso() }); else logDel('kunst', id); } };
+async function openKunst() {
+  if (KUNST.dicht) return;
+  const d = el('dialog', 'deel'), f = el('iframe'), rustig = matchMedia('(prefers-reduced-motion: reduce)').matches; let weg = false, stil = false, wil = false;
+  d.setAttribute('aria-label', 'Kunst'); f.title = 'Kunst'; d.append(f);
+  const ruim = () => {
+    if (weg) return; weg = true; KUNST.dicht = null; kunstApi.nest = () => {};
+    try { f.contentWindow.kunstSluit(); } catch {}
+    const af = () => { d.close(); d.remove(); };
+    if (rustig) af(); else d.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(af, af);
+  };
+  KUNST.dicht = ruim; pushLayer('kunst', ruim);
+  // staat je museum of een werk van dichtbij open, dan sluit de terugknop eerst dat. Altijd na een tel: de terugknop kan zelf weer een laag openen
+  const schik = () => {
+    if (weg || wil === hasLayer('kunst-in')) return;
+    if (wil) pushLayer('kunst-in', () => { if (stil) { stil = false; setTimeout(schik); } else if (!weg) { wil = false; try { f.contentWindow.kunstTerug(); } catch {} } }); else if (!stil) { stil = true; closeLayer('kunst-in'); }
+  };
+  kunstApi.nest = aan => { wil = aan; setTimeout(schik); };
+  d.oncancel = e => { e.preventDefault(); closeLayer(hasLayer('kunst-in') ? 'kunst-in' : 'kunst'); }; d.onkeydown = e => e.stopPropagation();
+  document.body.append(d); d.showModal();
+  if (!rustig) d.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  try {
+    const [r] = await Promise.all([fetch('kunst/index.html?v=' + APP_VERSION), logLocal('kunst')]); if (!r.ok) throw new Error(r.status);
+    const h = (await r.text()).replace('<head>', '<head><base href="kunst/">').replace(/\?v=0/g, '?v=' + APP_VERSION);
+    if (weg) return;
+    f.onload = () => { d.classList.add('klaar'); f.contentWindow.focus(); const voor = kunstApi.lijst().join(); logLoad('kunst').then(() => { if (!weg && kunstApi.lijst().join() !== voor) try { f.contentWindow.kunstNieuw(); } catch {} }); };
+    f.srcdoc = h;
+  } catch { toast('Kunst openen lukt nu niet'); closeLayer('kunst'); }
 }
 /* ---------- Reisboek: je reizen op een wereldbol, vooraf om te plannen en achteraf om terug te kijken ----------
    Het scherm staat in reis/ en draait in een frame, zoals Mail. Bewaard als logboek "reizen" (hoe een reis eruitziet staat bovenaan reis/reis.js), foto's zoals overal.
@@ -7008,7 +7042,7 @@ async function klaarLeggen() {
   if (ls.get('journal-klaar') === APP_VERSION || !navigator.serviceWorker.controller || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
   const haal = async f => { const r = await fetch(f, { priority: 'low' }); if (!r.ok) throw new Error(r.status); return r; }, v = '?v=' + APP_VERSION;
   try {
-    for (const b of ['gazet/index.html', 'gazet/knipsels.html', 'mail/index.html', 'reis/index.html', 'weer/index.html', 'wallet/index.html']) {
+    for (const b of ['gazet/index.html', 'gazet/knipsels.html', 'mail/index.html', 'reis/index.html', 'weer/index.html', 'kunst/index.html', 'wallet/index.html']) {
       const h = await (await haal(b + v)).text(), map = b.split('/')[0];
       await Promise.all([...h.matchAll(/(?:src|href)="([^"]+)\?v=0"/g)].map(m => haal(map + '/' + m[1] + v)));
     }
@@ -12668,9 +12702,9 @@ async function logStuur(n) {
    Botsing: hetzelfde blad of kaartje werd hier én elders aangepast sinds dit toestel het laatst in Drive keek. De nieuwste versie blijft staan,
    de andere gaat naar het logboek "botsingen" (dus ook te zien op je andere toestellen) tot je kiest.
    BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
-const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', wallet: 'Wallet', reisklaar: 'Reisboek, klaargezet', postklaar: 'Brieven, klaargezet', knipsels: 'Knipsels', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
+const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', wallet: 'Wallet', reisklaar: 'Reisboek, klaargezet', postklaar: 'Brieven, klaargezet', knipsels: 'Knipsels', kunst: 'Kunst', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
 const logNaam = n => LOG_NAAM[n] || n;
-const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels', 'reisklaar', 'postklaar', 'refs', 'moodboards', 'links']);   // daar mag de laatste gewoon winnen
+const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels', 'reisklaar', 'postklaar', 'refs', 'moodboards', 'links', 'kunst']);   // daar mag de laatste gewoon winnen
 const BASIS = {};
 const basisLees = n => BASIS[n] || (BASIS[n] = idb.get('kv', 'basis:' + n).catch(() => null).then(b => b || {}));
 // voor wat hier veranderde: welke versies kende dit toestel al? Meteen onthouden dat deze versie vertrekt
@@ -27210,7 +27244,7 @@ async function init() {
 }
 
 // voor testen in de console
-window.journalApp = { weer: weerApi, openWeer, openNaast, wallet: walletApi, openWallet, mail: mailApi, muziek: muziekApi, reis: reisApi, gazet: gazetApi, knipsels: knipApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
+window.journalApp = { weer: weerApi, openWeer, kunst: kunstApi, openKunst, openNaast, wallet: walletApi, openWallet, mail: mailApi, muziek: muziekApi, reis: reisApi, gazet: gazetApi, knipsels: knipApi, deelDicht: m => { if (deelDicht) deelDicht(m); }, bewaar: () => { saveData(); }, agZin, agBujo, ticketFiles: () => ticketFiles(), archiveTicket: f => archiveTicket(f), settingsSync: () => settingsSync(), S, R, AG, openAgenda, jumpTo, updateLogFlaps, logOf, visibleIdx, openProjects, openPeople, openGifts, openRecipes, openKast, openA6, openVandaag, deelNaarNotes, openSearch, openNoteEditor, openNoteOrder, opDezeDag, ScriptDrive, renderHome, pickCurrent, parseYear, dedupe, layers, scrollToBook, jkey, openLogPagina, renderDoor, FolderSource, start, ocrStatus, autoPlaces, scrollToBook };
 
 init();
 })();

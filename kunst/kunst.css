@@ -1,0 +1,32 @@
+/* Kunst: vormen die niet in de stijlgids (mail/stijl.css) zitten. --paper en --put komen uit de journal en volgen de zon. */
+@font-face{font-family:Montserrat;font-weight:100 900;font-display:swap;src:url(../mail/m.woff2) format("woff2")}
+:root{color-scheme:light;--font-titel:Montserrat,system-ui,sans-serif;--font-tekst:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r-vak:18px;--r-venster:26px;--r-pil:23px;--vb:0px;--vo:0px;
+--paper:#f3eee5;--put:#ece5d9;--ink:#26221e;--mut:#645b51;--accent:#a94a06;--accent-vlak:#d9651a;--lijn:rgba(38,34,30,.1);--schaduw:rgba(122,99,66,.3);--li2:#fffdf8;--hang:0 2px 3px rgba(60,42,20,.25),0 18px 36px -10px rgba(60,42,20,.5)}
+:root[data-theme=antraciet]{color-scheme:dark;--paper:#2a2c2f;--put:#232527;--ink:#f1f1f2;--mut:#b3b6bb;--accent:#ff9d45;--accent-vlak:#f08a35;--lijn:rgba(255,255,255,.09);--schaduw:rgba(0,0,0,.5);--li2:rgba(255,255,255,.075);--hang:0 2px 3px rgba(0,0,0,.4),0 20px 40px -8px rgba(0,0,0,.75)}
+:root,:root[data-theme]{--plat:0 0 0 transparent,0 0 0 transparent,inset 0 0 0 transparent,inset 0 0 0 transparent;--op:3px 3px 8px var(--schaduw),-3px -3px 8px var(--li2),inset 0 0 0 transparent,inset 0 0 0 transparent;--in:0 0 0 transparent,0 0 0 transparent,inset 2px 2px 6px var(--schaduw),inset -2px -2px 6px var(--li2);--op1:2px 2px 6px var(--schaduw),-1px -1px 4px var(--li2)}
+[hidden]{display:none!important}html,body{margin:0;height:100%}body{background:var(--paper);overflow-x:clip}
+#app{min-height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:calc(12px + var(--vb)) 16px 0}header h1{flex:1;margin:0;font:600 20px/1.3 var(--font-titel)}
+main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:24px 20px calc(28px + var(--vo));display:grid;gap:28px;align-content:start}
+/* het werk hangt aan de muur */
+.muur{display:grid;place-items:center;touch-action:pan-y}
+.k .lijst{display:block;position:relative;width:min(100%,calc(56dvh * var(--r)));aspect-ratio:var(--r);background:var(--put) center/100% 100%;box-shadow:var(--hang);cursor:zoom-in;overflow:hidden}
+.lijst img{display:block;width:100%;height:100%;opacity:0;transition:opacity .5s var(--uit);-webkit-user-drag:none;user-select:none;-webkit-user-select:none}.lijst img.er{opacity:1}
+.lijst .mis{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:var(--put);color:var(--mut);font-size:15px;text-align:center}
+.tekst{display:grid;gap:14px;max-width:36em;width:100%;margin:0 auto}.tekst h2{font:600 26px/1.22 var(--font-titel);letter-spacing:-.01em;text-wrap:balance}
+.wie{display:grid;gap:2px;font-size:15px}.wie b{font-weight:600}.wie span{color:var(--mut)}
+.tekst .verhaal{font-size:17px;line-height:1.6;text-wrap:pretty}
+.tekst .kijk{display:flex;gap:12px;padding-top:14px;border-top:1px solid var(--lijn);font-size:15px;line-height:1.5}.kijk svg{color:var(--accent);margin-top:1px}
+.doe{display:flex;align-items:center;gap:12px;padding-top:4px}.doe #hart{margin-right:auto}#hart svg{transition:fill .2s,transform var(--rustig) var(--veer)}.k #hart[aria-pressed=true] svg{fill:var(--accent-vlak);stroke:var(--accent-vlak)}
+.bron a{color:inherit}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:56px;align-content:center;align-items:center;padding-inline:40px}.k .lijst{width:min(100%,calc(74dvh * var(--r)))}.tekst h2{font-size:32px}}
+/* je museum */
+.zaal{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:20px 20px calc(28px + var(--vo))}.zaal .k-seg{max-width:340px;margin:0 auto 24px}
+.wand{columns:2;column-gap:16px}@media(min-width:700px){.wand{columns:4;column-gap:24px}}
+.k .wand button{display:block;width:100%;break-inside:avoid;margin:0 0 20px;text-align:left}.wand .lijst{width:100%;cursor:pointer;box-shadow:var(--op1)}.wand b{display:block;margin-top:8px;font-size:14px;font-weight:600;line-height:1.3}.wand small{font-size:13px;color:var(--mut)}
+.leeg{text-align:center;color:var(--mut);padding:12vh 20px}
+/* van dichtbij */
+dialog.dicht{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#111;overflow:hidden;touch-action:none;cursor:grab}dialog.dicht::backdrop{background:#111}dialog.dicht:active{cursor:grabbing}
+dialog.dicht img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.k.dicht .k-knop{position:absolute;right:16px;top:calc(12px + var(--vb));background:rgba(20,20,20,.7);color:#fff;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.lijst img{transition:none}}
