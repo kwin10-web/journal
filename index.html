@@ -4813,7 +4813,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.02-3';
+const APP_VERSION = '2027.01.02-4';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -5360,7 +5360,7 @@ class DriveSource {
   async refDuimen(ids, w) {
     const uit = {};
     await Promise.all(ids.map(async id => { try {
-      const { thumbnailLink: l } = await (await this.api(`drive/v3/files/${id}?fields=thumbnailLink`)).json(), r = l && await fetch(l.replace(/=s\d+$/, '=s' + w), { headers: { Authorization: 'Bearer ' + this.token } });
+      const { thumbnailLink: l } = await (await this.api(`drive/v3/files/${id}?fields=thumbnailLink`)).json(), r = l && await fetch(l.replace(/=s\d+$/, `=s${w}-rw`), { headers: { Authorization: 'Bearer ' + this.token } });
       if (r && r.ok) uit[id] = await r.blob(); } catch {} }));
     return uit;
   }
@@ -5465,6 +5465,7 @@ class ScriptDrive extends DriveSource {
   async ticketBlob(t) { const d = await this.call({ bron: 'bestand', id: t.id }); return b64Blob(d.b64, d.mime || t.mime); }
   async ticketArchive(t) { await this.call({ bron: 'archiveer', id: t.id }); }
   async refLijst() { const d = await this.call({ bron: 'reflijst' }); return d.refs; }
+  async refMini() { const d = await this.call({ bron: 'refmini' }); return Object.fromEntries(Object.entries(d.duimen || {}).map(([id, x]) => [id, b64Blob(x.b64, x.mime)])); }
   async refDuimen(ids, w) { const d = await this.call({ bron: 'refduimen', ids: ids.join(','), w }); return Object.fromEntries(Object.entries(d.duimen || {}).map(([id, x]) => [id, b64Blob(x.b64, x.mime)])); }
   async refBij({ naam, blob, url }) {
     const b64 = url ? '' : await new Promise((ja, nee) => { const r = new FileReader(); r.onload = () => ja(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => nee(r.error); r.readAsDataURL(blob); });
@@ -6800,7 +6801,7 @@ const reisApi = {
   // kent het Google-script "gast" al? Een oud script antwoordt "sleutel"
   async deelKlaar() { const u = notesUrl().split('?')[0]; if (!u) return false; try { const d = await (await fetch(u + '?gast=proef&t=' + Date.now(), { signal: AbortSignal.timeout(20000) })).json(); return d.error === 'gast'; } catch { return null; } },
   start() { const a = REIS.start; REIS.start = ''; return a; },
-  foto: id => (/^https:/.test(id) ? Promise.resolve(id) : imgGet(id)),
+  foto: id => (/^https:/.test(id) ? Promise.resolve(id) : imgGet(id)), fotoKlein: id => (/^https:/.test(id) ? kleinUrl(id) : imgKlein(id)),
   // een foto van een link: liefst een eigen kopie. Laat de site dat niet toe, dan tonen we de foto van de link zelf
   async fotoLink(u) {
     let b = null; try { const r = await fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) }); if (r.ok) b = await r.blob(); } catch {}
@@ -9065,14 +9066,39 @@ function refmat(wat, p, body) {
     } while (tok);
     return { refs: uit };
   }
-  if (wat === 'refduimen') {   // tot 20 miniaturen in één keer
-    var ids = String(p.ids || '').split(',').filter(function (x) { return /^[\w-]{10,}$/.test(x); }).slice(0, 20), w = Math.min(1600, +p.w || 480), duim = {};
+  // beelden in webp op maat: een paar keer lichter dan wat Drive zelf geeft. L = [{ id, l: link naar de miniatuur }]
+  var plaat = function (L, w) {
+    var uit = {}, doe = function (M, staart) {
+      for (var i = 0; i < M.length; i += 80) {
+        var D = M.slice(i, i + 80);
+        UrlFetchApp.fetchAll(D.map(function (f) { return { url: f.l.replace(/=s\d+[^=]*$/, '=s' + w + staart), headers: H, muteHttpExceptions: true }; }))
+          .forEach(function (x, k) { if (x.getResponseCode() < 300) uit[D[k].id] = { b64: Utilities.base64Encode(x.getContent()), mime: x.getHeaders()['Content-Type'] || 'image/jpeg' }; });
+      }
+    };
+    doe(L, '-rw'); var mis = L.filter(function (f) { return !uit[f.id]; }); if (mis.length) doe(mis, '');
+    return uit;
+  };
+  // de links naar de miniaturen blijven drie kwartier geldig in het geheugen, dat scheelt een vraag per beeld
+  var la = CacheService.getScriptCache(), onthoud = function (L) { for (var i = 0; i < L.length; i += 100) { var o = {}; L.slice(i, i + 100).forEach(function (f) { o['rl' + f.id] = f.l; }); try { la.putAll(o, 2700); } catch (e) {} } };
+  if (wat === 'refmini') {   // de hele map in heel klein, in één keer
+    var M = [], tk = '';
+    do {
+      var q = UrlFetchApp.fetch(api + '?pageSize=1000&q=' + encodeURIComponent("'" + REFMAT_MAP + "' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'") + '&fields=' + encodeURIComponent('nextPageToken,files(id,thumbnailLink)') + (tk ? '&pageToken=' + encodeURIComponent(tk) : ''), { headers: H, muteHttpExceptions: true });
+      if (q.getResponseCode() >= 300) return { error: 'ref', fout: 'Drive ' + q.getResponseCode() };
+      var g = JSON.parse(q.getContentText()); (g.files || []).forEach(function (f) { if (f.thumbnailLink) M.push({ id: f.id, l: f.thumbnailLink }); }); tk = g.nextPageToken || '';
+    } while (tk);
+    M = M.slice(0, 1000); onthoud(M); return { duimen: plaat(M, 120) };
+  }
+  if (wat === 'refduimen') {   // tot 20 beelden in één keer, tot 4096 breed
+    var ids = String(p.ids || '').split(',').filter(function (x) { return /^[\w-]{10,}$/.test(x); }).slice(0, 20), w = Math.min(4096, +p.w || 480), duim = {};
     if (!ids.length) return { duimen: duim };
-    var wie = UrlFetchApp.fetchAll(ids.map(function (id) { return { url: api + '/' + id + '?fields=id,parents,trashed,thumbnailLink', headers: H, muteHttpExceptions: true }; }))
+    var ken = la.getAll(ids.map(function (id) { return 'rl' + id; })) || {};
+    duim = plaat(ids.filter(function (id) { return ken['rl' + id]; }).map(function (id) { return { id: id, l: ken['rl' + id] }; }), w);
+    var rest = ids.filter(function (id) { return !duim[id]; }); if (!rest.length) return { duimen: duim };
+    var wie = UrlFetchApp.fetchAll(rest.map(function (id) { return { url: api + '/' + id + '?fields=id,parents,trashed,thumbnailLink', headers: H, muteHttpExceptions: true }; }))
       .map(function (x) { return x.getResponseCode() < 300 ? JSON.parse(x.getContentText()) : {}; })
-      .filter(function (f) { return f.thumbnailLink && !f.trashed && (f.parents || []).indexOf(REFMAT_MAP) >= 0; });
-    if (wie.length) UrlFetchApp.fetchAll(wie.map(function (f) { return { url: f.thumbnailLink.replace(/=s\d+$/, '=s' + w), headers: H, muteHttpExceptions: true }; }))
-      .forEach(function (x, i) { if (x.getResponseCode() < 300) duim[wie[i].id] = { b64: Utilities.base64Encode(x.getContent()), mime: x.getHeaders()['Content-Type'] || 'image/jpeg' }; });
+      .filter(function (f) { return f.thumbnailLink && !f.trashed && (f.parents || []).indexOf(REFMAT_MAP) >= 0; }).map(function (f) { return { id: f.id, l: f.thumbnailLink }; });
+    onthoud(wie); var bij = plaat(wie, w); for (var k in bij) duim[k] = bij[k];
     return { duimen: duim };
   }
   if (wat === 'refbij') {   // een bestand van je toestel, of een beeld op een webpagina
@@ -9099,6 +9125,11 @@ function refmat(wat, p, body) {
 }
 function bron(wat, p, body) {
   if (wat.indexOf('ref') === 0) return refmat(wat, p, body);
+  if (wat === 'beeld') {   // een beeld van een andere site, zodat de app er een lichte versie van kan maken
+    var bu = String((body && body.url) || ''); if (!/^https?:\/\//i.test(bu)) return { error: 'url' };
+    var bx = UrlFetchApp.fetch(bu, { muteHttpExceptions: true }), bt = String(bx.getHeaders()['Content-Type'] || ''), bb = bx.getResponseCode() < 300 && /^image\/(jpe?g|png|webp|avif|gif)/i.test(bt) ? bx.getContent() : null;
+    return !bb || bb.length > 15e6 ? { error: 'geen beeld' } : { mime: bt.split(';')[0], b64: Utilities.base64Encode(bb) };
+  }
   if (wat === 'lijst') {   // alle journal-PDF's (zoals de app ze in Drive zoekt)
     var out = [];
     var loop = function (map, diepte) {
@@ -12803,8 +12834,13 @@ async function allesInDrive() {
 }
 // afbeeldingen (covers): lokaal in de browser, en via het script in je Drive
 const imgCache = new Map();
-async function imgGet(id) {
-  if (imgCache.has(id)) return imgCache.get(id);
+const imgHaal = new Map();
+function imgGet(id) {   // twee keer hetzelfde beeld tegelijk nodig: één keer halen
+  if (imgCache.has(id)) return Promise.resolve(imgCache.get(id));
+  if (!imgHaal.has(id)) imgHaal.set(id, imgGetEcht(id).finally(() => imgHaal.delete(id)));
+  return imgHaal.get(id);
+}
+async function imgGetEcht(id) {
   let d = await idb.get('kv', 'img:' + id).catch(() => null);
   const url = notesUrl();
   if (!d && url) {
@@ -12813,8 +12849,41 @@ async function imgGet(id) {
   if (d) imgCache.set(id, d);
   return d || null;
 }
+// ---- lichte versies (480) voor tegels en lijsten; het volledige beeld komt pas als je het opent. Ze worden op dit toestel gemaakt en blijven enkel daar
+const KLEIN = { m: new Map(), lees: new Map(), rij: [], mis: new Set(), bezig: 0, t: 0, uit: 0 };
+const kleinNu = k => KLEIN.m.get(k) || null;
+const kleinZet = (k, b) => { const u = URL.createObjectURL(b); KLEIN.m.set(k, u); return u; };
+async function kleinMaak(b) {
+  const bm = await smallBitmap(b, 480), z = Math.min(1, 480 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bm.width * z)); c.height = Math.max(1, Math.round(bm.height * z));
+  c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); if (bm.close) bm.close(); return new Promise((ja, nee) => c.toBlob(x => (x ? ja(x) : nee(new Error('beeld'))), 'image/webp', .8));
+}
+function kleinLees(k) {   // wat dit toestel al heeft, of null
+  if (KLEIN.m.has(k)) return Promise.resolve(KLEIN.m.get(k));
+  if (!KLEIN.lees.has(k)) KLEIN.lees.set(k, idb.get('kv', 'klein:' + k).catch(() => null).then(b => (KLEIN.m.has(k) ? KLEIN.m.get(k) : b ? kleinZet(k, b) : null)).finally(() => KLEIN.lees.delete(k)));
+  return KLEIN.lees.get(k);
+}
+async function imgKlein(id) {   // een eigen foto (imgPut)
+  const er = await kleinLees(id); if (er) return er; const d = await imgGet(id); if (!d) return null; if (KLEIN.m.has(id)) return KLEIN.m.get(id);
+  const m = /^data:([^;,]+);base64,(.+)$/s.exec(d); if (!m || d.length < 8e4) return d;   // al licht genoeg
+  try { const b = await kleinMaak(b64Blob(m[2], m[1])); if (KLEIN.m.has(id)) return KLEIN.m.get(id); idb.set('kv', 'klein:' + id, b); return kleinZet(id, b); } catch { return d; }
+}
+// een beeld van een andere site (recept, serie): de eerste keer toont het gewoon de site, intussen maken we een lichte versie voor de volgende keer
+const KLEIN_OK = /^(data:|blob:)|\/\/([^/]+\.)?(mzstatic\.com|steamstatic\.com|ytimg\.com|books\.google\.[a-z.]+|googleusercontent\.com)\//i;   // geeft zelf al een klein beeld
+async function kleinUrl(u) {
+  if (KLEIN_OK.test(u)) return u; const er = await kleinLees(u); if (er) return er;
+  if (!window.GAST && !KLEIN.mis.has(u) && !KLEIN.rij.includes(u) && !(navigator.connection && navigator.connection.saveData)) { KLEIN.rij.push(u); clearTimeout(KLEIN.t); KLEIN.t = setTimeout(kleinPomp, 2500); } return u;
+}
+async function kleinPomp() {   // rustig op de achtergrond, twee tegelijk
+  const url = notesUrl(); while (url && KLEIN.rij.length && KLEIN.bezig < 2 && Date.now() - KLEIN.uit > 3e5 && navigator.onLine) {
+    const u = KLEIN.rij.shift(); KLEIN.mis.add(u); KLEIN.bezig++;
+    (async () => { const d = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'bron=beeld&t=' + Date.now(), { method: 'POST', body: JSON.stringify({ url: u }), signal: AbortSignal.timeout(60000) })).json(); if (d.error === 'onbekend') { KLEIN.uit = Date.now(); KLEIN.mis.delete(u); } if (!d.b64) return; const b = await kleinMaak(b64Blob(d.b64, d.mime)); await idb.set('kv', 'klein:' + u, b); kleinZet(u, b); })().catch(() => {}).finally(() => { KLEIN.bezig--; setTimeout(kleinPomp, 200); });
+  }
+}
+function kleinImg(im, u) { const k = kleinNu(u); if (k || KLEIN_OK.test(u)) im.src = k || u; else kleinUrl(u).then(x => { im.src = x; }); }   // in een tegel
+function grootImg(im, u) { const k = kleinNu(u); im.src = k || u; if (k) { const g = new Image(); g.onload = () => { im.src = u; }; g.src = u; } }   // geopend: meteen de lichte, dan de volledige
+const kleinLui = new IntersectionObserver(L => L.forEach(e => { if (!e.isIntersecting) return; kleinLui.unobserve(e.target); const f = e.target._lui; e.target._lui = null; if (f) f(); }), { rootMargin: '400px', scrollMargin: '400px' });
 async function imgPut(id, data) {
-  imgCache.set(id, data);
+  imgCache.set(id, data); if (KLEIN.m.delete(id)) idb.del('kv', 'klein:' + id);
   await idb.set('kv', 'img:' + id, data);
   await idb.set('kv', 'imgwait:' + id, 1);
   const url = notesUrl();
@@ -12891,13 +12960,15 @@ async function openFilmLog(fromLeft) {
   await logLoad('films');
   if (d.open) renderFilms();
 }
-function filmFront(it, face) {
+function filmFront(it, face, tegel) {
   face.replaceChildren();
   face.style.backgroundImage = '';
   const r = filmRating(it);
   if (it.cover) imgGet(it.cover).then(src => { if (src) face.style.backgroundImage = `url(${src})`; else face.prepend(filmPh(it)); });
-  else if (it.coverUrl) face.style.backgroundImage = `url("${it.coverUrl.replace(/"/g, '')}")`;
-  else face.append(filmPh(it));
+  else if (it.coverUrl) {
+    const u = it.coverUrl.replace(/"/g, ''), k = kleinNu(u), zet = x => { face.style.backgroundImage = `url("${x}")`; };
+    if (!tegel) face.style.backgroundImage = `url("${u}")` + (k ? `, url("${k}")` : ''); else if (k) zet(k); else { face._lui = () => kleinUrl(u).then(zet); kleinLui.observe(face); }
+  } else face.append(filmPh(it));
   if (it.date || r != null) {
     const m = el('div', 'fc-meta');
     m.append(el('span', null, fmtDMY(filmLast(it))), r != null ? el('span', 'rate', `★ ${r.toFixed(1)}`) : el('span'));
@@ -12944,7 +13015,7 @@ function renderFilms(v) {
     c.dataset.id = it.id;
     c.style.setProperty('--i', Math.min(i, 20));
     c.innerHTML = '<div class="fc-in"><div class="fc-front"></div><div class="fc-back"></div></div>';
-    filmFront(it, c.querySelector('.fc-front'));
+    filmFront(it, c.querySelector('.fc-front'), true);
     c.onclick = () => filmCard(it, c);
     grid.append(c);
   });
@@ -13027,7 +13098,7 @@ function watchTegel(it, i, vast) {
   c.style.setProperty('--i', Math.min(i, 20));
   c.innerHTML = '<div class="fc-in"><div class="fc-front"></div><div class="fc-back"></div></div>';
   const face = c.querySelector('.fc-front'), ph = { serie: 'tv', game: 'game', boek: 'book' }[it.kind];
-  filmFront({ ...it, date: '', scores: {} }, face);
+  filmFront({ ...it, date: '', scores: {} }, face, true);
   if (ph) face.querySelector('.fc-ph')?.classList.add(ph);
   if (!vast || it.van) face.append(el('span', 'fc-st', it.van ? 'opnieuw' : it.kind === 'serie' ? 'serie' : 'film'));
   c.onclick = () => watchCard(it, c, vast);
@@ -15460,7 +15531,7 @@ function ppCard(pp, fromEl, redraw, opts = {}) {
         const opnieuw = () => { if (!weg && tab === 1) cadeaus(b); };
         for (const o of objs.slice(0, 11)) {
           const v = el('button', 'pk-vak'), p = el('div'); v.type = 'button'; v.dataset.oid = o.id; p.style.setProperty('--tint', `hsl(${rcTint({ name: o.t || o.id })} 36% 42%)`);
-          if (o.img) { const im = el('img'); im.alt = ''; if (imgCache.has(o.img)) im.src = imgCache.get(o.img); else imgGet(o.img).then(d => { if (d) im.src = d; }); p.append(im); } else p.append(el('em', null, (o.t || '?').trim().charAt(0).toUpperCase()));
+          if (o.img) { const im = el('img'); im.alt = ''; if (kleinNu(o.img)) im.src = kleinNu(o.img); else imgKlein(o.img).then(d => { if (d) im.src = d; }); p.append(im); } else p.append(el('em', null, (o.t || '?').trim().charAt(0).toUpperCase()));
           p.append(el('b', null, kastTitel(o, 'zonder naam'))); v.append(p); vak.append(v);
           v.onclick = () => { bewaar(); kastEdit(o, null, opnieuw, () => { const q = b.querySelector(`[data-oid="${CSS.escape(o.id)}"]`); return q && q.firstChild; }); };
         }
@@ -15799,7 +15870,7 @@ function kastObj(o, ppl, redraw, i, w = 1, h = 1) {
   b.dataset.rid = o.id; if (w === 1) b.classList.add('smal'); if (w * h === 1) b.classList.add('klein');
   const ph = el('div', 'zet-ph'); ph.style.setProperty('--tint', `hsl(${rcTint({ name: o.t || o.id })} 36% 42%)`);
   const foto = d => { if (d) { const im = el('img'); im.alt = ''; im.src = d; ph.replaceChildren(im); } };
-  if (o.img && imgCache.has(o.img)) foto(imgCache.get(o.img)); else if (o.img) imgGet(o.img).then(foto);   // al geladen: meteen tonen, dan kan ze ook terugkrimpen
+  if (o.img) { if (kleinNu(o.img)) foto(kleinNu(o.img)); else imgKlein(o.img).then(foto); if (w > 1) imgGet(o.img).then(foto); }   // een groot vak krijgt ook de volledige; al geladen: meteen tonen, dan kan ze ook terugkrimpen
   else ph.append(el('em', null, (o.t || '?').trim().charAt(0).toUpperCase()));
   const nImg = kastImgs(o).length;
   const naam = kastNaam(o), aan = kastAan(o);
@@ -15837,13 +15908,17 @@ function fotoGroot(q) {
   };
   const licht = (v, ms) => { const o = getComputedStyle(bg).opacity; dim = v; bg.getAnimations().forEach(a => a.cancel()); bg.style.opacity = v; if (ms && !ovStil()) bg.animate([{ opacity: o }, { opacity: v }], { duration: ms }); };
   const maat = () => {
-    W = innerWidth; H = innerHeight - (voet ? voet.offsetHeight : 0); const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1, s = Math.min(W / nw, H / nh);
+    W = innerWidth; H = innerHeight - (voet ? voet.offsetHeight : 0); const [nw, nh] = (q.maat && q.maat(ids[i])) || [im.naturalWidth || 1, im.naturalHeight || 1], s = Math.min(W / nw, H / nh);
     F = { w: nw * s, h: nh * s }; max = Math.max(4, 2 / s); for (const e of rst ? [im, rst] : [im]) { e.style.width = F.w + 'px'; e.style.height = F.h + 'px'; }
   };
   const binnen = n => { const z = clampN(n.z, 1, max), mx = Math.max(0, (F.w * z - W) / 2), my = Math.max(0, (F.h * z - H) / 2); return { z, x: clampN(n.x, -mx, mx), y: clampN(n.y, -my, my) }; };
   const rond = (z, cx, cy, o = p) => { const k = z / o.z; return { z, x: cx - W / 2 - (cx - W / 2 - o.x) * k, y: cy - H / 2 - (cy - H / 2 - o.y) * k }; };   // zoomen rond een punt
   const teken = () => { vor.hidden = vol.hidden = ids.length < 2; tel.textContent = [q.tekst && q.tekst(ids[i]), ids.length > 1 && `${i + 1} van ${ids.length}`].filter(Boolean).join(' · '); if (voet) { tel.textContent = ''; const fo = voet.contains(document.activeElement); voet.replaceChildren(...q.voet(ids[i], { dl, sluit: () => sluit() })); if (fo) { dl.tabIndex = -1; dl.focus({ preventScroll: true }); } } };
-  const scherp = async () => { if (!q.scherp) return; const k = i, src = await q.scherp(ids[k]).catch(() => null), t = new Image(); if (!src) return; t.src = src; try { await t.decode(); } catch { return; } if (dicht || i !== k) return; im.src = src; max = Math.max(4, 2 * im.naturalWidth / F.w); };
+  const scherpVan = q.scherp || (q.haal ? null : imgGet);
+  const scherp = async () => {   // eerst de scherpe versie, daarna (q.vol) de volle als je blijft kijken
+    if (!scherpVan) return; const k = i, toon = async src => { const t = new Image(); if (!src || src === im.src) return; t.src = src; try { await t.decode(); } catch { return; } if (dicht || i !== k) return; im.src = src; max = Math.max(4, 2 * im.naturalWidth / F.w); };
+    await toon(await scherpVan(ids[k]).catch(() => null)); if (!q.vol) return; await new Promise(ja => setTimeout(ja, 500)); if (dicht || i !== k) return; await toon(await q.vol(ids[k]).catch(() => null));
+  };
   const laad = async src => { im.src = src; try { await im.decode(); } catch {} };
   const uit = () => { const e = van && van(ids[i]), r = e && e.getBoundingClientRect(); return r && r.width > 4 && r.bottom > 0 && r.top < H ? { z: Math.max(r.width / F.w, r.height / F.h), x: r.left + r.width / 2 - W / 2, y: r.top + r.height / 2 - H / 2 } : null; };
   const wissel = async d => {
@@ -16525,7 +16600,7 @@ async function openDrWakker() {
 // ---------- Referenties: de map refmat in je Drive, om in te bladeren, te zoeken en beelden in te slepen ----------
 // Alles staat in de bestandsnaam: EXT_cabin_VIZ_260301A_bos,water.jpg = waar _ onderwerp _ soort _ datum+letter _ extra.
 // Nieuw = de naam volgt dat patroon nog niet. Er wordt dus niets apart bijgehouden: ook wat je rechtstreeks in Drive zet, is hier nieuw tot het een naam krijgt.
-const REF = { L: null, gen: 0, t: 0, haal: null, fout: '', op: [], duim: new Map(), groot: new Map(), rij: [], bezig: 0, vorig: null, teken: null, kleur: new Map(), nog: 0 };
+const REF = { L: null, gen: 0, t: 0, haal: null, fout: '', op: [], duim: new Map(), groot: new Map(), rij: [], bezig: 0, vorig: null, teken: null, kleur: new Map(), nog: 0, mini: new Map(), mb: {}, mv: new Set(), groep: [], gbezig: 0 };
 const REF_WAAR = { INT: 'Interieur', EXT: 'Exterieur', OBJ: 'Object', VEH: 'Voertuig', GRA: 'Grafisch', ARC: 'Architectuur' };
 const REF_SOORT = { VIZ: 'Render', IMG: 'Foto', SKT: 'Schets', CAD: 'Plan', ART: 'Kunst', TEX: 'Textuur', MOV: 'Video' };
 // de onderwerpen staan in het Engels in je bestanden; zoeken mag ook in het Nederlands
@@ -16550,12 +16625,25 @@ function refHaal(nu) {
       let g, l; do { g = REF.gen; l = await b.refLijst(); } while (g !== REF.gen);
       if (!Array.isArray(l)) throw new Error('onbekend');
       REF.L = l; REF.t = Date.now(); REF.fout = ''; idb.set('kv', 'ref-lijst', l); homeExtrasLabels(); homeKaart();
-      if (!REF.schoon) { REF.schoon = 1; const er = new Set(l.map(f => 'ref:' + f.id)); idb.keys('kv').then(K => K.forEach(k => { if (String(k).startsWith('ref:') && !er.has(k)) idb.del('kv', k); })).catch(() => {}); }   // miniaturen van wat weg is
+      if (!REF.schoon) { REF.schoon = 1; const er = new Set(l.map(f => f.id)); idb.keys('kv').then(K => K.forEach(k => { const m = /^refg?:(.+)$/.exec(String(k)); if (m && !er.has(m[1])) idb.del('kv', k); })).catch(() => {}); }   // miniaturen van wat weg is
     } catch (e) { REF.fout = /onbekend/.test(e.message) ? 'Je Google-script kent deze map nog niet. Het moet eerst bijgewerkt worden.' : REF.L && REF.L.length ? '' : 'Je map kon niet geladen worden. Kijk je internet na en probeer opnieuw.'; }
     finally { REF.haal = null; if (REF.teken) REF.teken(); }
   })());
 }
-// miniaturen: uit het geheugen, van dit toestel, of per 16 uit Drive
+// Drie maten. Mini (120): de hele map in één keer, in één stuk op dit toestel, zodat de muur er meteen staat. Duim (480): wat je in beeld hebt.
+// Groot (1600): een beeld dat je opent of op een moodboard zet; de laatste 80 blijven op dit toestel. Vol (tot 4096): enkel in het groot bekijken.
+const refNu = id => REF.duim.get(id) || REF.mini.get(id) || null;
+function refMiniZet(o) { for (const id in o) if (!REF.mini.has(id)) { REF.mb[id] = o[id]; REF.mini.set(id, URL.createObjectURL(o[id])); } if (REF.miniTeken) REF.miniTeken(); }
+function refMiniLokaal() { return REF.ml || (REF.ml = idb.get('kv', 'ref-mini').catch(() => null).then(o => { if (o) refMiniZet(o); })); }
+function refMinis() {
+  return REF.mh || (REF.mh = (async () => {
+    await refMiniLokaal(); const b = refBron(); if (!b) return; const had = REF.mini.size; let alles = false;
+    const heel = async () => { if (alles || !b.refMini || Date.now() - (REF.miniOud || 0) < 60000) return; alles = true; try { refMiniZet(await b.refMini()); } catch (e) { if (/^script/.test(e.message)) REF.miniOud = Date.now(); } };   // een ouder script kent dit nog niet: dan gaat het zoals vroeger
+    if (had < 24) await heel(); await refHaal(); const mis = () => (REF.L || []).filter(f => !REF.mini.has(f.id) && !REF.mv.has(f.id)).map(f => f.id);
+    if (mis().length > 40) await heel(); const M = mis(); if (M.length <= 40) for (let i = 0; i < M.length; i += 16) { const D = M.slice(i, i + 16); try { refMiniZet(await b.refDuimen(D, 120)); D.forEach(id => REF.mv.add(id)); } catch { break; } }
+    if (REF.mini.size !== had) { if (REF.t) { const er = new Set(REF.L.map(f => f.id)); for (const id in REF.mb) if (!er.has(id)) delete REF.mb[id]; } idb.set('kv', 'ref-mini', REF.mb); }
+  })().finally(() => { REF.mh = null; }));
+}
 async function refDuim(id) {
   if (REF.duim.has(id)) return REF.duim.get(id);
   const b = await idb.get('kv', 'ref:' + id).catch(() => null);
@@ -16565,8 +16653,8 @@ async function refDuim(id) {
 }
 function refPomp() {
   const b = refBron(); if (!b) { REF.rij.splice(0).forEach(x => x.ja(null)); return; }
-  while (REF.rij.length && REF.bezig < 3) {
-    const deel = REF.rij.splice(0, 16); REF.bezig++;
+  while (REF.rij.length && REF.bezig < 4) {
+    const deel = REF.rij.splice(-12); REF.bezig++;   // het laatst gevraagde eerst: dat staat nu in beeld
     b.refDuimen([...new Set(deel.map(x => x.id))], 480).catch(() => ({})).then(uit => {
       for (const { id, ja } of deel) { const d = uit[id]; if (d && !REF.duim.has(id)) { REF.duim.set(id, URL.createObjectURL(d)); idb.set('kv', 'ref:' + id, d); } ja(REF.duim.get(id) || null); }
       REF.bezig--; refPomp();
@@ -16574,12 +16662,23 @@ function refPomp() {
   }
 }
 async function refGroot(id) {
-  if (!REF.groot.has(id)) {
-    const b = refBron(), d = b && (await b.refDuimen([id], 1600))[id]; if (!d) return null;
-    REF.groot.set(id, URL.createObjectURL(d));
-    if (REF.groot.size > 48) { const [k, u] = REF.groot.entries().next().value; REF.groot.delete(k); setTimeout(() => URL.revokeObjectURL(u), 60000); }
-  }
+  if (!REF.groot.has(id)) REF.groot.set(id, (async () => {
+    let d = await idb.get('kv', 'refg:' + id).catch(() => null);
+    if (!d) { d = await new Promise(ja => { REF.groep.push({ id, ja }); clearTimeout(REF.gt); REF.gt = setTimeout(refGrootPomp, 30); }); if (d) { idb.set('kv', 'refg:' + id, d); refGrootBij(id); } }
+    if (!d) { REF.groot.delete(id); return null; }
+    if (REF.groot.size > 60) { const [k, u] = REF.groot.entries().next().value; REF.groot.delete(k); u.then(x => x && setTimeout(() => URL.revokeObjectURL(x), 60000)); }
+    return URL.createObjectURL(d);
+  })());
   return REF.groot.get(id);
+}
+function refGrootPomp() {   // per drie, zodat een moodboard niet beeld per beeld moet wachten
+  const b = refBron(); if (!b) { REF.groep.splice(0).forEach(x => x.ja(null)); return; }
+  while (REF.groep.length && REF.gbezig < 4) { const deel = REF.groep.splice(0, 3); REF.gbezig++; b.refDuimen(deel.map(x => x.id), 1600).catch(() => ({})).then(uit => { deel.forEach(x => x.ja(uit[x.id] || null)); REF.gbezig--; refGrootPomp(); }); }
+}
+let refGR = Promise.resolve(); const refGrootBij = id => (refGR = refGR.then(async () => { const L = ((await idb.get('kv', 'ref-groot')) || []).filter(x => x !== id).concat(id); for (const k of L.splice(0, Math.max(0, L.length - 80))) idb.del('kv', 'refg:' + k); await idb.set('kv', 'ref-groot', L); }).catch(() => {}));
+async function refVol(id) {   // zo scherp als het bestand zelf, tot 4096; enkel als dat meer toont dan de 1600
+  const f = (REF.L || []).find(x => x.id === id), b = refBron(); if (!b || !f || (f.w && Math.max(f.w, f.h) <= 1700) || (navigator.connection && navigator.connection.saveData)) return null;
+  if (!REF.vol || REF.vol.id !== id) { const d = (await b.refDuimen([id], 4096))[id]; if (!d) return null; if (REF.vol) { const u = REF.vol.u; setTimeout(() => URL.revokeObjectURL(u), 60000); } REF.vol = { id, u: URL.createObjectURL(d) }; } return REF.vol.u;
 }
 function refToon(f, L, van, na) {   // groot bekijken, met bladeren door wat je nu ziet
   if (!refIsBeeld(f)) { window.open(refDrive(f), '_blank', 'noopener'); return; }   // video en pdf: de speler van Drive zelf
@@ -16597,8 +16696,9 @@ function refToon(f, L, van, na) {   // groot bekijken, met bladeren door wat je 
     dl._toets = t => { if (t === 'z') dl.classList.toggle('zw'); else if (t === 'r') { const s = dl.classList.contains('r1') ? 2 : dl.classList.contains('r2') ? 0 : 1; dl.classList.toggle('r1', s === 1); dl.classList.toggle('r2', s === 2); } else return false; dl.querySelector('[data-k=z]').classList.toggle('on', dl.classList.contains('zw')); dl.querySelector('[data-k=r]').classList.toggle('on', /\br[12]\b/.test(dl.className)); return true; };
     return v;
   };
-  refDuim(f.id).then(src => { if (!src) { toast('Dit beeld kon niet geladen worden'); return; } fotoGroot({ voet,
-    ids: B.map(x => x.id), i: B.indexOf(f), src, van, haal: refDuim, scherp: refGroot, na: () => { if (daarna) daarna(); },
+  const straks = id => { const v = B[B.findIndex(x => x.id === id) + 1]; if (v && !(navigator.connection && navigator.connection.saveData)) refGroot(v.id).catch(() => {}); };
+  Promise.resolve(refNu(f.id) || refDuim(f.id)).then(src => { if (!src) { toast('Dit beeld kon niet geladen worden'); return; } fotoGroot({ voet,
+    ids: B.map(x => x.id), i: B.indexOf(f), src, van, haal: async id => refNu(id) || refDuim(id), scherp: async id => { const u = await refGroot(id); straks(id); return u; }, vol: refVol, maat: id => { const x = vind(id); return x && x.w && x.h ? [x.w, x.h] : null; }, na: () => { if (daarna) daarna(); },
     knoppen: [{ c: 'fg-pen', naam: 'Naam aanpassen', d: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', fn: (id, sluit) => { daarna = () => refNoem(id, na); sluit(); } }, { c: 'fg-drive', naam: 'Openen in Drive', d: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5', fn: id => window.open(refDrive({ id }), '_blank', 'noopener') }] }); });
 }
 // ---- toevoegen: bestanden van je toestel, of het adres van een beeld op een webpagina ----
@@ -16673,7 +16773,7 @@ const refLabVan = m => m.l || Object.defineProperty(m, 'l', { value: m.p.map(([h
 const refKleurScore = (id, kl) => { const m = REF.kleur.get(id); if (!m) return 0; const s = REF_KL.find(x => x[1] === kl), lab = s ? null : refHexLab(kl); return refLabVan(m).reduce((t, l, i) => { if (s) return refKlNaam(l) === s[0] ? t + m.p[i][1] : t; const a = refAf(l, lab); return a < 19 ? t + m.p[i][1] * (1 - a / 24) : t; }, 0); };
 async function refMeetEen(id) {
   if (REF.kleur.has(id)) return REF.kleur.get(id);
-  const u = await refDuim(id); if (!u) return null; const im = new Image(); im.src = u; try { await im.decode(); } catch { return null; }
+  const u = refNu(id) || await refDuim(id); if (!u) return null; const im = new Image(); im.src = u; try { await im.decode(); } catch { return null; }
   if (!REF.kleur.has(id)) { REF.kleur.set(id, refMeet(im)); clearTimeout(REF.kt); REF.kt = setTimeout(() => idb.set('kv', 'ref-kleur', Object.fromEntries(REF.kleur)), 1500); } return REF.kleur.get(id);
 }
 // alle beelden nakijken terwijl het boek open is; op een krappe verbinding pas als je een kleur kiest of "Lijkt hierop" tikt
@@ -16704,7 +16804,7 @@ function refVergelijk(ids) {
   ovOpen('ref-vgl zacht', 'Vergelijken', ov => {
     const r = el('div', 'rv n' + ids.length), zw = chip('Zwart-wit', false); let z = 1, x = 0, y = 0; const P = new Map(); let g = null, tik = 0;
     zw.onclick = () => { const o = r.classList.toggle('zw'); zw.classList.toggle('on', o); zw.setAttribute('aria-pressed', String(o)); }; ov._act.append(zw);
-    const ims = ids.map(id => { const v = el('div', 'rv-v'), im = el('img'), f = REF.L.find(q => q.id === id); im.alt = f ? refOnder(f) : ''; im.draggable = false; refDuim(id).then(u => { if (u && !im.src) im.src = u; }); refGroot(id).then(u => { if (u) im.src = u; }).catch(() => {}); v.append(im); r.append(v); return im; });
+    const ims = ids.map(id => { const v = el('div', 'rv-v'), im = el('img'), f = REF.L.find(q => q.id === id); im.alt = f ? refOnder(f) : ''; im.draggable = false; if (refNu(id)) im.src = refNu(id); else refDuim(id).then(u => { if (u && !im.src) im.src = u; }); refGroot(id).then(u => { if (u) im.src = u; }).catch(() => {}); v.append(im); r.append(v); return im; });
     // x en y zijn delen van een vak, zodat elk beeld dezelfde plek toont, hoe groot het vak ook is
     const zet = () => { z = clampN(z, 1, 8); const m = (z - 1) / 2; x = clampN(x, -m, m); y = clampN(y, -m, m); ims.forEach(i => { i.style.transform = `translate(${x * 100}%,${y * 100}%) scale(${z})`; }); r.classList.toggle('in', z > 1); };
     const vak = e => { const v = (e.target.closest && e.target.closest('.rv-v')) || r.firstChild, q = v.getBoundingClientRect(); return { w: q.width, h: q.height, x: (e.clientX - q.left) / q.width - .5, y: (e.clientY - q.top) / q.height - .5 }; };
@@ -16741,7 +16841,7 @@ function mbBij(b, f, plek) {
 }
 const mbPlaats = (e, it, b) => Object.assign(e.style, { left: it.x / 10 + '%', top: it.y / mbHoog(b) * 100 + '%', width: it.w / 10 + '%', height: it.w * it.ar / mbHoog(b) * 100 + '%' });
 function mbVel(b) {   // klein voorbeeld van een blad
-  const v = el('div', 'mb-vel'); v.style.aspectRatio = `1000 / ${mbHoog(b)}`; for (const it of b.items) { const i = el('img'); i.alt = ''; i.draggable = false; mbPlaats(i, it, b); refDuim(it.f).then(u => { if (u) i.src = u; else i.remove(); }); v.append(i); } return v;
+  const v = el('div', 'mb-vel'); v.style.aspectRatio = `1000 / ${mbHoog(b)}`; for (const it of b.items) { const i = el('img'); i.alt = ''; i.draggable = false; mbPlaats(i, it, b); const k = refNu(it.f); if (k) i.src = k; refDuim(it.f).then(u => { if (u) i.src = u; else if (!k) i.remove(); }); v.append(i); } return v;
 }
 function mbNieuw(ids = []) { const b = { id: 'm' + nUid(), name: '', items: [], created: nowIso() }; for (const id of ids) { const f = REF.L.find(x => x.id === id); if (f) mbBij(b, f); } return b; }
 function mbKies(anker, ids, na) {   // op welk moodboard?
@@ -16762,7 +16862,7 @@ async function mbBewaarAls(b, pdf) {
 }
 async function openMoodboard(b0, na) {
   if (slotEerst('x-ref', () => openMoodboard(b0, na))) return;
-  await Promise.all([refLokaal(), logLocal('projects'), logLocal('moodboards')]); const b = kopie(b0); b.items = b.items || [];
+  await Promise.all([refLokaal(), refMiniLokaal(), logLocal('projects'), logLocal('moodboards')]); const b = kopie(b0); b.items = b.items || [];
   let t = 0, vuil = false, weg = false, nu = null, zoek = ''; REF.open = (REF.open || 0) + 1;
   const bewaar = () => { clearTimeout(t); if (!vuil || weg) return; vuil = false; logPut('moodboards', kopie(b)); }, raak = () => { vuil = true; clearTimeout(t); t = setTimeout(bewaar, 500); };
   ovOpen('mb zacht', mbNaam(b), ov => {
@@ -16783,7 +16883,7 @@ async function openMoodboard(b0, na) {
     const teken = glij => {
       for (const [it, e] of ES) if (!b.items.includes(it)) { e.remove(); ES.delete(it); }
       vel.classList.toggle('glij', !!glij); if (glij) setTimeout(() => vel.classList.remove('glij'), 320);
-      b.items.forEach((it, i) => { let e = ES.get(it); if (!e) { e = el('div', 'mb-it'); const im = el('img'); im.alt = ''; im.draggable = false; e.append(im); e._it = it; ES.set(it, e); refDuim(it.f).then(u => { if (u && !im.src) im.src = u; else if (!u) e.classList.add('kwijt'); }); refGroot(it.f).then(u => { if (u) im.src = u; }).catch(() => {}); vel.append(e); } leg(it); e.style.zIndex = i + 1; });
+      b.items.forEach((it, i) => { let e = ES.get(it); if (!e) { e = el('div', 'mb-it'); const im = el('img'); im.alt = ''; im.draggable = false; e.append(im); e._it = it; ES.set(it, e); let sch = false; if (refNu(it.f)) im.src = refNu(it.f); refDuim(it.f).then(u => { if (sch) return; if (u) im.src = u; else if (!im.src) e.classList.add('kwijt'); }); refGroot(it.f).then(u => { if (u) { sch = true; im.src = u; e.classList.remove('kwijt'); } }).catch(() => {}); vel.append(e); } leg(it); e.style.zIndex = i + 1; });
       kies(nu && b.items.includes(nu) ? nu : null);
     };
     // slepen, grootte aan de hoek of met twee vingers
@@ -16806,7 +16906,7 @@ async function openMoodboard(b0, na) {
     // de lade: zoeken, tikken of eruit slepen
     const voeg = (f, plek) => { nu = mbBij(b, f, plek); buzz(6); raak(); teken(!plek); };
     const zien = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; zien.unobserve(e.target); refDuim(e.target._f.id).then(u => { if (u) e.target.firstChild.src = u; }); }), { root: strip, rootMargin: '300px' });
-    const vul = () => { const T = normS(zoek).split(/\s+/).filter(Boolean); zien.disconnect(); strip.replaceChildren(...(REF.L || []).filter(f => !T.length || (h => T.every(t => h.includes(t)))(refHooi(f))).slice(0, 400).map(f => { const k = el('button'), im = el('img'); k.type = 'button'; im.alt = ''; im.draggable = false; k.title = refOnder(f); k.setAttribute('aria-label', refOnder(f) + ' op het blad zetten'); k._f = f; k.style.setProperty('--ar', 1 / mbAr(f)); k.append(im); zien.observe(k); return k; })); };
+    const vul = () => { const T = normS(zoek).split(/\s+/).filter(Boolean); zien.disconnect(); strip.replaceChildren(...(REF.L || []).filter(f => !T.length || (h => T.every(t => h.includes(t)))(refHooi(f))).slice(0, 400).map(f => { const k = el('button'), im = el('img'); k.type = 'button'; im.alt = ''; im.draggable = false; k.title = refOnder(f); k.setAttribute('aria-label', refOnder(f) + ' op het blad zetten'); k._f = f; k.style.setProperty('--ar', 1 / mbAr(f)); k.append(im); if (REF.mini.has(f.id)) im.src = REF.mini.get(f.id); zien.observe(k); return k; })); };
     zi.oninput = () => { zoek = zi.value; vul(); };
     let s = null, net = false; const klaar = () => { if (s && s.geest) s.geest.remove(); s = null; vel.classList.remove('op'); };
     strip.addEventListener('click', e => { const k = e.target.closest('button'); if (net) { net = false; return; } if (k) voeg(k._f); });
@@ -16893,7 +16993,7 @@ async function refZend(x, n, oud) {   // de naam in Drive zetten; lukt dat niet,
 const refKolommen = b => (b < 560 ? 2 : b < 900 ? 4 : b < 1400 ? 5 : 6);
 async function openRef(q = {}) {
   if (slotEerst('x-ref', () => openRef(q))) return;
-  await Promise.all([refLokaal(), logLocal('refs'), logLocal('moodboards')]);
+  await Promise.all([refLokaal(), refMiniLokaal(), logLocal('refs'), logLocal('moodboards')]);
   let kleur = null, lijkt = null, gekozen = null, deel = q.borden ? 'borden' : '', zoek = '', wat = q.wat || '', waar = '', soort = '', nieuw = false, open = false, alle = false, eerst = true, cols = 2, L = []; const tegels = new Map(); delete MV.tel.ref;
   ovOpen('ref zacht', 'Referenties', ov => {
     const body = ov._body, add = el('button', 'ov-btn', '+ Beeld'), file = el('input'); add.type = 'button'; file.type = 'file'; file.multiple = true; file.accept = 'image/*,video/*,application/pdf'; file.hidden = true;
@@ -16910,8 +17010,8 @@ async function openRef(q = {}) {
     const naDraw = Object.assign(() => draw(), spring);
     const zoom = rasterZoom(ov, { naam: 'ref', grid: () => muur, tegel: '.ref-t', basis: () => refKolommen(muur.clientWidth || innerWidth), min: 1, breed: 70, zet: n => { cols = n; maat(); } });
     kop.append(tel, kz, zoom.knoppen, fi); body.append(kop, seg, zi, flt, ond, muur, borden);
-    const zien = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; zien.unobserve(e.target); const t = e.target, id = t.dataset.rid; refDuim(id).then(u => { if (u) beeld(t, u); else t._f.op || (t._kaal = true); }); }), { root: body, rootMargin: '500px 0px' });
-    const beeld = (t, u) => { if (t.querySelector('img')) return; const im = el('img'); im.alt = ''; im.draggable = false; im.onload = () => { const a = im.naturalHeight / im.naturalWidth; if (Math.abs(a / verh(t._f) - 1) > .03) { t._f.w = im.naturalWidth; t._f.h = im.naturalHeight; spant(t); } }; im.src = u; t.querySelector('em')?.remove(); t.prepend(im); };
+    const zien = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; zien.unobserve(e.target); const t = e.target, id = t.dataset.rid; refDuim(id).then(u => { if (u) { t._scherp = true; beeld(t, u); } else t._f.op || (t._kaal = true); }); }), { root: body, rootMargin: '500px 0px' });
+    const beeld = (t, u) => { const er = t.querySelector('img'); if (er) { if (er.src !== u) er.src = u; return; } const im = el('img'); im.alt = ''; im.draggable = false; im.onload = () => { const a = im.naturalHeight / im.naturalWidth; if (!t._scherp && t._f.w && !t._f.op) return; if (Math.abs(a / verh(t._f) - 1) > .03) { t._f.w = im.naturalWidth; t._f.h = im.naturalHeight; spant(t); } }; im.src = u; t.querySelector('em')?.remove(); t.prepend(im); };
     const verh = f => clampN(f.w && f.h ? f.h / f.w : f.m === 'application/pdf' ? 1.414 : .66, .3, 2.4);
     let kb = 0, gat = 10;
     const spant = t => { const h = Math.round(kb * verh(t._f)); t.style.height = h + 'px'; t.style.gridRow = 'span ' + Math.max(1, Math.round((h + gat) / 2)); };
@@ -16956,7 +17056,7 @@ async function openRef(q = {}) {
       const gt = el('b'), ts = el('span', null, L.length === 1 ? 'beeld' : 'beelden'); mvTel(gt, L.length, 'ref'); ts.append(el('small', null, REF.nog && (kleur || lijkt) ? `nog ${REF.nog} na te kijken` : T.length || wat || waar || soort || nieuw || kleur || lijkt ? `van ${A.length}` : 'in je map refmat')); tel.replaceChildren(gt, ts);
       const K = L.map(f => {
         let t = tegels.get(f.id); if (!t) { t = maak(f); tegels.set(f.id, t); } t._f = f;
-        const o = refLees(f.n), u = f.op && REF.duim.get(f.id); if (u) beeld(t, u); t.classList.toggle('bezig', !!f.op); t.title = refOnder(f); t.setAttribute('aria-label', (o ? '' : 'Nieuw: ') + refOnder(f));
+        const o = refLees(f.n), u = f.op && REF.duim.get(f.id); if (u) beeld(t, u); else if (!t._scherp && refNu(f.id)) beeld(t, refNu(f.id)); t.classList.toggle('bezig', !!f.op); t.title = refOnder(f); t.setAttribute('aria-label', (o ? '' : 'Nieuw: ') + refOnder(f));
         t.querySelectorAll(':scope > span, :scope > b').forEach(x => x.remove()); const gn = gekozen ? gekozen.indexOf(f.id) : -1; t.classList.toggle('gekozen', gn >= 0); if (gn >= 0) t.append(el('b', null, String(gn + 1))); if (gekozen) t.setAttribute('aria-pressed', String(gn >= 0)); else t.removeAttribute('aria-pressed');
         if (!o) t.append(el('span', null, f.fout ? 'Opnieuw' : f.op ? 'Opladen…' : 'Nieuw'));
         const s = /^video/.test(f.m) ? (f.d ? `${Math.floor(f.d / 60)}:${String(f.d % 60).padStart(2, '0')}` : 'Video') : f.m === 'application/pdf' ? 'Pdf' : ''; if (s) t.append(el('span', 'soort', s));
@@ -16965,15 +17065,15 @@ async function openRef(q = {}) {
       });
       if (!K.length) { const p = el('p', 'empty', REF.fout || (!REF.L.length && !REF.t ? (refBron() ? 'Je beelden worden opgehaald…' : 'Geen verbinding met je Drive.') : A.length ? 'Niets gevonden.' : 'Nog leeg. Sleep er beelden in, of tik op + Beeld.')); p.style.cssText = 'grid-column:1/-1;grid-row:span 40'; K.push(p); }
       muur.replaceChildren(...K); cols = zoom.kol(); maat();
-      K.forEach(t => { if (t._f && !t._f.op && !t.querySelector('img')) zien.observe(t); });
+      K.forEach(t => { if (t._f && !t._f.op && !t._scherp) zien.observe(t); });
       mvSchuif(muur, '.ref-t', oud, eerst); eerst = false;
     };
     ov._redraw = REF.teken = () => { if (ov.isConnected && !ov._weg) draw(); };
-    draw(); zoom.pas(); refHaal().then(() => { if (REF.teken) setTimeout(() => refMeetAlles(), 1500); }); ovRefresh(ov, ['refs', 'moodboards']); REF.kleurTeken = () => { if ((kleur || lijkt) && ov.isConnected && !ov._weg && ovTop() === ov && !document.querySelector('dialog.fg')) draw(); };
+    draw(); zoom.pas(); REF.miniTeken = () => { for (const t of tegels.values()) if (!t._scherp && refNu(t.dataset.rid)) beeld(t, refNu(t.dataset.rid)); }; Promise.all([refHaal(), refMinis()]).then(() => { if (REF.teken) setTimeout(() => refMeetAlles(), 300); }); ovRefresh(ov, ['refs', 'moodboards']); REF.kleurTeken = () => { if ((kleur || lijkt) && ov.isConnected && !ov._weg && ovTop() === ov && !document.querySelector('dialog.fg')) draw(); };
     ov._esc = () => { if (!gekozen) return false; gekozen = null; draw(); return true; };
     const ro = new ResizeObserver(() => { const n = zoom.kol(); cols = n; maat(); }); ro.observe(muur);
     refSleep(ov, x => { if (deel) { deel = ''; draw(); } refBij(x); });
-    ov._onClose = () => { ro.disconnect(); zien.disconnect(); REF.kleurTeken = null; if (ov._redraw === REF.teken) REF.teken = null; homeExtrasLabels(); };
+    ov._onClose = () => { ro.disconnect(); zien.disconnect(); REF.kleurTeken = REF.miniTeken = null; if (ov._redraw === REF.teken) REF.teken = null; homeExtrasLabels(); };
     if (q.bord) { const b = logItems('moodboards').find(x => x.id === q.bord); if (b) setTimeout(() => openMoodboard(b), 260); }
     if (q.noem) setTimeout(() => { if (ovTop() === ov) refNoem(q.noem, () => draw()); }, 260);
   });
@@ -17399,7 +17499,7 @@ async function openRecipes(focusId) {
           if (g) { const h = el('h4', 'rc-gkop', g[1]); h.append(el('small', null, String(g[2].length))); list.append(h); }
           const c = el('button', 'rc-tegel'), t = el('span', 'rc-tt'), min = rcMinutes(r); c.type = 'button';
           const zonder = () => { c.classList.add('zonder'); c.style.setProperty('--h', rcTint(r)); c.prepend(el('i', null, (r.name || '?')[0].toUpperCase())); };
-          if (r.img) { const im = el('img'); im.src = r.img; im.alt = ''; im.loading = 'lazy'; im.onerror = () => { im.remove(); zonder(); }; c.append(im); } else zonder();
+          if (r.img) { const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.onerror = () => { im.remove(); zonder(); }; kleinImg(im, r.img); c.append(im); } else zonder();
           const meta = sort === 'laatst' || sort === 'lang' ? (last.get(r.id) ? 'gemaakt ' + rcAgo(last.get(r.id)) : 'nog niet gemaakt') : min != null ? r.tijd.replace(/\s*\(.*\)/, '') : '';
           t.append(el('b', null, r.name || 'Zonder naam')); if (meta) t.append(el('small', null, meta));
           c.append(t);
@@ -17513,7 +17613,7 @@ function rcOpen(r0, after, tegel) {
       const page = el('article', 'rc-page');
       // kop: foto, tags, laatst gemaakt
       const hd = el('header', 'rc-hd');
-      if (r.img) { const im = el('img', 'rc-img'); im.src = r.img; im.alt = ''; im.onerror = () => { im.remove(); hd.classList.remove('foto'); }; hd.classList.add('foto'); hd.append(im); }
+      if (r.img) { const im = el('img', 'rc-img'); im.alt = ''; im.onerror = () => { im.remove(); hd.classList.remove('foto'); }; hd.classList.add('foto'); grootImg(im, r.img); hd.append(im); }
       const ht = el('div', 'rc-ht');
       if ((r.tags || []).length) { const tg = el('div', 'rc-tl'); r.tags.forEach(t => tg.append(el('span', null, t))); ht.append(tg); }
       const lst = rcLast(r);
@@ -18003,7 +18103,7 @@ function bsKnop(na) {
   b.onclick = () => openBoodschappen(() => { b._tel(); na && na(); }); b._tel();
   return b;
 }
-const bsFoto = r => { const i = el('i', 'bs-f'); if (r.img) i.style.backgroundImage = `url("${r.img}")`; else { i.style.setProperty('--h', rcTint(r)); i.classList.add('zonder'); i.textContent = (r.name || '?')[0].toUpperCase(); } return i; };
+const bsFoto = r => { const i = el('i', 'bs-f'); if (r.img) kleinUrl(r.img).then(u => { i.style.backgroundImage = `url("${u}")`; }); else { i.style.setProperty('--h', rcTint(r)); i.classList.add('zonder'); i.textContent = (r.name || '?')[0].toUpperCase(); } return i; };
 async function openBoodschappen(after) {
   if (slotEerst('x-rec', () => openBoodschappen(after))) return;
   await Promise.all([logLocal(RC_LOG), logLocal(BS_LOG)]);
@@ -18114,7 +18214,7 @@ function bsKies(klaar, dag) {
       const R = alle.filter(r => !nq || normS([r.name, ...(r.tags || []), ...(r.ingr || [])].join(' ')).includes(nq)); if (ev.length) R.sort((a, b) => (rcMinutes(a) ?? 9999) - (rcMinutes(b) ?? 9999));
       for (const r of R) {
         const c = el('button', 'rc-tegel'), t = el('span', 'rc-tt'), zet = () => { const a = dag ? bsPlan(dag).some(g => g.r.id === r.id) : !!bsGerecht(r.id); c.classList.toggle('op', a); c.setAttribute('aria-pressed', String(a)); }; c.type = 'button';
-        if (r.img) { const im = el('img'); im.src = r.img; im.alt = ''; im.loading = 'lazy'; c.append(im); } else { c.classList.add('zonder'); c.style.setProperty('--h', rcTint(r)); c.append(el('i', null, (r.name || '?')[0].toUpperCase())); }
+        if (r.img) { const im = el('img'); im.alt = ''; im.loading = 'lazy'; kleinImg(im, r.img); c.append(im); } else { c.classList.add('zonder'); c.style.setProperty('--h', rcTint(r)); c.append(el('i', null, (r.name || '?')[0].toUpperCase())); }
         t.append(el('b', null, r.name)); if (r.tijd) t.append(el('small', null, r.tijd.replace(/\s*\(.*\)/, ''))); c.append(t, el('span', 'bs-v', '✓')); zet();
         c.onclick = () => { buzz(6); if (dag) { bsPlanZet(r, dag); zet(); setTimeout(() => ov.close(), 260); return; } const g = bsGerecht(r.id); g ? g.dag ? bsKlaarMet(g.id) : bsHaalGerecht(g.id) : bsZetGerecht(r, r.porties || 2); zet(); }; g.append(c);
       }
@@ -21521,7 +21621,7 @@ function dagFotos(q) {
   };
   const kop = el('div', 'oh'), n = el('p'), klaar = el('button', null, 'Klaar'), ol = el('div', 'ol'); klaar.type = 'button'; klaar.onclick = () => d.close();
   kop.append(el('h3', null, "Foto's"), n, klaar);
-  const zien = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; zien.unobserve(e.target); imgGet(e.target._id).then(src => { if (src) e.target.src = src; }); }), { root: ol, rootMargin: '200px' });
+  const zien = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; zien.unobserve(e.target); imgKlein(e.target._id).then(src => { if (src) e.target.src = src; }); }), { root: ol, rootMargin: '200px' });
   const teken = () => {
     const L = lijst().sort((a, b) => (a.dag === b.dag ? ((a.created || '') < (b.created || '') ? -1 : 1) : a.dag < b.dag ? 1 : -1)), dagen = [...new Set(L.map(x => x.dag))];
     if (q.pg && !dagen.length) dagen.push(q.dag);
@@ -21535,7 +21635,7 @@ function dagFotos(q) {
       X.forEach((x, i) => {
         const t = el('div', 'df-t'), b = el('button'), im = el('img'), w = el('button', 'weg-x'); b.type = w.type = 'button';
         im.alt = ''; im._id = x.img; zien.observe(im); b.append(im); b.setAttribute('aria-label', `Foto ${i + 1} van ${fmtDayL(dag)}`);
-        b.onclick = async () => { const src = await imgGet(x.img); if (!src) { toast('Deze foto kon niet geladen worden.', 3000); return; } fotoGroot({ ids: X.map(y => y.img), i, src, van: () => (b.isConnected ? b : null) }); };
+        b.onclick = async () => { const src = kleinNu(x.img) || await imgGet(x.img); if (!src) { toast('Deze foto kon niet geladen worden.', 3000); return; } fotoGroot({ ids: X.map(y => y.img), i, src, van: () => (b.isConnected ? b : null) }); };
         w.title = 'Foto weghalen'; w.setAttribute('aria-label', w.title);
         w.onclick = () => { const oud = { ...x }; logDel('dagfotos', x.id); teken(); dfTeken(); undoBar('Foto weg', () => { logPut('dagfotos', oud); dfTeken(); if (d.open) teken(); }, d.open ? d : document.querySelector('dialog[open]')); };
         t.append(b, w); g.append(t);
