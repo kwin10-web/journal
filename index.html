@@ -3974,6 +3974,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
 .ha-schik button { min-height: 44px; margin: 0; padding: 0 8px; border: 0; background: none; font: 600 13px var(--sans); color: var(--acc); cursor: pointer; }
 .ha-boek.schik { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .schik img { pointer-events: none; -webkit-user-drag: none; }
 .ha-boek.sleept { z-index: 5; } .schikt, .schikt .ha-boek { cursor: grabbing; } .schikt .ha-boek .ha-kaft { transform: none; } .lijst .ha-boek.sleept { background: var(--paper); box-shadow: var(--zweef); }
+.ha-tussen { grid-column: 1 / -1; height: 0; } .lijst .ha-tussen { height: 18px; } .zoekt .ha-tussen { display: none; }
 .ha-niets { margin: 28px 0 0; text-align: center; font: 15px var(--sans); color: var(--stil); }
 #h-alles.zoekt:not(.lijst) .ha-boeken { justify-content: start; max-width: 720px; }
 .ha-res { max-width: 720px; margin: 26px auto 0; } .ha-res:empty { display: none; } #h-alles:not(.zoekt, .lijst) .ha-res { max-width: calc(var(--kol) * (var(--cel) + 28px)); }
@@ -4813,7 +4814,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.02-3';
+const APP_VERSION = '2027.01.02-4';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -7717,8 +7718,8 @@ function scrollToBook(key, smooth) {
    Als grid of als lijst. Typen filtert de boeken en zet eronder waar het gevonden is. */
 const ALLES = { open: false, na: null, naar: 1, stil: 0, spat: 0, raf: 0 };
 const allesVorm = () => (ls.get('journal-alles') === 'lijst' ? 'lijst' : 'grid');
-function allesBoeken() {   // eerst je journals, dan de mappen en je fieldnotes zoals op de plank
-  return homeBooks().map(j => ({ key: j.key, j, naam: titleOf(j) })).concat(mapVolgorde().map(key => (key === NJ.key ? { key, j: NJ, naam: 'Fieldnotes' } : { key, naam: HOME_EXTRA[key].title })));
+function allesBoeken() {   // eerst de mappen en je fieldnotes zoals op de plank, dan je journals
+  return mapVolgorde().map(key => (key === NJ.key ? { key, j: NJ, naam: 'Fieldnotes' } : { key, naam: HOME_EXTRA[key].title })).concat(homeBooks().map(j => ({ key: j.key, j, naam: titleOf(j) })));
 }
 function allesSub(x) {
   if (!x.j || isNotes(x.j)) return mapDicht(x.key) ? 'op slot' : x.j ? notesCount() : HOME_EXTRA[x.key].sub();
@@ -7737,19 +7738,20 @@ function allesTeken() {
     k.append(cv); t.append(el('b', null, x.naam), el('small'));
     b.dataset.key = x.key; b._x = x; b.append(k, t); b.onclick = () => { if (performance.now() > SCHIK.stil) allesKies(b); };
     if (!x.j || isNotes(x.j)) { b.classList.add('schik'); b.onpointerdown = e => schikStart(e, b); b.setAttribute('aria-keyshortcuts', 'Shift+ArrowLeft Shift+ArrowRight'); }
+    else if (vak.lastChild && !$('.ha-tussen', vak)) vak.append(el('span', 'ha-tussen'));   // de journals beginnen op een eigen rij
     vak.append(b);
   }
   allesZoek();
 }
 // het grid schikt zich: de grootste kaften waarbij alle boeken samen op je scherm passen; lukt dat niet leesbaar, dan scrolt het
 function allesMaat() {
-  const ha = $('#h-alles'), vak = $('.ha-boeken', ha), n = $$('.ha-boek:not([hidden])', ha).length || 1, st = getComputedStyle(vak), gx = parseFloat(st.columnGap), gy = parseFloat(st.rowGap);
+  const ha = $('#h-alles'), vak = $('.ha-boeken', ha), n = $$('.ha-boek:not([hidden])', ha).length || 1, m = schikBoeken().length, js = n - m, st = getComputedStyle(vak), gx = parseFloat(st.columnGap), gy = parseFloat(st.rowGap);
   const cs = getComputedStyle(ha), zoekt = ha.classList.contains('zoekt'), pc = ha.clientWidth >= 900;
   const W = Math.min(ha.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), zoekt ? 720 : Infinity), H = ha.clientHeight - $('.ha-top', ha).offsetHeight - 10 - parseFloat(cs.paddingBottom);
-  const min = zoekt || !pc ? 96 : 120, max = zoekt ? 104 : 230;
+  const min = zoekt || !pc ? 96 : 100, max = zoekt ? 104 : 230;
   let cel = 0, kol = 1;
-  if (!zoekt) for (let k = 1; k <= n; k++) {
-    const r = Math.ceil(n / k), c = Math.min(max, (W - (k - 1) * gx) / k, ((H - (r - 1) * gy) / r - 47) * 148 / 210);
+  if (!zoekt) for (let k = 1; k <= Math.max(m, js, 1); k++) {   // mappen en journals hebben elk hun eigen rijen, met een dubbele tussenruimte
+    const r = Math.ceil(m / k) + Math.ceil(js / k) || 1, c = Math.min(max, (W - (k - 1) * gx) / k, ((H - (r - (m && js ? 0 : 1)) * gy) / r - 47) * 148 / 210);
     if (c > cel + .5) { cel = c; kol = k; }
   }
   if (cel < min) { kol = Math.max(1, Math.floor((W + gx) / (min + gx))); cel = Math.min(zoekt ? max : 150, (W - (kol - 1) * gx) / kol); }
@@ -7821,7 +7823,7 @@ function schikPlank() {   // de mappen op de plank in dezelfde volgorde, voor de
 function schikStandaard() {
   delete S.data.plank;
   const vak = $('#h-alles .ha-boeken'), bs = schikBoeken();
-  allesSchuif(() => { for (const k of SCHIK.std) vak.append(bs.find(b => b.dataset.key === k)); });
+  allesSchuif(() => { const na = $('.ha-tussen', vak); for (const k of SCHIK.std) vak.insertBefore(bs.find(b => b.dataset.key === k), na); });
   schikBewaar();
 }
 function schikStart(e, b) {
@@ -8016,7 +8018,12 @@ function allesKlaar() {
     }
     if (e.key.length === 1 && e.key !== ' ') { inp.focus(); return; }   // gewoon beginnen typen
     if (i < 0) return;
-    const kol = bs.filter(b => b.offsetTop === bs[0].offsetTop).length, n = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: kol, ArrowUp: -kol }[e.key];
+    const rij = d => {   // het dichtste boek in de rij erboven of eronder
+      const hier = bs[i], o = bs.filter(b => (b.offsetTop - hier.offsetTop) * d > 0); if (!o.length) return d * bs.length;
+      const t = o[d > 0 ? 0 : o.length - 1].offsetTop, ver = b => Math.abs(b.offsetLeft - hier.offsetLeft);
+      return bs.indexOf(o.filter(b => b.offsetTop === t).reduce((a, b) => (ver(b) < ver(a) ? b : a))) - i;
+    };
+    const n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' ? rij(1) : e.key === 'ArrowUp' ? rij(-1) : 0;
     if (!n) return;
     if (e.shiftKey) {
       const js = schikBoeken(), b = bs[i], naar = js.indexOf(b) + n;
