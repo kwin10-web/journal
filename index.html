@@ -790,6 +790,26 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .page.note .nl-tm { position: absolute; left: -9.6cqw; top: 0; width: 8.7cqw; text-align: right; font: 2.8cqw/var(--lh) var(--sans); color: #7d746a; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .page.note .pl { color: #2f6aa3; font-weight: 550; text-decoration: underline dotted rgba(47,106,163,.55); text-underline-offset: .6cqw; cursor: pointer; }
 .page.note .pl.on { text-decoration: none; }
+/* links: in een zin een kort naampje, alleen op een regel een klein kaartje van twee regels; in het schrijfvenster blijft de link zelf staan, op één regel, met het naampje eronder */
+.lk { color: #2f6aa3; text-decoration: none; cursor: pointer; -webkit-user-drag: none; }
+.lk svg { flex: none; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.lk img { flex: none; object-fit: cover; }
+.lk-i { position: relative; font-weight: 550; text-decoration: underline; text-decoration-color: rgba(47,106,163,.4); text-underline-offset: .2em; }
+.lk-i::after { content: ''; position: absolute; inset: -.5em -.3em; }
+.page.note .lk-k { display: flex; align-items: center; gap: 2cqw; box-sizing: border-box; width: fit-content; max-width: 100%; height: calc(2 * var(--lh) - 1cqw); margin: .5cqw 0; padding: 0 2.6cqw 0 1cqw; border-radius: 2.4cqw; background: rgba(110,92,70,.1); color: inherit; }
+.lk-k .lk-b { flex: none; display: grid; place-items: center; width: 7cqw; height: 7cqw; border-radius: 1.6cqw; overflow: hidden; color: #2f6aa3; }
+.lk-k .lk-b img { width: 100%; height: 100%; } .lk-k .lk-b svg { width: 5cqw; height: 5cqw; }
+.lk-k .lk-t { min-width: 0; display: flex; flex-direction: column; }
+.lk-k b, .lk-k i, .lk-m span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page.note .lk-k b { font: 600 3.3cqw/4.2cqw var(--sans); } .lk-k i { font: 2.7cqw/3.4cqw var(--sans); opacity: .65; }
+:is(.k-x, .k-c, .k-s, .nl.hid) :is(.lk-i, .lk-m, .lk-b) { opacity: .55; }
+.notedlg .ne-page .nl.met-lk { flex-wrap: wrap; }
+.notedlg .ne-page .lk-u { display: inline-block; max-width: calc(100% - 3cqw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; height: var(--lh); color: #2f6aa3; }
+.page.note .lk-ms { flex: 0 0 100%; box-sizing: border-box; min-width: 0; display: flex; gap: 3cqw; padding-left: calc(var(--ind, 0) * 5cqw); user-select: none; -webkit-user-select: none; }
+.page.note .nl:not(.k-none) .lk-ms { padding-left: calc(var(--ind, 0) * 5cqw + 6cqw); }
+.lk-m { position: relative; min-width: 0; display: flex; align-items: center; gap: 1.4cqw; height: var(--lh); font: 550 3.1cqw/var(--lh) var(--sans); }
+.lk-m::after { content: ''; position: absolute; inset: -1cqw -1.5cqw -2.5cqw; }
+.lk-m img, .lk-m svg { width: 4cqw; height: 4cqw; border-radius: 1cqw; }
 .notedlg .ne-sugg { pointer-events: auto; width: min(100%, 520px); display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; flex: none; }
 .notedlg .ne-sugg[hidden] { display: none; }
 .notedlg .ne-sugg .chip { flex: none; background: var(--b-fbfaf7); border: 0; color: var(--t-2f6aa3); font-weight: 600; }
@@ -4789,7 +4809,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.01-13';
+const APP_VERSION = '2027.01.02-1';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -8346,6 +8366,7 @@ function notities(e, body) {
   if (e.parameter.img) return out(body && body.img ? metSlot(() => afbeelding(e.parameter.img, body.img)) : afbeelding(e.parameter.img, null));
   if (e.parameter.zoek) return out(zoek(e.parameter.zoek, e.parameter.q || '', e.parameter.id || ''));
   if (e.parameter.recept) return out(receptOphalen(e.parameter.recept));
+  if (e.parameter.link) return out(linkKijk(e.parameter.link));
   if (e.parameter.receptfoto) { try { return out({ tekst: herken(Utilities.newBlob(Utilities.base64Decode((body && body.foto) || ''), 'image/jpeg', 'recept.jpg')) }); } catch (x) { return out({ error: 'foto', fout: String(x.message || x).slice(0, 150) }); } }
   if (e.parameter.melding) { try { return out(melding(e.parameter.melding, body || {})); } catch (x) { return out({ error: 'melding-fout', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.contacten) return out(contacten());
@@ -8545,6 +8566,45 @@ function receptOphalen(url) {
     const dur = d => { const q = String(d || '').match(/P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?/); if (!q) return ''; const h = +q[1] || 0, mi = +q[2] || 0; return h ? h + ' u' + (mi ? ' ' + mi + ' min' : '') : mi ? mi + ' min' : ''; };
     return { name: txt(rec.name), porties: por, tijd: dur(rec.totalTime || rec.cookTime), ingr: [].concat(rec.recipeIngredient || []).map(txt).filter(Boolean), steps: steps, img: img,
       tags: [].concat(rec.recipeCategory || []).map(txt).filter(Boolean).slice(0, 3) };
+  } catch (x) { return { error: 'fetch', fout: String(x.message || x).slice(0, 150) }; }
+}
+// een link in je fieldnotes: titel en beeld van die pagina. Een korte Google Maps-link wordt gevolgd tot de naam van de plek bekend is
+function linkKijk(url) {
+  if (!/^https?:\/\/[^\/\s]+\.[^\/\s]+/i.test(url) || url.length > 2000) return { error: 'link' };
+  const H = { 'User-Agent': 'Mozilla/5.0 (Journal)', 'Accept-Language': 'nl-BE,nl;q=0.9,en;q=0.6' };
+  const txt = s => String(s || '').replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const klaar = (t, s, img) => ({ link: { t: txt(t).slice(0, 140), s: txt(s).slice(0, 140), img: /^https:\/\//.test(img || '') ? img.slice(0, 1500) : '' } });
+  const plek = u => {   // de naam van de plek staat in het adres van Google Maps zelf
+    if (!/^https?:\/\/(?:www\.|maps\.)?google\.[a-z.]+\/(?:maps|\?)|^https?:\/\/maps\.google\.[a-z.]+/i.test(u)) return '';
+    const m = u.match(/\/maps\/(?:place|search)\/([^\/@?]+)/) || u.match(/[?&](?:q|query|daddr)=([^&]+)/);
+    try { return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() : ''; } catch (x) { return ''; }
+  };
+  try {
+    if (/^https?:\/\/(?:[a-z]+\.)?(?:youtube\.com|youtu\.be)\//i.test(url)) {
+      const y = UrlFetchApp.fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url), { muteHttpExceptions: true });
+      if (y.getResponseCode() === 200) { const o = JSON.parse(y.getContentText()); return klaar(o.title, o.author_name, o.thumbnail_url); }
+    }
+    let u = url, r = null, naam = plek(url);
+    for (let i = 0; i < 7; i++) {
+      r = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: false, headers: H });
+      const c = r.getResponseCode(), h = r.getHeaders(); let naar = h.Location || h.location;
+      if (Array.isArray(naar)) naar = naar[0];
+      if (c < 300 || c >= 400 || !naar) break;
+      if (/^\/\//.test(naar)) naar = 'https:' + naar; else if (!/^https?:/i.test(naar)) naar = u.match(/^https?:\/\/[^\/?#]+/i)[0] + (naar[0] === '/' ? '' : '/') + naar;
+      const verder = /^https:\/\/consent\./.test(naar) && naar.match(/[?&]continue=([^&]+)/);
+      if (verder) { naam = naam || plek(decodeURIComponent(verder[1])); r = null; break; }   // cookiescherm: daar staat niets over de pagina zelf
+      if (/^https:\/\/accounts\.google\./.test(naar)) { r = null; break; }   // enkel voor wie ingelogd is
+      u = naar; naam = naam || plek(u);
+    }
+    const html = r && r.getResponseCode() < 300 && /html/i.test(r.getHeaders()['Content-Type'] || 'html') ? r.getContentText().slice(0, 800000) : '', M = {};
+    (html.match(/<meta\b[^>]*>/gi) || []).forEach(m => {
+      const k = m.match(/(?:property|name)\s*=\s*["']?([\w:]+)/i), v = m.match(/content\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+      if (k && v && !M[k[1].toLowerCase()]) M[k[1].toLowerCase()] = v[1] || v[2] || '';
+    });
+    let img = txt(M['og:image'] || M['twitter:image']);
+    if (/^\/\//.test(img)) img = 'https:' + img; else if (/^\//.test(img)) img = u.match(/^https?:\/\/[^\/?#]+/i)[0] + img;
+    if (naam) { const d = naam.split(/,\s*/), gr = /^[\d°'".\sNZOWES+-]+$/.test(d[0]); return klaar(gr ? naam : d[0], gr ? '' : d.slice(1).join(', '), img); }
+    return klaar(M['og:title'] || M['twitter:title'] || (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1], M['og:site_name'], img);
   } catch (x) { return { error: 'fetch', fout: String(x.message || x).slice(0, 150) }; }
 }
 // een contact aanpassen (of nieuw maken) vanuit de app: naam, bijnamen, mail, telefoon, adres, verjaardag, notitie
@@ -9873,9 +9933,10 @@ function oneOff(a, b) {   // hoogstens één letter anders, erbij of weg
 // @-namen in de herkende tekst: het woord na @, plus de woorden erna die met een hoofdletter beginnen
 // ("@Blue Notre Beer Pub", "@Maison Pal'ange"); een tussenwoordje mag ("@AZ sint Maarten", "@Huis van Oranje").
 // Een naam stopt aan het einde van de regel, bij een leesteken of bij een gewoon woord.
+const LK_RE = /(?:https?:\/\/|www\.)[^\s<>"\uE000\uE001]*[^\s<>"\uE000\uE001.,;:!?*'()\[\]]\/?(?:\([^\s()]*\))?/gi;   // leestekens achteraan horen bij de zin
 function ocrPlaces(text) {
   const out = [];
-  for (const line of String(text || '').split('\n')) {
+  for (const line of String(text || '').replace(LK_RE, ' ').split('\n')) {   // een @ in een link is geen plaats
     const re = /@\s*([^\s@]+)/g;
     let m;
     while ((m = re.exec(line))) {
@@ -12558,7 +12619,7 @@ async function logStuur(n) {
    BASIS[soort][id] = de versies (updated) die van hier komen of hier al gelezen zijn, de eerste is wat Drive het laatst gaf. */
 const LOG_NAAM = { fieldnotes: 'Fieldnotes', dreams: 'Dreamjournal', films: 'Films', series: 'Series', games: 'Games', books: 'Boeken', watch: 'Te zien', projects: 'Projecten', reizen: 'Reisboek', wallet: 'Wallet', reisklaar: 'Reisboek, klaargezet', postklaar: 'Brieven, klaargezet', knipsels: 'Knipsels', people: 'Contacten', recipes: 'Recepten', boodschappen: 'Boodschappen', objects: 'Rariteitenkabinet', photos: "Foto's", plaatsen: 'Plaatsen', instellingen: 'Instellingen', mail: 'Opvolgen in Mail', agsoort: 'Agenda', dagfotos: "Foto's bij je fieldnotes", botsingen: 'Meldingen' };
 const logNaam = n => LOG_NAAM[n] || n;
-const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels', 'reisklaar', 'postklaar', 'refs', 'moodboards']);   // daar mag de laatste gewoon winnen
+const BOTS_NIET = new Set(['instellingen', 'botsingen', 'agsoort', 'dagfotos', 'mail', 'klok', 'boodschappen', 'knipsels', 'reisklaar', 'postklaar', 'refs', 'moodboards', 'links']);   // daar mag de laatste gewoon winnen
 const BASIS = {};
 const basisLees = n => BASIS[n] || (BASIS[n] = idb.get('kv', 'basis:' + n).catch(() => null).then(b => b || {}));
 // voor wat hier veranderde: welke versies kende dit toestel al? Meteen onthouden dat deze versie vertrekt
@@ -23445,7 +23506,10 @@ function fillNote(d, n) {
   });
 }
 // @plaatsen in een kleurtje; aantikken (in het boekje) = in je location log zetten / categorie kiezen
-function noteHtml(t, mensen) {
+// links gaan eerst opzij (er kan een @, een * of een naam in staan) en komen op het einde terug; los = het schrijfvenster, daar blijft de link zelf staan
+function noteHtml(t, mensen, los) {
+  const L = []; t = String(t || '').replace(LK_RE, u => '\uE000' + (L.push(u) - 1) + '\uE001');
+  const terug = h => (L.length ? h.replace(/\uE000(\d+)\uE001/g, (m, i) => (los ? `<span class="lk-u" title="Ctrl + klik opent de link">${escH(L[i])}</span>` : lkHtml(L[i], 'i'))) : h);
   let h = mdHtml(t);
   const reg = placeReg();
   for (const raw of ocrPlaces(mdStrip(t))) {
@@ -23453,7 +23517,74 @@ function noteHtml(t, mensen) {
     const known = !!(reg[n] && reg[n].cat);
     h = h.replace(at, `<span class="pl${known ? ' on' : ''}" data-pl="${escH(n)}">${at}</span>`);
   }
-  return mensen ? mensLinks(h) : h;
+  return terug(mensen ? mensLinks(h) : h);
+}
+/* --- links in je fieldnotes: aantikken opent ze. De titel en het beeld haalt je eigen Google-script op, één keer, en staan daarna in het logboek "links" (op al je toestellen). --- */
+const LK_ICO = { kaart: '<path d="M12 20.5s6.5-5.6 6.5-10.6a6.5 6.5 0 0 0-13 0c0 5 6.5 10.6 6.5 10.6z"/><circle cx="12" cy="9.9" r="2.3"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>' };
+const lkUrls = t => String(t || '').match(LK_RE) || [];
+const lkHref = u => (/^https?:/i.test(u) ? u : 'https://' + u);
+const lkAlleen = t => { const s = mdStrip(t).trim(), m = lkUrls(s); return m.length === 1 && m[0] === s ? s : ''; };
+const LK = { vraag: new Set(), rij: [], bezig: false, geen: false, op: null, L: null };
+function lkWeet(u) {   // wat al geweten is; opzoeken op adres gebeurt bij elke regel, dus via een lijstje
+  const I = logOf('links').items;
+  if (LK.L !== I) { LK.L = I; LK.op = new Map(I.filter(x => !x.del).map(x => [x.id, x])); }
+  return LK.op.get(lkHref(u));
+}
+function lkInfo(u) {
+  const x = lkWeet(u) || {}, a = lkHref(u); let host = '', pad = '';
+  try { const q = new URL(a); host = q.hostname.replace(/^(www|m)\./, ''); pad = decodeURIComponent(q.pathname).replace(/\/$/, ''); } catch { host = a; }
+  const kaart = host === 'maps.app.goo.gl' || /^maps\.google\./.test(host) || (/^(google\.[a-z.]+|goo\.gl)$/.test(host) && /^\/maps/.test(pad));
+  const yt = /(^|\.)(youtube\.com|youtu\.be)$/.test(host), v = yt && a.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/)([\w-]{11})/), pl = kaart && pad.match(/\/maps\/place\/([^/@]+)/);
+  const site = kaart ? 'Google Maps' : yt ? 'YouTube' : host;
+  const t = x.t || (pl ? pl[1].replace(/\+/g, ' ').split(', ')[0] : '');
+  return { a, t, kaart, img: x.img || (v ? `https://i.ytimg.com/vi/${v[1]}/mqdefault.jpg` : ''), naam: t || (kaart || yt ? site : host + (pad.length > 1 ? pad : '')), onder: t ? [site, x.s && x.s !== site && x.s !== t ? x.s : ''].filter(Boolean).join(' · ') : kaart || yt ? host : 'Link openen' };
+}
+function lkHtml(u, vorm) {   // i = in een zin, k = kaartje, m = onder de regel in het schrijfvenster
+  const q = lkInfo(u), ico = `<svg viewBox="0 0 24 24">${LK_ICO[q.kaart ? 'kaart' : 'link']}</svg>`, beeld = q.img ? `<img src="${escH(q.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false">` : ico;
+  lkVraag(u);
+  const in_ = vorm === 'k' ? `<span class="lk-b">${beeld}</span><span class="lk-t"><b>${escH(q.naam)}</b><i>${escH(q.onder)}</i></span>` : vorm === 'm' ? `${beeld}<span>${escH(q.t || q.naam)} ↗</span>` : escH(lkKort(u));
+  return `<a class="lk lk-${vorm}" data-lk="${escH(u)}" data-lv="${vorm}" href="${escH(q.a)}" target="_blank" rel="noopener noreferrer" draggable="false" title="${escH(q.a)}">${in_}</a>`;
+}
+function lkTeken(us) {   // er is iets bijgekomen: enkel die links opnieuw tekenen, waar ze ook staan
+  let n = 0;
+  document.querySelectorAll('a.lk[data-lk]').forEach(e => { if (us && !us.has(lkHref(e.dataset.lk))) return; const t = el('template'); t.innerHTML = lkHtml(e.dataset.lk, e.dataset.lv); if (t.innerHTML === e.outerHTML) return; e.replaceWith(t.content); n++; });
+  if (n && isNotes(S.current) && S.flip) { S.flip.root.querySelectorAll('.bk-card').forEach(c => { c._i = null; }); S.flip.draw(); }
+}
+function lkVraag(u) {
+  const a = lkHref(u); if (LK.vraag.has(a) || window.GAST) return;
+  const x = lkWeet(u); if (x && (x.t || Date.now() - Date.parse(x.updated) < 30 * 864e5)) return;   // niets gevonden: na een maand nog eens proberen
+  LK.vraag.add(a); LK.rij.push(a); if (!LK.bezig) { LK.bezig = true; setTimeout(lkHaal, 60); }
+}
+async function lkHaal() {
+  try {
+    if (!LK.klaar) { await logLocal('links').catch(() => {}); lkTeken(); if (navigator.onLine) { await logLoad('links').catch(() => {}); LK.klaar = true; lkTeken(); } }
+    while (LK.rij.length) {
+      const a = LK.rij.shift(), b = notesUrl(), x = lkWeet(a);
+      if (x && x.t) continue;
+      if (!b || LK.geen || !navigator.onLine) { if (!LK.geen) LK.vraag.delete(a); continue; }
+      let d = null; try { d = await (await fetch(b + (b.includes('?') ? '&' : '?') + 'link=' + encodeURIComponent(a), { signal: AbortSignal.timeout(40000) })).json(); } catch { LK.vraag.delete(a); continue; }
+      if (d && d.pages) { LK.geen = true; continue; }   // een ouder script kent links nog niet: dan blijft het bij het naampje
+      if (!d || (!d.link && d.error !== 'fetch')) continue;
+      const q = d.link || {}; logPut('links', { id: a, t: q.t || '', s: q.s || '', img: q.img || '' }); lkTeken(new Set([a]));
+    }
+  } finally { LK.bezig = false; if (LK.rij.length) { LK.bezig = true; setTimeout(lkHaal, 60); } }
+}
+const lkKort = u => { const n = lkInfo(u).naam; return n.length > 42 ? n.slice(0, 40).trimEnd() + '…' : n; };
+const lkOpen = u => window.open(lkHref(u), '_blank', 'noopener');
+// in het boekje regelt noteTap de tik (daar is een tik ook bladeren); overal elders gewoon de link, zonder dat de regel eronder ook reageert
+window.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.lk'); if (!a) return; if (a.closest('.bk-c')) { if (e.detail) e.preventDefault(); } else e.stopPropagation(); }, true);
+window.addEventListener('error', e => { const i = e.target; if (i && i.tagName === 'IMG' && i.closest('a.lk')) { const t = el('template'); t.innerHTML = `<svg viewBox="0 0 24 24">${LK_ICO.link}</svg>`; i.replaceWith(t.content); } }, true);
+function lkMini(r, t) {   // schrijfvenster: onder de regel
+  const us = [...new Set(lkUrls(t))].slice(0, 3), oud = r.querySelector('.lk-ms'), k = us.join(' ');
+  if (oud && oud._k === k) return; if (oud) oud.remove();
+  r.classList.toggle('met-lk', !!us.length); if (!us.length) return;
+  const m = el('div', 'lk-ms'); m.contentEditable = 'false'; m._k = k; m.innerHTML = us.map(u => lkHtml(u, 'm')).join(''); r.append(m);
+}
+// tijdens het typen: klopt wat blauw staat nog? (een spatie na een link, of een link die net af is)
+function lkScheef(t) {
+  const sp = [...t.querySelectorAll('.lk-u')].map(x => x.textContent);
+  if (sp.some(x => lkUrls(x)[0] !== x)) return true;
+  const s = t.textContent; return lkUrls(s).some(u => !sp.includes(u) && !s.trimStart().endsWith(u));
 }
 // namen van je mensen in je fieldnotes: aantikken opent hun log
 let MENS = { sig: null, re: null, map: null };
@@ -23564,9 +23695,10 @@ function noteLineEl(l, i, edit, tmCol, sigCol) {
   }
   if (l.plan) r.append(el('span', 'nl-plan', `(${l.plan})`));   // gepland (uit je agenda), niet gelogd
   const t = el('div', 'nl-t');
-  t.innerHTML = noteHtml(l.t, !edit);
-  if (l.k === 'p' && !edit) {   // projectnaam in het oranje
-    const h = t.innerHTML, c = h.indexOf(':');
+  const alleen = !edit && lkAlleen(l.t);
+  t.innerHTML = alleen ? lkHtml(alleen, 'k') : noteHtml(l.t, !edit, edit);
+  if (l.k === 'p' && !edit && !alleen) {   // projectnaam in het oranje
+    const h = t.innerHTML, c = h.split('<a ')[0].indexOf(':');
     t.innerHTML = c > 0 ? `<span class="pj">${h.slice(0, c)}</span>${h.slice(c)}` : `<span class="pj">${h}</span>`;
   }
   if (edit) { t.contentEditable = 'true'; t.spellcheck = true; }
@@ -23577,6 +23709,7 @@ function noteLineEl(l, i, edit, tmCol, sigCol) {
     g.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
     g.title = 'Verslepen (of Alt+↑/↓)';
     r.append(g);
+    lkMini(r, l.t);
   }
   return r;
 }
@@ -23631,7 +23764,7 @@ function noteCanvas(n, w) {
       if (l.tm) mk(`${2.8 * u}px ${sans}`, "#7d746a", tmFmt(l.tm), (l.sig ? 9 : 11.6) * u);
       if (l.sig) mk(`700 ${3.55 * u}px ${sans}`, l.sig === '*' ? '#c8372d' : '#2d2a26', SIG[l.sig], 12 * u);
       const tx = bx + (l.k ? 6 * u : 0);
-      const parts = wrapText(x, (l.plan ? `(${l.plan}) ` : '') + mdStrip(l.t), w - tx - 7 * u);
+      const kl = lkAlleen(l.t), parts = kl ? ['', ''] : wrapText(x, (l.plan ? `(${l.plan}) ` : '') + mdStrip(l.t).replace(LK_RE, lkKort), w - tx - 7 * u);
       const yb = (row + 1) * lh - 1.3 * u;
       if (yb > h) break;
       x.fillStyle = l.k === 'x' || l.k === 's' || l.k === 'c' ? '#a39a90' : l.k === 'p' ? '#c8661a' : '#2d2a26';
@@ -23642,6 +23775,12 @@ function noteCanvas(n, w) {
         x.fillText(p, tx, yy);
         if ((l.k === 's' || l.k === 'c') && p) { x.fillRect(tx, yy - 1.3 * u, x.measureText(p).width, Math.max(1, 0.25 * u)); }
       });
+      if (kl && yb + lh < h) {   // het kaartje van een link
+        const q = lkInfo(kl), y0 = row * lh + 0.5 * u, kn = (s, m) => { while (s.length > 1 && x.measureText(s).width > m) s = s.slice(0, -2).trimEnd() + '…'; return s; }, mw = w - tx - 18.6 * u;
+        x.font = `600 ${3.3 * u}px ${sans}`; const a = kn(q.naam, mw), wa = x.measureText(a).width; x.font = `${2.7 * u}px ${sans}`; const b = kn(q.onder, mw), wb = x.measureText(b).width, kl0 = x.fillStyle;
+        x.fillStyle = 'rgba(110,92,70,.1)'; x.beginPath(); x.roundRect(tx, y0, Math.max(wa, wb) + 12.6 * u, 2 * lh - u, 2.4 * u); x.fill();
+        x.fillStyle = kl0; x.fillText(b, tx + 10 * u, y0 + 7.4 * u); x.font = `600 ${3.3 * u}px ${sans}`; x.fillText(a, tx + 10 * u, y0 + 3.9 * u); x.font = `${3.55 * u}px ${sans}`;
+      }
       row += Math.max(1, parts.length);
       if (li === ae) { x.save(); x.fillStyle = '#2d2a26'; x.fillRect(12.5 * u, row * lh - 0.5 * u, w - 19.5 * u, Math.max(1, 0.3 * u)); x.restore(); }
     }
@@ -23675,7 +23814,8 @@ async function notesCoverCanvas(w) {   // uitgesneden papier met een potlood, zo
   return c;
 }
 const canvasBlob = c => new Promise(r => c.toBlob(b => { c.width = c.height = 0; r(b); }, 'image/jpeg', 0.88));
-const notesKey = (p, w, kind) => (kind === 'cover' ? `notes15|cover|${w}` : `notes14|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}`);
+const notesKey = (p, w, kind) => (kind === 'cover' ? `notes15|cover|${w}` : `notes16|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}${lkSleutel(notePage(p))}`);
+const lkSleutel = pg => { const us = pg ? pg.lines.flatMap(l => lkUrls(l.t)) : []; return us.length ? '|lk' + us.filter(u => (lkWeet(u) || {}).t).length : ''; };   // een kaartje dat intussen een naam kreeg = een nieuw plaatje
 // plaatjes van fieldnotes-pagina's: eerst uit het geheugen, dan uit de cache op het toestel (blijft tussen sessies),
 // en anders één voor één tekenen in stille momenten, zodat het openen van het boekje niet hapert
 const NQ = { q: [], busy: false, wait: new Map() };
@@ -24330,6 +24470,8 @@ function noteTap(target, b) {
   const pe = target.closest('.page.note');
   if (!pe || b.doorOpen()) return false;
   const r = pe.getBoundingClientRect();
+  const lk = target.closest('a.lk');
+  if (lk && (r.width >= 250 || b.mode !== 'browse' || matchMedia('(pointer: fine)').matches)) { lkOpen(lk.dataset.lk); return true; }   // een link, ook vlak bij de rand
   if (b.mode === 'browse' && r.width < 250) return false;   // klein boekje op de gsm: eerst de pagina openen
   const n = +pe.dataset.p, ln = target.closest('.nl');
   const sg = sigGeraakt(target);
@@ -24995,8 +25137,18 @@ function openNoteEditor(n, at) {
       return;
     }
     sync(i);
+    const plak = e.data && lkUrls(e.data).length > 0 && e.data.length > 9;   // via de plakknop van het gsm-toetsenbord
+    if (plak ? lkNa(i, t) : lkScheef(t)) { if (!plak) draw(i, caretOffset(t)); suggest(); return; }
+    lkMini(r, [...t.querySelectorAll('.lk-u')].map(x => x.textContent).join(' '));
     record('type');
     suggest();
+  };
+  // net een link geplakt: blauw, met het naampje eronder; de cursor komt erachter, na een spatie
+  const lkNa = (i, t) => {
+    let pos = caretOffset(t); const s = t.textContent, voor = s.slice(0, pos);
+    if (!lkUrls(voor).some(u => voor.endsWith(u))) return false;
+    if (!/^\s/.test(s.slice(pos))) { const r = getSelection().getRangeAt(0); r.insertNode(document.createTextNode(' ')); }   // geen execCommand: dat mag niet binnen een input-gebeurtenis
+    sync(i); draw(i, pos + 1); return true;
   };
   // vóór het teken tikken (of op het uur): klokje om het uur te kiezen
   const tIn = $('#ne-time');
@@ -25011,6 +25163,7 @@ function openNoteEditor(n, at) {
   };
   list._sigWeg = i => { syncAll(); const l = lines[i]; if (!l) return; l.sig = ''; if (/[*!]\s*$/.test(l.t)) laatStaan.add(l.t.trim()); hertek(); buzz(8); };
   list.onclick = e => {   // een teken aantikken = het volgende
+    const lu = (e.ctrlKey || e.metaKey) && e.target.closest('.lk-u'); if (lu) { lkOpen(lu.textContent); return; }
     const sg = sigGeraakt(e.target);
     if (sg && list.contains(sg)) { list._sigWeg(+rowOf(sg).dataset.i); return; }   // tik op het uitroepteken: weg (terug met ↶)
     const ck = e.target.closest('.nl-clk, .nl-tm');
@@ -25085,7 +25238,7 @@ function openNoteEditor(n, at) {
     const txt = (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\r/g, '');
     const parts = txt.split('\n').filter((s, k, a) => s.trim() || (k > 0 && k < a.length - 1));
     if (!parts.length) return;
-    if (parts.length === 1) { document.execCommand('insertText', false, parts[0]); sync(+rowOf(t).dataset.i); return; }
+    if (parts.length === 1) { const i = +rowOf(t).dataset.i; document.execCommand('insertText', false, parts[0]); if (t.isConnected) { sync(i); lkNa(i, t); } return; }
     syncAll();
     const i = +rowOf(t).dataset.i, pos = caretOffset(t), cur = mdStrip(lines[i].t);
     const rest = cur.slice(pos);
