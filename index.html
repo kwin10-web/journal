@@ -8576,6 +8576,10 @@ function linkKijk(url) {
   const klaar = (t, s, img) => ({ link: { t: txt(t).slice(0, 140), s: txt(s).slice(0, 140), img: /^https:\/\//.test(img || '') ? img.slice(0, 1500) : '' } });
   const plek = u => {   // de naam van de plek staat in het adres van Google Maps zelf
     if (!/^https?:\/\/(?:www\.|maps\.)?google\.[a-z.]+\/(?:maps|\?)|^https?:\/\/maps\.google\.[a-z.]+/i.test(u)) return '';
+    const w = u.match(/\/maps\/dir\/([^?]+)/);
+    if (w) {   // een route: de haltes, zonder je eigen vertrekpunt als dat enkel een coördinaat is
+      try { const H = w[1].split(/\/(?:data=|@)/)[0].split('/').map(x => decodeURIComponent(x.replace(/\+/g, ' ')).trim()).filter(x => x && !/^-?[\d.]+,\s*-?[\d.]+$/.test(x)).map(x => x.split(',')[0]); return H.length ? 'route:' + H.join(' → ') : ''; } catch (x) { return ''; }
+    }
     const m = u.match(/\/maps\/(?:place|search)\/([^\/@?]+)/) || u.match(/[?&](?:q|query|daddr)=([^&]+)/);
     try { return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() : ''; } catch (x) { return ''; }
   };
@@ -8603,6 +8607,7 @@ function linkKijk(url) {
     });
     let img = txt(M['og:image'] || M['twitter:image']);
     if (/^\/\//.test(img)) img = 'https:' + img; else if (/^\//.test(img)) img = u.match(/^https?:\/\/[^\/?#]+/i)[0] + img;
+    if (/^route:/.test(naam)) return klaar(naam.slice(6), 'route', '');
     if (naam) { const d = naam.split(/,\s*/), gr = /^[\d°'".\sNZOWES+-]+$/.test(d[0]); return klaar(gr ? naam : d[0], gr ? '' : d.slice(1).join(', '), img); }
     return klaar(M['og:title'] || M['twitter:title'] || (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1], M['og:site_name'], img);
   } catch (x) { return { error: 'fetch', fout: String(x.message || x).slice(0, 150) }; }
