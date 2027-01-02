@@ -144,7 +144,7 @@ input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-
 .straks.mf{flex-wrap:wrap;gap:12px 20px;padding:9px 9px 16px}.straks.mf .foto{aspect-ratio:5/2;border-radius:17px}.straks.mf .dag{margin-left:12px}.straks.mf>span:last-child{flex:1}
 @media(max-width:760px){.straks.mf .foto{aspect-ratio:3/1}.covb .foto{aspect-ratio:3/1}}
 .covl{margin-top:12px}
-#zs{grid-template-columns:repeat(5,1fr);gap:8px}
+#zs{grid-template-columns:repeat(3,1fr);gap:8px}
 .vh{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}
 .vlb{width:100%;margin-bottom:12px}.sk3 .nr svg{width:16px}.hv .pic{font:600 13px var(--titel);display:grid;place-items:center}.hv:empty{margin:0}.tw>div{flex:1;min-width:0}.tw>#pnn{flex:none}.venster .tw .veld{padding-inline:14px}
 .dkol .bk>span{flex:none}
@@ -161,3 +161,5 @@ a.knop{color:inherit;text-decoration:none}.venster p.lees{white-space:pre-line;o
 [data-gast] :is(.pc,.pp,.dkol){cursor:pointer}[data-gast] .pc{touch-action:auto}[data-gast] .leeg3{cursor:default}[data-gast] .pan{max-height:none}
 .wacht{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:var(--paper);text-align:center;font:600 18px/1.4 var(--titel)}
 .pakv .chips .knop{min-height:40px;font-size:14px;padding:0 14px}
+/* notities, met @plaats */
+.at{color:var(--acc);font-weight:600}.pc.nota b{font-weight:500;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}.pc.nota{align-items:flex-start}.pc.nota>span:last-child{align-self:center}#na{padding-top:12px}.wrij .pc.nota b{-webkit-line-clamp:2}.dkol .kl .at{display:inline}

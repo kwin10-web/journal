@@ -14,7 +14,7 @@ const xy=a=>Array.isArray(a)&&a.length==2&&a.every(Number.isFinite)&&Math.abs(a[
 const img=i=>typeof i=='string'&&(ID.test(i)||/^https:\/\/[^\s"'<>]{4,900}$/.test(i))?i:'',haven=h=>h&&typeof h=='object'?{c:tk(h.c,4).replace(/\W/g,''),n:tk(h.n,80),...(xy(h.xy)?{xy:xy(h.xy)}:{})}:null;
 function plaats(p){
   if(!p||!ID.test(p.id))return null;const q={id:p.id,n:tk(p.n,120),d:Number.isInteger(p.d)?p.d:-1,u:tk(p.u,400),tx:tk(p.tx,20000),img:(Array.isArray(p.img)?p.img:[]).map(img).filter(Boolean)};
-  if(xy(p.xy))q.xy=xy(p.xy);if(p.a)q.a=tk(p.a,200);if(['slapen','eten','doen','vlucht'].includes(p.s))q.s=p.s;if(['boot','vlucht'].includes(p.v))q.v=p.v;
+  if(xy(p.xy))q.xy=xy(p.xy);if(p.a)q.a=tk(p.a,200);if(['slapen','eten','doen','vlucht','nota'].includes(p.s))q.s=p.s;if(q.s=='nota'&&!q.tx)return null;if(['boot','vlucht'].includes(p.v))q.v=p.v;
   for(const k of['t','tu','ta'])if(UUR.test(p[k]))q[k]=p[k];if(Number.isInteger(p.nn)&&p.nn>0&&p.nn<400)q.nn=p.nn;if(p.ok)q.ok=true;if(p.td)q.td=1;if(p.vn)q.vn=tk(p.vn,12);
   for(const k of['vv','vt']){const h=haven(p[k]);if(h)q[k]=h}return q}
 function reis(r){

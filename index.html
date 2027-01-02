@@ -4814,7 +4814,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.02-5';
+const APP_VERSION = '2027.01.02-6';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -19827,7 +19827,7 @@ const agMetId = id => { if (!id) return null; const f = L => L.find(x => Object.
 function agSleepO(it) {
   const eind = it.allDay ? agAdd(it.end, -1) : it.end, mag = !it.rec && !it.pending && it.cals.every(c => agCal(c).edit);
   return { soort: 'afspraak', id: it.rec ? '' : agIdVan(it), ids: it.rec ? [] : Object.values(it.ids || {}),   // elke keer van een reeks heeft dezelfde code: die niet onthouden
-     n: it.title || 'Zonder titel', a: it.loc || '', u: it.desc || '', dag: dayStr(it.start), t: it.allDay ? '' : hhmm(it.start), nn: Math.round((agDay(eind) - agDay(it.start)) / 864e5),
+     n: it.title || 'Zonder titel', a: it.loc || '', u: it.desc || '', dag: dayStr(it.start), t: it.allDay ? '' : hhmm(it.start), ta: !it.allDay && it.end > it.start && it.end - it.start < 864e5 ? hhmm(it.end) : '', nn: Math.round((agDay(eind) - agDay(it.start)) / 864e5),
     // op een andere dag gelegd dan in de agenda: enkel als je dat zelf aantikt, verhuist ook de afspraak
     verzet: mag ? dag => { const n = Math.round((new Date(dag + 'T12:00') - new Date(dayStr(it.start) + 'T12:00')) / 864e5); return agSave({ ...it, start: agAdd(it.start, n), end: agAdd(it.end, n) }, false, true).then(() => AG.refresh()); } : null };
 }
