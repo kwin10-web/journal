@@ -4814,7 +4814,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.02-5';
+const APP_VERSION = '2027.01.02-6';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -6792,11 +6792,12 @@ const reisApi = {
   mensen: () => logItems('reizen').filter(x => x.mens === 1 && x.k).sort((a, b) => a.name.localeCompare(b.name)).map(kopie),
   zetMens(m) { logPut('reizen', m); }, wisMens(id) { logDel('reizen', id); },
   contacten: () => (mapDicht('x-mens') ? [] : peopleAll().map(x => x.name).filter(Boolean)),
-  meeLink(k) { const m = notesUrl().match(/\/macros\/s\/([\w-]{20,120})\/exec/); return m ? new URL('reis/mee.html', location.href.split(/[?#]/)[0]).href + '#' + m[1] + '.' + k : ''; },
+  meeLink(k, id) { const m = notesUrl().match(/\/macros\/s\/([\w-]{20,120})\/exec/); return m ? new URL('reis/mee.html', location.href.split(/[?#]/)[0]).href + '#' + m[1] + '.' + k + (id ? '.' + id : '') : ''; },
   kanDelen: () => !!navigator.share && matchMedia('(pointer: coarse)').matches,
-  async stuurLink(u) {
-    if (this.kanDelen()) try { await navigator.share({ title: 'Reisboek van Kwinten', url: u }); return 'gestuurd'; } catch (e) { if (e.name === 'AbortError') return 'gestopt'; }
-    for (const w of [REIS.f && REIS.f.contentWindow, window]) try { await w.navigator.clipboard.writeText(u); return 'kopie'; } catch {}
+  // de naam van de reis staat in het bericht zelf: het voorbeeld in een chatapp is voor elke reis hetzelfde
+  async stuurLink(u, naam) {
+    if (this.kanDelen()) try { await navigator.share({ title: naam, text: naam, url: u }); return 'gestuurd'; } catch (e) { if (e.name === 'AbortError') return 'gestopt'; }
+    for (const w of [REIS.f && REIS.f.contentWindow, window]) try { await w.navigator.clipboard.writeText(naam + '\n' + u); return 'kopie'; } catch {}
     return '';
   },
   // kent het Google-script "gast" al? Een oud script antwoordt "sleutel"

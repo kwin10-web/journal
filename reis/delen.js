@@ -15,8 +15,8 @@ function delen(){
     $('#dl',d).onclick=async e=>{const b=e.target.closest('button');if(!b)return;const M=deelMensen();
       if(b.dataset.m)return zetDeel(b.dataset.m,b.getAttribute('aria-checked')!='true');
       if(b.dataset.weg){const m=M.find(x=>x.id==b.dataset.weg);J.wisMens(m.id);toon();return meld(`${m.name} is weg, de link werkt niet meer`,'Ongedaan maken',()=>{J.zetMens(m);if(d.isConnected)toon()})}
-      const m=M.find(x=>x.id==b.dataset.link),u=m&&J.meeLink(m.k);if(!u)return zeg('Koppel eerst je Google-script, daar komt de reis langs.');
-      const uit=await J.stuurLink(u);if(!d.isConnected)return;if(uit=='kopie')meld(`Link voor ${m.name} gekopieerd`);if(!uit){const v=$('#du',d);v.hidden=false;v.value=u;v.focus();v.select();zeg('Kopieer de link hieronder zelf.')}};
+      const m=M.find(x=>x.id==b.dataset.link),u=m&&J.meeLink(m.k,r.id);if(!u)return zeg('Koppel eerst je Google-script, daar komt de reis langs.');
+      const uit=await J.stuurLink(u,r.name);if(!d.isConnected)return;if(uit=='kopie')meld(`Naam en link voor ${m.name} gekopieerd`);if(!uit){const v=$('#du',d);v.hidden=false;v.value=u;v.focus();v.select();zeg('Kopieer de link hieronder zelf.')}};
     toon();J.deelKlaar().then(ok=>{if(d.isConnected&&ok===false)zeg('De links werken pas als je Google-script vernieuwd is. Vraag dat aan Claude, of kopieer het nieuwe script in Instellingen.')});
   },()=>{if(nu==r)teken()});
 }

@@ -66,7 +66,7 @@ let nestT;function nest(){clearTimeout(nestT);nestT=setTimeout(()=>{J&&J.nest(di
 window.reisNest=nest;
 window.reisTerug=()=>{const D=$$('.dek');if(D.length)D[D.length-1]._weg();else if(kiesPlek)stopKies();else if(open){open=null;kaartpop()}else if(zicht=='boek')naar('plan');else if(zicht!='over')overzicht();nest()};
 function teken(){DET.zet(nu?nu.pl.filter(p=>p.xy).map(p=>p.xy):[]);const y=$('.rol,.dagen3',pan)?.scrollTop||0;({over:tekenOver,plan:tekenPlan,kaart:tekenKaartjes,boek:tekenPlan})[zicht]();const q=$('.rol,.dagen3',pan);if(q)q.scrollTop=y;const eerst=db.hidden;db.hidden=zicht!='boek';if(zicht=='boek'){boekStil();if(eerst){const e=$('.dk.nu',db);db.scrollTo(e?e.offsetLeft-$('.hoek4',db).offsetWidth-14:0,0)}}G.vraag()}
-function wisselScherm(z){const anders=zicht!=z;zicht=z;teken();const q=$('.rol,.dagen3',pan);if(q&&anders)q.scrollTop=0;if(anders&&!stil)$('.blz',pan).animate([{opacity:0,transform:`translateX(${z=='over'?-20:20}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});nest()}
+function wisselScherm(z){if(LEES)document.title=nu?nu.name:'Reisboek van Kwinten';const anders=zicht!=z;zicht=z;teken();const q=$('.rol,.dagen3',pan);if(q&&anders)q.scrollTop=0;if(anders&&!stil)$('.blz',pan).animate([{opacity:0,transform:`translateX(${z=='over'?-20:20}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});nest()}
 const naar=z=>{open=null;aan=-1;actief=-1;wisselScherm(z);heel(900)};
 const heel=(ms=900)=>{const b=nu&&vak(nu);if(b)G.vlieg(past(b),ms)};
 

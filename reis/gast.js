@@ -1,11 +1,11 @@
-/* Meekijken met een reis (mee.html), zonder account. De link is mee.html#<script>.<sleutel van die persoon>.
+/* Meekijken met een reis (mee.html), zonder account. De link is mee.html#<script>.<sleutel van die persoon>.<reis die meteen opengaat>.
    Het Google-script geeft enkel de reizen die Kwinten met die persoon deelt (reisGast in index.html, OCR_SCRIPT). Alles is enkel lezen: REISGAST zet reis.js in leesstand.
    Deze pagina staat op hetzelfde adres als de journal. Daarom kuisen we alles wat binnenkomt: een nagemaakte link mag hier niets kunnen. */
 (()=>{
 if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.uur='nacht';
 const wacht=document.querySelector('.wacht'),zeg=(t,knop)=>{wacht.replaceChildren();const p=document.createElement('p');p.textContent=t;wacht.append(p);if(knop){const b=document.createElement('button');b.className='knop';b.textContent='Opnieuw proberen';b.onclick=()=>location.reload();wacht.append(b)}};
 addEventListener('hashchange',()=>location.reload());
-const m=location.hash.match(/^#([\w-]{20,120})\.([a-f0-9]{32})$/);
+const m=location.hash.match(/^#([\w-]{20,120})\.([a-f0-9]{32})(?:\.([\w-]{1,60}))?$/);
 if(!m)return zeg('Deze link is niet volledig. Vraag Kwinten om ze opnieuw te sturen.');
 const url=`https://script.google.com/macros/s/${m[1]}/exec?gast=${m[2]}`;
 const vraag=async(q='')=>{const r=await fetch(url+q+'&t='+Date.now(),{credentials:'omit',signal:AbortSignal.timeout(40000)});return r.json()};
@@ -25,7 +25,7 @@ const neem=d=>{L=(Array.isArray(d.reizen)?d.reizen:[]).map(reis).filter(Boolean)
 const FOTO=new Map(),nee=()=>{};
 window.REISGAST={gast:true,wie:()=>wie,lijst:()=>L,
   foto(id){if(/^https:/.test(id))return Promise.resolve(id);if(!FOTO.has(id))FOTO.set(id,vraag('&foto='+encodeURIComponent(id)).then(d=>{const u=d&&d.data;if(!/^data:image\/(jpeg|png|webp|gif);base64,/.test(u||''))throw new Error('foto');return u}).catch(e=>{FOTO.delete(id);throw e}));return FOTO.get(id)},
-  zet:nee,wis:nee,projecten:()=>[],klaar:()=>[],bladen:()=>[],dagfotos:()=>[],taken:()=>null,pak:()=>null,zetPak:nee,dicht:nee,nest:nee,start:()=>L.length==1?L[0].id:''};
+  zet:nee,wis:nee,projecten:()=>[],klaar:()=>[],bladen:()=>[],dagfotos:()=>[],taken:()=>null,pak:()=>null,zetPak:nee,dicht:nee,nest:nee,start:()=>L.some(r=>r.id==m[3])?m[3]:L.length==1?L[0].id:''};
 const laad=s=>new Promise((ja,fout)=>{const e=document.createElement('script');e.src=s;e.onload=ja;e.onerror=()=>fout(new Error(s));document.body.append(e)});
 (async()=>{
   let d;try{d=await vraag()}catch{return zeg(navigator.onLine?'De reis openen lukt nu niet.':'Je hebt nu geen internet.',1)}
