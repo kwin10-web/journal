@@ -796,9 +796,11 @@ code { font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-ra
 .lk img { flex: none; object-fit: cover; }
 .lk-i { position: relative; font-weight: 550; text-decoration: underline; text-decoration-color: rgba(47,106,163,.4); text-underline-offset: .2em; }
 .lk-i::after { content: ''; position: absolute; inset: -.5em -.3em; }
-.page.note .lk-k { display: flex; align-items: center; gap: 2cqw; box-sizing: border-box; width: fit-content; max-width: 100%; height: calc(2 * var(--lh) - 1cqw); margin: .5cqw 0; padding: 0 2.6cqw 0 1cqw; border-radius: 2.4cqw; background: rgba(110,92,70,.1); color: inherit; }
+.page.note .lk-k { display: flex; align-items: center; gap: 2cqw; box-sizing: border-box; width: fit-content; max-width: 100%; height: calc(2 * var(--lh) - 1cqw); margin: .5cqw 0; padding: 0 2.6cqw 0 1cqw; border-radius: 2.4cqw; background: #ebe5da; color: inherit; }
 .lk-k .lk-b { flex: none; display: grid; place-items: center; width: 7cqw; height: 7cqw; border-radius: 1.6cqw; overflow: hidden; color: #2f6aa3; }
 .lk-k .lk-b img { width: 100%; height: 100%; } .lk-k .lk-b svg { width: 5cqw; height: 5cqw; }
+.page.note .lk-k.hoog { height: calc(3 * var(--lh) - 1cqw); gap: 2.4cqw; padding-left: 0; overflow: hidden; }   /* met een beeld: drie regels hoog, het beeld vult de linkerkant */
+.lk-k.hoog .lk-b { width: 14cqw; height: 100%; border-radius: 0; } .lk-k.hoog b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .lk-k .lk-t { min-width: 0; display: flex; flex-direction: column; }
 .lk-k b, .lk-k i, .lk-m span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page.note .lk-k b { font: 600 3.3cqw/4.2cqw var(--sans); } .lk-k i { font: 2.7cqw/3.4cqw var(--sans); opacity: .65; }
@@ -4809,7 +4811,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.02-1';
+const APP_VERSION = '2027.01.02-2';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -8573,7 +8575,7 @@ function linkKijk(url) {
   if (!/^https?:\/\/[^\/\s]+\.[^\/\s]+/i.test(url) || url.length > 2000) return { error: 'link' };
   const H = { 'User-Agent': 'Mozilla/5.0 (Journal)', 'Accept-Language': 'nl-BE,nl;q=0.9,en;q=0.6' };
   const txt = s => String(s || '').replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-  const klaar = (t, s, img) => ({ link: { t: txt(t).slice(0, 140), s: txt(s).slice(0, 140), img: /^https:\/\//.test(img || '') ? img.slice(0, 1500) : '' } });
+  const klaar = (t, s, img) => ({ link: { v: 2, t: txt(t).slice(0, 140), s: [txt(s).slice(0, 140), /^data:image\/png/.test(img || '') ? '© OpenStreetMap' : ''].filter(Boolean).join(' · '), img: /^data:image/.test(img || '') ? img : /^https:\/\//.test(img || '') ? img.slice(0, 1500) : '' } });
   const plek = u => {   // de naam van de plek staat in het adres van Google Maps zelf
     if (!/^https?:\/\/(?:www\.|maps\.)?google\.[a-z.]+\/(?:maps|\?)|^https?:\/\/maps\.google\.[a-z.]+/i.test(u)) return '';
     const w = u.match(/\/maps\/dir\/([^?]+)/);
@@ -8598,7 +8600,7 @@ function linkKijk(url) {
       const verder = /^https:\/\/consent\./.test(naar) && naar.match(/[?&]continue=([^&]+)/);
       if (verder) { naam = naam || plek(decodeURIComponent(verder[1])); r = null; break; }   // cookiescherm: daar staat niets over de pagina zelf
       if (/^https:\/\/accounts\.google\./.test(naar)) { r = null; break; }   // enkel voor wie ingelogd is
-      u = naar; naam = naam || plek(u);
+      u = naar; naam = naam || plek(u); if (naam) break;   // een plek op de kaart: de naam en het beeldje hangen niet van de pagina af
     }
     const html = r && r.getResponseCode() < 300 && /html/i.test(r.getHeaders()['Content-Type'] || 'html') ? r.getContentText().slice(0, 800000) : '', M = {};
     (html.match(/<meta\b[^>]*>/gi) || []).forEach(m => {
@@ -8607,10 +8609,50 @@ function linkKijk(url) {
     });
     let img = txt(M['og:image'] || M['twitter:image']);
     if (/^\/\//.test(img)) img = 'https:' + img; else if (/^\//.test(img)) img = u.match(/^https?:\/\/[^\/?#]+/i)[0] + img;
-    if (/^route:/.test(naam)) return klaar(naam.slice(6), 'route', '');
-    if (naam) { const d = naam.split(/,\s*/), gr = /^[\d°'".\sNZOWES+-]+$/.test(d[0]); return klaar(gr ? naam : d[0], gr ? '' : d.slice(1).join(', '), img); }
+    if (/^route:/.test(naam)) return klaar(naam.slice(6), 'route', linkKaart(u, naam.slice(6).split(' → '), true));
+    if (naam) { const d = naam.split(/,\s*/), gr = /^[\d°'".\sNZOWES+-]+$/.test(d[0]); return klaar(gr ? naam : d[0], gr ? '' : d.slice(1).join(', '), linkKaart(u, [naam], false) || img); }
     return klaar(M['og:title'] || M['twitter:title'] || (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1], M['og:site_name'], img);
   } catch (x) { return { error: 'fetch', fout: String(x.message || x).slice(0, 150) }; }
+}
+// een klein kaartbeeld bij een plek of route (Maps-dienst van Apps Script, geen sleutel nodig)
+function linkKaart(u, namen, route) {
+  let P = [];
+  try {
+    try { u = decodeURIComponent(u); } catch (x) {} const re = route ? /!3d(-?[\d.]+)!4d(-?[\d.]+)|!1d(-?[\d.]+)!2d(-?[\d.]+)/g : /!3d(-?[\d.]+)!4d(-?[\d.]+)/g; let m;
+    while ((m = re.exec(u))) P.push(m[1] ? m[1] + ',' + m[2] : m[4] + ',' + m[3]);
+    if (route) { if (P.length !== namen.length) P = namen; }   // niet elke halte heeft een punt: dan op naam
+    else { const a = u.match(/\/@(-?[\d.]+),(-?[\d.]+)/); P = P.length ? P.slice(-1) : a ? [a[1] + ',' + a[2]] : namen; }
+    const k = Maps.newStaticMap().setSize(200, 200).setFormat(Maps.StaticMap.Format.JPG).setLanguage('nl').setMarkerStyle(Maps.StaticMap.MarkerSize.SMALL, '0xc8661a', 'A');   // bij kleine merktekens blijft de letter weg
+    if (P.length > 1) try {
+      const f = Maps.newDirectionFinder().setOrigin(P[0]).setDestination(P[P.length - 1]); P.slice(1, -1).forEach(x => f.addWaypoint(x));
+      const w = Maps.decodePolyline(f.getDirections().routes[0].overview_polyline.points), n = w.length / 2, st = Math.max(1, Math.ceil(n / 60)), q = [];   // hoogstens 60 punten: het adres van het beeld mag niet te lang worden
+      for (let i = 0; i < n; i++) if (i % st === 0 || i === n - 1) q.push(w[2 * i], w[2 * i + 1]);
+      k.setPathStyle(4, '0xc8661a', '0x00000000').addPath(Maps.encodePolyline(q));
+    } catch (x) {}
+    P.slice(0, 8).forEach(x => k.addMarker(x));
+    if (P.length === 1) k.setCenter(P[0]).setZoom(14);
+    const b = k.getBlob(); if (!/^image\/jpe?g/.test(b.getContentType())) throw new Error('geen beeld');
+    return 'data:image/jpeg;base64,' + Utilities.base64Encode(b.getBytes());
+  } catch (x) { return linkTegel(P); }
+}
+// lukt dat beeld niet, dan één tegel van OpenStreetMap waar de plek (of de hele route) op staat
+function linkTegel(P) {
+  try {
+    const q = P.slice(0, 8).map(p => { const c = /^-?[\d.]+,-?[\d.]+$/.test(p) ? p.split(',').map(Number) : (l => [l.lat, l.lng])(Maps.newGeocoder().geocode(p).results[0].geometry.location), r = c[0] * Math.PI / 180;
+      return [(c[1] + 180) / 360, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2]; });
+    if (!q.length) return '';
+    let best = null;
+    for (let z = 14; z >= (q.length > 1 ? 3 : 11); z--) {   // zo ver ingezoomd als kan; bij één plek de tegel waar ze het meest in het midden ligt
+      const n = Math.pow(2, z), T = q.map(p => [Math.floor(p[0] * n), Math.floor(p[1] * n)]);
+      if (T.some(t => t[0] !== T[0][0] || t[1] !== T[0][1])) continue;
+      const af = q.length > 1 ? 0 : Math.max(Math.abs(q[0][0] * n % 1 - .5), Math.abs(q[0][1] * n % 1 - .5));
+      if (!best || af < best.af) best = { af: af, u: z + '/' + T[0][0] + '/' + T[0][1] };
+      if (q.length > 1) break;
+    }
+    if (!best) return '';
+    const r = UrlFetchApp.fetch('https://tile.openstreetmap.org/' + best.u + '.png', { muteHttpExceptions: true, headers: { 'User-Agent': 'Journal/1.0 (persoonlijk notitieboek)' } });
+    return r.getResponseCode() === 200 ? 'data:image/png;base64,' + Utilities.base64Encode(r.getContent()) : '';
+  } catch (x) { return ''; }
 }
 // een contact aanpassen (of nieuw maken) vanuit de app: naam, bijnamen, mail, telefoon, adres, verjaardag, notitie
 function contactSave(c) {
@@ -23529,7 +23571,7 @@ const LK_ICO = { kaart: '<path d="M12 20.5s6.5-5.6 6.5-10.6a6.5 6.5 0 0 0-13 0c0
 const lkUrls = t => String(t || '').match(LK_RE) || [];
 const lkHref = u => (/^https?:/i.test(u) ? u : 'https://' + u);
 const lkAlleen = t => { const s = mdStrip(t).trim(), m = lkUrls(s); return m.length === 1 && m[0] === s ? s : ''; };
-const LK = { vraag: new Set(), rij: [], bezig: false, geen: false, op: null, L: null };
+const LK = { vraag: new Set(), rij: [], bezig: false, geen: false, op: null, L: null, th: new Set(), beeld: new Map() };
 function lkWeet(u) {   // wat al geweten is; opzoeken op adres gebeurt bij elke regel, dus via een lijstje
   const I = logOf('links').items;
   if (LK.L !== I) { LK.L = I; LK.op = new Map(I.filter(x => !x.del).map(x => [x.id, x])); }
@@ -23542,22 +23584,28 @@ function lkInfo(u) {
   const yt = /(^|\.)(youtube\.com|youtu\.be)$/.test(host), v = yt && a.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/)([\w-]{11})/), pl = kaart && pad.match(/\/maps\/place\/([^/@]+)/);
   const site = kaart ? 'Google Maps' : yt ? 'YouTube' : host;
   const t = x.t || (pl ? pl[1].replace(/\+/g, ' ').split(', ')[0] : '');
-  return { a, t, kaart, img: x.img || (v ? `https://i.ytimg.com/vi/${v[1]}/mqdefault.jpg` : ''), naam: t || (kaart || yt ? site : host + (pad.length > 1 ? pad : '')), onder: t ? [site, x.s && x.s !== site && x.s !== t ? x.s : ''].filter(Boolean).join(' · ') : kaart || yt ? host : 'Link openen' };
+  if (x.th && !imgCache.has(x.th) && !LK.th.has(x.th)) { LK.th.add(x.th); imgGet(x.th).then(d => { if (d) lkTeken(new Set([a])); }); }
+  return { a, t, kaart, hoog: !!(x.th || x.img || v), img: (x.th && imgCache.get(x.th)) || x.img || (v ? `https://i.ytimg.com/vi/${v[1]}/mqdefault.jpg` : ''), naam: t || (kaart || yt ? site : host + (pad.length > 1 ? pad : '')), onder: t ? [site, x.s && x.s !== site && x.s !== t ? x.s : ''].filter(Boolean).join(' · ') : kaart || yt ? host : 'Link openen' };
 }
 function lkHtml(u, vorm) {   // i = in een zin, k = kaartje, m = onder de regel in het schrijfvenster
   const q = lkInfo(u), ico = `<svg viewBox="0 0 24 24">${LK_ICO[q.kaart ? 'kaart' : 'link']}</svg>`, beeld = q.img ? `<img src="${escH(q.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false">` : ico;
   lkVraag(u);
   const in_ = vorm === 'k' ? `<span class="lk-b">${beeld}</span><span class="lk-t"><b>${escH(q.naam)}</b><i>${escH(q.onder)}</i></span>` : vorm === 'm' ? `${beeld}<span>${escH(q.t || q.naam)} ↗</span>` : escH(lkKort(u));
-  return `<a class="lk lk-${vorm}" data-lk="${escH(u)}" data-lv="${vorm}" href="${escH(q.a)}" target="_blank" rel="noopener noreferrer" draggable="false" title="${escH(q.a)}">${in_}</a>`;
+  return `<a class="lk lk-${vorm}${vorm === 'k' && q.hoog ? ' hoog' : ''}" data-lk="${escH(u)}" data-lv="${vorm}" href="${escH(q.a)}" target="_blank" rel="noopener noreferrer" draggable="false" title="${escH(q.a)}">${in_}</a>`;
+}
+function lkBeeld(d) {   // voor het plaatje van de hele pagina; enkel beelden van jezelf, een vreemd beeld zou het plaatje blokkeren
+  if (!/^data:/.test(d)) return null; let i = LK.beeld.get(d); if (!i) { i = new Image(); i.src = d; LK.beeld.set(d, i); }
+  return i.complete && i.naturalWidth ? i : null;
 }
 function lkTeken(us) {   // er is iets bijgekomen: enkel die links opnieuw tekenen, waar ze ook staan
   let n = 0;
   document.querySelectorAll('a.lk[data-lk]').forEach(e => { if (us && !us.has(lkHref(e.dataset.lk))) return; const t = el('template'); t.innerHTML = lkHtml(e.dataset.lk, e.dataset.lv); if (t.innerHTML === e.outerHTML) return; e.replaceWith(t.content); n++; });
   if (n && isNotes(S.current) && S.flip) { S.flip.root.querySelectorAll('.bk-card').forEach(c => { c._i = null; }); S.flip.draw(); }
 }
+const lkAf = (a, x) => !!(x && x.t && (x.v >= 2 || x.th || !lkInfo(a).kaart));   // kaartlinks van vóór de beeldjes nog eens vragen
 function lkVraag(u) {
   const a = lkHref(u); if (LK.vraag.has(a) || window.GAST) return;
-  const x = lkWeet(u); if (x && (x.t || Date.now() - Date.parse(x.updated) < 30 * 864e5)) return;   // niets gevonden: na een maand nog eens proberen
+  const x = lkWeet(u); if (x && (x.t ? lkAf(a, x) : Date.now() - Date.parse(x.updated) < 30 * 864e5)) return;   // niets gevonden: na een maand nog eens proberen
   LK.vraag.add(a); LK.rij.push(a); if (!LK.bezig) { LK.bezig = true; setTimeout(lkHaal, 60); }
 }
 async function lkHaal() {
@@ -23565,12 +23613,15 @@ async function lkHaal() {
     if (!LK.klaar) { await logLocal('links').catch(() => {}); lkTeken(); if (navigator.onLine) { await logLoad('links').catch(() => {}); LK.klaar = true; lkTeken(); } }
     while (LK.rij.length) {
       const a = LK.rij.shift(), b = notesUrl(), x = lkWeet(a);
-      if (x && x.t) continue;
+      if (lkAf(a, x)) continue;
       if (!b || LK.geen || !navigator.onLine) { if (!LK.geen) LK.vraag.delete(a); continue; }
       let d = null; try { d = await (await fetch(b + (b.includes('?') ? '&' : '?') + 'link=' + encodeURIComponent(a), { signal: AbortSignal.timeout(40000) })).json(); } catch { LK.vraag.delete(a); continue; }
       if (d && d.pages) { LK.geen = true; continue; }   // een ouder script kent links nog niet: dan blijft het bij het naampje
       if (!d || (!d.link && d.error !== 'fetch')) continue;
-      const q = d.link || {}; logPut('links', { id: a, t: q.t || '', s: q.s || '', img: q.img || '' }); lkTeken(new Set([a]));
+      const q = d.link || {}, o = { id: a, t: q.t || '', s: q.s || '', img: q.img || '' }; if (q.v) o.v = q.v;
+      if (x && x.t && !q.v) continue;   // zelfde antwoord van een script zonder beeldjes: niets te bewaren
+      if (/^data:image\/(jpeg|png);base64,/.test(o.img)) { o.th = 'lk' + nUid(); await imgPut(o.th, o.img); o.img = ''; }
+      logPut('links', o); lkTeken(new Set([a]));
     }
   } finally { LK.bezig = false; if (LK.rij.length) { LK.bezig = true; setTimeout(lkHaal, 60); } }
 }
@@ -23769,7 +23820,7 @@ function noteCanvas(n, w) {
       if (l.tm) mk(`${2.8 * u}px ${sans}`, "#7d746a", tmFmt(l.tm), (l.sig ? 9 : 11.6) * u);
       if (l.sig) mk(`700 ${3.55 * u}px ${sans}`, l.sig === '*' ? '#c8372d' : '#2d2a26', SIG[l.sig], 12 * u);
       const tx = bx + (l.k ? 6 * u : 0);
-      const kl = lkAlleen(l.t), parts = kl ? ['', ''] : wrapText(x, (l.plan ? `(${l.plan}) ` : '') + mdStrip(l.t).replace(LK_RE, lkKort), w - tx - 7 * u);
+      const kl = lkAlleen(l.t), parts = kl ? Array(lkInfo(kl).hoog ? 3 : 2).fill('') : wrapText(x, (l.plan ? `(${l.plan}) ` : '') + mdStrip(l.t).replace(LK_RE, lkKort), w - tx - 7 * u);
       const yb = (row + 1) * lh - 1.3 * u;
       if (yb > h) break;
       x.fillStyle = l.k === 'x' || l.k === 's' || l.k === 'c' ? '#a39a90' : l.k === 'p' ? '#c8661a' : '#2d2a26';
@@ -23780,11 +23831,15 @@ function noteCanvas(n, w) {
         x.fillText(p, tx, yy);
         if ((l.k === 's' || l.k === 'c') && p) { x.fillRect(tx, yy - 1.3 * u, x.measureText(p).width, Math.max(1, 0.25 * u)); }
       });
-      if (kl && yb + lh < h) {   // het kaartje van een link
-        const q = lkInfo(kl), y0 = row * lh + 0.5 * u, kn = (s, m) => { while (s.length > 1 && x.measureText(s).width > m) s = s.slice(0, -2).trimEnd() + '…'; return s; }, mw = w - tx - 18.6 * u;
-        x.font = `600 ${3.3 * u}px ${sans}`; const a = kn(q.naam, mw), wa = x.measureText(a).width; x.font = `${2.7 * u}px ${sans}`; const b = kn(q.onder, mw), wb = x.measureText(b).width, kl0 = x.fillStyle;
-        x.fillStyle = 'rgba(110,92,70,.1)'; x.beginPath(); x.roundRect(tx, y0, Math.max(wa, wb) + 12.6 * u, 2 * lh - u, 2.4 * u); x.fill();
-        x.fillStyle = kl0; x.fillText(b, tx + 10 * u, y0 + 7.4 * u); x.font = `600 ${3.3 * u}px ${sans}`; x.fillText(a, tx + 10 * u, y0 + 3.9 * u); x.font = `${3.55 * u}px ${sans}`;
+      if (kl && yb + lh < h) {   // het kaartje van een link, met het beeld vooraan als dat er al is
+        const q = lkInfo(kl), y0 = row * lh + 0.5 * u, H = parts.length * lh - u, bw = q.hoog ? 14 * u : 8 * u, tl = tx + bw + 2.4 * u, mw = w - 7 * u - tl - 2.6 * u, kl0 = x.fillStyle;
+        const kn = s => { while (s.length > 1 && x.measureText(s).width > mw) s = s.slice(0, -2).trimEnd() + '…'; return s; };
+        x.font = `${2.7 * u}px ${sans}`; const b = kn(q.onder), wb = x.measureText(b).width; x.font = `600 ${3.3 * u}px ${sans}`;
+        let a = q.hoog ? wrapText(x, q.naam, mw) : [q.naam]; if (a.length > 2) a = [a[0], a.slice(1).join(' ')]; a = a.map(kn);
+        x.save(); x.beginPath(); x.roundRect(tx, y0, Math.max(wb, ...a.map(z => x.measureText(z).width)) + tl - tx + 2.6 * u, H, 2.4 * u); x.clip(); x.fillStyle = '#ebe5da'; x.fillRect(tx, y0, w, H);
+        const im = q.hoog && lkBeeld(q.img); if (im) { const z = Math.min(im.naturalWidth / bw, im.naturalHeight / H); x.drawImage(im, (im.naturalWidth - bw * z) / 2, (im.naturalHeight - H * z) / 2, bw * z, H * z, tx, y0, bw, H); } else if (q.hoog) x.fillStyle = '#ddd5c7', x.fillRect(tx, y0, bw, H);
+        x.restore(); x.fillStyle = kl0; const ty = y0 + (H - (a.length * 4.2 + 3.4) * u) / 2; a.forEach((z, i) => x.fillText(z, tl, ty + (3.3 + i * 4.2) * u));
+        x.font = `${2.7 * u}px ${sans}`; x.fillText(b, tl, ty + (a.length * 4.2 + 2.6) * u); x.font = `${3.55 * u}px ${sans}`;
       }
       row += Math.max(1, parts.length);
       if (li === ae) { x.save(); x.fillStyle = '#2d2a26'; x.fillRect(12.5 * u, row * lh - 0.5 * u, w - 19.5 * u, Math.max(1, 0.3 * u)); x.restore(); }
@@ -23820,7 +23875,7 @@ async function notesCoverCanvas(w) {   // uitgesneden papier met een potlood, zo
 }
 const canvasBlob = c => new Promise(r => c.toBlob(b => { c.width = c.height = 0; r(b); }, 'image/jpeg', 0.88));
 const notesKey = (p, w, kind) => (kind === 'cover' ? `notes15|cover|${w}` : `notes16|${p}|${pno(NJ, p)}|${(notePage(p) || {}).updated || '-'}|${w}${lkSleutel(notePage(p))}`);
-const lkSleutel = pg => { const us = pg ? pg.lines.flatMap(l => lkUrls(l.t)) : []; return us.length ? '|lk' + us.filter(u => (lkWeet(u) || {}).t).length : ''; };   // een kaartje dat intussen een naam kreeg = een nieuw plaatje
+const lkSleutel = pg => { const us = pg ? pg.lines.flatMap(l => lkUrls(l.t)) : []; return us.length ? '|lk' + us.map(u => { const x = lkWeet(u) || {}; return x.th ? (imgCache.has(x.th) ? 3 : 2) : x.t ? 1 : 0; }).join('') : ''; };   // een kaartje dat intussen een naam kreeg = een nieuw plaatje
 // plaatjes van fieldnotes-pagina's: eerst uit het geheugen, dan uit de cache op het toestel (blijft tussen sessies),
 // en anders één voor één tekenen in stille momenten, zodat het openen van het boekje niet hapert
 const NQ = { q: [], busy: false, wait: new Map() };
