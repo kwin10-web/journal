@@ -4306,7 +4306,9 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
       <div class="inline-form flat"><input id="set-notes-url" placeholder="Link van je Google-script (web-app)" autocomplete="off"><button type="button" id="set-notes-url-b">Koppelen</button></div>
       <h3 class="set-h">Zoeken in je handschrift <button type="button" class="set-i" data-info="Google herkent je handschrift gratis via een klein script in je eigen Google-account. Je GitHub-taak zet de pagina's van je geëxporteerde journals klaar, ook als je pc uit staat. Kopieer het script, plak het in script.google.com en volg de drie stappen bovenaan. Het staat ook in data/ocr-script.gs. Op je gsm kies je data/ocr.json samen met je PDF's." aria-label="Uitleg">i</button></h3>
       <p class="muted small" id="set-ocr-info"></p>
-      <div class="set-actions"><button type="button" id="set-ocr-script">Google-script kopiëren</button></div>
+      <h3 class="set-h">Google-script <button type="button" class="set-i" data-info="De app vervangt de code van je Google-script zelf, op dezelfde link. Google vraagt daarvoor één keer je toestemming. Werkt de nieuwe versie niet, dan zet de app meteen de vorige terug. Kopiëren heb je enkel nodig als je het zelf wil plakken in script.google.com." aria-label="Uitleg">i</button></h3>
+      <p class="muted small" id="set-gs-info"></p>
+      <div class="set-actions"><button type="button" class="primary" id="set-gs-bij">Google-script bijwerken</button><button type="button" id="set-ocr-script">Google-script kopiëren</button></div>
       <h3 class="set-h">Tickets &amp; reservaties <button type="button" class="set-i" data-info="Je tickets en reservaties (PDF of foto). In de webapp rechtstreeks uit je map in Drive; vegen = archiveren." aria-label="Uitleg">i</button></h3>
       <p class="muted small" id="set-tickets-info"></p>
       <div class="set-actions">
@@ -4322,7 +4324,7 @@ dialog.deel { border-radius: 0; position: fixed; inset: 0; box-sizing: border-bo
         <div class="set-actions row">
           <button type="button" id="set-kopie-nu" hidden>Nu een kopie maken</button>
           <button type="button" id="set-kopie-terug" hidden>Terugzetten…</button>
-          <button type="button" id="set-kopie-script" hidden>Google-script kopiëren</button>
+          <button type="button" id="set-kopie-script" hidden>Google-script bijwerken</button>
         </div>
         <h3 class="set-h">Op dit toestel</h3>
         <div class="set-actions">
@@ -4811,7 +4813,7 @@ window.JOURNAL_CONFIG = {
 
 const CFG = Object.assign({ googleClientId: '', driveFolderName: 'journal.app', driveFolderId: '', ticketsFolderId: '' }, window.JOURNAL_CONFIG || {});
 try { document.fonts.load('12px Kroon', '♔'); } catch {}   // meteen klaar, ook voor de getekende plaatjes
-const APP_VERSION = '2027.01.02-2';
+const APP_VERSION = '2027.01.02-3';
 /* Twee boeken naast elkaar (pc): elke helft is de hele app in een eigen frame (?helft=<boek>), zodat alles zich naar die breedte schikt.
    HELFT = de verbinding met de app eromheen (journalNaast, zie NAAST); null in een gewoon venster. */
 const HELFT = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('helft') && window.parent.journalNaast || null; } catch { return null; } })();
@@ -8236,6 +8238,7 @@ const OCR_SCRIPT = String.raw`/* Journal – tekstherkenning via Google Drive (g
    script voer je één keer "verwerk" uit, zodat Google toestemming vraagt om je mail te lezen. */
 const JOURNAL_MAP_ID = '__FOLDER_ID__';   // ID van je map journal.app (staat in de link van de map)
 const JOURNAL_MAP_NAAM = 'journal.app';
+const SCRIPT_VERSIE = '__VERSIE__';   // vult de app zelf in: zo weet ze of dit script nog het nieuwste is
 // Na een nieuwe export start het script meteen je GitHub-taak die de pagina's klaarzet (anders gebeurt
 // dat 's nachts). Zet daarvoor in Projectinstellingen → Scripteigenschappen: GITHUB_TOKEN = je token.
 const GITHUB_REPO = 'kwin10-web/journal-ocr';
@@ -8362,6 +8365,7 @@ function notities(e, body) {
   if (e && e.parameter && e.parameter.gast) { try { return out(reisGast(e.parameter.gast, e.parameter.foto)); } catch (x) { return out({ error: 'gast-fout' }); } }   // meekijken met een reis: eigen sleutel per persoon, enkel lezen
   const k = PropertiesService.getScriptProperties().getProperty('NOTES_KEY');
   if (!k || !e || !e.parameter || e.parameter.k !== k) return out({ error: 'sleutel' });
+  if (e.parameter.versie) return out({ versie: SCRIPT_VERSIE });
   if (e.parameter.cv === 'bewaar') { try { return out(cvBewaar(body && body.cv)); } catch (x) { return out({ error: 'cv', fout: String(x.message || x).slice(0, 200) }); } }
   if (e.parameter.cal) return out({ events: agenda(e.parameter.cal) });
   if (e.parameter.log) return out(body && body.log ? metSlot(() => logboek(e.parameter.log, body.log)) : logboek(e.parameter.log, null));
@@ -21893,6 +21897,133 @@ function bookCard(it, fromEl) {
   filmCard.close = () => finish('save');
 }
 
+/* ---------- Google-script bijwerken vanuit de app (Apps Script API) ----------
+   Leest het script achter je scriptlink, vervangt enkel het bestand met onze code en zet een nieuwe versie op dezelfde link.
+   Antwoordt die niet zoals het moet, dan gaan code en implementaties terug naar wat er stond.
+   De toegang geldt een uur en staat enkel in het geheugen. */
+const GS_SCOPE = 'https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments https://www.googleapis.com/auth/drive.metadata.readonly';
+const GS = { token: '', exp: 0, bezig: false, wacht: 4000 };
+const gsSom = () => koppelSig(OCR_SCRIPT), gsVersie = () => APP_VERSION + '_' + gsSom();
+const gsTekst = map => OCR_SCRIPT.replace('__FOLDER_ID__', map || ls.get('journal-folder-id') || '1j8DSavKvkQZXY91uG4zjBnkafslusHW7').replace('__VERSIE__', gsVersie());
+const gsFout = (tekst, link, knop) => Object.assign(new Error(tekst), { gs: true, link, knop });
+async function gsGoogle() {
+  if (!window.google?.accounts?.oauth2) await loadScript('https://accounts.google.com/gsi/client');
+  for (let i = 0; i < 50 && !window.google?.accounts?.oauth2; i++) await new Promise(r => setTimeout(r, 100));
+  if (!window.google?.accounts?.oauth2) throw gsFout('Google is niet bereikbaar.');
+}
+async function gsInlog() {
+  if (GS.token && Date.now() < GS.exp - 6e4) return;
+  if (!window.google?.accounts?.oauth2) await gsGoogle().catch(() => { throw gsFout('Google is niet bereikbaar. Heb je internet?'); });
+  await new Promise((ja, nee) => google.accounts.oauth2.initTokenClient({
+    client_id: CFG.googleClientId, scope: GS_SCOPE, include_granted_scopes: false,
+    error_callback: e => nee(gsFout(e.type === 'popup_failed_to_open' ? 'Je browser hield het venster van Google tegen. Tik nog eens.' : 'Het inloggen is niet afgerond.')),
+    callback: r => {
+      if (r.error || !google.accounts.oauth2.hasGrantedAllScopes(r, ...GS_SCOPE.split(' '))) return nee(gsFout('Vink bij Google alle vakjes aan, anders kan de app je script niet bijwerken.'));
+      GS.token = r.access_token; GS.exp = Date.now() + r.expires_in * 1000; ja();
+    },
+  }).requestAccessToken({ prompt: '' }));
+}
+async function gsVraag(pad, methode, body) {
+  let r;
+  try { r = await fetch(pad.startsWith('https:') ? pad : 'https://script.googleapis.com/v1/projects' + pad, { method: methode || 'GET', headers: { Authorization: 'Bearer ' + GS.token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(60000) }); }
+  catch { throw gsFout('Google antwoordt niet. Heb je internet?'); }
+  if (r.ok) return r.json();
+  const f = JSON.stringify(await r.json().catch(() => ''));
+  if (r.status === 401) { GS.token = ''; throw gsFout('Je toegang bij Google is verlopen. Tik nog eens.'); }
+  if (/usersettings|User has not enabled/i.test(f)) throw gsFout('Google laat apps standaard niet aan je scripts. Zet “Google Apps Script API” één keer aan, kom terug en tik opnieuw op bijwerken.', 'https://script.google.com/home/usersettings', 'Instelling openen');
+  if (/SERVICE_DISABLED|has not been used in project|accessNotConfigured/i.test(f)) throw gsFout('In je Google-project staat de Apps Script API nog uit. Tik daar één keer op Inschakelen, wacht een paar minuten en tik opnieuw op bijwerken.', `https://console.cloud.google.com/apis/library/${/drive\.googleapis/.test(f) ? 'drive' : 'script'}.googleapis.com?project=${CFG.googleClientId.split('-')[0]}`, 'Google openen');
+  throw Object.assign(gsFout(`Google weigerde dit (${r.status}).`), { status: r.status });
+}
+async function gsStand() {   // { nieuw: dit script is het nieuwste, later: het script is nieuwer dan deze app }
+  const u = notesUrl(); if (!u) return null;
+  const d = await (await fetch(u + (u.includes('?') ? '&' : '?') + 'versie=1&t=' + Date.now(), { signal: AbortSignal.timeout(30000) })).json();
+  if (!d || d.error) throw new Error(d && d.error || 'antwoord');
+  const [app, som] = String(d.versie || '').split('_');
+  if (som === gsSom()) ls.set('journal-gs-ok', gsSom());
+  return { nieuw: som === gsSom(), later: !!som && som !== gsSom() && verNewer(app, APP_VERSION) };
+}
+async function gsToon() {
+  const info = $('#set-gs-info'), b = $('#set-gs-bij'); if (GS.bezig) return;
+  b.disabled = !notesUrl();
+  if (!notesUrl()) { info.textContent = 'Koppel eerst je Google-script, bij Fieldnotes.'; return; }
+  info.textContent = 'Even kijken…';
+  let t; try { const s = await gsStand(); t = s.nieuw ? 'Je script is helemaal bij.' : s.later ? 'Je script is nieuwer dan deze app. Open de app eerst opnieuw.' : 'Er staat een nieuwe versie klaar.'; if (!GS.bezig) b.disabled = s.later; }
+  catch { t = 'Ik kan nu niet zien welke versie er staat.'; }
+  if (!GS.bezig) info.textContent = t;
+}
+async function gsZoek(id) {   // welk script hoort bij je scriptlink?
+  const van = async s => { const A = []; let t = ''; do { const d = await gsVraag(`/${s}/deployments?pageSize=50${t ? '&pageToken=' + encodeURIComponent(t) : ''}`); A.push(...(d.deployments || [])); t = d.nextPageToken || ''; } while (t); return A; };
+  const d = await gsVraag('https://www.googleapis.com/drive/v3/files?pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name)&q=' + encodeURIComponent("mimeType='application/vnd.google-apps.script' and trashed=false and 'me' in owners"));
+  const S1 = (d.files || []).sort((a, b) => /journal/i.test(b.name) - /journal/i.test(a.name));
+  for (const f of S1) {
+    let D; try { D = await van(f.id); } catch (e) { if (e.link || !e.status) throw e; continue; }
+    if (D.some(x => x.deploymentId === id)) return { id: f.id, D };
+  }
+  throw gsFout('Ik vind het script achter je scriptlink niet. Koos je bij Google hetzelfde account?');
+}
+const gsWeb = d => ((d.entryPoints || []).find(x => x.entryPointType === 'WEB_APP') || {}).webApp?.entryPointConfig;
+async function gsBij() {
+  if (GS.bezig) return;
+  const info = $('#set-gs-info'), b = $('#set-gs-bij');
+  const zeg = t => { info.textContent = t; toast(t, 60000); };
+  const id = (notesUrl().match(/\/s\/([\w-]{20,200})\/exec/) || [])[1];
+  if (!id) { toast('Koppel eerst je Google-script, bij Fieldnotes'); return; }
+  GS.bezig = true; b.disabled = true;
+  let terug = null, t = '';
+  try {
+    zeg('Aanmelden bij Google…'); await gsInlog();
+    const st = await gsStand().catch(() => null);
+    if (st && st.later) throw gsFout('Je script is nieuwer dan deze app. Open de app eerst opnieuw.');
+    if (st && st.nieuw) t = 'Je script is helemaal bij.';
+    else {
+      zeg('Je script zoeken…');
+      const { id: sid, D } = await gsZoek(id), web = gsWeb(D.find(x => x.deploymentId === id));
+      if (!web) throw gsFout('Je scriptlink is geen web-app meer.');
+      const oud = (await gsVraag(`/${sid}/content`)).files.map(({ name, type, source }) => ({ name, type, source }));
+      const ons = oud.filter(f => f.type === 'SERVER_JS' && /function notities\s*\(/.test(f.source)), man = oud.find(f => f.type === 'JSON' && f.name === 'appsscript');
+      if (ons.length !== 1 || !man) throw gsFout('De code in je script ziet er anders uit dan verwacht. Ik heb niets veranderd.');
+      // dezelfde map en dezelfde toegang als nu: zonder "webapp" in het manifest zou Google je link uitzetten
+      const map = (ons[0].source.match(/JOURNAL_MAP_ID = '([\w-]{10,})'/) || [])[1], M = JSON.parse(man.source);
+      M.webapp = { executeAs: web.executeAs, access: web.access };
+      const files = oud.map(f => f === ons[0] ? { ...f, source: gsTekst(map) } : f === man ? { ...f, source: JSON.stringify(M, null, 2) } : f);
+      const mee = D.filter(x => { const w = gsWeb(x); return w && x.deploymentConfig.versionNumber && w.access === web.access && w.executeAs === web.executeAs; });
+      if (!mee.some(x => x.deploymentId === id)) throw gsFout('Je scriptlink heeft geen vaste versie. Ik heb niets veranderd.');
+      const zet = (x, versie, tekst) => gsVraag(`/${sid}/deployments/${x.deploymentId}`, 'PUT', { deploymentConfig: { scriptId: sid, versionNumber: versie, manifestFileName: 'appsscript', description: tekst || '' } });
+      const gezet = [];
+      terug = async () => { let mis = null; for (const x of gezet) await zet(x, x.deploymentConfig.versionNumber, x.deploymentConfig.description).catch(e => { mis = e; }); await gsVraag(`/${sid}/content`, 'PUT', { files: oud }); if (mis) throw mis; };
+      zeg('Nieuwe code plaatsen…');
+      await gsVraag(`/${sid}/content`, 'PUT', { files });
+      const v = (await gsVraag(`/${sid}/versions`, 'POST', { description: 'Journal ' + APP_VERSION })).versionNumber;
+      for (const x of mee) { gezet.push(x); const n = gsWeb(await zet(x, v, 'Journal ' + APP_VERSION)); if (!n || n.access !== web.access) throw gsFout('Google nam de toegang van je link niet over.'); }
+      zeg('Kijken of alles werkt…');
+      let goed = false;
+      for (let i = 0; i < 10 && !goed; i++) { if (i) await new Promise(r => setTimeout(r, GS.wacht)); goed = await gsStand().then(s => s.nieuw, () => false); }
+      if (!goed) throw gsFout('De nieuwe versie antwoordt niet goed.');
+      terug = null; t = 'Je script is bijgewerkt.'; buzz(10);
+    }
+    zeg(t); toast(t, 3500);
+    $('.gs-bar')?.remove();
+  } catch (e) {
+    t = e.gs ? e.message : 'Dat lukte niet.';
+    if (terug) try { await terug(); t += ' Je vorige versie staat terug.'; } catch { t += ' Terugzetten lukte ook niet helemaal: kies in script.google.com bij Implementaties beheren de vorige versie.'; }
+    info.textContent = t; toast(t, e.link ? 10 : 7000);
+    if (e.link) { GS.bezig = false; b.disabled = false; if (await confirmBox('Nog één keer iets aanzetten', t, e.knop)) window.open(e.link, '_blank', 'noopener'); }
+  } finally { GS.bezig = false; b.disabled = false; }
+}
+async function gsMeld() {   // na een update van de app: hoort er een nieuw script bij? dan volstaat één tik
+  if (!notesUrl() || window.GAST || HELFT || !navigator.onLine || location.protocol !== 'https:' || ls.get('journal-gs-ok') === gsSom() || ls.get('journal-gs-later') === gsSom()) return;
+  const s = await gsStand().catch(() => null);
+  if (!s || s.nieuw || s.later || GS.bezig || $('.upd-bar') || document.querySelector('dialog[open], .ov')) return;
+  gsGoogle().catch(() => {});
+  const bar = el('div', 'upd-bar gs-bar'), go = el('button', 'go', 'Bijwerken'), later = el('button', 'later', 'Later');
+  go.type = later.type = 'button';
+  bar.append(el('span', null, 'Nieuw Google-script'), go, later);
+  go.onclick = () => { bar.remove(); gsBij(); };
+  later.onclick = () => { ls.set('journal-gs-later', gsSom()); bar.remove(); };
+  topLayer(bar);
+}
+setTimeout(gsMeld, 12000);
+
 /* ---------- Google Books: je boeken van Google naast die in Media leggen ----------
    Enkel lezen: hier verandert niets bij Google. Je kiest zelf wat er in Media komt; daarna staat het gewoon in je logboeken (Boeken en Te lezen).
    De toegang geldt een uur en staat enkel in het geheugen, net als de lijst van Google.
@@ -25843,7 +25974,7 @@ async function kopieStand() {
   try { kopieToon(await kopieVraag('kopies')); }
   catch (e) {
     $('#set-kopie-script').hidden = !e.oud;
-    info.textContent = e.oud ? 'Je Google-script maakt nog geen kopieën. Kopieer het nieuwe script, plak het in script.google.com en kies Implementeren → Implementaties beheren → Nieuwe versie.' : `Ik kan de kopieën nu niet bekijken: ${netErr(e)}`;
+    info.textContent = e.oud ? 'Je Google-script maakt nog geen kopieën. Werk het bij met de knop hieronder.' : `Ik kan de kopieën nu niet bekijken: ${netErr(e)}`;
   }
 }
 async function kopieNu() {
@@ -26417,13 +26548,15 @@ function bindUI() {
     $('#settings').close(); location.reload();
   };
   $('#set-tickets').onclick = pickTickets;
-  const ocrScript = () => OCR_SCRIPT.replace('__FOLDER_ID__', ls.get('journal-folder-id') || '1j8DSavKvkQZXY91uG4zjBnkafslusHW7');
+  const ocrScript = () => gsTekst();
+  $('#set-gs-bij').onclick = () => gsBij();
+  $('#set-gs-bij').closest('details').addEventListener('toggle', e => { if (e.target.open) { gsToon(); gsGoogle().catch(() => {}); } });
   $('#set-ocr-script').onclick = async () => {
     try { await navigator.clipboard.writeText(ocrScript()); toast('Script gekopieerd. Plak het in script.google.com.'); }
     catch { download(new Blob([ocrScript()], { type: 'text/plain' }), 'ocr-script.gs'); }
     if (S.source && S.source.writeScript) { try { await S.source.writeScript(ocrScript()); } catch {} }
   };
-  $('#set-kopie-script').onclick = () => $('#set-ocr-script').click();
+  $('#set-kopie-script').onclick = () => gsBij();
   $('#set-kopie-nu').onclick = kopieNu;
   $('#set-kopie-terug').onclick = openKopies;
   $('#set-onderhoud').parentElement.addEventListener('toggle', e => { if (e.target.open) kopieStand(); });
